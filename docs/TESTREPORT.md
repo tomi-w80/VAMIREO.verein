@@ -43,14 +43,25 @@ Anmeldung); danach alle Tests erneut ausgeführt.
 | Einstellungen | VAMIREO-Anwendungen als Liste, `http://` abgewiesen, `https://` gespeichert, Link mit `target="_blank"` und `rel="noopener noreferrer"` (TA-Q01–Q04) |
 | Versandprotokoll, Benachrichtigungen, Info | Seiten erreichbar, axe ohne Befund, dunkler Modus |
 
+### CI auf GitHub
+
+Lauf [50767571122](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50767571122) zum Commit `e2c3a18` am 21.12.2026: **alle vier Jobs erfolgreich.**
+
+| Job | Schritte |
+|---|---|
+| backend | ruff, mypy, pytest mit echter PostgreSQL und Test-AD (**Simulation**), pip-audit |
+| frontend | ESLint/Prettier, tsc, Vitest, Build, npm audit (hoch/kritisch) |
+| e2e | Compose-Stack mit nginx, Test-AD und Mailpit (**Simulation**) gebaut und gestartet, Playwright mit axe über den Proxy, Parallelbetrieb `check-parallel.sh` |
+| images | Images gebaut, Trivy-Scan beider Images (kritisch/hoch) ohne Befund |
+
+Damit liefen die Browser-Tests in der CI auch über nginx. Die Sicherheits-Header selbst prüft noch kein eigener Test.
+
 ### Nicht ausgeführt
 
 | Prüfung | Grund | Wann |
 |---|---|---|
-| CI auf GitHub (TA-T01, TA-V04) | Arbeitszweig erst mit diesem Stand gepusht | nach dem Push; Ergebnis im nächsten Bericht |
-| Compose-Gesamtstack, nginx-Header, Parallelbetrieb (`check-parallel.sh`) | in dieser Umgebung nicht gebaut | CI |
-| ClamAV-Prüfung | in 0.1.0 kein Datei-Upload außer dem Logo (Typ- und Größenprüfung getestet) | Phase 0.5 bzw. CI |
-| Trivy, pip-audit, npm audit | nur in der CI vorgesehen | CI |
+| Eigener Test der Sicherheits-Header (CSP, HSTS) | noch kein Test vorhanden | Phase 0.2 |
+| ClamAV-Prüfung | in 0.1.0 kein Datei-Upload außer dem Logo (Typ- und Größenprüfung getestet) | Phase 0.5 |
 | OWASP ZAP (TA-X07) | vor der Freigabe | 0.9 |
 | Gerätetests der App-Installation (TA-W04) | keine Geräte in dieser Umgebung | 0.9 |
 | AD des Vereins, Terminalserver mit Windows-Anmeldung | Zugang beim Auftraggeber | Testumgebung des Auftraggebers |

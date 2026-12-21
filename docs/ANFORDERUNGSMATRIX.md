@@ -150,10 +150,10 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 
 | Kennung | Anforderung (Kurzfassung) | Stufe | Umsetzung | Test / Nachweis | Status |
 |---|---|---|---|---|---|
-| TA-G01 | Selbst gehostet: Betrieb auf einem eigenen Linux-Server mit Docker Compose, ohne Pflichtverbindung zu Cloud-Diensten. | MUSS | compose.yaml, deploy/ | Compose-Gesamtstack nicht ausgeführt | umgesetzt |
+| TA-G01 | Selbst gehostet: Betrieb auf einem eigenen Linux-Server mit Docker Compose, ohne Pflichtverbindung zu Cloud-Diensten. | MUSS | compose.yaml, deploy/ | Compose-Stack in der CI gebaut und gestartet (CI-Lauf 50767571122) | umgesetzt, getestet |
 | TA-G02 | Keine externen Laufzeitabhängigkeiten: keine CDNs, Webfonts, Analyse-, CAPTCHA- oder KI-Dienste. | MUSS | nginx-CSP `default-src 'self'`, Systemschrift, keine CDN-Verweise | Review (CSP, keine externen Adressen im Build) | umgesetzt |
 | TA-G03 | Eigenständig: Jede Anwendung wird in einem eigenen Repository entwickelt, eigenständig versioniert und betrieben und … | MUSS | eigenes Repository, VERSION, eigenes Compose-Projekt | Review | umgesetzt |
-| TA-G04 | Parallelbetrieb: Mehrere VAMIREO-Anwendungen laufen auf demselben Server, ohne sich zu stören: eigener Compose-Projektname, … | MUSS | Projektname-Präfix, kein fester Containername, Port 8490 | scripts/check-parallel.sh (in CI; hier nicht ausgeführt) | umgesetzt |
+| TA-G04 | Parallelbetrieb: Mehrere VAMIREO-Anwendungen laufen auf demselben Server, ohne sich zu stören: eigener Compose-Projektname, … | MUSS | Projektname-Präfix, kein fester Containername, Port 8490 | scripts/check-parallel.sh (CI-Lauf 50767571122) | umgesetzt, getestet |
 | TA-G05 | Sprache: Oberfläche, Fehlermeldungen und Dokumentation auf Deutsch. | MUSS | Oberfläche/Doku Deutsch, Code Englisch | Review | umgesetzt |
 | TA-G06 | Zeit: Zeitpunkte in UTC speichern; fachlich in Europe/Berlin rechnen und anzeigen. | MUSS | app/core/time.py | tests/unit/test_core.py::test_berlin_time_dst | umgesetzt, getestet |
 | TA-G07 | Datenschutz durch Technik: Datensparsamkeit, Rechteprüfung auf dem Server, keine personenbezogenen Daten in technischen Logs, … | MUSS | Rechteprüfung serverseitig, JSON-Logs ohne Personendaten; Datenschutzkonzept Entwurf | test_policy_coverage; DATENSCHUTZ.md (Entwurf) | teilweise |
@@ -167,12 +167,12 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-B04 | Gesundheitsprüfungen (/api/health) für alle Container; Start in der richtigen Reihenfolge. | MUSS | /api/health/live und /ready, Compose-Healthchecks | test_health_live; Compose-Lauf ausstehend | teilweise |
 | TA-B05 | Skripte für Installation, Update (mit Migration), Backup, Wiederherstellung und Deinstallation; dokumentiert in … | MUSS | nur generate-secrets.sh und create-admin; install/update/backup/restore/uninstall fehlen | – (Phase 0.2) | teilweise |
 | TA-B06 | Backups sind verschlüsselt. | MUSS | verschlüsseltes Backup und getestete Wiederherstellung | – (Phase 0.2, spätestens vor Testmigration) | offen |
-| TA-B07 | Images bauen reproduzierbar mit festen Versionen und aktualisieren beim Bau die Systempakete. | MUSS | feste Basis-Image-Versionen, Trivy in CI | CI-Lauf ausstehend | umgesetzt |
+| TA-B07 | Images bauen reproduzierbar mit festen Versionen und aktualisieren beim Bau die Systempakete. | MUSS | feste Basis-Image-Versionen, Trivy in CI | Trivy ohne Befund (CI-Lauf 50767571122) | umgesetzt, getestet |
 | TA-B08 | Zugangsdaten zu Fremdsystemen (LDAP, SMTP, IMAP), die in der Oberfläche gepflegt werden, liegen verschlüsselt in der Datenbank. | MUSS | LDAP-/SMTP-Passwörter verschlüsselt (app/core/crypto.py) | test_secret_roundtrip_and_context_binding | umgesetzt, getestet |
 | TA-V01 | Versionsnummer 0.<Phase>.<Korrektur> bis zur Freigabe, danach MAJOR.MINOR.PATCH (SemVer). | MUSS | VERSION = 0.1.0 | test_real_changelog_contains_running_version | umgesetzt, getestet |
 | TA-V02 | CHANGELOG.md im Format „Keep a Changelog“ (Hinzugefügt / Geändert / Behoben / Sicherheit / Dokumentation). | MUSS | CHANGELOG.md | test_changelog_sections_and_plain_text | umgesetzt, getestet |
 | TA-V03 | Arbeit auf einem Arbeitszweig, Übernahme nach main per Pull Request, Tag vX.Y.Z auf dem Merge-Commit. | MUSS | Arbeitszweig `claude/amazing-bell-2iri70` | Pull Request und Tag nach Freigabe | teilweise |
-| TA-V04 | Eine Version wird erst zur Übernahme angeboten, wenn die CI vollständig grün ist. | MUSS | .github/workflows/ci.yml | CI-Lauf auf GitHub ausstehend | offen |
+| TA-V04 | Eine Version wird erst zur Übernahme angeboten, wenn die CI vollständig grün ist. | MUSS | .github/workflows/ci.yml | CI-Lauf 50767571122: alle Jobs grün | umgesetzt, getestet |
 | TA-V05 | Die Anwendung gilt erst nach erfüllter Definition of Done und Freigabe durch den Auftraggeber als produktionsbereit. | MUSS | überall „nicht produktionsbereit“ | Review | umgesetzt |
 | TA-K01 | Links: Logo der Organisation (aus Sys → Organisation, Abschnitt 6), also austauschbar. | MUSS | Topbar: Organisationslogo, Fallback VAMIREO-Logo | test_custom_logo; E2E Logo | umgesetzt, getestet |
 | TA-K02 | Rechts, in dieser Reihenfolge: Benachrichtigungen (Glocke mit Zähler), Benutzereinstellungen (Zahnrad), Profilbild. | MUSS | Topbar.tsx | E2E (Navigation) | umgesetzt |
@@ -302,12 +302,12 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-X05 | Technische Logs ohne personenbezogene Daten, in JSON, mit Anfrage-Kennung. | MUSS | JSON-Logs mit Anfrage-Kennung | Review | umgesetzt |
 | TA-X06 | Datenschutz-Dokumentation je Anwendung: Verarbeitungsverzeichnis-Beitrag, TOM, Löschkonzept; bei Bedarf DSFA. | MUSS | DATENSCHUTZ.md (Entwurf) | Abstimmung mit Datenschutz ausstehend | teilweise |
 | TA-X07 | Vor der Freigabe: automatischer Schwachstellenscan der laufenden Anwendung (OWASP ZAP) und Prüfung der Rechte für jeden Endpunkt. | MUSS | OWASP ZAP | – (vor Freigabe 0.9) | offen |
-| TA-T01 | CI-Jobs: Backend (Lint, Typen, Tests mit echter PostgreSQL), Frontend (Lint, Typen, Tests, Build), Images (Bau und … | MUSS | .github/workflows/ci.yml | CI-Lauf auf GitHub ausstehend; Einzelschritte lokal ausgeführt | umgesetzt |
+| TA-T01 | CI-Jobs: Backend (Lint, Typen, Tests mit echter PostgreSQL), Frontend (Lint, Typen, Tests, Build), Images (Bau und … | MUSS | .github/workflows/ci.yml (backend, frontend, e2e, images) | CI-Lauf 50767571122: alle Jobs grün | umgesetzt, getestet |
 | TA-T02 | Pflichttests der Grundausstattung: Rechteabdeckung aller Endpunkte, Admin ohne fachliche Rechte, neue Konten ohne Rechte, LDAP … | MUSS | alle Pflichttests vorhanden | siehe TESTREPORT.md | umgesetzt, getestet |
 | TA-T03 | Nicht ausgeführte Tests werden nie als bestanden ausgewiesen; Simulationen (Test-AD, Mailpit, Test-IMAP) werden gekennzeichnet. | MUSS | Testreport kennzeichnet Simulationen und nicht Ausgeführtes | TESTREPORT.md | umgesetzt, getestet |
 | TA-Z01 | Die Grundausstattung (Schale, Sys-Pflichtseiten, Anmeldung, E-Mail, Info, PWA) wird nicht neu geschrieben, sondern aus der … | SOLL | aus VAMIREO.recruiting 0.5.6 übernommen | ADR 0002 | umgesetzt, getestet |
 
-**Zusammenfassung Abschnitt 2:** 56 umgesetzt und getestet, 23 umgesetzt und nur gegen Testsysteme geprüft (Simulation), 34 umgesetzt ohne eigenen Test, 15 teilweise, 17 offen, 11 nicht zutreffend.
+**Zusammenfassung Abschnitt 2:** 61 umgesetzt und getestet, 23 umgesetzt und nur gegen Testsysteme geprüft (Simulation), 30 umgesetzt ohne eigenen Test, 15 teilweise, 16 offen, 11 nicht zutreffend.
 
 **Wesentliche Lücken der Grundausstattung** (auch in der Vorlage VAMIREO.recruiting nicht vorhanden; Vorschlag für die Vorlage, siehe ADR 0002):
 
@@ -318,7 +318,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-SSO01–SSO10 | Gemeinsame Anmeldung über OpenID Connect | sobald der VAMIREO-Anmeldedienst existiert (OE-14) |
 | TA-B05, TA-B06 | Skripte für Installation, Update, Backup, Wiederherstellung, Deinstallation; verschlüsselte Backups | Phase 0.2 |
 | TA-C01 | Eigener Info-Punkt „Changelog“ | OE-13 |
-| TA-X07, TA-W04, TA-V04 | ZAP-Scan, Gerätetests, CI-Lauf auf GitHub | vor Freigabe bzw. nach dem ersten Push |
+| TA-X07, TA-W04 | ZAP-Scan, Gerätetests | vor Freigabe |
 
 ## 3. Fachliche Abnahmetests (Pflichtenheft §14)
 
