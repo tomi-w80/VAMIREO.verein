@@ -22,8 +22,10 @@ Testreport. Die Reihenfolge folgt den Abhängigkeiten von den offenen Entscheidu
 | **0.3.0** (umgesetzt) | Pool der Beiträge und Spenden mit Beträgen ab Datum, Zahlungsarten, Textbausteine mit sicheren Platzhaltern und Vorschau, Zuordnung je Mitglied mit zzgl. Betrag, Intervall, nächster Rechnung und Zahler | V-B-01, V-B-02, V-B-03 | AT-02 (Teil: Betrag am Rechnungsdatum) | B-1, B-2 (entschieden 21.12.2026) |
 | **0.3.1** (umgesetzt) | Automatische Erzeugung der nächsten Rechnung als **Entwurf mit Freigabe** (B-12), Vorschau der fälligen Rechnungen und Fälle zur Prüfung, Schutz gegen Doppelabrechnung, Freigabe einzeln und gesammelt, Verwerfen mit erneuter Abrechnung | V-B-04 (Teil) | AT-02, AT-03 (Teil: ohne Nummern) | B-12 (entschieden 21.12.2026); B-11 offen |
 | **0.3.2** (umgesetzt) | Abrechnung **nach Geschäftsjahr** je Pooleintrag mit wählbarer anteiliger Berechnung bei unterjährigem Eintritt (B-4), Anteil in Vorschau und Entwurf sichtbar | V-B-01, V-B-02, V-B-04 (Teil) | AT-02 (anteilige Beträge) | B-4, B-5 (entschieden 21.12.2026) |
-| **0.3.3** | Festschreibung mit Nummernkreisen, PDF im Vereinsdesign, Storno- und Korrekturdokument, Versand über die Sys-Mailwarteschlange, Statusmodell | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | Dokumenttypen und Nummernkreise (S-1 bis S-4) |
-| **0.3.4** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
+| **0.3.3** | **Festschreibung** der Beitragsrechnung mit lückenlosem Nummernkreis je Dokumenttyp, **Storno**, **Briefpapier** als PDF mit freien Bereichen, **PDF** der Beitragsrechnung mit Bankverbindung, Verwendungszweck und **GiroCode**, Bankverbindung in den Vereinsstammdaten | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | S-1, S-3, S-4, B-14 (entschieden 21.12.2026), ADR 0003 |
+| **0.3.4** | **Versand**: E-Mail mit PDF über die Sys-Mailwarteschlange (Anhänge), für Empfänger ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF, Versandstatus | V-B-05, V-B-06 | AT-03 | B-13 (entschieden) |
+| **0.3.5** | **Erlöse** und **Rechnungen** (Dokumenttyp „Rechnung“): Erlöse mit Betrag und Steuersatz bzw. Befreiungshinweis, Rechnung von Hand an Mitglied oder Kontakt, Festschreibung, PDF und Versand wie oben | V-B-05 | – | S-1, S-2 (entschieden) |
+| **0.3.6** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
 
 Nicht in Phase 0.3: Zahlungseingang und Ausgleich (kommt mit den Bankumsätzen in 0.4), SEPA-Lastschrift (0.4),
 Mahnwesen V-B-07 (SOLL, Priorisierung OE-11), Kategorien und Kosten-/Erlösarten (0.5, OE-10). Die Tarife
@@ -183,9 +185,11 @@ Die Bankfreigabe einer Lastschrift ist ein eigener Schritt in 0.4 (V-B-04: „ge
 ## 6. Dokumenttypen und Steuer
 
 Pflichtenheft §5 trennt **Beitragsanforderung** (nichtunternehmerischer Bereich) und **umsatzsteuerliche Rechnung**.
-Die Anwendung erhält deshalb je Pooleintrag einen Dokumenttyp und eine Steuerbehandlung, die der Verein mit
-der Steuerberatung festlegt (S-1, S-2). Es gibt **keine Umsatzsteuerautomatik**: Ohne Festlegung ist der
-Pooleintrag nicht abrechenbar. Steuernummer und USt-IdNr. kommen ausschließlich aus den Vereinsstammdaten; es
+Festlegung S-1 (21.12.2026): Beiträge und Spenden aus dem Pool werden als **Beitragsrechnung** ohne Umsatzsteuer
+und ohne E-Rechnung festgeschrieben; selbst hinterlegte **Erlöse** (S-2, 0.3.5) als **Rechnung** mit dem Steuersatz
+bzw. Befreiungshinweis, den der Verein je Erlös hinterlegt. Korrekturen nur über ein **Storno**. Es gibt **keine
+Umsatzsteuerautomatik**. Nummernkreise (S-3): je Dokumenttyp mit Jahr, lückenlos, Präfix und Stellen einstellbar.
+Briefkopf und Fuß (S-4) kommen aus dem hinterlegten Briefpapier-PDF. Steuernummer und USt-IdNr. kommen ausschließlich aus den Vereinsstammdaten; es
 werden keine erfundenen Steuerdaten erzeugt. E-Rechnungen entstehen nur für Dokumenttypen, die der Verein dafür
 freigibt (S-5).
 

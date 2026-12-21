@@ -46,7 +46,17 @@ Teil B ist damit vollständig beantwortet. Antworten zu Teil C (21.12.2026):
 | C-2 | Die Beispielexporte E-04 bis E-07 aus einem **Testverein** mit erfundenen Werten liefert der Verein **später**. E-06 (offene Forderungen) dient nach B-15 nur noch einem optionalen Abgleich; E-04 und E-07 werden spätestens für Phase 0.4 gebraucht | **entschieden**, Lieferung offen |
 | C-3 | **ADR 0003 freigegeben** (Rechnungs-PDF mit WeasyPrint, E-Rechnung mit drafthorse und factur-x, Prüfung mit dem KoSIT-Prüfwerkzeug als internem Dienst). Versionen werden vor dem Einbau erneut geprüft | **entschieden** |
 
-Teil S ist weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
+Antworten zu Teil S (21.12.2026). Der Verein klärt die Fragen ohne Steuerberatung und trägt die Verantwortung für
+die steuerliche Einordnung; die Anwendung bietet nur an, was der Verein hinterlegt hat:
+
+| Nr. | Antwort | Stand |
+|---|---|---|
+| S-1 | **Zwei Dokumenttypen** plus Storno: **Beitragsrechnung** für Beiträge und Spenden aus dem Pool – ohne Umsatzsteuer, ohne E-Rechnung – und **Rechnung** für selbst hinterlegte Erlöse. Die Überschriften sind umbenennbar. Korrekturen nur über ein **Storno** mit Verweis auf das ursprüngliche Dokument | **entschieden**, Umsetzung Beitragsrechnung und Storno 0.3.3, Rechnung 0.3.5 |
+| S-2 | **Erlöse hinterlegt der Verein selbst** (Bezeichnung, Betrag, Steuersatz bzw. Befreiungshinweis); keine Umsatzsteuerautomatik | **entschieden**, Umsetzung 0.3.5 |
+| S-3 | **Keine Vorgaben** für Nummernkreise. Voreinstellung: ein Kreis je Dokumenttyp mit Jahr, lückenlos (`BR-2027-00001`, `RE-2027-00001`, `ST-2027-00001`); Präfix und Stellen einstellbar | **entschieden**, Umsetzung 0.3.3 |
+| S-4 | **Briefkopf und Fuß kommen vom Briefpapier**, das der Verein als PDF hinterlegt (Seite 1, optional Folgeseite); die Anwendung druckt in die einstellbaren freien Bereiche | **entschieden**, Umsetzung 0.3.3 |
+
+S-5 bis S-7 (E-Rechnungs-Fälle, Aufbewahrung, Zuwendungsbestätigungen) sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
 Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 
 ## Teil B – Beiträge (OE-06)
