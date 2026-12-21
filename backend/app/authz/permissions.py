@@ -21,10 +21,19 @@ def _p(key: str, category: str, description: str, kind: str = "object") -> Permi
 
 
 _SYS = "system"
-# Version 0.1.0 enthält nur die Rechte der Grundausstattung (Sys-Bereich). Fachliche Rechte (Mitglieder,
-# Beiträge, Finanzen, Bankzugang, Freigaben …) kommen mit der jeweiligen Phase hinzu, damit keine Rechte für
-# nicht umgesetzte Funktionen sichtbar sind (TA-G09). Geplanter Katalog: docs/ROLLEN_RECHTE.md §4.
+_MEMBERS = "Mitglieder"
+# Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
+# sichtbar sind (TA-G09). 0.2: Mitglieder und Import. Geplanter Katalog: docs/ROLLEN_RECHTE.md §3.
 CATALOG: tuple[PermissionDef, ...] = (
+    _p("members.read", _MEMBERS, "Mitglieder und Kontakte ansehen, Liste und Historie"),
+    _p("members.write", _MEMBERS, "Mitglieder und Kontakte anlegen und ändern"),
+    _p("members.archive", _MEMBERS, "Mitglieder und Kontakte archivieren und wiederherstellen"),
+    _p("members.export", _MEMBERS, "Mitglieder- und Kontaktlisten exportieren (CSV mit Formelschutz)"),
+    _p(
+        "members.import",
+        _MEMBERS,
+        "WISO-Import (Probelauf und Übernahme) und verlustfreier Rohdatenexport (zusammen mit Export)",
+    ),
     _p(
         "system.users.manage",
         "System",
@@ -36,6 +45,12 @@ CATALOG: tuple[PermissionDef, ...] = (
     _p("system.ldap.manage", "System", "Verzeichnisdienst (LDAP/AD) und Windows-Anmeldung, Verbindungstest", _SYS),
     _p("system.smtp.manage", "System", "E-Mail-Versand: SMTP, Testmail, Versandprotokoll", _SYS),
     _p("system.settings.manage", "System", "Allgemeine Einstellungen, Sitzungen, VAMIREO-Anwendungen", _SYS),
+    _p(
+        "system.association.manage",
+        "System",
+        "Vereinseinstellungen: Zusatzfelder INDIVIDUELL1–20 und Mitgliedsnummernkreis (ohne Mitgliederdaten)",
+        _SYS,
+    ),
     _p("system.info.read", "System", "System- und Versionsinformationen", _SYS),
     _p("system.logs.read", "System", "Technische Systemprotokolle (ohne personenbezogene Daten)", _SYS),
     _p("system.api_docs.read", "System", "Interne API-Dokumentation", _SYS),
@@ -48,8 +63,8 @@ BY_KEY: dict[str, PermissionDef] = {p.key: p for p in CATALOG}
 SYSTEM_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "system")
 OBJECT_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "object")
 # Rechte, deren Vergabe Zugriff auf Mitglieder-, Bank- oder Förderdaten eröffnet – Vergabe erfordert eine
-# Begründung. Wird mit den fachlichen Rechten ab Phase 0.2 gefüllt.
-PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset()
+# Begründung.
+PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(p.key for p in CATALOG if p.key.startswith("members."))
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
 MFA_SENSITIVE_PREFIX = "system."
 #: Administrationsrechte: nur für lokale Konten wirksam und nur mit Zwei-Faktor-Anmeldung (TA-P01, TA-P03).
@@ -83,6 +98,12 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Systemadministration",
         "Technische Administration und Benutzerverwaltung – keine fachlichen Rechte (TA-A04).",
         frozenset(_with_prefix("system.") | {"config.templates.manage", "audit.read"}),
+    ),
+    RoleDef(
+        "member_management",
+        "Mitgliederverwaltung",
+        "Mitglieder und Kontakte pflegen, archivieren, importieren und exportieren.",
+        frozenset(_with_prefix("members.")),
     ),
 )
 

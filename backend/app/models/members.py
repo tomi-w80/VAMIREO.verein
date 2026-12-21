@@ -1,0 +1,251 @@
+"""Kontakte, Mitglieder und WISO-Import (Phase 0.2, V-M-01 bis V-M-03, V-I-01 bis V-I-04).
+
+Ein Kontakt ist eine Person oder Organisation. Mitglied ist ein Kontakt mit ``is_member``; Spender,
+Lieferanten und andere Nichtmitglieder sind Kontakte ohne dieses Kennzeichen (V-M-03). Alle aus WISO
+stammenden Textfelder werden unverändert als Zeichenkette gehalten (PLZ „01234“, Nummern), Datumsfelder
+als Datum. Die vier Mitgliedschaftsdaten bleiben getrennt; der Status wird nur aus Eintritt, Austritt und
+Archivierung abgeleitet, nicht aus AKTIVVON/AKTIVBIS (Bedeutung offen, OE-05).
+"""
+
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+from app.models._types import check_in, created_at, updated_at, uuid_pk
+
+CONTACT_KINDS = ("person", "organization")
+CUSTOM_FIELD_TYPES = ("text", "date", "number", "choice", "bool")
+CUSTOM_FIELD_SLOTS = 20
+
+
+class Contact(Base):
+    __tablename__ = "contacts"
+    __table_args__ = (
+        CheckConstraint(check_in("kind", CONTACT_KINDS), name="kind"),
+        CheckConstraint("exit_date IS NULL OR entry_date IS NULL OR exit_date >= entry_date", name="exit_after_entry"),
+        Index("uq_contacts_number", "number", unique=True, postgresql_where=text("number IS NOT NULL")),
+        Index("ix_contacts_last_name", "last_name"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="person")
+    is_member: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Mitglieds- bzw. Kontaktnummer (WISO NUMMER), eindeutig und nie wiederverwendet (number_history)
+    number: Mapped[str | None] = mapped_column(String(50))
+    debtor_number: Mapped[str | None] = mapped_column(String(50))
+    # Originalwert der WISO-Spalte ART; Zuordnung zu Mitglied/Kontakt erfolgt über das Import-Mapping
+    art_raw: Mapped[str | None] = mapped_column(String(200))
+
+    salutation: Mapped[str | None] = mapped_column(String(200))
+    title: Mapped[str | None] = mapped_column(String(200))
+    last_name: Mapped[str] = mapped_column(String(500), nullable=False)  # Nachname bzw. Firma/Organisation
+    first_name: Mapped[str | None] = mapped_column(String(500))
+    name_addition: Mapped[str | None] = mapped_column(String(500))
+    street: Mapped[str | None] = mapped_column(String(500))
+    country: Mapped[str | None] = mapped_column(String(200))
+    postal_code: Mapped[str | None] = mapped_column(String(50))  # Zeichenkette, führende Nullen bleiben
+    city: Mapped[str | None] = mapped_column(String(500))
+    phone1: Mapped[str | None] = mapped_column(String(200))
+    phone2: Mapped[str | None] = mapped_column(String(200))
+    fax: Mapped[str | None] = mapped_column(String(200))
+    mobile: Mapped[str | None] = mapped_column(String(200))
+    email: Mapped[str | None] = mapped_column(String(500))
+    website: Mapped[str | None] = mapped_column(String(500))
+    birth_date: Mapped[date | None] = mapped_column(Date)
+    marital_status: Mapped[str | None] = mapped_column(String(200))
+
+    entry_date: Mapped[date | None] = mapped_column(Date)
+    exit_date: Mapped[date | None] = mapped_column(Date)
+    active_from: Mapped[date | None] = mapped_column(Date)  # WISO AKTIVVON, Bedeutung offen (OE-05)
+    active_to: Mapped[date | None] = mapped_column(Date)  # WISO AKTIVBIS, Bedeutung offen (OE-05)
+    notes: Mapped[str | None] = mapped_column(Text)
+    # INDIVIDUELL1–20: Originalwerte als Text, Schlüssel "1" … "20" (V-M-02 Reiter 4)
+    custom_values: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    archive_reason: Mapped[str | None] = mapped_column(String(500))
+
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = updated_at()
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    __mapper_args__ = {"version_id_col": version}
+
+    contact_persons: Mapped[list["ContactPerson"]] = relationship(
+        back_populates="contact", cascade="all, delete-orphan", order_by="ContactPerson.position"
+    )
+
+
+class ContactPerson(Base):
+    """Ansprechpartner (alle zehn WISO-Felder). Mehrere je Kontakt, höchstens einer primär."""
+
+    __tablename__ = "contact_persons"
+    __table_args__ = (
+        Index("uq_contact_persons_primary", "contact_id", unique=True, postgresql_where=text("is_primary")),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    salutation: Mapped[str | None] = mapped_column(String(200))
+    title: Mapped[str | None] = mapped_column(String(200))
+    last_name: Mapped[str | None] = mapped_column(String(500))
+    first_name: Mapped[str | None] = mapped_column(String(500))
+    function: Mapped[str | None] = mapped_column(String(500))  # WISO ANSPRECHPARTNER POSITION
+    phone1: Mapped[str | None] = mapped_column(String(200))
+    phone2: Mapped[str | None] = mapped_column(String(200))
+    fax: Mapped[str | None] = mapped_column(String(200))
+    mobile: Mapped[str | None] = mapped_column(String(200))
+    email: Mapped[str | None] = mapped_column(String(500))
+
+    contact: Mapped[Contact] = relationship(back_populates="contact_persons")
+
+
+class NumberHistory(Base):
+    """Jede je vergebene Mitglieds-/Kontaktnummer. Eine Nummer gehört für immer zu genau einem Kontakt (V-M-03)."""
+
+    __tablename__ = "number_history"
+
+    number: Mapped[str] = mapped_column(String(50), primary_key=True)
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False)
+    assigned_at: Mapped[datetime] = created_at()
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # manual | auto | import
+
+    __table_args__ = (CheckConstraint(check_in("source", ("manual", "auto", "import")), name="source"),)
+
+
+class MemberStatusHistory(Base):
+    """Fachliche Historie der Mitgliedschaftsangaben (V-X-03). Werte als Text, Datum ISO."""
+
+    __tablename__ = "member_status_history"
+    __table_args__ = (Index("ix_member_status_history_contact", "contact_id", "changed_at"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False)
+    changed_at: Mapped[datetime] = created_at()
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    field: Mapped[str] = mapped_column(String(50), nullable=False)
+    old_value: Mapped[str | None] = mapped_column(String(500))
+    new_value: Mapped[str | None] = mapped_column(String(500))
+    reason: Mapped[str | None] = mapped_column(String(500))
+    import_batch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("import_batches.id", ondelete="SET NULL"))
+
+
+class CustomFieldDef(Base):
+    """Beschriftung und Typ der Zusatzfelder INDIVIDUELL1–20 (sys → Vereinseinstellungen)."""
+
+    __tablename__ = "custom_field_defs"
+    __table_args__ = (
+        CheckConstraint(f"slot BETWEEN 1 AND {CUSTOM_FIELD_SLOTS}", name="slot"),
+        CheckConstraint(check_in("field_type", CUSTOM_FIELD_TYPES), name="field_type"),
+    )
+
+    slot: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    label: Mapped[str] = mapped_column(String(100), nullable=False)
+    field_type: Mapped[str] = mapped_column(String(20), nullable=False, default="text")
+    required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    choices: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_at: Mapped[datetime] = updated_at()
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    __mapper_args__ = {"version_id_col": version}
+
+
+class ExternalIdentity(Base):
+    """Quelle + externe Kennung (z. B. WISO DBINDEX) → Kontakt. Grundlage der Dublettenprüfung (V-I-04)."""
+
+    __tablename__ = "external_identities"
+    __table_args__ = (UniqueConstraint("source", "external_id"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    source: Mapped[str] = mapped_column(String(50), nullable=False)
+    external_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False)
+    # Zuletzt übernommene Originalwerte der Quelle; ermöglichen den verlustfreien Rundlauf (V-I-01, V-I-06)
+    source_values: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    last_batch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("import_batches.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = created_at()
+    updated_at: Mapped[datetime] = updated_at()
+
+
+IMPORT_STATUSES = ("analyzed", "applied", "discarded")
+IMPORT_MODES = ("skip", "update", "review")
+ROW_ACTIONS = ("create", "update", "unchanged", "skip", "review", "error")
+
+
+class ImportBatch(Base):
+    """Ein Importvorgang: Originaldatei (geschützt), Einstellungen, Probelauf und Ergebnis (V-I-04)."""
+
+    __tablename__ = "import_batches"
+    __table_args__ = (
+        CheckConstraint(check_in("status", IMPORT_STATUSES), name="status"),
+        CheckConstraint(check_in("mode", IMPORT_MODES), name="mode"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    profile: Mapped[str] = mapped_column(String(50), nullable=False)
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Originaldatei; wird beim Verwerfen entfernt, sonst nach Löschkonzept aufbewahrt (V-I-04)
+    source_data: Mapped[bytes | None] = mapped_column(LargeBinary)
+    encoding: Mapped[str] = mapped_column(String(20), nullable=False)
+    date_profile: Mapped[str] = mapped_column(String(10), nullable=False)
+    had_bom: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    line_ending: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="analyzed")
+    mode: Mapped[str] = mapped_column(String(20), nullable=False, default="review")
+    confirm_number_matches: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    art_mapping: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    file_issues: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)  # Kopfzeile, Struktur
+    counts: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    # Fingerabdruck des letzten Probelaufs; die Übernahme verlangt denselben Stand
+    analysis_hash: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    analyzed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    __mapper_args__ = {"version_id_col": version}
+
+
+class ImportRow(Base):
+    """Eine Datenzeile: Originalwerte unverändert, geplantes bzw. ausgeführtes Ergebnis mit Meldungen."""
+
+    __tablename__ = "import_rows"
+    __table_args__ = (
+        CheckConstraint(check_in("action", ROW_ACTIONS), name="action"),
+        UniqueConstraint("batch_id", "line"),
+        Index("ix_import_rows_batch_action", "batch_id", "action"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    batch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("import_batches.id", ondelete="CASCADE"), nullable=False)
+    line: Mapped[int] = mapped_column(Integer, nullable=False)
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    values: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    action: Mapped[str] = mapped_column(String(20), nullable=False)
+    messages: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    changes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)  # geänderte Felder (Vergleich)
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="SET NULL"))

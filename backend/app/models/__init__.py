@@ -12,6 +12,16 @@ from app.models.identity import (
     UserSession,
 )
 from app.models.mail import EmailMessage, EmailTemplate, SmtpConfig
+from app.models.members import (
+    Contact,
+    ContactPerson,
+    CustomFieldDef,
+    ExternalIdentity,
+    ImportBatch,
+    ImportRow,
+    MemberStatusHistory,
+    NumberHistory,
+)
 from app.models.notifications import Notification
 
 __all__ = [
@@ -32,4 +42,12 @@ __all__ = [
     "EmailTemplate",
     "SmtpConfig",
     "Notification",
+    "Contact",
+    "ContactPerson",
+    "CustomFieldDef",
+    "ExternalIdentity",
+    "ImportBatch",
+    "ImportRow",
+    "MemberStatusHistory",
+    "NumberHistory",
 ]
