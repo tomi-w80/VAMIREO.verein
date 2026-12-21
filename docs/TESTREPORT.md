@@ -19,7 +19,8 @@ B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02
 **CI auf GitHub** ([Lauf 50838920726](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50838920726), Commit
 `d451b96`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0005) und images (Trivy)
 **bestanden**. Nach der Korrektur „Ändern ab“ lokal erneut: 285 Backend-Tests, 40 Vitest, 11 E2E bestanden;
-CI wird nach dem Push nachgetragen.
+CI ([Lauf 50841868220](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50841868220), Commit `60bc379`): alle vier
+Jobs **bestanden**.
 
 **Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).
 
