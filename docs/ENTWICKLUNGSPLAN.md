@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.1 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; neu in 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.2 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Offen beim Verein außerdem B-4/B-5 bestätigen, B-10, B-11, B-13–B-15. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.1 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; neu in 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.2 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Offen beim Verein außerdem B-4/B-5 bestätigen, B-11, B-13–B-15. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -85,13 +85,13 @@ flowchart LR
 
 | Aufgabe | Ergebnis |
 |---|---|
-| Fachliche Grundlage | Festlegung des Vereins vom 21.12.2026, B-12: die nächste Rechnung entsteht automatisch als Entwurf mit Freigabe |
+| Fachliche Grundlage | Festlegungen des Vereins vom 21.12.2026: B-12 – die nächste Rechnung entsteht automatisch als Entwurf mit Freigabe; B-10 – keine Rechnung über 0,00 € |
 | Datenmodell | Migration `20261221_0004`: Tabelle `invoices` mit partiellem Unique-Index je Zuordnung und Zeitraumbeginn (`DATENMODELL.md` §3b) |
-| Ablauf | täglicher Lauf (Celery beat, 05:23 Uhr) und „Fällige jetzt erzeugen“ mit Zeilensperre `SKIP LOCKED`; Fälle zur Prüfung statt stiller Annahmen (B-10, B-15) |
+| Ablauf | täglicher Lauf (Celery beat, 05:23 Uhr) und „Fällige jetzt erzeugen“ mit Zeilensperre `SKIP LOCKED`; beitragsfreie Zeiträume ohne Rechnung (B-10); Fälle zur Prüfung statt stiller Annahmen (B-15) |
 | Rechte | `billing.prepare`, `billing.approve`, Standardrolle „Abrechnung“; Vergabe nur mit Begründung |
 | Oberfläche | verein → Beiträge → Rechnungsentwürfe (Stand, Fälle zur Prüfung, Liste mit Freigabe einzeln und gesammelt, Neu berechnen, Verwerfen); Rechnungen im Reiter „Beiträge & Spenden“ |
 | Nicht umgesetzt | Festschreibung mit Nummer, PDF, Storno, Versand (0.3.2); E-Rechnung (0.3.3); eingebaute Vier-Augen-Sperre (B-11) |
-| Offen beim Verein | B-4/B-5 bestätigen, B-10, B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+| Offen beim Verein | B-4/B-5 bestätigen, B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
 
 ## 5. Risiken
 

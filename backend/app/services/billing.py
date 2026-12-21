@@ -10,7 +10,9 @@ Ablauf je Zuordnung mit „Nächste Rechnung“ ≤ heute (Europe/Berlin):
 2. Je Zuordnung und Zeitraumbeginn höchstens eine nicht verworfene Rechnung: Zeilensperre mit SKIP LOCKED und ein
    partieller Unique-Index verhindern Doppelabrechnung, auch wenn der tägliche Lauf und „Fällige jetzt erzeugen“
    gleichzeitig laufen (AT-03).
-3. Es wird **nichts stillschweigend entschieden**. Ohne Betrag am Rechnungsdatum, bei 0,00 € (B-10 offen), bei
+3. **Keine Rechnung über 0,00 €** (Festlegung B-10 vom 21.12.2026): Beitragsfreie Zeiträume, z. B. bei
+   Ehrenmitgliedern, werden ohne Rechnung übersprungen; „Nächste Rechnung“ rückt trotzdem weiter.
+4. Es wird **nichts stillschweigend entschieden**. Ohne Betrag am Rechnungsdatum, bei
    archiviertem Mitglied oder Zahler und bei mehr als ``MAX_BACKLOG`` nachzuholenden Zeiträumen (B-15 offen)
    entsteht kein Entwurf; „Nächste Rechnung“ bleibt stehen und der Fall erscheint als Hinweis.
 """
@@ -38,7 +40,6 @@ ORIGIN_LABELS = {"automatic": "automatisch", "manual": "von Hand angestoßen"}
 
 ISSUE_LABELS = {
     "missing_rate": "Kein Betrag am Rechnungsdatum",
-    "zero_amount": "Betrag 0,00 €",
     "archived": "Kontakt archiviert",
     "payer_archived": "Zahler archiviert",
     "backlog": "Zu viele offene Zeiträume",
@@ -51,6 +52,11 @@ class Planned:
     period_end: date
     base_amount: Decimal
     total: Decimal
+
+    @property
+    def free(self) -> bool:
+        """Beitragsfreier Zeitraum: keine Rechnung über 0,00 € (B-10)."""
+        return self.total == 0
 
 
 @dataclass(frozen=True)
@@ -108,14 +114,6 @@ def plan_assignment(db: Session, a: MemberContribution, today: date) -> Plan:
             break
         amount = dom.total(base, a.additional_amount)
         assert amount is not None
-        if amount == 0:
-            result.issue = _issue(
-                a,
-                start,
-                "zero_amount",
-                "Betrag 0,00 €: Ob dafür eine Rechnung entsteht, ist noch nicht festgelegt (B-10).",
-            )
-            break
         result.planned.append(Planned(start, dom.period_end(start, a.interval, a.anchor_day), base, amount))
     return result
 
@@ -152,6 +150,8 @@ class GenerationResult:
     already_billed: int = 0
     issues: list[Issue] = field(default_factory=list)
     skipped_locked: int = 0
+    #: beitragsfreie Zeiträume, für die keine Rechnung entstand (B-10)
+    free_periods: int = 0
 
 
 def _exists_for_period(db: Session, assignment_id: uuid.UUID, start: date) -> bool:
@@ -193,7 +193,9 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
         if p.issue:
             result.issues.append(p.issue)
         for x in p.planned:
-            if _exists_for_period(db, a.id, x.period_start):
+            if x.free:
+                result.free_periods += 1
+            elif _exists_for_period(db, a.id, x.period_start):
                 result.already_billed += 1
             else:
                 db.add(_new_invoice(db, a, x, actor, origin))
@@ -201,14 +203,20 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
             a.next_invoice_date = dom.following(x.period_start, a.interval, a.anchor_day, a.valid_to)
         if p.planned:
             db.flush()
-    if result.created:
+    if result.created or result.free_periods:
         audit.record(
             db,
             "billing.drafts_generated",
             actor,
-            details={"created": result.created, "origin": origin, "issues": len(result.issues)},
+            details={
+                "created": result.created,
+                "free_periods": result.free_periods,
+                "origin": origin,
+                "issues": len(result.issues),
+            },
             system=actor.user_id is None,
         )
+    if result.created:
         _notify(db, result.created, today)
     return result
 
@@ -288,7 +296,7 @@ def recalculate(db: Session, inv: Invoice, version: int, actor: Actor) -> bool:
     amount = dom.total(base, a.additional_amount)
     assert amount is not None
     if amount == 0:
-        raise bad_request("Der Betrag wäre 0,00 €. Bitte den Entwurf verwerfen (B-10 ist noch offen).")
+        raise bad_request("Der Betrag wäre 0,00 €; dafür entsteht keine Rechnung (B-10). Bitte den Entwurf verwerfen.")
     tracked = (
         "recipient_contact_id",
         "base_amount",

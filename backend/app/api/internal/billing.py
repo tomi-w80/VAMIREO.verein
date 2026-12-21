@@ -311,6 +311,8 @@ class DueOut(BaseModel):
     today: date
     due_count: int
     due_sum: Decimal
+    #: beitragsfreie Zeiträume, die ohne Rechnung übersprungen werden (B-10)
+    free_count: int
     issues: list[IssueOut]
 
 
@@ -337,10 +339,12 @@ def due(principal: Principal = Depends(_view), db: Session = Depends(get_db)) ->
     """Was „Fällige jetzt erzeugen“ bzw. der nächste tägliche Lauf anlegen würde, und welche Fälle er auslässt."""
     today = berlin_today()
     p = svc.preview(db, today)
+    billable = [x for _, x in p.planned if not x.free]
     return DueOut(
         today=today,
-        due_count=len(p.planned),
-        due_sum=sum((x.total for _, x in p.planned), Decimal("0.00")),
+        due_count=len(billable),
+        due_sum=sum((x.total for x in billable), Decimal("0.00")),
+        free_count=len(p.planned) - len(billable),
         issues=_issues_out(db, p.issues),
     )
 
@@ -349,6 +353,7 @@ class GenerateOut(BaseModel):
     created: int
     already_billed: int
     skipped_locked: int
+    free_periods: int
     issues: list[IssueOut]
 
 
@@ -362,5 +367,6 @@ def generate(principal: Principal = Depends(_prepare), db: Session = Depends(get
         created=result.created,
         already_billed=result.already_billed,
         skipped_locked=result.skipped_locked,
+        free_periods=result.free_periods,
         issues=issues,
     )

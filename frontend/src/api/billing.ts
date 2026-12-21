@@ -58,6 +58,8 @@ export interface DueInfo {
   today: string;
   due_count: number;
   due_sum: string;
+  /** beitragsfreie Zeiträume, die ohne Rechnung übersprungen werden (B-10) */
+  free_count: number;
   issues: BillingIssue[];
 }
 
@@ -65,6 +67,7 @@ export interface GenerateResult {
   created: number;
   already_billed: number;
   skipped_locked: number;
+  free_periods: number;
   issues: BillingIssue[];
 }
 

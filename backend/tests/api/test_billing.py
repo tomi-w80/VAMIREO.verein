@@ -222,13 +222,11 @@ def test_ended_assignment_stops_billing(db, staff, fixed_today):  # noqa: ANN001
 
 
 def test_cases_without_rule_are_reported_not_billed(db, staff, fixed_today):  # noqa: ANN001
-    """Nichts wird stillschweigend entschieden: fehlender Betrag, 0 € (B-10), Rückstand (B-15), Archiv."""
+    """Nichts wird stillschweigend entschieden: fehlender Betrag, Rückstand (B-15), Archiv."""
     future = _type(staff, "Neu ab 2030", "10.00", valid_from="2030-01-01")
-    free = _type(staff, "Ehrenmitglied", "0.00")
     normal = _type(staff, "Normaltarif", "40.00")
-    c1, c2, c3, c4 = (_contact(staff, f"Fall{i}") for i in range(4))
+    c1, c3, c4 = (_contact(staff, f"Fall{i}") for i in (1, 3, 4))
     _assign(staff, c1["id"], future["id"], next_invoice_date="2027-01-01")
-    _assign(staff, c2["id"], free["id"], next_invoice_date="2027-01-01")
     _assign(staff, c3["id"], normal["id"], interval="monthly", valid_from="2025-06-01", next_invoice_date="2025-06-01")
     _assign(staff, c4["id"], normal["id"], next_invoice_date="2027-01-01")
     r = staff.client.post(f"{MEMBERS}/{c4['id']}/archive", json={"version": c4["version"], "reason": "Testfall"})
@@ -236,12 +234,31 @@ def test_cases_without_rule_are_reported_not_billed(db, staff, fixed_today):  # 
 
     due = staff.client.get(f"{API}/due").json()
     assert due["due_count"] == 0
-    assert sorted(i["code"] for i in due["issues"]) == ["archived", "backlog", "missing_rate", "zero_amount"]
+    assert sorted(i["code"] for i in due["issues"]) == ["archived", "backlog", "missing_rate"]
     result = staff.client.post(f"{API}/generate").json()
-    assert result["created"] == 0 and len(result["issues"]) == 4
+    assert result["created"] == 0 and len(result["issues"]) == 3
     # „Nächste Rechnung“ bleibt stehen, damit nach der Klärung nichts verloren geht
     dates = sorted(str(d) for d in db.execute(select(MemberContribution.next_invoice_date)).scalars())
-    assert dates == ["2025-06-01", "2027-01-01", "2027-01-01", "2027-01-01"]
+    assert dates == ["2025-06-01", "2027-01-01", "2027-01-01"]
+
+
+def test_free_periods_create_no_invoice(db, staff, fixed_today):  # noqa: ANN001
+    """B-10 (Festlegung 21.12.2026): keine Rechnung über 0,00 €; das Datum rückt trotzdem weiter."""
+    free = _type(staff, "Ehrenmitglied", "0.00")
+    c = _contact(staff, "Ehrenfeld")
+    _assign(staff, c["id"], free["id"], next_invoice_date="2026-01-01")
+    due = staff.client.get(f"{API}/due").json()
+    assert due["due_count"] == 0 and due["free_count"] == 2 and due["issues"] == []
+    result = staff.client.post(f"{API}/generate").json()
+    assert result["created"] == 0 and result["free_periods"] == 2 and result["issues"] == []
+    assert db.execute(select(func.count()).select_from(Invoice)).scalar() == 0
+    a = db.execute(select(MemberContribution)).scalar_one()
+    assert str(a.next_invoice_date) == "2028-01-01"
+    # Mit persönlichem Betrag ist der Zeitraum nicht mehr beitragsfrei
+    c2 = _contact(staff, "Spendabel")
+    _assign(staff, c2["id"], free["id"], additional_amount="5.00", next_invoice_date="2027-01-01")
+    assert staff.client.post(f"{API}/generate").json()["created"] == 1
+    assert Decimal(_drafts(staff)["items"][0]["total"]) == Decimal("5.00")
 
 
 def test_parallel_runs_create_each_period_once(db, staff, fixed_today):  # noqa: ANN001

@@ -11,15 +11,16 @@ Testtag abhängen. Umgebung wie 0.2.0.
 
 | Prüfung | Befehl | Ergebnis | Hinweis |
 |---|---|---|---|
-| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **254 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 2 Unit-Tests (fällige Zeiträume, Grenze von 12 nachzuholenden Zeiträumen), 18 API-Tests Rechnungsentwürfe (Rechte und Rollentrennung, Erzeugung mit Weitersetzen, AT-02 an erzeugten Entwürfen, Zahler, einmalig, Ende, Fälle zur Prüfung, **zwei parallele Läufe in Threads gegen echte PostgreSQL**, Unique-Index, täglicher Hintergrundlauf mit Benachrichtigung, Freigabe einzeln/gesammelt/zurück, Neu berechnen, Verwerfen mit erneuter Abrechnung, Schutz abgerechneter Zuordnungen, Suche und Seiten); LDAP gegen Samba-Test-AD (**Simulation**) |
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **255 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 2 Unit-Tests (fällige Zeiträume, Grenze von 12 nachzuholenden Zeiträumen), 19 API-Tests Rechnungsentwürfe (Rechte und Rollentrennung, Erzeugung mit Weitersetzen, AT-02 an erzeugten Entwürfen, Zahler, einmalig, Ende, beitragsfreie Zeiträume ohne Rechnung (B-10), Fälle zur Prüfung, **zwei parallele Läufe in Threads gegen echte PostgreSQL**, Unique-Index, täglicher Hintergrundlauf mit Benachrichtigung, Freigabe einzeln/gesammelt/zurück, Neu berechnen, Verwerfen mit erneuter Abrechnung, Schutz abgerechneter Zuordnungen, Suche und Seiten); LDAP gegen Samba-Test-AD (**Simulation**) |
 | Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Tabelle `invoices`, partieller Unique-Index; Modell und Migration stimmen überein |
 | Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
 | Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | neu: Menüpunkt „Rechnungsentwürfe“ nur mit `billing.prepare` oder `billing.approve` |
 | End-to-End mit axe | `playwright test` | **10 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: „Nächste Rechnung“ auf heute korrigieren, Fällige jetzt erzeugen (50,00 €), Freigabe über Auswahl, Dialog Verwerfen, Rechnungen im Mitgliederreiter; axe auf der neuen Seite und den Dialogen |
 
 **CI auf GitHub** ([Lauf 50827566844](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50827566844), Commit
-`cf9907d`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0004) und images (Trivy)
-**bestanden**.
+`cf9907d`, vor der Festlegung B-10): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0004)
+und images (Trivy) **bestanden**. Nach B-10 (keine Rechnung über 0,00 €) lokal erneut: 255 Backend-Tests,
+40 Vitest, 10 E2E bestanden; CI-Ergebnis zum Nachtrag wird ergänzt.
 
 **Nicht geprüft:** Der tägliche Zeitplan im laufenden Celery-beat-Dienst (geprüft ist die Aufgabe selbst, direkt
 aufgerufen); Festschreibung, Nummern, PDF und Versand (nicht enthalten).

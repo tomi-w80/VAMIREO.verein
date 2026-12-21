@@ -243,14 +243,15 @@ Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im A
 
 **verein → Beiträge → Rechnungsentwürfe** (Recht `billing.prepare` zum Erzeugen, Neu berechnen und Verwerfen, `billing.approve` zum Freigeben; ansehen darf, wer eines der beiden hat). Festlegung des Vereins: Die nächste Rechnung erzeugt sich selbst, und zwar als **Entwurf zur Freigabe** (B-12).
 
-**So entstehen Entwürfe:** Jeden Morgen (gegen 05:23 Uhr) prüft die Anwendung alle Zuordnungen. Ist das Datum „Nächste Rechnung“ erreicht, entsteht für den Zeitraum ein Entwurf über den Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags, an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter; bei „einmalig“ und nach dem Ende der Zuordnung entfällt sie. Sind mehrere Zeiträume fällig (z. B. nach einer Korrektur), entsteht je Zeitraum ein Entwurf. Wer Rechnungsentwürfe sehen darf, erhält eine Benachrichtigung. **Fällige jetzt erzeugen** startet denselben Lauf sofort. Jeder Zeitraum wird je Zuordnung nur einmal abgerechnet, auch wenn beide Läufe gleichzeitig arbeiten.
+**So entstehen Entwürfe:** Jeden Morgen (gegen 05:23 Uhr) prüft die Anwendung alle Zuordnungen. Ist das Datum „Nächste Rechnung“ erreicht, entsteht für den Zeitraum ein Entwurf über den Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags, an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter; bei „einmalig“ und nach dem Ende der Zuordnung entfällt sie. Sind mehrere Zeiträume fällig (z. B. nach einer Korrektur), entsteht je Zeitraum ein Entwurf. Wer Rechnungsentwürfe sehen darf, erhält eine Benachrichtigung. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
+
+**Beitragsfrei (z. B. Ehrenmitglieder):** Beträgt die Summe 0,00 €, entsteht **keine Rechnung** (Festlegung B-10); „Nächste Rechnung“ rückt trotzdem weiter. Die Übersicht zeigt diese Zeiträume unter „Heute fällig“ gesondert. Mit einem persönlichen zzgl. Betrag entsteht eine Rechnung über diesen Betrag. Jeder Zeitraum wird je Zuordnung nur einmal abgerechnet, auch wenn beide Läufe gleichzeitig arbeiten.
 
 **Stand:** Anzahl und Summe der Entwürfe und der freigegebenen Rechnungen, was heute fällig, aber noch nicht erzeugt ist, und die **Fälle zur Prüfung**. Für diese Fälle entsteht kein Entwurf, und „Nächste Rechnung“ bleibt stehen, bis Sie den Fall geklärt haben:
 
 | Fall | Bedeutung | Abhilfe |
 |---|---|---|
 | Kein Betrag am Rechnungsdatum | Der Pooleintrag hat an diesem Datum noch keinen Betrag | Betrag ab einem früheren Datum anlegen oder „Nächste Rechnung“ korrigieren |
-| Betrag 0,00 € | Ob für beitragsfreie Mitglieder eine Rechnung entsteht, ist noch nicht festgelegt (B-10) | bis zur Festlegung nichts zu tun |
 | Zu viele offene Zeiträume | Mehr als 12 Zeiträume wären nachzuholen, z. B. nach einem Import mit altem Datum | „Nächste Rechnung“ der Zuordnung prüfen und korrigieren |
 | Kontakt bzw. Zahler archiviert | Das Mitglied oder der abweichende Zahler ist archiviert | Zuordnung beenden oder Zahler ändern |
 

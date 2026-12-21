@@ -89,8 +89,10 @@ das Datum um ein Intervall weiter (einmalig bzw. nach dem Ende der Zuordnung: ke
 
 - Eindeutig je Zuordnung und Zeitraumbeginn: Zeilensperre mit `SKIP LOCKED` je Zuordnung und partieller
   Unique-Index; ein paralleler Lauf überspringt gesperrte Zuordnungen, ein wiederholter Lauf findet nichts mehr.
+- Keine Rechnung über 0,00 € (B-10, entschieden 21.12.2026): Beitragsfreie Zeiträume werden ohne Rechnung
+  übersprungen; „Nächste Rechnung“ rückt weiter, das Audit-Protokoll zählt sie.
 - Nichts wird stillschweigend entschieden. Kein Entwurf, „Nächste Rechnung“ bleibt stehen und der Fall erscheint
-  „zur Prüfung“, wenn am Rechnungsdatum kein Betrag besteht, die Summe 0,00 € ist (B-10 offen), Mitglied oder
+  „zur Prüfung“, wenn am Rechnungsdatum kein Betrag besteht, Mitglied oder
   Zahler archiviert sind oder mehr als 12 Zeiträume nachzuholen wären (B-15 offen, z. B. nach Import).
 - Benachrichtigung an alle mit `billing.prepare` oder `billing.approve`, wenn neue Entwürfe entstanden sind.
 - Die Erzeugung folgt den abgeleiteten Regeln B-4 (erste Rechnung über ein volles Intervall) und B-5 (keine

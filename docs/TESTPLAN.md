@@ -115,7 +115,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bereich | Tests | Anforderungen |
 |---|---|---|
 | Fällige Zeiträume | `tests/unit/test_contributions_domain.py`: Zeiträume bis heute und bis zum Ende der Zuordnung, Monatsende, einmalig, Grenze von 12 nachzuholenden Zeiträumen | V-B-04 |
-| Erzeugung | `tests/api/test_billing.py`: Entwurf je Zeitraum mit Betrag, Fälligkeit, Empfänger (Zahler), Weitersetzen von „Nächste Rechnung“, Wiederholung ohne Doppelung, Betrag am Rechnungsdatum (AT-02), Fälle zur Prüfung ohne stille Annahme (kein Betrag, 0 €, Rückstand, archiviert) | V-B-04, AT-02 |
+| Erzeugung | `tests/api/test_billing.py`: Entwurf je Zeitraum mit Betrag, Fälligkeit, Empfänger (Zahler), Weitersetzen von „Nächste Rechnung“, Wiederholung ohne Doppelung, Betrag am Rechnungsdatum (AT-02), keine Rechnung über 0,00 € mit Weitersetzen des Datums (B-10), Fälle zur Prüfung ohne stille Annahme (kein Betrag, Rückstand, archiviert) | V-B-04, AT-02 |
 | Eindeutigkeit | zwei gleichzeitige Läufe in Threads gegen echte PostgreSQL; Unique-Index weist einen zweiten Entwurf für denselben Zeitraum ab; täglicher Hintergrundlauf wiederholbar | AT-03 (Teil) |
 | Bearbeitung | Freigabe einzeln und gesammelt mit Versionsprüfung, Freigabe zurücknehmen, Neu berechnen nur für Entwürfe, Verwerfen nur mit Grund, erneute Abrechnung nur für die letzte Rechnung; abgerechnete Zuordnungen nicht löschbar, Pooleintrag nicht korrigierbar, Ende nicht vor abgerechnetem Zeitraum | V-B-04 |
 | Rechte | ohne `billing.*` (auch Administration und Beitragsverwaltung) 403; Vorbereiten und Freigeben auf getrennte Rollen verteilbar; Vergabe der Rolle „Abrechnung“ nur mit Begründung; Rechteabdeckungstest | V-R-02, TA-A04 |

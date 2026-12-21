@@ -94,7 +94,7 @@ function DueCard({ meta }: { meta: BillingMeta }) {
           <button
             className="btn primary"
             type="button"
-            disabled={generate.isPending || !d || d.due_count === 0}
+            disabled={generate.isPending || !d || d.due_count + d.free_count === 0}
             onClick={async () => setResult(await generate.mutateAsync(undefined).catch(() => null))}
           >
             Fällige jetzt erzeugen
@@ -105,6 +105,8 @@ function DueCard({ meta }: { meta: BillingMeta }) {
       {result && (
         <Alert kind={result.created ? "ok" : "info"}>
           {result.created === 1 ? "1 Entwurf erzeugt." : `${result.created} Entwürfe erzeugt.`}
+          {result.free_periods > 0 &&
+            ` ${result.free_periods} beitragsfreie Zeiträume ohne Rechnung übersprungen.`}
           {result.issues.length > 0 && ` ${result.issues.length} Fälle zur Prüfung, siehe unten.`}
         </Alert>
       )}
@@ -120,6 +122,11 @@ function DueCard({ meta }: { meta: BillingMeta }) {
         <div className="stat">
           <span className="stat-value">{d?.due_count ?? "–"}</span>
           <span className="stat-label">Heute fällig, noch nicht erzeugt ({formatEuro(d?.due_sum)})</span>
+          {d && d.free_count > 0 && (
+            <span className="small muted">
+              dazu {d.free_count} beitragsfreie Zeiträume, für die keine Rechnung entsteht
+            </span>
+          )}
         </div>
         <div className={`stat${d && d.issues.length ? " warn" : ""}`}>
           <span className="stat-value">{d?.issues.length ?? "–"}</span>

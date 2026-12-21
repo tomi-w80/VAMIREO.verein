@@ -11,7 +11,8 @@ Zweiter Schritt der Phase 0.3 nach der Festlegung des Vereins B-12: **Die nächs
 
 - **Rechnungsentwürfe** (verein → Beiträge → Rechnungsentwürfe): Jeden Morgen entsteht für jede Zuordnung, deren Datum „Nächste Rechnung“ erreicht ist, ein Entwurf je fälligem Zeitraum: Betrag des Pooleintrags am Rechnungsdatum zuzüglich des persönlichen Betrags, an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
 - Jeder Zeitraum wird je Zuordnung **nur einmal** abgerechnet, auch wenn zwei Läufe gleichzeitig arbeiten oder ein Lauf wiederholt wird.
-- **Fälle zur Prüfung** statt stiller Annahmen: Ohne Betrag am Rechnungsdatum, bei 0,00 € (B-10 offen), bei archiviertem Mitglied oder Zahler und bei mehr als 12 nachzuholenden Zeiträumen entsteht kein Entwurf; der Fall wird angezeigt und „Nächste Rechnung“ bleibt stehen.
+- **Keine Rechnung über 0,00 €** (Festlegung B-10): Beitragsfreie Zeiträume, z. B. bei Ehrenmitgliedern, werden ohne Rechnung übersprungen; „Nächste Rechnung“ rückt weiter.
+- **Fälle zur Prüfung** statt stiller Annahmen: Ohne Betrag am Rechnungsdatum, bei archiviertem Mitglied oder Zahler und bei mehr als 12 nachzuholenden Zeiträumen entsteht kein Entwurf; der Fall wird angezeigt und „Nächste Rechnung“ bleibt stehen.
 - **Freigeben** einzeln oder gesammelt, **Freigabe zurücknehmen**, **Neu berechnen** (übernimmt Korrekturen an Zuordnung und Pool in einen Entwurf) und **Verwerfen** mit Grund, auf Wunsch mit erneuter Abrechnung des Zeitraums.
 - Im Reiter „Beiträge & Spenden“ der Mitgliedsmaske stehen die **Rechnungen** des Mitglieds, auch solche, die es als Zahler für andere erhält.
 - Benachrichtigung (Glocke), wenn neue Entwürfe entstanden sind.
@@ -28,7 +29,7 @@ Zweiter Schritt der Phase 0.3 nach der Festlegung des Vereins B-12: **Die nächs
 
 ### Dokumentation
 
-- Festlegung B-12 in Entscheidungsvorlage 0.3, OE-06 und Feinkonzept (§2.2, §3a, §4); Benutzerhandbuch §8.5, Administrationshandbuch (Rechte, Rolle, täglicher Lauf), Datenmodell §3b, Rollen und Rechte.
+- Festlegungen B-12 und B-10 in Entscheidungsvorlage 0.3, OE-06 und Feinkonzept (§2.2, §3a, §4); Benutzerhandbuch §8.5, Administrationshandbuch (Rechte, Rolle, täglicher Lauf), Datenmodell §3b, Rollen und Rechte.
 
 ## [0.3.0] – 2026-12-21
 
