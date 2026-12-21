@@ -21,6 +21,10 @@ Festlegungen des Vereins zum WISO-Mitgliederbestand umgesetzt (offene Entscheidu
 - **WISO-Import:** Die Zusatzfelder INDIVIDUELL1–20 werden nicht mehr übernommen. Vorhandene Werte nennt der Probelauf als Hinweis; sie bleiben für den verlustfreien Rückexport erhalten. Die Zusatzfelder der Anwendung stehen für eigene Angaben des Vereins zur Verfügung.
 - Sortierung nach Nummer: `9.950` vor `10.081`, Nummern in anderer Schreibweise danach.
 
+### Behoben
+
+- sys → Vereinseinstellungen: Die Meldung „Gespeichert.“ beim Nummernkreis verschwand, sobald die Seite den neuen Stand nachgeladen hatte.
+
 ## [0.2.1] – 2026-12-21
 
 Korrektur des WISO-Imports nach dem Abgleich mit den Strukturmerkmalen eines Originalexports. **Nicht produktionsbereit.**

@@ -58,6 +58,8 @@ export function AssociationPage() {
     queryFn: () => api.get<AssociationSettings>("/admin/association"),
   });
   const [editing, setEditing] = useState<CustomField | null>(null);
+  // Erfolgsmeldung außerhalb der Karte: die Karte wird mit jeder neuen Version neu aufgebaut
+  const [rangeSaved, setRangeSaved] = useState(false);
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorAlert error={q.error} />;
   const types = q.data.custom_field_types;
@@ -71,12 +73,18 @@ export function AssociationPage() {
           </p>
         </div>
       </div>
-      <NumberRangeCard key={q.data.number_range.version} range={q.data.number_range} />
+      <NumberRangeCard
+        key={q.data.number_range.version}
+        range={q.data.number_range}
+        saved={rangeSaved}
+        onSaved={setRangeSaved}
+      />
       <div className="card">
-        <h2 className="h4">Zusatzfelder (WISO INDIVIDUELL1–20)</h2>
+        <h2 className="h4">Zusatzfelder</h2>
         <p className="muted">
-          Beschriftung, Typ und Pflichtstatus der 20 Zusatzfelder. Importierte Originalwerte bleiben
-          unverändert; ein Typwechsel ist nur möglich, wenn alle vorhandenen Werte zum neuen Typ passen.
+          Beschriftung, Typ und Pflichtstatus von 20 Zusatzfeldern für eigene Angaben des Vereins. Der
+          WISO-Import füllt sie nicht; beim WISO-Export werden sie als INDIVIDUELL1–20 geschrieben. Ein
+          Typwechsel ist nur möglich, wenn alle vorhandenen Werte zum neuen Typ passen.
         </p>
         <div className="table-wrap">
           <table>
@@ -126,7 +134,15 @@ export function AssociationPage() {
   );
 }
 
-function NumberRangeCard({ range }: { range: NumberRange }) {
+function NumberRangeCard({
+  range,
+  saved,
+  onSaved,
+}: {
+  range: NumberRange;
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
+}) {
   const qc = useQueryClient();
   const [form, setForm] = useState(range);
   const save = useAction(
@@ -143,8 +159,11 @@ function NumberRangeCard({ range }: { range: NumberRange }) {
   );
   async function submit(e: FormEvent) {
     e.preventDefault();
+    onSaved(false);
     const r = await save.mutateAsync(form).catch(() => null);
-    if (r) qc.invalidateQueries({ queryKey: ["association-settings"] });
+    if (!r) return;
+    onSaved(true);
+    qc.invalidateQueries({ queryKey: ["association-settings"] });
   }
   // Neue Nummern folgen der höchsten vergebenen Nummer, frühestens „Nächste Nummer“ (wie im Backend)
   const highest = range.highest_assigned !== null ? parseNumber(range, range.highest_assigned) : null;
@@ -158,7 +177,7 @@ function NumberRangeCard({ range }: { range: NumberRange }) {
         Nummern nie wiederverwendet.
       </Alert>
       <ErrorAlert error={save.error} />
-      {save.isSuccess && <Alert kind="ok">Gespeichert.</Alert>}
+      {saved && !save.isPending && <Alert kind="ok">Gespeichert.</Alert>}
       <label className="check">
         <input
           type="checkbox"
