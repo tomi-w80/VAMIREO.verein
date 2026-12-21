@@ -102,7 +102,7 @@ flowchart LR
 | Berechnung | reine Funktionen in `app/domain/contributions.py` (Raster ab Geschäftsjahresbeginn, sechs Regeln, „beitragsfrei in den letzten N Monaten“, zzgl. Betrag wahlweise anteilig, kaufmännische Rundung) mit Tabellentests |
 | Oberfläche | Dialog des Pooleintrags „Abrechnungszeitraum (laut Satzung)“; Anteil in Pool-Tabelle, Vorschau der nächsten Rechnung, Rechnungsentwürfen und Mitgliedsmaske |
 | Zuschnitt | Festschreibung mit Nummer, PDF, Storno, Versand wird 0.3.3, E-Rechnung 0.3.4 |
-| Nicht umgesetzt | automatische Prüfung auf Überschneidung nach „Ändern ab“ mit noch nicht abgerechneten Zeiträumen (bekannte Grenze, `KONZEPT_PHASE_0.3.md` §3b) |
+| Korrektur | „Ändern ab“ rechnet keinen Zeitraum doppelt ab: neue Zuordnung erst nach dem letzten von der bisherigen abgedeckten Tag, Prüfung auch beim Korrigieren (`KONZEPT_PHASE_0.3.md` §3b) |
 | Offen beim Verein | B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
 
 ## 5. Risiken

@@ -276,6 +276,28 @@ def due_periods(
     return DuePeriods(tuple(starts))
 
 
+def last_period_end(
+    next_invoice: date | None,
+    interval: str,
+    anchor_day: int | None,
+    valid_to: date | None,
+    schedule: Schedule = INDIVIDUAL,
+) -> date | None:
+    """Letzter Tag, bis zu dem eine Zuordnung ab ``next_invoice`` noch abrechnet: Ende des letzten Zeitraums, der
+    spätestens am ``valid_to`` beginnt (beim Austritt keine Erstattung, B-5). ``None``: nichts mehr abzurechnen;
+    ``date.max``: ohne Ende unbegrenzt."""
+    if next_invoice is None or (valid_to is not None and next_invoice > valid_to):
+        return None
+    if valid_to is None:
+        return next_invoice if interval not in INTERVAL_MONTHS else date.max
+    last = next_invoice
+    current: date | None = next_invoice
+    while current is not None and current <= valid_to:
+        last = current
+        current = next_date(current, interval, anchor_day, schedule)
+    return period_end(last, interval, anchor_day, schedule)
+
+
 def following(
     start: date, interval: str, anchor_day: int | None, valid_to: date | None, schedule: Schedule = INDIVIDUAL
 ) -> date | None:

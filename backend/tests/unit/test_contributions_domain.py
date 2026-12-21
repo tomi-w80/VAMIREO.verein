@@ -203,3 +203,14 @@ def test_due_periods_in_fiscal_year_mode() -> None:
     due = dom.due_periods(date(2027, 8, 15), "yearly", 15, None, date(2029, 1, 5), schedule=_fy())
     assert due.starts == (date(2027, 8, 15), date(2028, 1, 1), date(2029, 1, 1))
     assert dom.following(date(2027, 8, 15), "yearly", 15, None, _fy()) == date(2028, 1, 1)
+
+
+def test_last_period_end_bills_started_period_fully() -> None:
+    # Ende am 30.06.: der am 01.01. begonnene Jahreszeitraum wird ganz abgerechnet (keine Erstattung, B-5)
+    assert dom.last_period_end(date(2027, 1, 1), "yearly", 1, date(2027, 6, 30)) == date(2027, 12, 31)
+    assert dom.last_period_end(date(2027, 1, 1), "quarterly", 1, date(2027, 6, 30)) == date(2027, 6, 30)
+    assert dom.last_period_end(date(2027, 8, 15), "yearly", 15, date(2028, 3, 1), _fy()) == date(2028, 12, 31)
+    assert dom.last_period_end(date(2027, 7, 1), "yearly", 1, date(2027, 6, 30)) is None
+    assert dom.last_period_end(None, "yearly", 1, date(2027, 6, 30)) is None
+    assert dom.last_period_end(date(2027, 1, 1), "yearly", 1, None) == date.max
+    assert dom.last_period_end(date(2027, 1, 1), "once", 1, None) == date(2027, 1, 1)

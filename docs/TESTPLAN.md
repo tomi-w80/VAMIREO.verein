@@ -127,6 +127,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 |---|---|---|
 | Raster und Anteil | `tests/unit/test_contributions_domain.py`: Rasterbeginn bei Geschäftsjahr ab Januar, Juli, Oktober und Quartalen ab Februar; Zeiträume bis Rasterende, danach Rasteranfang; alle sechs Regeln (auch Schaltjahr taggenau), voll am Rasteranfang, individuell und einmalig ohne Anteil; „beitragsfrei in den letzten N Monaten“; kaufmännische Rundung; zzgl. Betrag anteilig oder voll | V-B-01, V-B-02, AT-02 |
 | Erzeugung | `tests/api/test_billing.py`: Eintritt 15.08. → 5/12 mit zzgl. Betrag, danach volles Geschäftsjahr; Anteil im Entwurf und in der Vorschau; Regeländerung wirkt nach „Neu berechnen“; Geschäftsjahr ab 01.07. mit beitragsfreiem Beginn im Mai (keine Nullrechnung) | V-B-04, B-10 |
+| „Ändern ab“ ohne Doppelung | `test_last_period_end_bills_started_period_fully`; `test_change_from_date_does_not_bill_period_twice` (Wechsel ab 01.07. bei offenem Jahr: neue Zuordnung ab 01.01. des Folgejahres, zu frühe Daten abgewiesen, Lauf erzeugt je Zeitraum genau eine Rechnung); `test_correcting_predecessor_must_not_reach_into_successor` | V-B-02, V-B-04 |
 | Prüfung der Eingaben | anteilige Regel und „beitragsfrei“ nur bei „nach Geschäftsjahr“ (Dienst und Check-Constraint), unbekannte Werte abgewiesen | V-B-01 |
 | Oberfläche | E2E mit axe: Pooleintrag „nach Geschäftsjahr“ anlegen, Zuordnung mit Beginn 15.08.2026 zeigt 15,00 € bis 31.12.2026 „anteilig 5 von 12 Monaten“ | V-B-01, TA-F01 |
 

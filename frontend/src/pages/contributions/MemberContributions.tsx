@@ -439,7 +439,11 @@ function AssignmentDialog({
             value={form.next_invoice_date}
             onChange={(e) => setForm({ ...form, next_invoice_date: e.target.value })}
             error={err("next_invoice_date")}
-            hint="Leer: am Beginn. Der Abrechnungszeitraum beginnt an diesem Datum."
+            hint={
+              mode.kind === "change"
+                ? "Leer: nach dem letzten Zeitraum, den die bisherige Zuordnung abrechnet (frühestens am Datum der Änderung). So wird kein Zeitraum doppelt abgerechnet."
+                : "Leer: am Beginn. Der Abrechnungszeitraum beginnt an diesem Datum."
+            }
           />
         </div>
         <PayerPicker

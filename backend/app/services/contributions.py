@@ -604,6 +604,86 @@ def _check_end_after_billed(db: Session, assignment_id: uuid.UUID, end: date, fi
         )
 
 
+def covered_until(
+    db: Session,
+    a: MemberContribution,
+    ctype: ContributionType,
+    *,
+    interval: str,
+    anchor_day: int | None,
+    valid_to: date | None,
+    next_invoice_date: date | None,
+) -> date | None:
+    """Letzter Tag, den die Zuordnung abgerechnet hat oder bis ``valid_to`` noch abrechnen wird. Ein Zeitraum, der
+    vor dem Ende beginnt, wird ganz abgerechnet (keine Erstattung, B-5). ``None``: nichts abgerechnet, nichts offen."""
+    billed = db.execute(
+        select(func.max(Invoice.period_end)).where(
+            Invoice.member_contribution_id == a.id, Invoice.status != "discarded"
+        )
+    ).scalar()
+    pending = dom.last_period_end(
+        next_invoice_date, interval, anchor_day, valid_to, schedule_of(ctype, fiscal_year_start(db))
+    )
+    ends = [d for d in (billed, pending) if d is not None]
+    return max(ends) if ends else None
+
+
+def _first_billing_start(db: Session, a: MemberContribution) -> date | None:
+    """Beginn des ersten Zeitraums, den die Zuordnung abgerechnet hat oder als nächsten abrechnet."""
+    first = db.execute(
+        select(func.min(Invoice.period_start)).where(
+            Invoice.member_contribution_id == a.id, Invoice.status != "discarded"
+        )
+    ).scalar()
+    starts = [d for d in (first, a.next_invoice_date) if d is not None]
+    return min(starts) if starts else None
+
+
+def _covered_label(end: date) -> str:
+    return "ohne Ende" if end == date.max else f"bis {end:%d.%m.%Y}"
+
+
+def _check_chain(db: Session, a: MemberContribution, body: AssignmentIn, r: "_Resolved") -> None:
+    """Vorgänger und Nachfolger aus „Ändern ab“ dürfen keinen Zeitraum doppelt abrechnen."""
+    if a.previous_id is not None and r.next_invoice_date is not None:
+        prev = db.get(MemberContribution, a.previous_id)
+        assert prev is not None
+        end = covered_until(
+            db,
+            prev,
+            prev.contribution_type,
+            interval=prev.interval,
+            anchor_day=prev.anchor_day,
+            valid_to=prev.valid_to,
+            next_invoice_date=prev.next_invoice_date,
+        )
+        if end is not None and r.next_invoice_date <= end:
+            raise bad_request(
+                f"Die vorherige Zuordnung rechnet {_covered_label(end)} ab. Die nächste Rechnung dieser Zuordnung "
+                "muss danach liegen, sonst würde ein Zeitraum doppelt abgerechnet.",
+                {"next_invoice_date": f"Frühestens {end + timedelta(days=1):%d.%m.%Y}"},
+            )
+    successor = db.execute(select(MemberContribution).where(MemberContribution.previous_id == a.id)).scalar()
+    if successor is not None:
+        start = _first_billing_start(db, successor)
+        end = covered_until(
+            db,
+            a,
+            r.ctype,
+            interval=r.interval,
+            anchor_day=r.next_invoice_date.day if r.next_invoice_date else body.valid_from.day,
+            valid_to=body.valid_to,
+            next_invoice_date=r.next_invoice_date,
+        )
+        if start is not None and end is not None and end >= start:
+            raise bad_request(
+                f"Diese Zuordnung würde {_covered_label(end)} abrechnen; die nachfolgende Zuordnung rechnet ab "
+                f"{start:%d.%m.%Y} ab. Bitte „Nächste Rechnung“ oder das Ende anpassen, damit kein Zeitraum doppelt "
+                "abgerechnet wird.",
+                {"next_invoice_date": "Überschneidet sich mit der nachfolgenden Zuordnung"},
+            )
+
+
 def update_assignment(db: Session, a: MemberContribution, version: int, body: AssignmentIn, actor: Actor) -> list[str]:
     """Korrektur einer Zuordnung (Erfassungsfehler). Für Änderungen ab einem Datum: ``change_assignment``.
 
@@ -627,6 +707,7 @@ def update_assignment(db: Session, a: MemberContribution, version: int, body: As
             raise bad_request("Zu dieser Zuordnung bestehen bereits Rechnungen.", errors)
     contact = _lock_contact(db, a.contact_id)
     r = _resolve(db, contact, body, own_ids=(a.id,), existing=a)
+    _check_chain(db, a, body, r)
     before = {c: getattr(a, c) for c in _TRACKED}
     _apply_assignment(a, body, r, actor)
     changed = [c for c in _TRACKED if getattr(a, c) != before[c]]
@@ -679,9 +760,32 @@ def change_assignment(db: Session, a: MemberContribution, body: AssignmentChange
     data = body.model_dump(exclude={"version"})
     if data["valid_to"] is None:
         data["valid_to"] = a.valid_to
+    # Bis wann rechnet die bisherige Zuordnung nach dem Verkürzen ab? Ein noch nicht abgerechneter Zeitraum, der vor
+    # dem Datum beginnt, wird ganz abgerechnet (B-5); die neue Zuordnung beginnt erst danach mit Rechnungen.
+    covered = covered_until(
+        db,
+        a,
+        a.contribution_type,
+        interval=a.interval,
+        anchor_day=a.anchor_day,
+        valid_to=effective - timedelta(days=1),
+        next_invoice_date=a.next_invoice_date if a.next_invoice_date and a.next_invoice_date < effective else None,
+    )
+    earliest = covered + timedelta(days=1) if covered is not None and covered >= effective else None
     if data["next_invoice_date"] is None:
-        data["next_invoice_date"] = (
-            a.next_invoice_date if a.next_invoice_date and a.next_invoice_date >= effective else effective
+        default = a.next_invoice_date if a.next_invoice_date and a.next_invoice_date >= effective else effective
+        data["next_invoice_date"] = max(default, earliest) if earliest else default
+    elif earliest is not None and data["next_invoice_date"] < earliest:
+        raise bad_request(
+            f"Die bisherige Zuordnung rechnet bis {covered:%d.%m.%Y} ab (keine Erstattung). Die erste Rechnung der "
+            "neuen Zuordnung muss danach liegen, sonst würde ein Zeitraum doppelt abgerechnet.",
+            {"next_invoice_date": f"Frühestens {earliest:%d.%m.%Y}"},
+        )
+    if earliest is not None and data["valid_to"] is not None and data["valid_to"] < earliest:
+        raise bad_request(
+            f"Die bisherige Zuordnung rechnet bis {covered:%d.%m.%Y} ab; die neue Zuordnung endet davor und hätte "
+            "keinen eigenen Zeitraum. Bitte stattdessen „Korrigieren“ oder ein späteres Ende verwenden.",
+            {"valid_to": f"Frühestens {earliest:%d.%m.%Y}"},
         )
     new_body = AssignmentIn.model_validate(data)
     # Alte Zuordnung zuerst verkürzen, damit Prüfung und Exclusion-Constraint den neuen Zeitraum frei sehen

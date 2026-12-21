@@ -557,3 +557,71 @@ def test_proration_requires_fiscal_year_basis(db, staff):  # noqa: ANN001
     assert r.status_code == 400 and "free_last_months" in r.json()["field_errors"]
     r = staff.client.post(f"{CONTRIB}/types", json={**body, "billing_basis": "quartal"})
     assert r.status_code == 400
+
+
+# ------------------------------------------------- „Ändern ab“ ohne doppelt abgerechnete Zeiträume (B-5, B-6)
+
+
+def test_change_from_date_does_not_bill_period_twice(db, staff, fixed_today):  # noqa: ANN001
+    """Wechsel ab 01.07. bei noch nicht abgerechnetem Jahr: Die bisherige Zuordnung rechnet 2027 ganz ab (keine
+    Erstattung), die neue erst ab 01.01.2028 – sonst wären Juli bis Dezember doppelt abgerechnet."""
+    c = _contact(staff)
+    normal = _type(staff, "Normaltarif", "40.00", exclusive_group="Grundbeitrag")
+    reduced = _type(staff, "Ermäßigt", "20.00", exclusive_group="Grundbeitrag")
+    a = _assign(staff, c["id"], normal["id"], valid_from="2026-01-01", next_invoice_date="2027-01-01")
+    change = {"contribution_type_id": reduced["id"], "valid_from": "2027-07-01", "version": a["version"]}
+
+    # ausdrücklich zu frühe erste Rechnung und ein Ende vor dem frühestmöglichen Beginn werden abgewiesen
+    r = staff.client.post(f"{CONTRIB}/assignments/{a['id']}/change", json={**change, "next_invoice_date": "2027-07-01"})
+    assert r.status_code == 400 and r.json()["field_errors"]["next_invoice_date"] == "Frühestens 01.01.2028"
+    r = staff.client.post(f"{CONTRIB}/assignments/{a['id']}/change", json={**change, "valid_to": "2027-09-30"})
+    assert r.status_code == 400 and "valid_to" in r.json()["field_errors"]
+
+    r = staff.client.post(f"{CONTRIB}/assignments/{a['id']}/change", json=change)
+    assert r.status_code == 201, r.text
+    successor = r.json()
+    assert successor["next_invoice_date"] == "2028-01-01"
+
+    fixed_today(date(2028, 1, 5))
+    assert staff.client.post(f"{API}/generate").json()["created"] == 2
+    periods = sorted((i["contribution_type_name"], i["period_start"], i["period_end"]) for i in _drafts(staff)["items"])
+    assert periods == [("Ermäßigt", "2028-01-01", "2028-12-31"), ("Normaltarif", "2027-01-01", "2027-12-31")]
+
+    # Korrektur der neuen Zuordnung auf eine Rechnung im bereits abgerechneten Zeitraum: abgewiesen
+    s = next(x for x in staff.client.get(f"{CONTRIB}/members/{c['id']}").json()["items"] if x["id"] == successor["id"])
+    body = {
+        "contribution_type_id": reduced["id"],
+        "valid_from": s["valid_from"],
+        "interval": s["interval"],
+        "next_invoice_date": "2027-07-01",
+        "version": s["version"],
+    }
+    r = staff.client.put(f"{CONTRIB}/assignments/{s['id']}", json=body)
+    assert r.status_code == 400 and r.json()["field_errors"]["next_invoice_date"] == "Frühestens 01.01.2028"
+
+
+def test_correcting_predecessor_must_not_reach_into_successor(db, staff, fixed_today):  # noqa: ANN001
+    c = _contact(staff)
+    normal = _type(staff, "Normaltarif", "40.00", exclusive_group="Grundbeitrag")
+    reduced = _type(staff, "Ermäßigt", "20.00", exclusive_group="Grundbeitrag")
+    a = _assign(staff, c["id"], normal["id"], valid_from="2026-01-01", next_invoice_date="2026-01-01")
+    change = {"contribution_type_id": reduced["id"], "valid_from": "2026-07-01", "version": a["version"]}
+    r = staff.client.post(f"{CONTRIB}/assignments/{a['id']}/change", json=change)
+    assert r.status_code == 201, r.text
+    assert r.json()["next_invoice_date"] == "2027-01-01"
+    old = next(x for x in staff.client.get(f"{CONTRIB}/members/{c['id']}").json()["items"] if x["id"] == a["id"])
+    body = {
+        "contribution_type_id": normal["id"],
+        "valid_from": old["valid_from"],
+        "valid_to": old["valid_to"],
+        "interval": "yearly",
+        "next_invoice_date": old["next_invoice_date"],
+        "version": old["version"],
+    }
+    # unveränderte Korrektur (z. B. Notiz) bleibt möglich
+    r = staff.client.put(f"{CONTRIB}/assignments/{a['id']}", json={**body, "note": "Hinweis"})
+    assert r.status_code == 200, r.text
+    # „Nächste Rechnung“ 30.06.2026 hieße Zeitraum bis 29.06.2027 – über den Beginn der neuen Zuordnung hinaus
+    body["version"] = r.json()["version"]
+    r = staff.client.put(f"{CONTRIB}/assignments/{a['id']}", json={**body, "next_invoice_date": "2026-06-30"})
+    assert r.status_code == 400 and "next_invoice_date" in r.json()["field_errors"]

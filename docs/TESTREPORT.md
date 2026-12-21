@@ -10,7 +10,7 @@ B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02
 
 | Prüfung | Befehl | Ergebnis | Hinweis |
 |---|---|---|---|
-| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **282 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **285 bestanden, 0 übersprungen, 0 fehlgeschlagen** (nach der Korrektur „Ändern ab“; zuvor 282) | neu: „Ändern ab“ ohne doppelt abgerechnete Zeiträume (3 Tests); Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
 | Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0005 mit Check-Constraints; Modell und Migration stimmen überein |
 | Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
 | Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | |
@@ -18,10 +18,10 @@ B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02
 
 **CI auf GitHub** ([Lauf 50838920726](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50838920726), Commit
 `d451b96`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0005) und images (Trivy)
-**bestanden**.
+**bestanden**. Nach der Korrektur „Ändern ab“ lokal erneut: 285 Backend-Tests, 40 Vitest, 11 E2E bestanden;
+CI wird nach dem Push nachgetragen.
 
-**Nicht geprüft:** automatische Prüfung auf Überschneidung nach „Ändern ab“ mit noch nicht abgerechneten
-Zeiträumen (nicht umgesetzt, bekannte Grenze); Festschreibung, Nummern, PDF und Versand (nicht enthalten).
+**Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).
 
 ## Version 0.3.1 – 21.12.2026
 

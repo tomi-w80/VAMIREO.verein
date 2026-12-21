@@ -134,9 +134,11 @@ definierbar sein.“ Austritt: keine Erstattung.
   Datum nicht am Rasteranfang, wird der Zeitraum bis zum Rasterende anteilig berechnet; danach gilt das Raster.
   Bereits erzeugte Entwürfe bleiben, bis sie neu berechnet werden. Eine Änderung des Geschäftsjahresbeginns wirkt
   ebenso erst ab der nächsten Rechnung.
-- **Bekannte Grenze (auch bei „individuell“):** Hat eine Zuordnung noch nicht abgerechnete Zeiträume vor einem
-  „Ändern ab“-Datum, kann sich der zuletzt erzeugte Zeitraum der alten Zuordnung mit dem ersten der neuen
-  überschneiden. Die Entwürfe sind vor der Freigabe zu prüfen; eine automatische Prüfung folgt.
+- **„Ändern ab“ ohne doppelte Zeiträume** (für beide Grundlagen): Die bisherige Zuordnung rechnet einen vor dem
+  Datum begonnenen Zeitraum ganz ab (B-5), auch wenn er noch nicht abgerechnet ist. Die neue Zuordnung beginnt
+  deshalb mit Rechnungen erst nach dem letzten so abgedeckten Tag (`covered_until`, `dom.last_period_end`); eine
+  ausdrücklich frühere „Nächste Rechnung“ und ein Ende vor diesem Tag werden abgewiesen. Dieselbe Prüfung gilt beim
+  „Korrigieren“ von Vorgänger und Nachfolger.
 
 
 ## 4. Prüfen, Freigeben, Festschreiben, Versenden

@@ -17,6 +17,7 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 ### Geändert
 
 - **Beim Austritt keine Erstattung** (Festlegung B-5): unverändertes Verhalten, jetzt bestätigt.
+- **„Ändern ab …“ rechnet keinen Zeitraum mehr doppelt ab.** Bisher konnten bei einem Wechsel innerhalb eines noch nicht abgerechneten Zeitraums beide Zuordnungen dieselben Monate abrechnen (z. B. jährlich ab 01.01., Wechsel ab 01.07.: Juli bis Dezember doppelt). Jetzt beginnt die neue Zuordnung erst nach dem letzten Tag, den die bisherige abrechnet; ein früheres Datum für „Nächste Rechnung“ wird abgewiesen, ebenso beim Korrigieren von Vorgänger oder Nachfolger.
 - Zuschnitt der Phase 0.3: Festschreibung mit Nummer, PDF, Storno und Versand ist jetzt **0.3.3**, die E-Rechnung **0.3.4**.
 
 ### Hinweise zum Update
