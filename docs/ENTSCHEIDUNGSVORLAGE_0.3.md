@@ -38,7 +38,15 @@ und Spenden (z. B. Normaltarif, ermäßigt) mit einem Betrag je Eintrag, dazu je
 | B-15 | **Neubeginn ab Stichtag:** einstellbarer Abrechnungsbeginn (verein → Beiträge → Abrechnungseinstellungen, Recht `billing.settings`). Zeiträume, die vor dem Stichtag beginnen, gehören zum Altbestand aus WISO: keine Rechnung, „Nächste Rechnung“ rückt über sie hinweg, der Lauf zählt sie; ein vor dem Stichtag begonnenes Geschäftsjahr gehört ganz zu WISO. Offene Posten bleiben in WISO und werden dort zu Ende geführt; ein Abgleich mit E-05/E-06 bleibt möglich | **entschieden** (21.12.2026), umgesetzt in 0.3.2 |
 | B-12 | Die nächste Rechnung soll sich **selbst erzeugen**, und zwar als **Entwurf mit Freigabe**: täglicher Lauf, Entwurf je fälligem Zeitraum, Prüfung und Freigabe von Hand; keine automatische Festschreibung und kein automatischer Versand | **entschieden** (21.12.2026), umgesetzt in 0.3.1 |
 
-Teil B ist damit vollständig beantwortet. Teil S und C sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
+Teil B ist damit vollständig beantwortet. Antworten zu Teil C (21.12.2026):
+
+| Nr. | Antwort | Stand |
+|---|---|---|
+| C-1 | Die Versionshistorie bleibt **auf der Seite Software-Info** (wie in der Vorlage), kein eigener Menüpunkt „Changelog“. Das weicht von TA-C01 (MUSS) der VAMIREO-Systemvorgabe ab; die Abweichung ist vom Auftraggeber freigegeben und bleibt in der Anforderungsmatrix sichtbar | **entschieden**, keine Änderung nötig |
+| C-2 | Die Beispielexporte E-04 bis E-07 aus einem **Testverein** mit erfundenen Werten liefert der Verein **später**. E-06 (offene Forderungen) dient nach B-15 nur noch einem optionalen Abgleich; E-04 und E-07 werden spätestens für Phase 0.4 gebraucht | **entschieden**, Lieferung offen |
+| C-3 | **ADR 0003 freigegeben** (Rechnungs-PDF mit WeasyPrint, E-Rechnung mit drafthorse und factur-x, Prüfung mit dem KoSIT-Prüfwerkzeug als internem Dienst). Versionen werden vor dem Einbau erneut geprüft | **entschieden** |
+
+Teil S ist weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
 Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 
 ## Teil B – Beiträge (OE-06)
@@ -88,4 +96,4 @@ Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
 - B-4, B-5 und B-7 sind entschieden. Bestehende Pooleinträge bleiben „individuell“ ohne anteilige Berechnung, bis der Verein die Abrechnung des Eintrags auf „nach Geschäftsjahr“ umstellt.
 - Ohne eingestellten Abrechnungsbeginn (B-15) gilt kein Stichtag: Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
 - S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.
-- S-5 und C-3 fehlen → keine E-Rechnungen.
+- S-5 fehlt → keine E-Rechnungen (ADR 0003 ist freigegeben, C-3).

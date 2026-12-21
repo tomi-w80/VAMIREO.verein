@@ -272,7 +272,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-M10 | Empfang aus einem Postfach (IMAP) gibt es nur, wenn das Pflichtenheft es verlangt; dann nur verschlüsselt (IMAPS oder … | KANN | kein Postfachempfang verlangt | – | nicht zutreffend |
 | TA-SI01 | Zeigt: Anwendungsname mit Produktlogo, Version (Release-Stand) mit Datum, Status (z. | MUSS | Software-Info mit Version, Stand, Status, Lizenz, Komponenten | info.test.ts; E2E | umgesetzt, getestet |
 | TA-SI02 | Version und Stand kommen aus der laufenden Anwendung (Datei VERSION und Build-Information), nie aus festem Text. | MUSS | aus VERSION und CHANGELOG beim Build | info.test.ts | umgesetzt, getestet |
-| TA-C01 | Die Seite Changelog zeigt CHANGELOG.md der laufenden Version, neueste Version oben, aufklappbar je Version. | MUSS | Versionsliste auf der Seite Software-Info (aufklappbar); kein eigener Menüpunkt „Changelog“ | info.test.ts; Abweichung OE-13 | teilweise |
+| TA-C01 | Die Seite Changelog zeigt CHANGELOG.md der laufenden Version, neueste Version oben, aufklappbar je Version. | MUSS | Versionsliste auf der Seite Software-Info (aufklappbar); kein eigener Menüpunkt „Changelog“ | info.test.ts; Abweichung von TA-C01 vom Auftraggeber freigegeben (OE-13/C-1, 21.12.2026) | teilweise (freigegebene Abweichung) |
 | TA-C02 | CHANGELOG.md ist die einzige Quelle: Software-Info, Changelog-Seite und Update-Mitteilung (TA-M07) lesen daraus. | MUSS | CHANGELOG.md einzige Quelle | info.test.ts, test_release_notes | umgesetzt, getestet |
 | TA-C03 | Changelog-Texte sind für Mitarbeitende verständlich. | SOLL | Unterabschnitt „Technik“ | Review | umgesetzt |
 | TA-H01 | Zwei Handbücher als Markdown im Repository: docs/BENUTZERHANDBUCH.md und docs/ADMINISTRATION.md. | MUSS | BENUTZERHANDBUCH.md, ADMINISTRATION.md | Review | umgesetzt |
@@ -316,7 +316,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-S02 | Getrennte Rechte „Sehen“ und „Ändern“ je Sys-Seite | nach Entscheidung OE-12 |
 | TA-M08, TA-K04 | E-Mail je Benachrichtigungsart abschaltbar | mit den ersten fachlichen Benachrichtigungen (ab 0.3) |
 | TA-SSO01–SSO10 | Gemeinsame Anmeldung über OpenID Connect | sobald der VAMIREO-Anmeldedienst existiert (OE-14) |
-| TA-C01 | Eigener Info-Punkt „Changelog“ | OE-13 |
+| TA-C01 | Eigener Info-Punkt „Changelog“ | nicht geplant: Auftraggeber hat die Versionsliste auf der Seite Software-Info gewählt (OE-13/C-1) |
 | TA-X07, TA-W04 | ZAP-Scan, Gerätetests | vor Freigabe |
 
 ## 3. Fachliche Abnahmetests (Pflichtenheft §14)

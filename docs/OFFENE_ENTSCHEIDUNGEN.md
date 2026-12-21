@@ -17,7 +17,7 @@ Bank-PIN, TAN, Passwörter oder echte Mitgliederdaten in Antworten oder Tickets 
 | OE-10 | Klassifikation: Kategorienbaum, Kosten-/Erlösarten, Verwendungen, Förderprojekte, Vereinssphären, Kontenmapping | 0.5 | Vorschlagsliste wird mit 0.5 vorgelegt | **offen** |
 | OE-11 | Prioritäten der SOLL-Funktionen, Berichtslayout | 0.7 | – | **offen** |
 | OE-12 | Getrennte Rechte „Sehen“ und „Ändern“ je Sys-Seite (TA-S02); in der Vorlage nur ein Recht je Seite | 0.3 | einführen und als Verbesserung für die Vorlage vorschlagen | **offen** – in 0.2.0 nicht umgesetzt, weil die Entscheidung aussteht; bis dahin ein Recht je Sys-Seite |
-| OE-13 | Versionshistorie: auf der Seite Software-Info (wie in der Vorlage) oder eigener Info-Punkt „Changelog“ (TA-C01) | 0.3 | eigener Punkt, gleiche Quelle `CHANGELOG.md` (Frage C-1 der Entscheidungsvorlage 0.3) | **offen** |
+| OE-13 | Versionshistorie: auf der Seite Software-Info (wie in der Vorlage) oder eigener Info-Punkt „Changelog“ (TA-C01) | 0.3 | eigener Punkt, gleiche Quelle `CHANGELOG.md` (Frage C-1 der Entscheidungsvorlage 0.3) | **entschieden** (21.12.2026): Versionshistorie bleibt auf der Seite Software-Info, kein eigener Menüpunkt. Freigegebene Abweichung von TA-C01 (MUSS); als Vorschlag für die Vorgabe in ADR 0002 vermerkt |
 | OE-14 | Gemeinsame Anmeldung (OpenID Connect, TA-SSO01–SSO10): Zeitpunkt, abhängig vom VAMIREO-Anmeldedienst | nach Verfügbarkeit | bis dahin LDAP und Windows-Anmeldung | **offen** |
 | OE-15 | Rechtssicherer Aufbewahrungs- und Löschprozess (Mitglieder, Belege, Bankdaten) mit Datenschutz und Steuerberatung | 0.5 | Entwurf in `DATENSCHUTZ.md` | **offen** |
 | OE-16 | Standardport der Testinstallation 8490 (recruiting nutzt 8480) | 0.1 | 8490 | **umgesetzt**, Bestätigung erbeten |

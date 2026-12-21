@@ -32,7 +32,7 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 
 ### Dokumentation
 
-- Festlegungen B-4, B-5, B-7, B-11 und B-15 sowie B-13/B-14 (Versand per E-Mail oder Druckliste, Überweisung mit GiroCode – Umsetzung 0.3.3) in Entscheidungsvorlage 0.3 und OE-06; Migrationsplan; Rollen und Rechte; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
+- Festlegungen B-4, B-5, B-7, B-11 und B-15 sowie B-13/B-14 (Versand per E-Mail oder Druckliste, Überweisung mit GiroCode – Umsetzung 0.3.3) in Entscheidungsvorlage 0.3 und OE-06; Migrationsplan; Teil C: Versionshistorie bleibt auf der Seite Software-Info (C-1), Beispielexporte folgen später (C-2), ADR 0003 zu Rechnungs-PDF und E-Rechnung angenommen (C-3); Rollen und Rechte; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
 
 ## [0.3.1] – 2026-12-21
 

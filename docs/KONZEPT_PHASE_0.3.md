@@ -5,7 +5,7 @@
 | Stand | 21.12.2026; §2.1 und §3 in Version 0.3.0 umgesetzt; §2.2 (Rechnungsentwürfe), §3a und §4 nach der Festlegung B-12 in Version 0.3.1 umgesetzt; übrige Abschnitte Entwurf |
 | Grundlage | Pflichtenheft §5 (V-B-01 bis V-B-07), §12, §14 (AT-02 bis AT-04); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-06 (Beiträge), OE-09 (Steuer und Dokumente), OE-13 (Changelog) – Fragen in `ENTSCHEIDUNGSVORLAGE_0.3.md` |
-| Technische Grundsatzentscheidung | ADR 0003 (Rechnungs-PDF und E-Rechnung), Status **vorgeschlagen** |
+| Technische Grundsatzentscheidung | ADR 0003 (Rechnungs-PDF und E-Rechnung), Status **angenommen** (C-3, 21.12.2026) |
 
 Dieses Dokument beschreibt, **wie** Phase 0.3 umgesetzt werden soll. Es legt keine fachlichen Regeln fest, die
 der Verein entscheiden muss: Wo eine Regel offen ist, steht der Verweis auf die Frage in der

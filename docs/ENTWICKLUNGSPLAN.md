@@ -105,7 +105,8 @@ flowchart LR
 | Korrektur | „Ändern ab“ rechnet keinen Zeitraum doppelt ab: neue Zuordnung erst nach dem letzten von der bisherigen abgedeckten Tag, Prüfung auch beim Korrigieren (`KONZEPT_PHASE_0.3.md` §3b) |
 | Vier-Augen (B-11) | Einstellung „Vier-Augen-Prinzip bei der Freigabe“ (zunächst aus) mit eigenem Recht `billing.settings`; Sperre für alle, die den Entwurf vorbereitet oder die Zuordnung zuletzt geändert haben; Migration `20261221_0006` (`invoices.recalculated_by`) |
 | Abrechnungsbeginn (B-15) | Stichtag in den Abrechnungseinstellungen; früher beginnende Zeiträume ohne Rechnung übersprungen und gezählt, nicht zur Grenze von 12 Zeiträumen gerechnet |
-| Offen beim Verein | Teil S (Steuerberatung), C-1–C-3; B-13/B-14 entschieden, Umsetzung 0.3.3 |
+| Teil C (21.12.2026) | C-1: Versionshistorie bleibt auf Software-Info (freigegebene Abweichung TA-C01); C-2: Beispielexporte E-04–E-07 folgen später; C-3: ADR 0003 angenommen |
+| Offen beim Verein | Teil S (Steuerberatung); B-13/B-14 entschieden, Umsetzung 0.3.3; Lieferung E-04–E-07 |
 
 ## 5. Risiken
 

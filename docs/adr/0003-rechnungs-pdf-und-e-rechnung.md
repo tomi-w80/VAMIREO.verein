@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | **vorgeschlagen** – Freigabe durch den Auftraggeber offen (Entscheidungsvorlage 0.3, C-3) |
+| Status | **Angenommen** – vom Auftraggeber freigegeben am 21.12.2026 (Entscheidungsvorlage 0.3, C-3) |
+| Umsetzung | Rechnungs-PDF ab 0.3.3, E-Rechnung ab 0.3.4. Versionen und Lizenzen werden vor dem Einbau erneut geprüft. Keine E-Rechnung für Beitragsanforderungen, solange S-1/S-5 nichts anderes festlegen |
 | Datum | 21.12.2026 |
 | Anforderungen | V-B-05, V-B-03, V-G-04, TA-O03, AT-04 |
 
@@ -30,7 +31,7 @@ zu prüfen.
 | EN-16931-Schematron (CEN, in der Konfiguration enthalten) | Geschäftsregeln der Norm | EUPL-1.2 | ja (Verträglichkeitsklausel der EUPL nennt die GPL-3.0); als unveränderte Datendatei mitgeliefert |
 | Mustang (ZUGFeRD-Projekt) | Alternative für Erzeugung und Prüfung von ZUGFeRD | Apache-2.0 | ja (nur Rückfallebene) |
 
-## Entscheidung (Vorschlag)
+## Entscheidung
 
 1. **Eine Quelle, zwei Formate:** Aus der festgeschriebenen Rechnung entsteht zuerst ein CII-Datensatz
    (drafthorse). Daraus werden die XRechnung (CII-Syntax mit der XRechnung-Kennung) und die ZUGFeRD-Datei
@@ -64,3 +65,6 @@ zu prüfen.
 - Lizenzhinweise der Bausteine kommen in die Software-Info (Drittanbieter) und in `README.md`.
 - Vor dem Einbau (0.3.4): Spike mit einer erfundenen Rechnung – Erzeugung, Prüfung mit dem Werkzeug, Vergleich
   XML/PDF, PDF/A-Prüfung; Ergebnis in diesem ADR nachtragen.
+- Nach B-14 (21.12.2026) trägt die Rechnung einen GiroCode (EPC-QR-Code). Die dafür nötige QR-Bibliothek ist hier
+  noch nicht geprüft; sie wird vor dem Einbau in 0.3.3 auf Lizenz (GPL-3.0-verträglich) und Pflege geprüft und in
+  diesem ADR ergänzt.
