@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.2.0 |
+| Stand | 21.12.2026, Version 0.2.1 |
 | Anforderungen | V-I-01 bis V-I-06, V-G-05, AT-01, AT-15 |
 
 ## 1. Grundsätze
@@ -44,12 +44,33 @@ Das Modul `backend/app/domain/wiso_csv.py` liest und schreibt das im Pflichtenhe
 | Fehler je Zeile | doppelter DBINDEX oder doppelte Nummer in der Datei, Nummer eines anderen WISO-Kontakts, zwei Zeilen mit demselben Ziel, Austritt vor Eintritt, Wert länger als das Feld, nicht lesbare Zeichen |
 | Übernahme | in einer Transaktion unter Sperre; abgelehnt, wenn sich der Datenbestand seit dem Probelauf geändert hat (Prüfsumme des Probelaufs) |
 | Bericht | CSV mit allen bzw. nur den problematischen Zeilen; Audit-Eintrag mit Zählung, ohne Inhalte |
-| Rückexport | aus der Datenbank; unveränderte Felder werden mit ihrem Originaltext ausgegeben (`external_identities.source_values`), geänderte im gewählten Datumsformat; Reihenfolge nach DBINDEX. Die künstliche Testdatei kommt nach Import und Export byte-gleich zurück (AT-01) |
+| Rückexport | aus der Datenbank; unveränderte Felder werden mit ihrem Originaltext ausgegeben (`external_identities.source_values`), geänderte im gewählten Datumsformat; Reihenfolge und Schreibweise der Anführungszeichen wie in der Quelldatei (ab 0.2.1). Beide künstlichen Testdateien kommen nach Import und Export byte-gleich zurück (AT-01) |
 
 Ein freies Spaltenmapping gibt es nicht: Das Profil „WISO – Mitgliederstammdaten“ erwartet die feste Spaltenliste.
 Weitere Profile (andere WISO-Exporte) folgen mit Phase 0.7 bzw. nach Eingang der Beispieldateien (OE-05).
-**Noch offen:** Abgleich mit echten Exporten (Kodierung, Datumsformat, Zeilenenden, Bedeutung von ART, AKTIVVON,
-AKTIVBIS).
+### 2.1 Strukturmerkmale des Originalexports (21.12.2026)
+
+Am 21.12.2026 lag ein Mitgliederexport aus WISO MeinVerein vor. Er enthielt echte Daten und wurde deshalb weder
+gespeichert noch als Test verwendet (V-X-04). Übernommen wurden nur die folgenden Strukturmerkmale. Die Testdatei
+`backend/tests/fixtures/wiso/mitglieder_wiso_schreibweise.csv` bildet sie mit erfundenen Werten nach.
+
+| Merkmal | Beobachtung | Folge in 0.2.1 |
+|---|---|---|
+| Kopfzeile | genau die 55 Spalten des Pflichtenhefts in derselben Reihenfolge | unverändert |
+| Kodierung | Windows-1252 (Umlaute und „ß“ als Einzelbyte), keine BOM | Voreinstellung beim Import und beim Rohdatenexport: Windows-1252 |
+| Anführungszeichen | jeder Wert in Anführungszeichen, auch leere; **Anführungszeichen im Wert werden nicht verdoppelt** (z. B. Vereinsname mit Zusatz in Anführungszeichen) | Der Import liest diese Schreibweise; vorher wurde die ganze Datei abgelehnt. Der Rohdatenexport schreibt wieder so |
+| Datumsformat | TT.MM.JJJJ | unverändert |
+| Zeilenenden | nicht geprüft | CRLF und LF werden gelesen; Export CRLF |
+| NUMMER | fünfstellige Nummern mit Tausenderpunkt (Muster `10.000`) | bleibt Text; automatische Vergabe kann dieses Format noch nicht erzeugen (OE-08) |
+| ART | nur die Werte `0` und `1`; bei `1` Anrede und Vorname, bei `0` Firmen und Einrichtungen | vermutlich 1 = Person, 0 = Organisation; Bestätigung offen (OE-05). Die ART-Zuordnung im Import deckt das ab |
+| Mitgliedschaft | auch Organisationen haben Mitgliedsnummer und Eintrittsdatum | vermutlich alle Einträge Mitglieder (Bestätigung offen) |
+| FAMILIENSTATUS | Zahlencodes `0`, `1`, `2` | bleibt Text; Bedeutung offen |
+| AKTIVVON/AKTIVBIS | fast immer leer; AKTIVBIS vereinzelt gleich dem Austrittsdatum | wird weiter nicht ausgewertet |
+| Reihenfolge | Datensätze nicht nach DBINDEX sortiert, DBINDEX mit Lücken | Rückexport in der Reihenfolge der Quelldatei |
+| Sonstiges | Mitglieder ohne Eintrittsdatum, Eintritt/Austritt in der Zukunft (Saison), Leerzeichen am Wertende, dieselbe Organisation mehrfach mit unterschiedlichem Zusatz und gleicher E-Mail-Adresse, Ansprechpartner bei Organisationen, Sonderzeichen wie Halbgeviertstrich | Status „ohne Eintrittsdatum“ bzw. abgeleitet; Leerzeichen bleiben erhalten (Hinweis); gleiche E-Mail innerhalb einer Datei ist kein Dublettenhinweis |
+
+**Noch offen:** Bedeutung von ART, FAMILIENSTATUS, AKTIVVON und AKTIVBIS (OE-05); Zeilenenden; Format neuer
+Mitgliedsnummern (OE-08).
 
 ## 3. Vom Auftraggeber benötigte Exporte (OE-05)
 

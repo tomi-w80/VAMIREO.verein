@@ -2,12 +2,12 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.0 (Phase 0.2 – Mitglieder und WISO-Import) |
+| Version | 0.2.1 (Phase 0.2 – Mitglieder und WISO-Import) |
 | Stand | 21.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
 | Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export |
 
-> **Stand 0.2.0:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung und den WISO-Import.
+> **Stand 0.2.1:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung und den WISO-Import.
 > Beiträge, Finanzen und Auswertungen folgen in den nächsten Versionen und erscheinen erst dann in der
 > Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
@@ -144,7 +144,7 @@ Recht `members.export`; jeder Export wird im Audit-Protokoll vermerkt (ohne Inha
 - **Liste als CSV** bzw. **Auswahl als CSV:** die gewählten Spalten, UTF-8, Semikolon getrennt, für Excel und LibreOffice. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, erhalten ein vorangestelltes Hochkomma, damit ein Tabellenprogramm sie nicht als Formel ausführt.
 - **WISO-Export:** Datei im Spaltenaufbau des WISO-Mitgliederexports, wahlweise für die gefilterte Liste oder die Auswahl, mit Zeichenkodierung und Datumsformat nach Wahl. Werte, die seit dem Import nicht geändert wurden, werden genau so ausgegeben, wie sie importiert wurden.
   - **Mit Formelschutz:** zum Weiterbearbeiten in Tabellenprogrammen.
-  - **Rohdaten, verlustfrei:** ohne Formelschutz zum Einlesen in WISO; nur mit dem zusätzlichen Recht `members.import`. Diese Datei nicht in einem Tabellenprogramm öffnen.
+  - **Rohdaten, verlustfrei:** ohne Formelschutz zum Einlesen in WISO; nur mit dem zusätzlichen Recht `members.import`. Voreinstellung Windows-1252; Reihenfolge und Schreibweise der Anführungszeichen wie in der importierten Datei. Diese Datei nicht in einem Tabellenprogramm öffnen.
 
 Ein PDF-Export der Liste ist noch nicht enthalten.
 
@@ -152,7 +152,7 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 
 **verein → Mitglieder → WISO-Import** (Recht `members.import`). Der Import liest den Mitgliederexport aus WISO Mein Verein (CSV mit den WISO-Spaltennamen). Er ändert nichts, bevor Sie ausdrücklich übernehmen.
 
-1. **Datei hochladen:** CSV-Datei (höchstens 20 MB), **Zeichenkodierung** (UTF-8, Windows-1252 oder ISO-8859-1; im Zweifel Windows-1252 für ältere WISO-Exporte) und **Datumsformat** wählen.
+1. **Datei hochladen:** CSV-Datei (höchstens 20 MB), **Zeichenkodierung** und **Datumsformat** wählen. WISO MeinVerein exportiert in **Windows-1252** (Voreinstellung). Beginnt die Datei mit einer UTF-8-Kennung (BOM), wird sie unabhängig von der Auswahl als UTF-8 gelesen. Die WISO-Schreibweise, in der Anführungszeichen innerhalb eines Werts nicht verdoppelt sind, wird erkannt und im Probelauf als Hinweis genannt.
 2. **Probelauf:** Die Seite zeigt Dateiname, Prüfsumme, Zeilenzahl und Hinweise zur Datei, darunter die Zählung **neu anlegen, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft**. Ein Klick auf eine Zahl zeigt die betroffenen Zeilen mit Meldungen und den geplanten Änderungen (vorher/nachher).
 3. **ART zuordnen:** Jeder in der Datei vorkommende Wert von ART wird einmal einer Bedeutung zugeordnet (Mitglied oder Kontakt, Person oder Organisation). Zeilen mit nicht zugeordnetem ART bleiben „zu prüfen“. Die Zuordnung wird für den nächsten Import vorgeschlagen.
 4. **Vorhandene Einträge:** Ein Eintrag gilt als vorhanden, wenn er denselben WISO-DBINDEX hat. Für Abweichungen wählen Sie: **zur Prüfung vormerken** (Standard, nichts wird geändert), **überspringen** oder **mit Werten der Datei aktualisieren**. Nur wenn Sie es ausdrücklich ankreuzen, werden Zeilen ohne DBINDEX-Treffer über eine **gleiche Nummer** zugeordnet. Gleiche E-Mail-Adresse oder gleicher Name mit Geburtsdatum erscheinen nur als **Hinweis** und werden nie automatisch zusammengeführt.

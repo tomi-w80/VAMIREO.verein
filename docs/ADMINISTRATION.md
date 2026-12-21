@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.0 (Phase 0.2 – Mitglieder und WISO-Import) |
+| Version | 0.2.1 (Phase 0.2 – Mitglieder und WISO-Import) |
 | Stand | 21.12.2026 |
 | Umfang | Benutzer, Rollen, Organisation (Vereinsstammdaten, Logo), Verzeichnisdienst und Windows-Anmeldung, E-Mail-Versand, Versandprotokoll, E-Mail-Vorlagen, Einstellungen, Audit-Protokoll, Systeminformationen, Update-Mitteilungen. Fachliche Einstellungen (Rechnungsparameter, Banking, Importprofile, Portal) folgen mit ihren Phasen. |
 

@@ -5,6 +5,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.2.1] – 2026-12-21
+
+Korrektur des WISO-Imports nach dem Abgleich mit den Strukturmerkmalen eines Originalexports. **Nicht produktionsbereit.**
+
+### Behoben
+
+- **WISO-Import:** Exporte aus WISO MeinVerein wurden vollständig abgelehnt, sobald ein Wert Anführungszeichen enthielt (zum Beispiel ein Vereinsname mit Zusatz in Anführungszeichen). WISO verdoppelt diese Zeichen nicht. Der Import liest diese Schreibweise jetzt und weist im Probelauf darauf hin.
+- **Rückexport:** Der verlustfreie WISO-Export schreibt wieder in der Schreibweise und Reihenfolge der importierten Datei. Ein Export ohne Änderungen entspricht der Originaldatei Byte für Byte.
+
+### Geändert
+
+- Import und Rohdatenexport sind auf **Windows-1252** voreingestellt, die Kodierung von WISO MeinVerein. Beginnt eine Datei mit einer UTF-8-Kennung (BOM), wird sie unabhängig von der Auswahl als UTF-8 gelesen.
+
+### Dokumentation
+
+- Beobachtete Strukturmerkmale des WISO-Exports und offene Fragen dazu (Bedeutung von ART, FAMILIENSTATUS, AKTIVVON/AKTIVBIS, Format neuer Mitgliedsnummern) im Migrationsplan.
+
 ## [0.2.0] – 2026-12-21
 
 Phase 0.2: Mitglieder und Kontakte, WISO-Import und Betriebsskripte. **Nicht produktionsbereit.** Der WISO-Import ist nur mit einer künstlichen Datei geprüft; der Abgleich mit echten WISO-Exporten steht aus (offene Entscheidung OE-05).

@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.0 (Phase 0.2) |
+| Version | 0.2.1 (Phase 0.2) |
 | Stand | 21.12.2026 |
 | Status | **Entwurf** zur Prüfung durch den Verein bzw. seine Datenschutzberatung. Rechtsgrundlagen, Verzeichnis von Verarbeitungstätigkeiten und eine etwaige Datenschutz-Folgenabschätzung verantwortet der Verein (TA-X06). |
 

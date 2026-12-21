@@ -4,7 +4,7 @@ Eigenständige, selbst gehostete Vereinsverwaltung der VAMIREO-Familie: Mitglied
 Vereinsfinanzen mit Bankabruf und nachvollziehbare Mittelverwendung bei Förderprojekten. Nachfolger von
 WISO MeinVerein Desktop.
 
-> **Version 0.2.0 – Phase 0.2 (Mitglieder und WISO-Import).**
+> **Version 0.2.1 – Phase 0.2 (Mitglieder und WISO-Import).**
 > Umgesetzt ist die Grundausstattung nach der VAMIREO-Systemvorgabe: Anmeldung (lokal mit Zwei-Faktor, AD/LDAP,
 > Windows-Anmeldung), Benutzer, Rollen und Rechte, Sys → Organisation mit Vereinsstammdaten, E-Mail-Versand mit
 > Warteschlange, Vorlagen und Versandprotokoll, Benachrichtigungen, Einstellungen mit Links zu den übrigen

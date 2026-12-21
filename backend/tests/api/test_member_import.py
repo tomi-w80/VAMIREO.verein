@@ -4,6 +4,7 @@ Grundlage ist die künstliche Datei tests/fixtures/wiso/mitglieder_fiktiv.csv bz
 erfundenen Werten (V-X-04).
 """
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -87,7 +88,8 @@ def test_at01_fixture_import_roundtrip_and_reimport(db, mv):  # noqa: ANN001
     """Alle 55 Felder, Umlaute, PLZ 01234, leere Werte, Anführungszeichen, mehrzeilige Werte; Wiederholimport
     ohne Dubletten; Rundlauf verlustfrei (AT-01)."""
     data = FIXTURE.read_bytes()
-    batch = _upload(mv, data, "mitglieder_fiktiv.csv")
+    batch = _upload(mv, data, "mitglieder_fiktiv.csv", encoding="cp1252")
+    assert batch["encoding"] == "utf-8"  # BOM ist eindeutig und geht der Auswahl vor
     assert batch["counts"]["create"] == 0 and batch["counts"]["review"] == 4  # ART noch nicht zugeordnet
     assert batch["art_values"] == {"Mitglied": 3, "Firma": 1}
     assert _count(db) == 0  # Probelauf ist rein lesend
@@ -122,6 +124,40 @@ def test_at01_fixture_import_roundtrip_and_reimport(db, mv):  # noqa: ANN001
     assert again["counts"]["unchanged"] == 4 and again["counts"]["create"] == 0
     again = _apply(mv, again)
     assert _count(db) == 4
+
+
+def test_wiso_schreibweise_import_status_and_byte_exact_roundtrip(db, mv):  # noqa: ANN001
+    """Beobachtete WISO-Schreibweise mit erfundenen Werten: Windows-1252, innere Anführungszeichen nicht
+    verdoppelt, ART 0/1, Nummern mit Tausenderpunkt, unsortierter DBINDEX; Rundlauf Byte für Byte."""
+    data = FIXTURE.with_name("mitglieder_wiso_schreibweise.csv").read_bytes()
+    batch = _upload(mv, data, "export.csv", encoding="cp1252")
+    assert batch["art_values"] == {"1": 6, "0": 4}
+    assert any("WISO-Schreibweise" in i["message"] for i in batch["file_issues"])
+    mapping = {"1": {"is_member": True, "kind": "person"}, "0": {"is_member": True, "kind": "organization"}}
+    batch = _analyze(mv, batch, mapping=mapping)
+    assert batch["counts"]["create"] == 10 and batch["counts"]["error"] == 0
+    _apply(mv, batch)
+
+    members = mv.client.get(MEMBERS, params={"scope": "all", "sort": "number"}).json()["items"]
+    by_number = {m["number"]: m for m in members}
+    assert by_number["10.006"]["last_name"] == 'KGV "Gartenfreude"'
+    assert by_number["10.006"]["kind"] == "organization" and by_number["10.006"]["is_member"] is True
+    assert by_number["10.000"]["status"] == "exited"
+    assert by_number["10.008"]["status"] == "unknown"  # Mitglied ohne Eintrittsdatum
+    today = date.today()
+    season = "future" if today < date(2026, 6, 1) else "active" if today <= date(2026, 8, 31) else "exited"
+    assert by_number["10.014"]["status"] == season  # Saisonmitgliedschaft 2026
+    firm = mv.client.get(f"{MEMBERS}/{by_number['10.011']['id']}").json()
+    assert firm["contact_persons"][0]["function"] == "Geschäftsführer"
+
+    raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all", "encoding": "cp1252"})
+    assert raw.status_code == 200 and raw.content == data
+    # Export für Tabellenprogramme: RFC 4180 (verdoppelte Anführungszeichen) und Formelschutz
+    safe = mv.client.get(f"{MEMBERS}/export/wiso", params={"scope": "all"}).content.decode("utf-8-sig")
+    assert '"KGV ""Gartenfreude"""' in safe and '"\'=1+1"' in safe
+
+    again = _upload(mv, data, "export.csv", encoding="cp1252")
+    assert again["counts"]["unchanged"] == 10
 
 
 def test_upload_rejects_unreadable_file_with_line(mv):  # noqa: ANN001

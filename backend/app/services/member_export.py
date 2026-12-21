@@ -22,6 +22,10 @@ from app.services import members as svc
 WISO_SOURCE = "wiso"
 #: Reservierter Schlüssel in source_values: Datumsprofil der Quelldatei
 DATE_PROFILE_KEY = "_date_profile"
+#: Reservierter Schlüssel: Schreibweise der Anführungszeichen der Quelldatei (``wiso_csv.Quoting``)
+QUOTING_KEY = "_quoting"
+#: Reservierter Schlüssel: Zeilennummer in der Quelldatei (Reihenfolge beim Rückexport)
+LINE_KEY = "_line"
 
 
 def format_date(value: date | None, profile: wiso_csv.DateProfile) -> str:
@@ -91,12 +95,22 @@ def wiso_export(
             identities[e.contact_id] = e
 
     def order(c: Contact) -> tuple:
-        """Kontakte aus WISO in der Reihenfolge des DBINDEX, danach die übrigen nach Nummer und Name."""
+        """Kontakte aus WISO in der Reihenfolge der Quelldatei (sonst nach DBINDEX), danach die übrigen."""
         ident = identities.get(c.id)
         if ident is not None:
+            line = str(ident.source_values.get(LINE_KEY, ""))
+            if line.isdigit():
+                return (0, 0, int(line), "", "")
             ext = ident.external_id
-            return (0, int(ext) if ext.isdigit() else 0, ext, "", "")
-        return (1, 0, "", c.number or "", c.last_name)
+            return (0, 1, int(ext) if ext.isdigit() else 0, ext, "")
+        return (1, 0, 0, c.number or "", c.last_name)
+
+    # Verlustfreier Export in der Schreibweise der Quelle. Ohne WISO-Herkunft gilt die WISO-Schreibweise,
+    # weil WISO selbst so schreibt; für Tabellenprogramme (safe) immer RFC 4180.
+    quoting = wiso_csv.Quoting.RFC
+    if mode == wiso_csv.ExportMode.RAW:
+        styles = {str(e.source_values.get(QUOTING_KEY, wiso_csv.Quoting.RFC.value)) for e in identities.values()}
+        quoting = wiso_csv.Quoting.WISO if not styles or wiso_csv.Quoting.WISO.value in styles else wiso_csv.Quoting.RFC
 
     def rows() -> Iterable[dict[str, str]]:
         for c in sorted(contacts, key=order):
@@ -104,7 +118,9 @@ def wiso_export(
             current = contact_to_wiso(c, date_profile, ident.external_id if ident else "")
             yield with_originals(current, ident.source_values, date_profile) if ident else current
 
-    return wiso_csv.export(rows(), mode=mode, encoding=encoding, bom=encoding == wiso_csv.Encoding.UTF8)
+    return wiso_csv.export(
+        rows(), mode=mode, encoding=encoding, bom=encoding == wiso_csv.Encoding.UTF8, quoting=quoting
+    )
 
 
 # ------------------------------------------------------------------------------------------- Liste

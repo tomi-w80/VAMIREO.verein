@@ -15,9 +15,12 @@ Grundsätze:
   damit *nicht* verlustfrei. ``raw`` ist der verlustfreie WISO-Rundlauf und darf nur über einen
   gesondert berechtigten, zugriffsgeschützten Weg angeboten werden (V-I-06).
 
-Offen bis zum Erhalt eines anonymisierten Originalexports (OFFENE_ENTSCHEIDUNGEN): tatsächliche
-Kodierung, Zeilenende, ob WISO jeden Wert in Anführungszeichen setzt, Datumsformat und Bedeutung von
-ART/AKTIVVON/AKTIVBIS. Die Voreinstellungen unten sind daher Annahmen und als solche benannt.
+Beobachtete WISO-Schreibweise (Strukturmerkmale eines Originalexports, Dezember 2026): Windows-1252,
+jeder Wert in Anführungszeichen (auch leere), Datum TT.MM.JJJJ und **Anführungszeichen innerhalb eines
+Werts nicht verdoppelt** (``"KGV "Beispiel""``). Das ist kein gültiges CSV nach RFC 4180. Das Modul liest
+deshalb beide Schreibweisen (``Quoting``): zuerst streng nach RFC 4180; scheitert das, zeilenweise in der
+WISO-Schreibweise, in der nur die Folge ``";"`` Werte trennt. Der verlustfreie Export schreibt in der
+Schreibweise der Quelle. Zeilenende und Bedeutung von ART/AKTIVVON/AKTIVBIS sind weiter offen (OE-05).
 """
 
 from __future__ import annotations
@@ -102,6 +105,13 @@ class ExportMode(StrEnum):
     RAW = "raw"  # verlustfreier WISO-Rundlauf, nur über gesondert berechtigten Weg
 
 
+class Quoting(StrEnum):
+    """Schreibweise der Anführungszeichen."""
+
+    RFC = "rfc"  # RFC 4180: Anführungszeichen im Wert werden verdoppelt
+    WISO = "wiso"  # wie WISO: jeder Wert in Anführungszeichen, innere Anführungszeichen unverändert
+
+
 class WisoFormatError(ValueError):
     """Die Datei kann nicht gelesen werden (Kodierung, Struktur). Die Meldung ist für Menschen bestimmt."""
 
@@ -133,6 +143,7 @@ class ParseResult:
     had_bom: bool
     line_ending: str  # "\r\n", "\n" oder "gemischt"
     header: list[str]
+    quoting: Quoting = Quoting.RFC
     rows: list[WisoRow] = field(default_factory=list)
     issues: list[Issue] = field(default_factory=list)
 
@@ -236,39 +247,117 @@ def parse(
 ) -> ParseResult:
     """Datei lesen und prüfen. Wirft ``WisoFormatError`` nur, wenn die Datei als Ganzes unlesbar ist."""
     text, had_bom = decode(data, encoding)
+    try:
+        records = list(_rfc_records(text))
+        quoting = Quoting.RFC
+    except WisoFormatError as rfc_error:
+        try:
+            records = list(_wiso_records(text))
+        except WisoFormatError:
+            raise rfc_error from None
+        quoting = Quoting.WISO
+    result = ParseResult(encoding=encoding, had_bom=had_bom, line_ending=_line_ending(text), header=[], quoting=quoting)
+    if quoting == Quoting.WISO:
+        result.issues.append(
+            Issue(
+                None,
+                None,
+                "Anführungszeichen innerhalb von Werten sind nicht verdoppelt (WISO-Schreibweise); "
+                "die Datei wurde in dieser Schreibweise gelesen.",
+                "warning",
+            )
+        )
+    if len(records) - 1 > MAX_ROWS:
+        raise WisoFormatError(f"Mehr als {MAX_ROWS} Datensätze – bitte die Datei aufteilen.")
+    for line, record in records:
+        if not result.header:
+            result.header = record
+            _check_header(result)
+            continue
+        if record == [] or record == [""]:
+            result.issues.append(Issue(line, None, "Leere Zeile übersprungen", "warning"))
+            continue
+        if len(record) != len(result.header):
+            result.issues.append(
+                Issue(line, None, f"{len(record)} statt {len(result.header)} Felder – Zeile wird nicht übernommen")
+            )
+            continue
+        too_long = [c for c, v in zip(result.header, record, strict=True) if len(v) > MAX_FIELD_CHARS]
+        for col in too_long:
+            result.issues.append(Issue(line, col, f"Feld länger als {MAX_FIELD_CHARS} Zeichen"))
+        if too_long:
+            continue
+        row = WisoRow(line=line, values=dict(zip(result.header, record, strict=True)))
+        result.rows.append(row)
+        result.issues.extend(validate_row(row, date_profile))
+    if not result.header:
+        raise WisoFormatError("Die Datei ist leer.")
+    return result
+
+
+def _rfc_records(text: str) -> Iterable[tuple[int, list[str]]]:
+    """Datensätze nach RFC 4180 mit der Zeilennummer, an der sie beginnen."""
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=DELIMITER, quotechar=QUOTE, strict=True)
-    result = ParseResult(encoding=encoding, had_bom=had_bom, line_ending=_line_ending(text), header=[])
     start = 1
     try:
         for record in reader:
             line, start = start, reader.line_num + 1
-            if not result.header:
-                result.header = record
-                _check_header(result)
-                continue
-            if record == [] or record == [""]:
-                result.issues.append(Issue(line, None, "Leere Zeile übersprungen", "warning"))
-                continue
-            if len(result.rows) >= MAX_ROWS:
-                raise WisoFormatError(f"Mehr als {MAX_ROWS} Datensätze – bitte die Datei aufteilen.")
-            if len(record) != len(result.header):
-                result.issues.append(
-                    Issue(line, None, f"{len(record)} statt {len(result.header)} Felder – Zeile wird nicht übernommen")
-                )
-                continue
-            too_long = [c for c, v in zip(result.header, record, strict=True) if len(v) > MAX_FIELD_CHARS]
-            for col in too_long:
-                result.issues.append(Issue(line, col, f"Feld länger als {MAX_FIELD_CHARS} Zeichen"))
-            if too_long:
-                continue
-            row = WisoRow(line=line, values=dict(zip(result.header, record, strict=True)))
-            result.rows.append(row)
-            result.issues.extend(validate_row(row, date_profile))
+            yield line, record
     except csv.Error as exc:
         raise WisoFormatError(f"Zeile {start}: Die CSV-Struktur ist fehlerhaft ({exc}).") from None
-    if not result.header:
-        raise WisoFormatError("Die Datei ist leer.")
-    return result
+
+
+_WISO_SEP = QUOTE + DELIMITER + QUOTE
+
+
+def _physical_lines(text: str) -> list[str]:
+    """Zeilen mit Zeilenende; getrennt wird nur an LF (nicht an NEL oder U+2028 wie bei ``splitlines``)."""
+    parts = text.split("\n")
+    lines = [p + "\n" for p in parts[:-1]]
+    if parts[-1]:
+        lines.append(parts[-1])
+    return lines
+
+
+def _strip_eol(s: str) -> str:
+    if s.endswith("\n"):
+        s = s[:-1]
+    return s[:-1] if s.endswith("\r") else s
+
+
+def _wiso_records(text: str) -> Iterable[tuple[int, list[str]]]:
+    """Datensätze in der WISO-Schreibweise: jeder Wert in Anführungszeichen, innere nicht verdoppelt.
+
+    Werte trennt allein die Folge ``";"``. Endet eine Zeile nicht mit einem Anführungszeichen und fehlen
+    noch Trennfolgen, setzt sich der Wert in der nächsten Zeile fort (Zeilenumbruch im Wert bleibt erhalten).
+    Ein Wert, der selbst ``";"`` enthält, ist in dieser Schreibweise nicht eindeutig; die Zeile fällt dann
+    durch die falsche Feldanzahl auf.
+    """
+    lines = _physical_lines(text)
+    expected: int | None = None
+    i = 0
+    while i < len(lines):
+        start = i + 1
+        record = lines[i]
+        i += 1
+        if _strip_eol(record) == "":
+            yield start, []
+            continue
+        while (
+            expected is not None
+            and record.count(_WISO_SEP) < expected
+            and not _strip_eol(record).endswith(QUOTE)
+            and i < len(lines)
+        ):
+            record += lines[i]
+            i += 1
+        body = _strip_eol(record)
+        if len(body) < 2 or not body.startswith(QUOTE) or not body.endswith(QUOTE):
+            raise WisoFormatError(f"Zeile {start}: Werte stehen nicht durchgehend in Anführungszeichen.")
+        values = body[1:-1].split(_WISO_SEP)
+        if expected is None:
+            expected = len(values) - 1
+        yield start, values
 
 
 def _check_header(result: ParseResult) -> None:
@@ -314,11 +403,13 @@ def export(
     bom: bool = True,
     line_ending: str = "\r\n",
     columns: Sequence[str] = WISO_COLUMNS,
+    quoting: Quoting = Quoting.RFC,
 ) -> ExportResult:
-    """WISO-kompatible Datei schreiben: Semikolon, jeder Wert in Anführungszeichen (Annahme, siehe oben).
+    """WISO-kompatible Datei schreiben: Semikolon, jeder Wert in Anführungszeichen.
 
-    Fehlende Werte werden als leere Zeichenkette geschrieben. Nicht darstellbare Zeichen führen zu
-    ``WisoFormatError`` mit Zeile und Spalte statt zu einem Ersatzzeichen.
+    ``quoting`` RFC verdoppelt Anführungszeichen im Wert (für Tabellenprogramme), WISO lässt sie wie in
+    WISO unverändert. Fehlende Werte werden als leere Zeichenkette geschrieben. Nicht darstellbare Zeichen
+    und in der WISO-Schreibweise nicht eindeutige Werte führen zu ``WisoFormatError`` statt zu Verlusten.
     """
     if line_ending not in ("\r\n", "\n"):
         raise ValueError("Zeilenende muss CRLF oder LF sein")
@@ -326,9 +417,16 @@ def export(
         raise ValueError("Eine BOM ist nur bei UTF-8 möglich")
     buf = io.StringIO(newline="")
     writer = csv.writer(buf, delimiter=DELIMITER, quotechar=QUOTE, quoting=csv.QUOTE_ALL, lineterminator=line_ending)
-    writer.writerow(columns)
+
+    def write(values: list[str]) -> None:
+        if quoting == Quoting.RFC:
+            writer.writerow(values)
+        else:
+            buf.write(QUOTE + _WISO_SEP.join(values) + QUOTE + line_ending)
+
+    write(list(columns))
     guarded = 0
-    for row in rows:
+    for line, row in enumerate(rows, start=2):
         out: list[str] = []
         for col in columns:
             v = row.get(col, "") or ""
@@ -336,8 +434,13 @@ def export(
                 g = guard_formula(v)
                 guarded += g != v
                 v = g
+            if quoting == Quoting.WISO and (_WISO_SEP in v or v.startswith(DELIMITER + QUOTE)):
+                raise WisoFormatError(
+                    f'Zeile {line}, Spalte {col}: Der Wert enthält die Zeichenfolge ";" und lässt sich in der '
+                    "WISO-Schreibweise nicht eindeutig schreiben."
+                )
             out.append(v)
-        writer.writerow(out)
+        write(out)
     text = buf.getvalue()
     try:
         data = text.encode(encoding.value, errors="strict")

@@ -37,7 +37,14 @@ from app.models import Contact, ContactPerson, CustomFieldDef, ExternalIdentity,
 from app.services import audit
 from app.services import members as svc
 from app.services.audit import Actor
-from app.services.member_export import DATE_PROFILE_KEY, WISO_SOURCE, canonical, contact_to_wiso
+from app.services.member_export import (
+    DATE_PROFILE_KEY,
+    LINE_KEY,
+    QUOTING_KEY,
+    WISO_SOURCE,
+    canonical,
+    contact_to_wiso,
+)
 
 PROFILE = "wiso_members"
 MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -102,6 +109,7 @@ class Plan:
     rows: list[RowPlan]
     file_issues: list[dict[str, Any]]
     art_values: dict[str, int]
+    quoting: str = wiso_csv.Quoting.RFC.value
 
     def counts(self) -> dict[str, int]:
         c = Counter(r.action for r in self.rows)
@@ -291,7 +299,7 @@ def build_plan(db: Session, batch: ImportBatch, parsed: wiso_csv.ParseResult) ->
 
     _compare(db, batch, profile, mapping, matched)
     plans.sort(key=lambda p: p.line)
-    return Plan(rows=plans, file_issues=file_issues, art_values=dict(art_values))
+    return Plan(rows=plans, file_issues=file_issues, art_values=dict(art_values), quoting=parsed.quoting.value)
 
 
 def _compare(
@@ -370,6 +378,8 @@ def create_batch(
         raise bad_request(f"Die Datei ist größer als {MAX_FILE_BYTES // (1024 * 1024)} MB.")
     if not data:
         raise bad_request("Die Datei ist leer.")
+    if data.startswith(b"\xef\xbb\xbf"):
+        encoding = wiso_csv.Encoding.UTF8  # Die UTF-8-Kennung (BOM) ist eindeutig; kein Raten
     try:
         parsed = wiso_csv.parse(data, encoding=encoding, date_profile=date_profile)
     except wiso_csv.WisoFormatError as exc:
@@ -443,7 +453,18 @@ def _contact_values(values: dict[str, str], profile: wiso_csv.DateProfile) -> di
     return out
 
 
-def _apply_row(db: Session, batch: ImportBatch, p: RowPlan, mapping: dict[str, ArtTarget], actor: Actor) -> Contact:
+def _source_values(batch: ImportBatch, p: RowPlan, quoting: str) -> dict[str, str]:
+    """Originalwerte der Zeile plus Merkmale der Quelldatei für den verlustfreien Rückexport."""
+    values = {k: v for k, v in p.values.items() if k in wiso_csv.WISO_COLUMNS}
+    values[DATE_PROFILE_KEY] = batch.date_profile
+    values[QUOTING_KEY] = quoting
+    values[LINE_KEY] = str(p.line)
+    return values
+
+
+def _apply_row(
+    db: Session, batch: ImportBatch, p: RowPlan, mapping: dict[str, ArtTarget], actor: Actor, quoting: str
+) -> Contact:
     profile = wiso_csv.DateProfile(batch.date_profile)
     target = mapping[p.values.get("ART", "")]
     if p.contact_id is None:
@@ -494,8 +515,7 @@ def _apply_row(db: Session, batch: ImportBatch, p: RowPlan, mapping: dict[str, A
                 ExternalIdentity.source == WISO_SOURCE, ExternalIdentity.external_id == p.external_id
             )
         ).scalar_one_or_none()
-        source_values = {k: v for k, v in p.values.items() if k in wiso_csv.WISO_COLUMNS}
-        source_values[DATE_PROFILE_KEY] = profile.value
+        source_values = _source_values(batch, p, quoting)
         if ident is None:
             db.add(
                 ExternalIdentity(
@@ -512,12 +532,11 @@ def _apply_row(db: Session, batch: ImportBatch, p: RowPlan, mapping: dict[str, A
     return contact
 
 
-def _link_unchanged(db: Session, batch: ImportBatch, p: RowPlan) -> None:
+def _link_unchanged(db: Session, batch: ImportBatch, p: RowPlan, quoting: str) -> None:
     """Unveränderte Zeilen: Quellkennung und Originalwerte aktualisieren, Kontakt bleibt unberührt."""
     if not p.external_id or p.contact_id is None:
         return
-    source_values = {k: v for k, v in p.values.items() if k in wiso_csv.WISO_COLUMNS}
-    source_values[DATE_PROFILE_KEY] = batch.date_profile
+    source_values = _source_values(batch, p, quoting)
     ident = db.execute(
         select(ExternalIdentity).where(
             ExternalIdentity.source == WISO_SOURCE, ExternalIdentity.external_id == p.external_id
@@ -557,10 +576,10 @@ def apply_batch(db: Session, batch: ImportBatch, version: int, analysis_hash: st
     mapping = parse_mapping(batch.art_mapping)
     for p in plan.rows:
         if p.action in ("create", "update"):
-            contact = _apply_row(db, batch, p, mapping, actor)
+            contact = _apply_row(db, batch, p, mapping, actor, plan.quoting)
             p.contact_id = contact.id
         elif p.action == "unchanged":
-            _link_unchanged(db, batch, p)
+            _link_unchanged(db, batch, p, plan.quoting)
     _store_plan(db, batch, plan)
     batch.analysis_hash = current
     batch.status = "applied"

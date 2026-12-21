@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.2.1 – 21.12.2026
+
+**Anlass:** Abgleich des WISO-Imports mit den Strukturmerkmalen eines Originalexports (`MIGRATION.md` §2.1).
+Geprüft wurde ausschließlich mit künstlichen Dateien; die neue Testdatei
+`backend/tests/fixtures/wiso/mitglieder_wiso_schreibweise.csv` bildet die beobachtete Struktur mit erfundenen
+Werten nach (Windows-1252, CRLF, alle Werte in Anführungszeichen, innere Anführungszeichen nicht verdoppelt,
+unsortierte DBINDEX, mehrzeiliger Wert). Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **187 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 3 Unit-Tests WISO-Schreibweise, 1 API-Test Import mit Status und byte-gleichem Rückexport; LDAP gegen Samba-Test-AD (**Simulation**) |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (88 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; der WISO-Import im Browser lief mit der neuen Voreinstellung Windows-1252 und einer UTF-8-Datei mit BOM (Kodierung richtig erkannt) |
+
+**Nicht ausgeführt:** ein Testimport echter WISO-Daten (bewusst nicht, V-X-04); die Abnahme AT-01 durch den
+Auftraggeber auf seinem System steht aus.
+
 ## Version 0.2.0 – 21.12.2026
 
 **Umgebung:** wie 0.1.0 (Entwicklungscontainer, Python 3.12, Node 22, PostgreSQL 17 und Redis als Container,

@@ -12,6 +12,7 @@ from app.domain.wiso_csv import (
     DateProfile,
     Encoding,
     ExportMode,
+    Quoting,
     WisoFormatError,
     export,
     guard_formula,
@@ -20,6 +21,9 @@ from app.domain.wiso_csv import (
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "wiso" / "mitglieder_fiktiv.csv"
+# Erfundene Werte in der beobachteten WISO-Schreibweise: Windows-1252, CRLF, alles in Anführungszeichen,
+# innere Anführungszeichen nicht verdoppelt, NUMMER mit Tausenderpunkt, ART 0/1
+WISO_STYLE = FIXTURE.with_name("mitglieder_wiso_schreibweise.csv")
 HEADER = ";".join(f'"{c}"' for c in WISO_COLUMNS)
 
 
@@ -64,6 +68,44 @@ def test_fixture_wird_vollstaendig_und_unveraendert_gelesen() -> None:
     assert wien.values["VORNAME"] == "Jörg-Søren"
     assert wien.values["INDIVIDUELL4"] == "  führende und folgende Leerzeichen  "
     assert any(i.line == wien.line and i.severity == "warning" for i in result.issues)
+
+
+def test_wiso_schreibweise_mit_unverdoppelten_anfuehrungszeichen_wird_gelesen() -> None:
+    original = WISO_STYLE.read_bytes()
+    with pytest.raises(WisoFormatError, match="nicht zulässig"):
+        parse(original)  # UTF-8 wird nicht geraten
+    result = parse(original, encoding=Encoding.CP1252)
+    assert result.quoting == Quoting.WISO and result.line_ending == "\r\n" and not result.had_bom
+    assert result.header == list(WISO_COLUMNS) and result.errors == []
+    assert len(result.rows) == 10
+    by_index = {r.external_id: r for r in result.rows}
+    assert by_index["7"].values["NACHNAMEFIRMA"] == 'KGV "Gartenfreude"'
+    assert by_index["8"].values["ZUSATZ"] == 'Wohnpark "Seeblick"'
+    assert by_index["3"].values["NACHNAMEFIRMA"] == "Müßig-Ärgerlich" and by_index["3"].values["NUMMER"] == "10.002"
+    assert by_index["15"].values["TELEFON1"] == "+49 3999 \u2013 1234"  # Halbgeviertstrich nur in Windows-1252
+    assert by_index["20"].values["INDIVIDUELL3"] == "Erste Zeile\r\nzweite Zeile"
+    assert by_index["20"].values["NACHNAMEFIRMA"] == "Ångström "
+    assert [r.external_id for r in result.rows][:3] == ["3", "1", "12"]  # Reihenfolge der Datei bleibt
+    assert any("WISO-Schreibweise" in i.message for i in result.issues)
+
+
+def test_wiso_schreibweise_rundlauf_ist_byte_genau() -> None:
+    original = WISO_STYLE.read_bytes()
+    rows = [r.values for r in parse(original, encoding=Encoding.CP1252).rows]
+    out = export(rows, mode=ExportMode.RAW, encoding=Encoding.CP1252, bom=False, quoting=Quoting.WISO)
+    assert out.data == original
+
+
+def test_wiso_schreibweise_meldet_fehlerhafte_zeilen() -> None:
+    header = ";".join(f'"{c}"' for c in WISO_COLUMNS)
+    ok = '"' + '";"'.join(["1", "1", "10.000", "", "", 'A "B"'] + [""] * 49) + '"'
+    short = '"' + '";"'.join(["2", "1", 'C "D"']) + '"'
+    result = parse(("\r\n".join([header, ok, short, ok.replace('"1";"1"', '"3";"1"', 1)]) + "\r\n").encode())
+    assert result.quoting == Quoting.WISO
+    assert [r.external_id for r in result.rows] == ["1", "3"]
+    assert any(i.line == 3 and "Felder" in i.message for i in result.errors)
+    with pytest.raises(WisoFormatError, match="nicht eindeutig"):
+        export([_row(nachnamefirma='a";"b')], mode=ExportMode.RAW, quoting=Quoting.WISO)
 
 
 def test_rundlauf_raw_ist_byte_genau() -> None:

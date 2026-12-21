@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.2.0 |
+| Stand | 21.12.2026, Version 0.2.1 |
 | Grundlagen | VAMIREO.sys Abschnitt 13 (TA-T01–T03), Pflichtenheft §14 (AT-01 bis AT-15, Definition of Done) |
 | Ergebnisse | `TESTREPORT.md` |
 
@@ -95,7 +95,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 |---|---|---|
 | Mitgliederrechte | `test_members.py`: ohne Recht alles 403, Leserolle, Begründungspflicht, Rohdatenexport nur mit Importrecht, Vereinseinstellungen nur mit Systemrecht | V-R-02, TA-A04, AT-13 (Teil) |
 | Mitglieder | `test_members.py`: Anlegen/Ändern mit Ansprechpartnern und Zusatzfeldern, Feldfehler, Nummern eindeutig und nie wiederverwendet, Nummernkreis, Status, Archiv/Wiederherstellen mit Historie, Audit ohne Personendaten, Zusatzfeldtypen, Liste, CSV-Formelschutz | V-M-01–V-M-03, V-X-03, TA-G07 |
-| WISO-Import | `test_member_import.py` (13 Tests): AT-01 mit künstlicher Datei byte-gleich, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
+| WISO-Import | `test_member_import.py` (14 Tests): AT-01 mit beiden künstlichen Dateien (RFC- und WISO-Schreibweise) byte-gleich, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
 | Oberfläche | E2E: Vereinseinstellungen, Rollenvergabe mit Begründung, WISO-Import mit ART-Zuordnung und Wiederholimport, WISO-Export, Mitgliederliste und -maske mit axe auf allen Reitern, dunkler Modus | V-M-01, V-M-02, TA-F01 |
 | Sicherung und Wiederherstellung | CI-Schritt im Compose-Stack: Sicherung, Daten und Dokumente ändern, Wiederherstellung, Prüfsumme der Kontakte und Dokumente vergleichen, Bereitschaft prüfen; lokal zusätzlich falscher Schlüssel und Abbruch ohne Terminal | TA-B05, TA-B06, V-X-02 (Teil) |
 

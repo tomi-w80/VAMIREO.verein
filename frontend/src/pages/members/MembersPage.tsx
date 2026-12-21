@@ -461,7 +461,9 @@ function WisoExportDialog({
       <SelectField
         label="Format"
         value={o.mode}
-        onChange={(v) => setO({ ...o, mode: v as WisoOptions["mode"] })}
+        onChange={(v) =>
+          setO({ ...o, mode: v as WisoOptions["mode"], encoding: v === "raw" ? "cp1252" : "utf-8" })
+        }
         options={modes}
         hint={
           o.mode === "raw"
@@ -473,9 +475,10 @@ function WisoExportDialog({
         label="Zeichenkodierung"
         value={o.encoding}
         onChange={(v) => setO({ ...o, encoding: v })}
+        hint={o.mode === "raw" ? "WISO MeinVerein liest Windows-1252." : undefined}
         options={[
           { value: "utf-8", label: "UTF-8" },
-          { value: "cp1252", label: "Windows-1252" },
+          { value: "cp1252", label: "Windows-1252 (WISO MeinVerein)" },
           { value: "iso-8859-1", label: "ISO-8859-1" },
         ]}
       />

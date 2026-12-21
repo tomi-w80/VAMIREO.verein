@@ -18,8 +18,8 @@ import { formatBytes, formatDateTime } from "../../components/format";
 import { Alert, ErrorAlert, Loading, SelectField, useConfirm } from "../../components/ui";
 
 const ENCODINGS = [
+  { value: "cp1252", label: "Windows-1252 (WISO MeinVerein)" },
   { value: "utf-8", label: "UTF-8 (auch mit BOM)" },
-  { value: "cp1252", label: "Windows-1252" },
   { value: "iso-8859-1", label: "ISO-8859-1" },
 ];
 const DATE_PROFILES = [
@@ -50,7 +50,7 @@ const parseTarget = (v: string): ArtTarget | undefined => {
 export function ImportListPage() {
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
-  const [encoding, setEncoding] = useState("utf-8");
+  const [encoding, setEncoding] = useState("cp1252");
   const [dateProfile, setDateProfile] = useState("de");
   const batches = useQuery({
     queryKey: ["member-imports"],
@@ -102,7 +102,13 @@ export function ImportListPage() {
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
           </div>
-          <SelectField label="Zeichenkodierung" value={encoding} onChange={setEncoding} options={ENCODINGS} />
+          <SelectField
+            label="Zeichenkodierung"
+            value={encoding}
+            onChange={setEncoding}
+            options={ENCODINGS}
+            hint="WISO MeinVerein exportiert in Windows-1252. Bei falscher Wahl bricht das Lesen mit Zeilenangabe ab."
+          />
           <SelectField
             label="Datumsformat"
             value={dateProfile}

@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.2.0 |
+| Stand | 21.12.2026, Version 0.2.1 |
 | Fachliche Grundlage | `docs/PFLICHTENHEFT_VAMIREO.verein.md`, Fassung 0.1 vom 21.12.2026 |
 | Technische Grundlage | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 vom 11.12.2026 (Blob `e81d45b5`); wird referenziert, nicht kopiert |
 
@@ -47,9 +47,9 @@
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-I-01 | Importprofil „WISO … Mitgliederstammdaten“ mit exakter Kopfzeile; Rückexport | MUSS | 0.2 | Importassistent und Rückexport aus der Datenbank; `test_member_import.py::test_at01_fixture_import_roundtrip_and_reimport` (byte-gleich), E2E WISO-Import und WISO-Export. Nur mit künstlicher Datei geprüft; Abgleich mit echtem Export offen (OE-05) | umgesetzt, getestet |
+| V-I-01 | Importprofil „WISO … Mitgliederstammdaten“ mit exakter Kopfzeile; Rückexport | MUSS | 0.2 | Importassistent und Rückexport aus der Datenbank; `test_at01_fixture_import_roundtrip_and_reimport` und `test_wiso_schreibweise_import_status_and_byte_exact_roundtrip` (byte-gleich), E2E. Kopfzeile und Schreibweise mit einem Originalexport abgeglichen (nur Strukturmerkmale, `MIGRATION.md` §2.1); Bedeutung von ART/AKTIVVON/AKTIVBIS offen (OE-05) | umgesetzt, getestet |
 | V-I-02 | Feldzuordnung und Validierung | MUSS | 0.2 | alle 55 Spalten auf Kontakt, Ansprechpartner, Zusatzfelder und Originalwerte abgebildet; Längen, Datumswerte, Austritt vor Eintritt, Zusatzfeldtypen geprüft (`test_row_errors_and_warnings_are_reported`); ART je Import zugeordnet | umgesetzt, getestet |
-| V-I-03 | Kodierungen, BOM, CRLF/LF, Mehrzeiligkeit, Datumsprofile, Vorschau, Mapping, zeilenbezogene Fehler, keine stillen Konvertierungen, Probelauf | MUSS | 0.2 | Kodierungen, BOM, Zeilenenden, Mehrzeiligkeit, Datumsprofile, zeilen-/spaltenbezogene Meldungen, Warnung bei fehlenden/unbekannten Spalten, rein lesender Probelauf mit Vorschau vorher/nachher (`test_wiso_csv.py`, `test_member_import.py`, E2E). **Freies Spaltenmapping fehlt** (festes Profil); Dezimalkomma erst bei Finanzimporten (0.4) | teilweise |
+| V-I-03 | Kodierungen, BOM, CRLF/LF, Mehrzeiligkeit, Datumsprofile, Vorschau, Mapping, zeilenbezogene Fehler, keine stillen Konvertierungen, Probelauf | MUSS | 0.2 | WISO-Schreibweise mit unverdoppelten Anführungszeichen und Windows-1252 (ab 0.2.1, `test_wiso_schreibweise_*`); Kodierungen, BOM, Zeilenenden, Mehrzeiligkeit, Datumsprofile, zeilen-/spaltenbezogene Meldungen, Warnung bei fehlenden/unbekannten Spalten, rein lesender Probelauf mit Vorschau vorher/nachher (`test_wiso_csv.py`, `test_member_import.py`, E2E). **Freies Spaltenmapping fehlt** (festes Profil); Dezimalkomma erst bei Finanzimporten (0.4) | teilweise |
 | V-I-04 | Deduplizierung über Quelle + DBINDEX, Modi, atomar, Bericht, keine Dubletten bei Wiederholung | MUSS | 0.2 | Quelle `wiso` + DBINDEX eindeutig; Modi prüfen/überspringen/aktualisieren; Übernahme in einer Transaktion mit Prüfsumme des Probelaufs; CSV-Bericht; Wiederholimport „unverändert“ (`test_modes_for_existing_records`, `test_apply_refuses_when_data_changed_since_dry_run`, `test_number_match_requires_confirmation_and_hints_never_merge`, E2E) | umgesetzt, getestet |
 | V-I-05 | Weitere CSV-Profile; Originalexporte anfordern | MUSS | 0.2–0.7 | Anforderungsliste in `MIGRATION.md`, OE-05 | offen (Exporte angefordert) |
 | V-I-06 | Stichtagsmigration, Abstimmung, Formelschutz im Export, Rohdatenexport | MUSS | 0.2 / 0.9 | Formelschutz im CSV- und WISO-Export, Rohdatenexport nur mit Importrecht (`test_raw_wiso_export_needs_import_right`, `test_list_csv_export_guards_formulas_and_is_audited`); Stichtagsverfahren und Abstimmung folgen (0.9) | teilweise |
@@ -169,7 +169,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-B06 | Backups sind verschlüsselt. | MUSS | GnuPG symmetrisch AES-256 mit `secrets/backup_key`, Datei `0600`; falscher Schlüssel bricht ab | CI-Lauf 50781764824 (Sicherung 2 s, Wiederherstellung 44 s); lokal: falscher Schlüssel, Abbruch ohne Terminal | umgesetzt, getestet |
 | TA-B07 | Images bauen reproduzierbar mit festen Versionen und aktualisieren beim Bau die Systempakete. | MUSS | feste Basis-Image-Versionen, Trivy in CI | Trivy ohne Befund (CI-Lauf 50767571122) | umgesetzt, getestet |
 | TA-B08 | Zugangsdaten zu Fremdsystemen (LDAP, SMTP, IMAP), die in der Oberfläche gepflegt werden, liegen verschlüsselt in der Datenbank. | MUSS | LDAP-/SMTP-Passwörter verschlüsselt (app/core/crypto.py) | test_secret_roundtrip_and_context_binding | umgesetzt, getestet |
-| TA-V01 | Versionsnummer 0.<Phase>.<Korrektur> bis zur Freigabe, danach MAJOR.MINOR.PATCH (SemVer). | MUSS | VERSION = 0.2.0 | test_real_changelog_contains_running_version | umgesetzt, getestet |
+| TA-V01 | Versionsnummer 0.<Phase>.<Korrektur> bis zur Freigabe, danach MAJOR.MINOR.PATCH (SemVer). | MUSS | VERSION = 0.2.1 | test_real_changelog_contains_running_version | umgesetzt, getestet |
 | TA-V02 | CHANGELOG.md im Format „Keep a Changelog“ (Hinzugefügt / Geändert / Behoben / Sicherheit / Dokumentation). | MUSS | CHANGELOG.md | test_changelog_sections_and_plain_text | umgesetzt, getestet |
 | TA-V03 | Arbeit auf einem Arbeitszweig, Übernahme nach main per Pull Request, Tag vX.Y.Z auf dem Merge-Commit. | MUSS | Arbeitszweig `claude/amazing-bell-2iri70` | Pull Request und Tag nach Freigabe | teilweise |
 | TA-V04 | Eine Version wird erst zur Übernahme angeboten, wenn die CI vollständig grün ist. | MUSS | .github/workflows/ci.yml | CI-Lauf 50767571122: alle Jobs grün | umgesetzt, getestet |
@@ -323,7 +323,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 
 | ID | Anforderungen | Phase | Automatisierung | Stand |
 |---|---|---|---|---|
-| AT-01 | V-I-01–V-I-04 | 0.2 | `test_member_import.py` und E2E mit künstlicher Datei (alle 55 Felder, Umlaute, PLZ 01234, leere Werte, Anführungszeichen): Import, Fehlerbericht, Wiederholimport ohne Dubletten, byte-gleicher Rundlauf. Abnahme mit echter Exportstruktur offen (OE-05) | umgesetzt, getestet (künstliche Datei) |
+| AT-01 | V-I-01–V-I-04 | 0.2 | `test_member_import.py` und E2E mit zwei künstlichen Dateien (alle 55 Felder, Umlaute, PLZ 01234, leere Werte, Anführungszeichen in RFC- und in WISO-Schreibweise, Windows-1252): Import, Fehlerbericht, Wiederholimport ohne Dubletten, byte-gleicher Rundlauf. Abnahme durch den Auftraggeber mit einem Testimport auf seinem System offen | umgesetzt, getestet (künstliche Datei) |
 | AT-02 | V-B-01, V-B-02 | 0.3 | pytest | offen |
 | AT-03 | V-B-04 | 0.3 | pytest mit parallelen Transaktionen | offen |
 | AT-04 | V-B-05 | 0.3 | pytest + Validator | offen |
