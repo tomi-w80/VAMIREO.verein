@@ -29,7 +29,8 @@ WISO MeinVerein Desktop.
 | [Anforderungsmatrix](docs/ANFORDERUNGSMATRIX.md) | Alle `V-` und `TA-` Kennungen → Umsetzung → Test |
 | [Offene Entscheidungen](docs/OFFENE_ENTSCHEIDUNGEN.md) | Punkte für den Auftraggeber |
 | [Migration](docs/MIGRATION.md) | WISO-Übernahme, benötigte Exporte |
-| [ADRs](docs/adr/) | Architekturentscheidungen (Bankanbindung, Übernahme der Grundausstattung) |
+| [ADRs](docs/adr/) | Architekturentscheidungen (Bankanbindung, Übernahme der Grundausstattung, Rechnungs-PDF und E-Rechnung – vorgeschlagen) |
+| [Feinkonzept 0.3](docs/KONZEPT_PHASE_0.3.md) / [Entscheidungsvorlage 0.3](docs/ENTSCHEIDUNGSVORLAGE_0.3.md) | Vorbereitung Beiträge, Abrechnung und Rechnungen |
 | [Installation](docs/INSTALLATION.md) · [Administration](docs/ADMINISTRATION.md) · [Benutzerhandbuch](docs/BENUTZERHANDBUCH.md) | Betrieb und Bedienung |
 | [Datenschutz](docs/DATENSCHUTZ.md) | Datenkategorien, Zugriff, Löschung (Entwurf) |
 | [Testplan](docs/TESTPLAN.md) / [Testreport](docs/TESTREPORT.md) | Teststrategie und Ergebnisse |

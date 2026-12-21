@@ -5,6 +5,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Dokumentation
+
+- Vorbereitung Phase 0.3: Feinkonzept (`docs/KONZEPT_PHASE_0.3.md`) mit Zuschnitt in vier Teilversionen, Datenmodell, Berechnungsregeln, Abrechnungslauf und Tests; Entscheidungsvorlage mit Fragen und Vorschlägen zu Beiträgen, Steuer und Nummernkreisen (`docs/ENTSCHEIDUNGSVORLAGE_0.3.md`); ADR 0003 zu Rechnungs-PDF und E-Rechnung (vorgeschlagen).
+
 ## [0.2.2] – 2026-12-21
 
 Festlegungen des Vereins zum WISO-Mitgliederbestand umgesetzt (offene Entscheidungen OE-05 und OE-08). **Nicht produktionsbereit.**

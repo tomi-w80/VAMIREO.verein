@@ -4,7 +4,7 @@
 |---|---|
 | Stand | 21.12.2026, Version 0.1.0 |
 | Verbindliche Vorgabe | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 |
-| Entscheidungen | `docs/adr/` (0001 Bankanbindung – angenommen, 0002 Übernahme der Grundausstattung) |
+| Entscheidungen | `docs/adr/` (0001 Bankanbindung – angenommen, 0002 Übernahme der Grundausstattung, 0003 Rechnungs-PDF und E-Rechnung – vorgeschlagen) |
 
 Dieses Dokument beschreibt nur den Aufbau von VAMIREO.verein und die **Abweichungen** von der Systemvorgabe.
 Was dort steht, wird hier nicht wiederholt.

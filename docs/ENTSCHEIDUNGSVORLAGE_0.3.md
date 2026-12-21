@@ -1,0 +1,64 @@
+# Entscheidungsvorlage Phase 0.3 – Beiträge, Abrechnung und Rechnungen
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 21.12.2026 |
+| Betrifft | OE-06 (Beiträge), OE-09 (Steuer, Dokumente, Nummern), OE-13 (Changelog) |
+| Zweck | Fragen, die der Verein vor bzw. während Phase 0.3 beantworten muss, jeweils mit Vorschlag |
+| Umsetzung | `KONZEPT_PHASE_0.3.md` |
+
+**So antworten:** Es genügt die Nummer und „Vorschlag“ oder Ihre Abweichung, z. B. „B-4: zeitanteilig“. Bitte
+**keine echten Mitgliederdaten** senden; Beträge und Bezeichnungen von Tarifen sind keine personenbezogenen Daten.
+Die Fragen zu Steuer und Rechnungen (Teil S) bitte mit der Steuerberatung klären – die Anwendung entscheidet
+nichts Steuerliches selbst.
+
+Spalte „nötig für“: ab welcher Teilversion die Antwort gebraucht wird (siehe Konzept §1).
+
+## Teil B – Beiträge (OE-06)
+
+| Nr. | Frage | Vorschlag | nötig für |
+|---|---|---|---|
+| B-1 | Welche Beitragsarten gibt es heute? Je Art: Bezeichnung, Betrag, Rhythmus (monatlich, vierteljährlich, halbjährlich, jährlich, einmalig), für wen (z. B. natürliche/juristische Personen), seit wann. | Liste als Text, z. B. „Förderbeitrag 30 EUR jährlich; ermäßigt 15 EUR jährlich; freiwillig höher möglich“ | 0.3.0 |
+| B-2 | Abrechnungszeitraum: Kalenderjahr bzw. Kalenderquartal/-monat – oder am Geschäftsjahr ausgerichtet? | Kalenderjahr (01.01.–31.12.) und Kalenderquartale/-monate | 0.3.0 |
+| B-3 | Fälligkeit: fester Tag im Zeitraum (z. B. 31.03.) oder eine Frist nach Rechnungsdatum (z. B. 14 Tage)? | 14 Tage nach Rechnungsdatum; je Tarif änderbar | 0.3.0 |
+| B-4 | Eintritt im laufenden Zeitraum: voller Beitrag, zeitanteilig nach Monaten, oder erst ab dem nächsten Zeitraum? Gilt das für alle Tarife gleich? | zeitanteilig ab dem Eintrittsmonat (je Tarif änderbar) | 0.3.1 |
+| B-5 | Austritt im laufenden Zeitraum: Beitrag für den ganzen Zeitraum, zeitanteilig, Erstattung bereits gezahlter Beiträge? Was sagt die Satzung (z. B. Austritt nur zum Jahresende)? | Beitrag für den laufenden Zeitraum bleibt geschuldet, keine Erstattung; danach keine Forderungen | 0.3.1 |
+| B-6 | Tarifwechsel im laufenden Zeitraum (z. B. ermäßigt ab 01.07.): neuer Betrag sofort zeitanteilig oder erst ab dem nächsten Zeitraum? | ab dem nächsten Zeitraum | 0.3.1 |
+| B-7 | Bei zeitanteiliger Berechnung: angefangene Monate voll zählen? | ja, angefangener Monat zählt voll; Rundung auf den Cent | 0.3.1 |
+| B-8 | Gibt es Familien- oder Mehrfachbeiträge oder zahlt eine Person für andere (Zahler ≠ Mitglied)? | falls ja: Zahler je Zuordnung angebbar, Rechnung an den Zahler | 0.3.0 |
+| B-9 | Individuelle Beträge: freiwillig höhere Beiträge, Ermäßigung auf Antrag? Wer darf sie festlegen? | erlaubt mit Begründung und Gültigkeit, Recht „Tarife und Zuordnungen“ (Schatzmeister) | 0.3.0 |
+| B-10 | Beitragsfreie Mitglieder (z. B. Ehrenmitglieder): als eigener Tarif „beitragsfrei“? | ja, eigener Tarif mit Betrag 0, erzeugt keine Forderung | 0.3.0 |
+| B-11 | Wer gibt einen Abrechnungslauf frei? Vier-Augen-Prinzip (Vorbereiten und Freigeben durch verschiedene Personen)? | Freigabe durch Schatzmeister oder Vorstand; Vier-Augen-Prinzip einschaltbar, zunächst aus | 0.3.1 |
+| B-12 | Sollen Läufe zu festen Terminen automatisch vorbereitet werden? Automatische Freigabe und automatischer Versand? | automatische **Vorschau** zum Termin mit Benachrichtigung; Freigabe und Versand von Hand | 0.3.1 |
+| B-13 | Versandweg: E-Mail mit PDF; für Mitglieder ohne E-Mail Druck bzw. Post? | E-Mail, sonst Druckliste mit PDF | 0.3.2 |
+| B-14 | Zahlungsweg, bis die Lastschrift mit Phase 0.4 kommt: Überweisung mit Verwendungszweck? Format des Verwendungszwecks? | Überweisung, Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ | 0.3.2 |
+| B-15 | Offene Forderungen aus WISO: sollen sie übernommen werden oder beginnt die Abrechnung neu ab einem Stichtag? | Neubeginn ab Stichtag; offene Posten aus WISO mit Beispielexport E-05/E-06 gesondert abgleichen | 0.3.1 |
+
+## Teil S – Steuer, Dokumente, Nummern (OE-09, mit Steuerberatung)
+
+| Nr. | Frage | Vorschlag / Hinweis | nötig für |
+|---|---|---|---|
+| S-1 | Dokumenttyp für **Mitgliedsbeiträge**: „Beitragsanforderung“ ohne Umsatzsteuer (echter, nicht steuerbarer Mitgliedsbeitrag) – oder liegt bei einzelnen Beiträgen ein Leistungsaustausch vor? | Beitragsanforderung ohne Steuerausweis; Bestätigung durch die Steuerberatung | 0.3.2 |
+| S-2 | Gibt es **weitere Erlöse** mit Rechnung (z. B. Vermietung, Kurse, Sponsoring, Verkauf)? Steuersatz bzw. Befreiung je Fall, Kleinunternehmerregelung? | Liste der Fälle mit Steuerbehandlung; die Anwendung bietet nur die freigegebenen Fälle an | 0.3.2 |
+| S-3 | **Nummernkreise:** ein gemeinsamer oder getrennte für Beitragsanforderung, Rechnung, Storno? Format und Jahreswechsel (z. B. `BA-2027-00001`, `RE-2027-00001`)? | getrennt je Dokumenttyp, mit Jahr, lückenlos | 0.3.2 |
+| S-4 | Angaben im Briefkopf und Fuß: Registergericht und -nummer, Vertretungsberechtigte, Steuernummer bzw. USt-IdNr., Bankverbindung, Hinweis auf Freistellungsbescheid? | aus den Vereinsstammdaten; welche Angaben auf welchem Dokumenttyp, legt der Verein fest | 0.3.2 |
+| S-5 | **E-Rechnung:** In welchen Fällen stellt der Verein Rechnungen an Unternehmen aus (z. B. Firmen als Mitglieder mit Leistungsaustausch, Sponsoring)? Ab wann muss er E-Rechnungen ausstellen? | Nach unserem Kenntnisstand gilt die Ausstellungspflicht im Inland zwischen Unternehmen gestaffelt (Übergangsregeln bis Ende 2027, abhängig vom Vorjahresumsatz); Kleinbetragsrechnungen und Kleinunternehmer sind ausgenommen. **Bitte mit der Steuerberatung bestätigen.** Echte Mitgliedsbeiträge sind keine Rechnungen im umsatzsteuerlichen Sinn (Pflichtenheft §5, BMF-FAQ E-Rechnung, Frage 5) | 0.3.3 |
+| S-6 | Aufbewahrungsfristen für Rechnungen, Beitragsanforderungen und E-Rechnungs-Originale | nach unserem Kenntnisstand 8 Jahre für Buchungsbelege, 10 Jahre für Abschlüsse; **bitte bestätigen** (betrifft auch das Löschkonzept OE-15) | 0.3.2 |
+| S-7 | Zuwendungsbestätigungen für Beiträge und Spenden: werden sie gebraucht, einzeln oder als Sammelbestätigung? | erst mit einer späteren Phase; jetzt nur, ob sie gebraucht werden | Planung |
+
+## Teil C – Sonstiges
+
+| Nr. | Frage | Vorschlag | nötig für |
+|---|---|---|---|
+| C-1 | OE-13: Versionshistorie als eigener Info-Punkt „Changelog“ oder auf der Seite Software-Info? | eigener Punkt, gleiche Quelle `CHANGELOG.md` | 0.3.0 |
+| C-2 | Beispielexporte aus einem **Testverein** mit erfundenen Werten: E-04 Bankverbindungen und SEPA-Mandate, E-05 Beitragssätze und -zuordnungen, E-06 offene Forderungen/Rechnungen, E-07 Konten und Bankumsätze (Liste in `MIGRATION.md` §3) | bitte wie beim Mitgliederexport nur aus einem Testverein | 0.3.1 (E-05, E-06), 0.4 (E-04, E-07) |
+| C-3 | Freigabe von ADR 0003 (Rechnungs-PDF und E-Rechnung, lokales Prüfwerkzeug als eigener Dienst) | freigeben | 0.3.3 |
+
+## Was ohne Antwort geschieht
+
+Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
+
+- B-1 und B-2 fehlen → Tarife lassen sich anlegen, aber die Seite weist auf fehlende Festlegungen hin.
+- B-4 bis B-7 fehlen → betroffene Fälle erscheinen in der Vorschau als „Regel nicht festgelegt“ und werden nicht abgerechnet.
+- S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.
+- S-5 und C-3 fehlen → keine E-Rechnungen.
