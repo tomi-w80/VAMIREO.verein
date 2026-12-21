@@ -1,0 +1,159 @@
+# Testplan – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 21.12.2026, Version 0.3.0 |
+| Grundlagen | VAMIREO.sys Abschnitt 13 (TA-T01–T03), Pflichtenheft §14 (AT-01 bis AT-15, Definition of Done) |
+| Ergebnisse | `TESTREPORT.md` |
+
+## 1. Grundsätze
+
+- Ausschließlich **fiktive Daten** (V-X-04): Namen wie „Erika Mustermann“, Adressen unter `example.invalid`, Beispiel-IBAN und -Gläubiger-ID aus öffentlichen Dokumentationen, künstliche CSV-Dateien.
+- Tests gegen Test-AD (Samba), lokalen SMTP-Testserver, Mailpit und künftig den Bank-Simulationsadapter heißen **Simulation** und werden im Testreport so gekennzeichnet (TA-T03, V-F-08).
+- Nicht ausgeführte Tests gelten nie als bestanden; übersprungene Tests werden mit Grund aufgeführt.
+- Echte Banktests (AT-05) nur nach ausdrücklicher Freigabe, nur lesend, isoliert und ohne Protokollierung von PIN/TAN; keine echten Zahlungen in automatisierten Tests.
+
+## 2. Testebenen und Werkzeuge
+
+| Ebene | Werkzeug | Ort | Umgebung |
+|---|---|---|---|
+| Unit | pytest | `backend/tests/unit` | ohne Dienste bzw. mit Test-DB |
+| API | pytest + FastAPI-TestClient | `backend/tests/api` | PostgreSQL 17, eigene Datenbank je Lauf, eingeschränkte Anwendungsrolle |
+| Integration LDAP/Kerberos | pytest + ldap3 / gssapi | `backend/tests/ldap` | Samba-AD-Testcontainer mit Test-CA und KDC (**Simulation**) |
+| E-Mail | pytest | `backend/tests/api/test_mail.py`, `test_release_notes.py` | lokaler SMTP-Testserver (aiosmtpd) mit Test-CA (**Simulation**) |
+| Frontend-Unit | Vitest | `frontend/src/**/*.test.ts` | jsdom |
+| Kontrast | Vitest | `frontend/src/styles/contrast.test.ts` | liest `tokens.css` |
+| End-to-End und Barrierefreiheit | Playwright (Chromium) mit axe (WCAG 2.2 A/AA) | `e2e/tests` | vollständiger Stack (CI: Compose mit Test-AD und Mailpit) |
+| Parallelbetrieb | `scripts/check-parallel.sh` | CI-Job `e2e` | Compose-Stack plus Fremdprojekt |
+| Statische Prüfung | ruff, mypy, ESLint, tsc | – | – |
+| Abhängigkeiten / Images | pip-audit, npm audit, Trivy | CI | – |
+| Schwachstellenscan | OWASP ZAP | vor Freigabe (TA-X07) | laufender Stack |
+
+**Rechteabdeckungstest** (`tests/api/test_policy_coverage.py`): Jeder interne Endpunkt muss eine Prüfung aus
+`app/authz` tragen; Verwaltungsendpunkte verlangen Systemrechte. Ein neuer Endpunkt ohne Prüfung lässt den Test
+fehlschlagen. **Navigationstest** (`nav.test.ts`): jede Route der Navigation existiert mit demselben Recht (TA-N06).
+
+## 3. Testumgebung
+
+### 3.1 Backend
+
+```bash
+docker compose -f compose.dev.yaml up -d db test-ad
+```
+
+```bash
+cd backend && pip install -e ".[dev]" && pytest -q -rs
+```
+
+- `VEREIN_TEST_DB_ADMIN_URL` zeigt auf einen PostgreSQL-Superuser (Standard `postgresql+psycopg://postgres:postgres@127.0.0.1:15432/postgres`).
+- `VEREIN_TEST_REQUIRE_LDAP=1` lässt LDAP-Tests fehlschlagen statt sie zu überspringen (CI).
+- Für die Kerberos-Tests muss die Keytab des Test-AD unter `deploy/test-ad/certs/http.keytab` liegen (wird vom Testcontainer erzeugt; nicht versioniert).
+- Fiktive AD-Konten: `erika.musterfrau`, `lena.beispiel`, `ohne.gruppe`, `gesperrt.konto`, `verschachtelt.konto`.
+
+### 3.2 End-to-End
+
+```bash
+docker compose -f compose.yaml -f compose.test.yaml up -d --wait
+```
+
+```bash
+docker compose -f compose.yaml -f compose.test.yaml exec -T backend verein-cli create-admin --username admin --first-name Test --last-name Administrator --password-stdin
+```
+
+```bash
+cd e2e && npm ci && E2E_ADMIN_PASSWORD='<Passwort>' npx playwright test --trace off
+```
+
+- Die Suite braucht einen **leeren** Stack und einen Administrator ohne eingerichtete Zwei-Faktor-Anmeldung; sie richtet diese selbst ein.
+- `E2E_BASE_URL` (Standard `http://127.0.0.1:8490`).
+
+### 3.3 Parallelbetrieb
+
+```bash
+scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
+```
+
+## 4. Tests der Phase 0.1
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Rechte und Administration | `test_authorization.py`, `test_admin.py`, `test_policy_coverage.py` | TA-A03, TA-A04, TA-P01, TA-R03, V-R-02 |
+| Lokale Anmeldung und 2FA | `test_auth_local.py`, `test_smoke.py` | TA-P02, TA-P03, TA-P06, TA-R01, TA-R02 |
+| LDAP und Windows-Anmeldung | `tests/ldap/*` (Simulation) | TA-L01–L09, TA-SSO19–26 |
+| E-Mail, Versandprotokoll, Update-Mitteilung | `test_mail.py`, `test_release_notes.py` (Simulation) | TA-M01–M07 |
+| Organisation und Logo | `test_organization_master_data`, `test_custom_logo`, E2E | V-R-01, TA-O01–O05 |
+| Einstellungen und App-Links | `test_settings_partial_update_and_app_links`, E2E | TA-Q01–Q04 |
+| Audit | `test_audit_chain_and_immutability`, `test_audit_tampering_detected` | TA-X04, TA-S03 |
+| SEPA-Prüfziffern | `tests/unit/test_sepa.py` | V-R-01, Vorbereitung V-F-06 |
+| WISO-Format | `tests/unit/test_wiso_csv.py` mit `tests/fixtures/wiso/mitglieder_fiktiv.csv` | V-I-01, V-I-03, V-I-06, Teil von AT-01 |
+| Navigation, Info, Kontrast | `nav.test.ts`, `info.test.ts`, `contrast.test.ts`, `format.test.ts` | TA-N03, TA-N06, TA-S01, TA-SI01, TA-H04, TA-F02 |
+| Oberfläche Ende-zu-Ende | `e2e/tests/grundausstattung.spec.ts` (5 Tests mit axe) | TA-G08, TA-K01, TA-P03, TA-O02, TA-Q01–Q04, TA-M06, TA-BN01, TA-D01 |
+
+## 4a. Tests der Phase 0.2
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Mitgliederrechte | `test_members.py`: ohne Recht alles 403, Leserolle, Begründungspflicht, Rohdatenexport nur mit Importrecht, Vereinseinstellungen nur mit Systemrecht | V-R-02, TA-A04, AT-13 (Teil) |
+| Mitglieder | `test_members.py`: Anlegen/Ändern mit Ansprechpartnern und Zusatzfeldern, Feldfehler, Nummern eindeutig und nie wiederverwendet, Nummernkreis mit Tausenderpunkt oberhalb der höchsten Nummer und Sortierung, Familienstatus-Schlüssel, Aktiv von/bis mit Prüfung, Stichtagsfilter und Export, Status, Archiv/Wiederherstellen mit Historie, Audit ohne Personendaten, Zusatzfeldtypen, Liste, CSV-Formelschutz | V-M-01–V-M-03, V-X-03, TA-G07 |
+| WISO-Import | `test_member_import.py` (17 Tests): AT-01 mit beiden künstlichen Dateien (RFC- und WISO-Schreibweise) byte-gleich, ART-Vorbelegung, INDIVIDUELL nicht übernommen und im Rückexport erhalten, Familienstatus und Aktiv von/bis als Warnung, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
+| Oberfläche | E2E: Vereinseinstellungen (Tausenderpunkt voreingestellt), Familienstatus-Auswahl, Rollenvergabe mit Begründung, WISO-Import mit ART-Zuordnung und Wiederholimport, WISO-Export, Mitgliederliste und -maske mit axe auf allen Reitern, dunkler Modus | V-M-01, V-M-02, TA-F01 |
+| Sicherung und Wiederherstellung | CI-Schritt im Compose-Stack: Sicherung, Daten und Dokumente ändern, Wiederherstellung, Prüfsumme der Kontakte und Dokumente vergleichen, Bereitschaft prüfen; lokal zusätzlich falscher Schlüssel und Abbruch ohne Terminal | TA-B05, TA-B06, V-X-02 (Teil) |
+
+## 4b. Tests der Phase 0.3.0
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Berechnung | `tests/unit/test_contributions_domain.py`: nächstes Rechnungsdatum je Intervall mit Monatsende und Schaltjahr, Zeitraumende, einmalig, Betrag am Stichtag, Summe mit zzgl. Betrag ohne Gleitkomma, Betragsgrenzen, Platzhalterprüfung und -ersetzung ohne Auswertung | V-B-01, V-B-03, V-K-01, AT-02 (Teil) |
+| Rechte | `test_contributions.py`: ohne Recht (auch Administration und reine Mitgliederverwaltung) alles 403, Leserolle ohne Ändern, Begründungspflicht bei Vergabe, unbekannter Kontakt 404, Rechteabdeckungstest | V-R-02, TA-A04, AT-13 (Teil) |
+| Pool und Beträge | Namen eindeutig, Betrag geprüft, neue Beträge nicht rückwirkend, nur künftige löschbar, zugeordnete Einträge nur deaktivierbar | V-B-01, AT-02 (Teil) |
+| Zahlungsarten, Textbausteine | genau ein Standard, Verwendung verhindert Löschen, unbekannte Platzhalter verhindern Speichern, Vorschau mit Beispielwerten | V-B-03 |
+| Zuordnungen | Grundbetrag + zzgl. Betrag mit Zeitraum und Fälligkeit, Betrag am Rechnungsdatum, keine Überschneidung (Dienst und Exclusion-Constraint), Ausschlussgruppe nur mit Begründung, „Ändern ab“ mit Vorgänger, Beenden, Zahler, Korrektur mit Versionsprüfung, Datumsprüfung, archivierter Kontakt, Audit | V-B-02 |
+| Oberfläche | Vitest `contributions.test.ts` (Betragsanzeige und -eingabe); E2E: Pool anlegen, Zahlungsarten, Textbaustein-Vorschau, Zuordnung 40 € + 10 € = 50 €, Ausschlussgruppe verlangt Begründung, axe auf allen neuen Seiten und Dialogen | V-B-01–V-B-03, TA-F01 |
+
+## 4c. Tests der Phase 0.3.1
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Fällige Zeiträume | `tests/unit/test_contributions_domain.py`: Zeiträume bis heute und bis zum Ende der Zuordnung, Monatsende, einmalig, Grenze von 12 nachzuholenden Zeiträumen | V-B-04 |
+| Erzeugung | `tests/api/test_billing.py`: Entwurf je Zeitraum mit Betrag, Fälligkeit, Empfänger (Zahler), Weitersetzen von „Nächste Rechnung“, Wiederholung ohne Doppelung, Betrag am Rechnungsdatum (AT-02), keine Rechnung über 0,00 € mit Weitersetzen des Datums (B-10), Fälle zur Prüfung ohne stille Annahme (kein Betrag, Rückstand, archiviert) | V-B-04, AT-02 |
+| Eindeutigkeit | zwei gleichzeitige Läufe in Threads gegen echte PostgreSQL; Unique-Index weist einen zweiten Entwurf für denselben Zeitraum ab; täglicher Hintergrundlauf wiederholbar | AT-03 (Teil) |
+| Bearbeitung | Freigabe einzeln und gesammelt mit Versionsprüfung, Freigabe zurücknehmen, Neu berechnen nur für Entwürfe, Verwerfen nur mit Grund, erneute Abrechnung nur für die letzte Rechnung; abgerechnete Zuordnungen nicht löschbar, Pooleintrag nicht korrigierbar, Ende nicht vor abgerechnetem Zeitraum | V-B-04 |
+| Rechte | ohne `billing.*` (auch Administration und Beitragsverwaltung) 403; Vorbereiten und Freigeben auf getrennte Rollen verteilbar; Vergabe der Rolle „Abrechnung“ nur mit Begründung; Rechteabdeckungstest | V-R-02, TA-A04 |
+| Oberfläche | Vitest: Menüpunkt nur mit einem der Rechte; E2E mit axe: Fällige jetzt erzeugen, Freigabe, Verwerfen-Dialog, Rechnungen im Mitgliederreiter | V-B-04, TA-F01 |
+
+## 4d. Tests der Phase 0.3.2 (Geschäftsjahr, B-4/B-5)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Raster und Anteil | `tests/unit/test_contributions_domain.py`: Rasterbeginn bei Geschäftsjahr ab Januar, Juli, Oktober und Quartalen ab Februar; Zeiträume bis Rasterende, danach Rasteranfang; alle sechs Regeln (auch Schaltjahr taggenau), voll am Rasteranfang, individuell und einmalig ohne Anteil; „beitragsfrei in den letzten N Monaten“; kaufmännische Rundung; zzgl. Betrag anteilig oder voll | V-B-01, V-B-02, AT-02 |
+| Erzeugung | `tests/api/test_billing.py`: Eintritt 15.08. → 5/12 mit zzgl. Betrag, danach volles Geschäftsjahr; Anteil im Entwurf und in der Vorschau; Regeländerung wirkt nach „Neu berechnen“; Geschäftsjahr ab 01.07. mit beitragsfreiem Beginn im Mai (keine Nullrechnung) | V-B-04, B-10 |
+| „Ändern ab“ ohne Doppelung | `test_last_period_end_bills_started_period_fully`; `test_change_from_date_does_not_bill_period_twice` (Wechsel ab 01.07. bei offenem Jahr: neue Zuordnung ab 01.01. des Folgejahres, zu frühe Daten abgewiesen, Lauf erzeugt je Zeitraum genau eine Rechnung); `test_correcting_predecessor_must_not_reach_into_successor` | V-B-02, V-B-04 |
+| Prüfung der Eingaben | anteilige Regel und „beitragsfrei“ nur bei „nach Geschäftsjahr“ (Dienst und Check-Constraint), unbekannte Werte abgewiesen | V-B-01 |
+| Oberfläche | E2E mit axe: Pooleintrag „nach Geschäftsjahr“ anlegen, Zuordnung mit Beginn 15.08.2026 zeigt 15,00 € bis 31.12.2026 „anteilig 5 von 12 Monaten“ | V-B-01, TA-F01 |
+
+### 4.1 Prüffälle WISO-Format (Auszug)
+
+| Fall | Erwartung |
+|---|---|
+| Kopfzeile exakt 55 Spalten | erkannt, keine Meldung |
+| Fehlende / unbekannte / vertauschte Spalten | Hinweis mit Spaltenname; doppelte Spalten: Fehler |
+| UTF-8 mit BOM, Windows-1252, ISO-8859-1 | Umlaute (ä, ö, ü, ß) korrekt; falsche Kodierung: Fehler mit Zeile |
+| CRLF, LF, gemischt | erkannt und gemeldet |
+| Feld mit Semikolon, Anführungszeichen, Zeilenumbruch | unverändert gelesen und geschrieben |
+| PLZ `01234` | bleibt `01234` |
+| Leere Werte | bleiben leer |
+| Ungültiges Datum | Fehler mit Zeile und Spalte, Originaltext bleibt |
+| Falsche Feldanzahl, offenes Anführungszeichen | Fehler mit Zeile |
+| Wert `=SUMME(1;2)` | verlustfreier Export unverändert; Export „Tabellenkalkulation“ mit `'` |
+| Zufällige Werte (Seed 4711), alle Kodierungen und Zeilenenden | Rundlauf verlustfrei |
+
+## 5. Geplante Tests späterer Phasen
+
+| Phase | Tests |
+|---|---|
+| 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
+| 0.3.1–0.3.4 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
+| 0.5 | AT-07 bis AT-11 |
+| 0.6 | AT-12, Portal-Sicherheitstests |
+| 0.9 | AT-05 real (Freigabe), AT-14, AT-15, ZAP, Gerätetests (TA-W04) |

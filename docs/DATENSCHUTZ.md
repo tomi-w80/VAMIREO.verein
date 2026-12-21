@@ -1,0 +1,78 @@
+# Datenschutz – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Version | 0.3.0 (Phase 0.3.0) |
+| Stand | 21.12.2026 |
+| Status | **Entwurf** zur Prüfung durch den Verein bzw. seine Datenschutzberatung. Rechtsgrundlagen, Verzeichnis von Verarbeitungstätigkeiten und eine etwaige Datenschutz-Folgenabschätzung verantwortet der Verein (TA-X06). |
+
+## 1. Grundsätze
+
+- **Selbst gehostet, keine externen Dienste.** Keine Cloud, keine externe KI, keine Webfonts, kein CDN, kein CAPTCHA- oder Analysedienst. Ausgehend nur: LDAP (eigenes AD), SMTP (eigener Mailserver), Signaturaktualisierung des Virenscanners und – nach Freigabe, ab Phase 0.4 – FinTS zu den beiden Vereinsbanken (V-G-04, ADR 0001).
+- **Zugriff nach Rolle.** Mitglieder-, Bank- und Förderdaten sehen nur Personen mit der passenden fachlichen Rolle; die Systemadministration hat keine fachlichen Rechte (`ROLLEN_RECHTE.md`).
+- **Keine Bank-PIN und keine TAN** in Datenbank, Protokollen, E-Mails oder Tickets (V-F-04). Die PIN wird bevorzugt nur für die laufende Sitzung gehalten; eine dauerhafte Speicherung käme nur nach ausdrücklicher Freigabe und verschlüsselt in Frage.
+- **Technische Protokolle ohne personenbezogene Daten** (JSON mit Anfrage-Kennung). Das Audit-Protokoll enthält Verweise (Objekt-ID), keine Inhalte und keine vertraulichen Werte.
+- **Nur fiktive Daten** in Entwicklung, Tests, Bildschirmfotos und Tickets (V-X-04). Echte WISO-Exporte bleiben im Vereinsnetz.
+- **Keine automatisierten Entscheidungen** über Mitglieder: Aufnahme, Beitragsänderung, Mahnung und Ausbuchung bleiben menschliche Entscheidungen mit Freigabe.
+
+## 2. Datenkategorien
+
+| Kategorie | Beispiele | Seit | Speicherort |
+|---|---|---|---|
+| Benutzerkonten | Name, Benutzername, E-Mail, Kontoart, Rollen, Profilbild | 0.1 | `users`, `user_role_assignments`, `user_avatars` |
+| Anmeldedaten | Passwort-Hash (Argon2id), verschlüsseltes TOTP-Geheimnis, gehashte Wiederherstellungscodes | 0.1 | `users` |
+| Sitzungen und Anmeldeversuche | Token-Hash, Zeitpunkte, Benutzername/IP nur als Hash | 0.1 | `sessions`, `login_attempts` |
+| Vereinsstammdaten | Name, Anschrift, Vertretungsberechtigte (Namen, Funktion), Steuer- und Freistellungsdaten, Gläubiger-ID | 0.1 | `settings` (`organization`) |
+| E-Mail-Versand | Empfängeradresse, Betreff, Text, Status | 0.1 | `email_messages` |
+| Benachrichtigungen | kurzer Text mit Link, gelesen am | 0.1 | `notifications` |
+| Audit-Protokoll | wer, wann, was, Objektverweis | 0.1 | `audit_log` |
+| Mitglieder und Kontakte | Stammdaten, Geburtsdatum, Familienstatus, Ein-/Austritt, Zusatzfelder, Ansprechpartner, Notizen, Historie | 0.2 | `contacts`, `contact_persons`, `member_status_history`, `number_history` |
+| WISO-Importe | Originaldatei, Zeilenwerte, Ergebnis je Zeile, Originalwerte der letzten Übernahme | 0.2 | `import_batches`, `import_rows`, `external_identities` |
+| Datensicherungen | vollständige Kopie von Datenbank und Dokumenten, verschlüsselt | 0.2 | Verzeichnis `backups/` bzw. `VEREIN_BACKUP_DIR` auf dem Host |
+| Bankdaten | IBAN, BIC, Kontoinhaber, SEPA-Mandate | 0.4 | geplant |
+| Beiträge und Spenden | Zuordnung je Kontakt: Pooleintrag, persönlicher zzgl. Betrag, Intervall, Zeitraum, nächste Rechnung, abweichender Zahler (Bezug zwischen zwei Personen, z. B. Elternteil), Notiz, Begründung einer Überschneidung | 0.3.0 | `member_contributions` (Pool, Zahlungsarten, Textbausteine ohne Personenbezug) |
+| Rechnungsentwürfe | Mitglied und Empfänger (Zahler), Beitrag, Zeitraum, Beträge, Fälligkeit, Status, freigebende bzw. verwerfende Person mit Zeit und Grund | 0.3.1 | `invoices`; Zugriff nur mit `billing.prepare` oder `billing.approve` (Vergabe mit Begründung); Aufbewahrung nach den Fristen für Rechnungen, sobald festgeschrieben (Löschkonzept OE-15) |
+| Rechnungs- und Finanzdaten | festgeschriebene Rechnungen, Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.3.3–0.5 | geplant |
+| Belege | Rechnungen, Kontoauszüge, Förderbescheide | 0.5 | geplant |
+| Portal-Anträge | Antragsdaten, Kenntnisnahmen, Einwilligungen | 0.6 | geplant |
+
+Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder (z. B. INDIVIDUELL1–20 aus WISO) können solche Angaben enthalten; ihre Bedeutung wird bei der Migration geklärt (`MIGRATION.md`, E-09).
+
+## 3. Technische und organisatorische Maßnahmen (Auszug)
+
+| Bereich | Maßnahme |
+|---|---|
+| Zugang | AD mit einer Zugangsgruppe, lokale Konten mit Passwortrichtlinie, Zwei-Faktor-Pflicht für Administration, Sperre nach Fehlversuchen |
+| Sitzungen | Cookie `HttpOnly`, `Secure`, `SameSite=Strict`, CSRF-Schutz, Abmeldung nach Inaktivität |
+| Zugriff | serverseitige Prüfung jeder Aktion, Rechteabdeckungstest, nicht erratbare IDs |
+| Übertragung | HTTPS über den Reverse-Proxy, LDAPS/StartTLS und SMTP mit Zertifikatsprüfung |
+| Speicherung | Geheimnisse verschlüsselt (Master-Key getrennt), Datenbank ohne veröffentlichten Port |
+| Integrität | Audit-Protokoll nur anfügbar mit Hash-Kette |
+| Uploads | Typprüfung nach Inhalt, Größenbegrenzung, Virenprüfung (ab Belegen, Phase 0.5) |
+| Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); Zeitplan und Aufbewahrung legt der Verein fest (OE-18) |
+| Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
+
+## 4. Aufbewahrung und Löschung (Entwurf)
+
+| Daten | Vorschlag | Stand |
+|---|---|---|
+| Gelesene Benachrichtigungen | 90 Tage (einstellbar) | umgesetzt |
+| Audit-Protokoll | 24 Monate (einstellbar), Löschung per Befehl | umgesetzt |
+| Sitzungen, Anmeldeversuche | automatische Bereinigung | umgesetzt |
+| Ausgetretene Mitglieder ohne offene Vorgänge | Archivierung, Anonymisierung nach Frist | offen – OE-15 |
+| Rechnungen, Buchungen, Belege | steuer- und handelsrechtliche Aufbewahrungsfristen | offen – OE-09, OE-15 |
+| SEPA-Mandate | nach letzter Nutzung entsprechend den Vorgaben des Lastschriftverfahrens | offen – OE-15 |
+| Importquelldateien | geschützt in der Datenbank; Löschung von Hand nach Abstimmung, Vorschlag spätestens nach 90 Tagen | manuelle Löschung umgesetzt, Frist offen – OE-17 |
+| Datensicherungen | Vorschlag 30 Tage, Kopie getrennt | offen – OE-18 |
+
+Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nach bestätigtem Löschkonzept (V-X-03).
+Altbestände werden nicht ohne Freigabe gelöscht.
+
+## 5. Betroffenenrechte
+
+Stand 0.2.0:
+
+- **Auskunft:** Auswahl der Person in der Mitgliederliste → „Auswahl als CSV“ mit allen Spalten bzw. Mitgliedsmaske mit Historie. Ein eigenes Auskunftsdokument (PDF) fehlt noch.
+- **Berichtigung:** in der Mitgliedsmaske; jede Änderung an Mitgliedschaftsangaben steht in der Historie.
+- **Einschränkung:** Archivieren (schreibgeschützt, aus dem laufenden Bestand genommen).
+- **Löschung/Anonymisierung:** noch nicht umgesetzt; folgt mit dem Löschkonzept (OE-15). Bis dahin werden keine Mitgliederdaten gelöscht.

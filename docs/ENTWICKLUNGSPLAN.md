@@ -1,0 +1,116 @@
+# Entwicklungsplan – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Dokumentstatus | fortgeschrieben mit jeder Phase |
+| Stand | 21.12.2026 |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.2 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.3 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Offen beim Verein außerdem B-11, B-13–B-15. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+
+## 1. Vorgehen
+
+- Phasen nach Pflichtenheft §14. Jede Phase endet mit:
+  1. Ausführung aller automatisierten Tests (Backend, Oberfläche, Browser-Tests mit axe),
+  2. Aktualisierung von `TESTREPORT.md` und `ANFORDERUNGSMATRIX.md`,
+  3. Eintrag in `CHANGELOG.md`, Handbücher im selben Commit,
+  4. Bericht an den Auftraggeber: Zusammenfassung, geänderte Dateien, Testergebnisse, offene Entscheidungen, nächste Schritte.
+- Arbeit auf einem Arbeitszweig; Übernahme nach `main` per Pull Request mit grüner CI, Tag `vX.Y.Z` (TA-V03, TA-V04).
+- Funktionen erscheinen erst in Navigation und Rechtekatalog, wenn sie vollständig mit Tests umgesetzt sind (V-G-03, TA-G09).
+- Nur fiktive Testdaten. AD, E-Mail und Bank werden in automatisierten Tests nur simuliert und so gekennzeichnet.
+- **Bank-Spike früh** (Pflichtenheft §14): Die Bankanbindung wird in Phase 0.4 umgesetzt; die Entscheidung (ADR 0001) und die Klärung mit den Banken (OE-04) laufen bereits ab Phase 0.1 parallel, damit die Produktregistrierung nicht zum Engpass wird.
+
+## 2. Phasen
+
+```mermaid
+flowchart LR
+  P1[0.1<br/>Grundausstattung<br/>Planung] --> P2[0.2<br/>Mitglieder<br/>WISO-Import]
+  P2 --> P3[0.3<br/>Beiträge<br/>Rechnungen]
+  P3 --> P4[0.4<br/>Banken, SEPA<br/>offene Posten]
+  P4 --> P5[0.5<br/>Buchungen, Belege<br/>Auswertungen]
+  P5 --> P6[0.6<br/>Portal]
+  P6 --> P7[0.7<br/>weitere Formate<br/>SOLL-Funktionen]
+  P7 --> P9[0.9<br/>Testmigration<br/>Parallelbetrieb]
+  P9 --> R[1.0<br/>Freigabe]
+```
+
+| Version | Inhalt | Voraussetzungen (Entscheidungen) | Gate |
+|---|---|---|---|
+| **0.1.x** | Grundausstattung, Vereinsstammdaten, ADR Banking, Datenmodell, Rollen, WISO-Formatmodul, Planungsunterlagen, Exportanforderung an den Auftraggeber | – | **erreicht mit 0.1.0** (Navigationsfarbe und ADR 0001 freigegeben am 21.12.2026) |
+| **0.2.x** | Mitglieder und Kontakte, Ansprechpartner, Zusatzfelder (INDIVIDUELL1–20), Statusgeschichte, Mitgliederliste, Importassistent „WISO – Mitgliederstammdaten“ mit Vorschau, Mapping, Probelauf, Dublettenprüfung (Quelle + DBINDEX), Rückexport; fachliche Rechte Mitglieder; getrennte Sys-Rechte Sehen/Ändern; Skripte Installation/Update/Backup/Restore | OE-05 (Exportbeispiele, Semantik ART/AKTIVVON/AKTIVBIS), OE-08 (Nummernkreis), OE-12 | **0.2.0 umgesetzt** außer getrennten Sys-Rechten (OE-12), PDF-Liste, Gruppen/Funktionen, Anonymisierung; AT-01 mit künstlicher Datei bestanden, mit echter Struktur offen (OE-05) |
+| **0.3.x** | Beitragstarife mit Versionen, Zuordnungen, Textbausteine, Abrechnungslauf mit Vorschau und Freigabe, Rechnungen (PDF), XRechnung/ZUGFeRD, Versand über Outbox. Zuschnitt: 0.3.0 Tarife/Zuordnungen/Textbausteine, 0.3.1 Abrechnungslauf, 0.3.2 Geschäftsjahr und anteilige Berechnung, 0.3.3 Festschreibung/PDF/Storno/Versand, 0.3.4 E-Rechnung (`KONZEPT_PHASE_0.3.md`) | OE-06, OE-09, OE-13 – Fragen B-1 bis B-15, S-1 bis S-7, C-1 bis C-3 in `ENTSCHEIDUNGSVORLAGE_0.3.md`; ADR 0003 | AT-02, AT-03, AT-04 |
+| **0.4.x** | Vereinskonten, Kasse, Dateiimport CAMT/MT940/CSV, Bankadapter (Simulation, danach FinTS), TAN-Workflow, SEPA-Mandate, Lastschriftstapel pain.008, offene Posten, Zahlungsausgleich | OE-04 (Bankdaten, Produktregistrierung); ADR 0001 freigegeben | AT-05 (Simulation), AT-06 |
+| **0.5.x** | Klassifikation (Kategorie → Kosten-/Erlösart → Verwendung), Buchungssplits, Belege mit Virenprüfung, Kontoauszüge, interne Umsatzübersicht, Förderprojekte und Nachweispakete, Auswertungen, Dashboard, Periodenabschluss | OE-10 (Kategorienbaum, Projekte) | AT-07 bis AT-11 |
+| **0.6.x** | Mitgliederportal (Antrag, Beitragsänderung) nach Fachfreigabe; Sicherheitsabnahme | OE-07 (Portaldefinition), Freigabemeilenstein V-P-04 | AT-12 |
+| **0.7.x** | Weitere WISO-Formate, Mahnwesen, Spenden, allgemeine Rechnungen, Serienbriefe, Kassenprüfungsexport | OE-11 (SOLL-Prioritäten) | – |
+| **0.9.x** | Testmigration zum Stichtag, Parallelbetrieb, echte Banktests mit Freigabe, Restore-Test, ZAP-Scan, Gerätetests, Schulung | Freigabe Echtbanktest | AT-05 (real), AT-14, AT-15 |
+| **1.0.0** | Freigabe nach vollständiger MUSS-Matrix und Abnahme | Abnahme durch den Auftraggeber | Definition of Done (§14) |
+
+## 3. Phase 0.1 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Systemvorgabe lesen | Fassung 1.3 (11.12.2026) gelesen, in `CLAUDE.md` referenziert |
+| Stand des Zielprojekts prüfen | Repository enthielt nur Lizenz; Grundausstattung aus VAMIREO.recruiting 0.5.6 übernommen (ADR 0002) |
+| Pflichtenheft ablegen | `docs/PFLICHTENHEFT_VAMIREO.verein.md` (Fassung 0.1, unverändert) |
+| Vereinsstammdaten | sys → Organisation mit Register, Vertretung, Steuer, Freistellung, Gläubiger-ID, Geschäftsjahr |
+| Navigationsfarbe | dunkles Violett mit Kontrasttest; freigegeben 21.12.2026 (OE-02) |
+| Bank-Spike | ADR 0001: Vergleich hbci4java / Hibiscus Server / python-fints inkl. Lizenzen; python-fints hinter Adapter, hbci4java als Rückfall; freigegeben 21.12.2026 (OE-03) |
+| WISO-Format | `app/domain/wiso_csv.py` mit 21 Tests auf fiktiven Daten |
+| Planungsunterlagen | Datenmodell, Rollenmatrix, Anforderungsmatrix, offene Entscheidungen, Migrationsplan |
+| Blocker | siehe `OFFENE_ENTSCHEIDUNGEN.md`: OE-05 (WISO-Exporte) blockiert den Abschluss von 0.2; OE-04 blockiert den echten Bankabruf in 0.4 |
+
+## 4. Phase 0.2 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Datenmodell | Migration `20261221_0002`: Kontakte, Ansprechpartner, Nummernhistorie, Statusgeschichte, Zusatzfelddefinitionen, externe Identitäten, Importläufe und -zeilen (`DATENMODELL.md` §3) |
+| Rechte | `members.read/write/archive/export/import`, Rolle „Mitgliederverwaltung“, Systemrecht `system.association.manage`; Vergabe der Mitgliederrechte nur mit Begründung |
+| Oberfläche | verein → Mitglieder (Liste, Maske mit fünf Reitern, Export), WISO-Import; sys → Vereinseinstellungen (Nummernkreis, Zusatzfelder) |
+| WISO | Import mit Probelauf, ART-Zuordnung, drei Modi für vorhandene Einträge, Hinweise statt automatischer Zusammenführung, Übernahme ganz oder gar nicht, Bericht; Rückexport mit Formelschutz oder verlustfrei (byte-gleich zur künstlichen Testdatei) |
+| Betrieb | `scripts/install.sh`, `update.sh`, `backup.sh` (GnuPG AES-256), `restore.sh`, `uninstall.sh`; Sicherung und Wiederherstellung in der CI geprüft |
+| Nicht umgesetzt | getrennte Sys-Rechte (OE-12), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter in der Mitgliederliste (offen, nach 0.3.0), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
+| Blocker | OE-05 für den Abgleich mit echten Exporten; OE-06 und OE-09 für Phase 0.3 |
+
+## 4a. Phase 0.3.0 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegung des Vereins vom 21.12.2026: Pool mit Betrag je Eintrag, zzgl. Betrag je Person, Intervall, „Nächste Rechnung“ (Entscheidungsvorlage 0.3, B-1 bis B-9) |
+| Datenmodell | Migration `20261221_0003`: Pool, Betragsversionen, Zahlungsarten, Textbausteine, Zuordnungen mit Exclusion-Constraint (`DATENMODELL.md` §3a) |
+| Rechte | `contributions.read/write`, Standardrolle „Beitragsverwaltung“ (mit `members.read`); Vergabe nur mit Begründung |
+| Oberfläche | verein → Beiträge → Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine mit Vorschau); Reiter „Beiträge & Spenden“ in der Mitgliedsmaske mit Vorschau der nächsten Rechnung |
+| Nicht umgesetzt | Erzeugung von Rechnungen (0.3.1), Snapshot im Dokument (0.3.3), Filter nach Beitrag in der Mitgliederliste |
+| Offen beim Verein | B-12 (inzwischen entschieden, siehe 4b), B-4/B-5 bestätigen, B-10, B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+
+## 4b. Phase 0.3.1 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegungen des Vereins vom 21.12.2026: B-12 – die nächste Rechnung entsteht automatisch als Entwurf mit Freigabe; B-10 – keine Rechnung über 0,00 € |
+| Datenmodell | Migration `20261221_0004`: Tabelle `invoices` mit partiellem Unique-Index je Zuordnung und Zeitraumbeginn (`DATENMODELL.md` §3b) |
+| Ablauf | täglicher Lauf (Celery beat, 05:23 Uhr) und „Fällige jetzt erzeugen“ mit Zeilensperre `SKIP LOCKED`; beitragsfreie Zeiträume ohne Rechnung (B-10); Fälle zur Prüfung statt stiller Annahmen (B-15) |
+| Rechte | `billing.prepare`, `billing.approve`, Standardrolle „Abrechnung“; Vergabe nur mit Begründung |
+| Oberfläche | verein → Beiträge → Rechnungsentwürfe (Stand, Fälle zur Prüfung, Liste mit Freigabe einzeln und gesammelt, Neu berechnen, Verwerfen); Rechnungen im Reiter „Beiträge & Spenden“ |
+| Nicht umgesetzt | Festschreibung mit Nummer, PDF, Storno, Versand (0.3.3); E-Rechnung (0.3.4); eingebaute Vier-Augen-Sperre (B-11) |
+| Offen beim Verein | B-4/B-5 (inzwischen entschieden, siehe 4c), B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+
+## 4c. Phase 0.3.2 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegungen des Vereins vom 21.12.2026: B-4 – Option „Geschäftsjahr“, unterjähriger Eintritt anteilig, Regel je Satzung in den Stammdaten definierbar; B-5 – keine Erstattung beim Austritt |
+| Datenmodell | Migration `20261221_0005`: Abrechnungsgrundlage und Regel je Pooleintrag, angewandter Anteil je Rechnung (`DATENMODELL.md`) |
+| Berechnung | reine Funktionen in `app/domain/contributions.py` (Raster ab Geschäftsjahresbeginn, sechs Regeln, „beitragsfrei in den letzten N Monaten“, zzgl. Betrag wahlweise anteilig, kaufmännische Rundung) mit Tabellentests |
+| Oberfläche | Dialog des Pooleintrags „Abrechnungszeitraum (laut Satzung)“; Anteil in Pool-Tabelle, Vorschau der nächsten Rechnung, Rechnungsentwürfen und Mitgliedsmaske |
+| Zuschnitt | Festschreibung mit Nummer, PDF, Storno, Versand wird 0.3.3, E-Rechnung 0.3.4 |
+| Korrektur | „Ändern ab“ rechnet keinen Zeitraum doppelt ab: neue Zuordnung erst nach dem letzten von der bisherigen abgedeckten Tag, Prüfung auch beim Korrigieren (`KONZEPT_PHASE_0.3.md` §3b) |
+| Offen beim Verein | B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+
+## 5. Risiken
+
+| Risiko | Auswirkung | Gegenmaßnahme |
+|---|---|---|
+| FinTS-Produktregistrierung dauert | Bankabruf verzögert | Antrag früh stellen (OE-04); Dateiimport (V-F-05) als unabhängige Alternative in 0.4 |
+| Bank unterstützt gewünschtes TAN-Verfahren nicht für FinTS | Abruf nur mit manueller TAN | Verfahren je Konto prüfen; Dateiimport |
+| WISO-Export enthält nicht alle Daten (IBAN, Beiträge) | Lücken in der Übernahme | weitere Exporte anfordern (`MIGRATION.md`), Altarchiv |
+| Semantik von ART/AKTIVVON/AKTIVBIS unklar | falscher Mitgliederstatus | Werte unverändert speichern, Status erst nach Bestätigung ableiten (V-I-02) |
+| Steuerliche Einordnung offen | falscher Dokumenttyp | Klärung mit Steuerberatung vor 0.3 (OE-09) |

@@ -1,0 +1,462 @@
+/**
+ * Grundausstattung 0.1.0: Anmeldung, Zwei-Faktor-Pflicht, Sys-Gliederung (TA §5.1), Organisation,
+ * VAMIREO-Anwendungen, Benachrichtigungen und Barrierefreiheit (axe). Nur fiktive Daten.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { totp } from "./totp";
+
+const ADMIN = process.env.E2E_ADMIN_USER ?? "admin";
+const ADMIN_PW = process.env.E2E_ADMIN_PASSWORD ?? "";
+const ORIGIN = new URL(process.env.E2E_BASE_URL ?? "http://127.0.0.1:8490").origin;
+const ORIGINAL_LOGO = new URL("../../assets/branding/vamireo-verein-logo-original.webp", import.meta.url);
+
+test.describe.configure({ mode: "serial" });
+let secret = "";
+let recovery: string[] = [];
+
+function watchProblems(page: Page) {
+  const problems: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) problems.push(m.text());
+  });
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith("http") && url.origin !== ORIGIN) problems.push(`Externe Anfrage: ${r.url()}`);
+  });
+  return problems;
+}
+
+async function axe(page: Page, label: string) {
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(result.violations.map((v) => `${label}: ${v.id} – ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual(
+    [],
+  );
+}
+
+async function login(page: Page) {
+  await page.goto("/app/");
+  await page.getByRole("button", { name: "Lokales Konto" }).click();
+  await page.getByLabel("Benutzername").fill(ADMIN);
+  await page.getByLabel("Passwort", { exact: true }).fill(ADMIN_PW);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+}
+
+async function loginWithCode(page: Page) {
+  await login(page);
+  // Wiederherstellungscodes: der TOTP-Code eines Zeitfensters ist nur einmal verwendbar
+  await page.getByLabel("Code").fill(recovery.shift()!);
+  await page.getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.getByRole("navigation", { name: "Systemverwaltung" })).toBeVisible();
+}
+
+test("Anmeldeseite: Original-Logo unverändert, keine externen Anfragen, barrierefrei", async ({ page }) => {
+  const problems = watchProblems(page);
+  await page.goto("/app/");
+  await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
+  const logo = page.getByRole("img", { name: "VAMIREO.verein" });
+  await expect(logo).toBeVisible();
+  const res = await page.request.get((await logo.getAttribute("src"))!);
+  expect(Buffer.from(await res.body()).equals(readFileSync(ORIGINAL_LOGO))).toBe(true);
+  await axe(page, "Anmeldung");
+  expect(problems).toEqual([]);
+});
+
+test("Administrator: Zwei-Faktor-Pflicht, danach direkt sys in der Pflichtgliederung (TA-P03, TA-N03, TA §5.1)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await login(page);
+  await expect(page.getByRole("heading", { name: "Zwei-Faktor-Anmeldung einrichten" })).toBeVisible();
+  await page.getByRole("button", { name: "Einrichtung starten" }).click();
+  secret = (await page.locator("code").first().innerText()).trim();
+  await page.getByLabel("Code aus der App").fill(totp(secret));
+  await page.getByRole("button", { name: "Aktivieren" }).click();
+  await expect(page.locator(".codes li")).toHaveCount(8);
+  recovery = (await page.locator(".codes li").allInnerTexts()).map((c) => c.trim());
+  await page.getByRole("button", { name: /Codes gesichert/ }).click();
+
+  // Nur Verwaltungsrechte: Start im Systembereich
+  await expect(page.getByRole("heading", { name: "Benutzer", exact: true })).toBeVisible();
+  const sys = page.getByRole("navigation", { name: "Systemverwaltung" });
+  const groups = await sys.locator("button.nav-group .nav-label").allInnerTexts();
+  expect(groups).toEqual(["Benutzer und Rechte", "Organisation", "Anbindungen", "Vereinseinstellungen", "System", "Info"]);
+  await axe(page, "Benutzer");
+  // Kein fachlicher Menüpunkt ohne fachliche Rechte
+  await page.getByRole("navigation", { name: "Anwendungen" }).getByRole("link", { name: "verein" }).click();
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await expect(work.getByRole("link")).toHaveCount(1);
+  expect(problems).toEqual([]);
+});
+
+test("Organisation: Stammdaten mit Prüfung der Gläubiger-ID, Name erscheint in der Kopfzeile (TA-O01, V-R-01)", async ({
+  page,
+}) => {
+  await loginWithCode(page);
+  await page.goto("/app/admin/organisation");
+  await expect(page.getByRole("heading", { name: "Organisation", level: 1 })).toBeVisible();
+  await page.getByLabel("Name", { exact: true }).fill("Musterverein Testhausen e. V.");
+  await page.getByLabel("Gläubiger-Identifikationsnummer").fill("DE00ZZZ09999999999");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Prüfziffer", { exact: false }).first()).toBeVisible();
+  await page.getByLabel("Gläubiger-Identifikationsnummer").fill("DE98 ZZZ0 9999 9999 99");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("Musterverein Testhausen e. V.")).toBeVisible();
+  await axe(page, "Organisation");
+});
+
+test("Einstellungen: VAMIREO-Anwendungen als Liste, nur https, Link öffnet neuen Tab (TA-Q01–Q04)", async ({ page }) => {
+  await loginWithCode(page);
+  await page.goto("/app/admin/einstellungen");
+  const first = page.getByRole("listitem", { name: "Anwendung 1" });
+  await first.getByLabel("Adresse").fill("http://doku.example.org");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(first.locator(".error")).toBeVisible();
+  await first.getByLabel("Adresse").fill("https://doku.example.org");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert. Die Einstellungen gelten ab sofort.")).toBeVisible();
+  const link = page.getByRole("navigation", { name: "Weitere VAMIREO-Anwendungen" }).getByRole("link");
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  await axe(page, "Einstellungen");
+});
+
+test("Versandprotokoll, Benachrichtigungen und Info sind erreichbar und barrierefrei", async ({ page }) => {
+  await loginWithCode(page);
+  await page.goto("/app/admin/e-mail/protokoll");
+  await expect(page.getByRole("heading", { name: "Versandprotokoll" })).toBeVisible();
+  await axe(page, "Versandprotokoll");
+  await page.goto("/app/benachrichtigungen");
+  await expect(page.getByRole("heading", { name: "Benachrichtigungen" })).toBeVisible();
+  await axe(page, "Benachrichtigungen");
+  await page.goto("/app/admin/software-info");
+  await expect(page.getByRole("heading", { name: /Software-Info/ })).toBeVisible();
+  await axe(page, "Software-Info");
+  // Dunkler Modus: gleiche Prüfung (TA-F02, TA-D01)
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await axe(page, "Software-Info dunkel");
+});
+
+// ------------------------------------------------------------------------------------ Phase 0.2: Mitglieder
+
+const MV_USER = "mv.e2e";
+const MV_START = "Start-Passwort-E2E-2026";
+const MV_PW = "Mitglieder-Passwort-E2E-2026";
+const WISO_FIXTURE = new URL("../../backend/tests/fixtures/wiso/mitglieder_fiktiv.csv", import.meta.url);
+
+test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (TA-A04, V-M-02, V-M-03)", async ({
+  page,
+}) => {
+  await loginWithCode(page);
+  await page.goto("/app/admin/verein");
+  await expect(page.getByRole("heading", { name: "Vereinseinstellungen" })).toBeVisible();
+  const sys = page.getByRole("navigation", { name: "Systemverwaltung" });
+  await expect(sys.getByRole("link", { name: "Nummern und Zusatzfelder" })).toHaveAttribute("aria-current", "page");
+  await page.getByLabel("Automatische Vergabe anbieten").check();
+  await expect(page.getByLabel("Tausenderpunkt wie in WISO (10.081)")).toBeChecked(); // OE-08
+  await page.getByLabel("Nächste Nummer").fill("100");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.getByRole("row", { name: /INDIVIDUELL1\b/ }).getByRole("button", { name: "Bearbeiten" }).click();
+  await page.getByLabel("Beschriftung").fill("Funktion im Verein");
+  await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /Funktion im Verein/ })).toBeVisible();
+  await axe(page, "Vereinseinstellungen");
+  // Die Systemadministration hat keine fachlichen Rechte: kein Menüpunkt, Seite leitet um
+  await expect(page.getByRole("link", { name: "Mitglieder und Kontakte" })).toHaveCount(0);
+
+  // Fachliches Konto anlegen und Rolle Mitgliederverwaltung mit Begründung zuweisen
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("button", { name: "Lokales Konto anlegen" }).click();
+  await page.getByLabel("Benutzername").fill(MV_USER);
+  await page.getByLabel("Vorname").fill("Mia");
+  await page.getByLabel("Nachname").fill("Mitgliedertest");
+  await page.getByLabel("Startpasswort").fill(MV_START);
+  await page.getByRole("dialog").getByRole("button", { name: "Anlegen" }).click();
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rolle zuweisen" });
+  await dialog.getByLabel("Rolle").selectOption({ label: "Mitgliederverwaltung" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Mitgliederverwaltung" })).toBeVisible();
+  // Zweite Rolle für Phase 0.3: Beitragsverwaltung
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  await dialog.getByLabel("Rolle").selectOption({ label: "Beitragsverwaltung" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Beiträge, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Beitragsverwaltung" })).toBeVisible();
+  // Dritte Rolle für Phase 0.3.1: Abrechnung (Rechnungsentwürfe prüfen und freigeben)
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  await dialog.getByLabel("Rolle").selectOption({ label: "Abrechnung" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Abrechnung, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Abrechnung", exact: true })).toBeVisible();
+});
+
+async function loginMember(page: Page, password = MV_PW) {
+  await page.goto("/app/");
+  await page.getByRole("button", { name: "Lokales Konto" }).click();
+  await page.getByLabel("Benutzername").fill(MV_USER);
+  await page.getByLabel("Passwort", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+}
+
+test("WISO-Import: Probelauf, ART-Zuordnung, Übernahme, Wiederholimport ohne Dubletten (AT-01, V-I-01–V-I-04)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page, MV_START);
+  await page.getByLabel("Aktuelles Passwort").fill(MV_START);
+  await page.getByLabel("Neues Passwort", { exact: true }).fill(MV_PW);
+  await page.getByLabel("Neues Passwort wiederholen").fill(MV_PW);
+  await page.getByRole("button", { name: "Passwort ändern" }).click();
+
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "WISO-Import" }).click();
+  await expect(page.getByRole("heading", { name: "WISO-Import" })).toBeVisible();
+  await axe(page, "Import-Übersicht");
+  await page.getByLabel("CSV-Datei").setInputFiles({
+    name: "mitglieder_fiktiv.csv",
+    mimeType: "text/csv",
+    buffer: readFileSync(WISO_FIXTURE),
+  });
+  await page.getByRole("button", { name: "Hochladen und prüfen" }).click();
+  await expect(page.getByRole("heading", { name: "mitglieder_fiktiv.csv" })).toBeVisible();
+  // Noch keine Zuordnung: alle Zeilen „zu prüfen“, Übernahme nicht möglich
+  await expect(page.getByRole("button", { name: "0 Einträge übernehmen" })).toBeDisabled();
+  await page.getByLabel(/ART „Mitglied“/).selectOption({ label: "Mitglied, Person" });
+  await page.getByLabel(/ART „Firma“/).selectOption({ label: "Kontakt ohne Mitgliedschaft, Organisation" });
+  await page.getByRole("button", { name: "Probelauf aktualisieren" }).click();
+  await expect(page.getByRole("button", { name: "4 Einträge übernehmen" })).toBeEnabled();
+  await axe(page, "Import-Probelauf");
+  await page.getByRole("button", { name: "4 Einträge übernehmen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.getByText(/Übernommen am/)).toBeVisible();
+
+  // Wiederholimport derselben Datei: alles unverändert
+  await work.getByRole("link", { name: "WISO-Import" }).click();
+  await page.getByLabel("CSV-Datei").setInputFiles({
+    name: "mitglieder_fiktiv.csv",
+    mimeType: "text/csv",
+    buffer: readFileSync(WISO_FIXTURE),
+  });
+  await page.getByRole("button", { name: "Hochladen und prüfen" }).click();
+  await expect(page.getByRole("button", { name: /4\s+unverändert/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "0 Einträge übernehmen" })).toBeDisabled();
+  expect(problems).toEqual([]);
+});
+
+test("Mitgliederliste und Mitgliedsmaske: Suche, Reiter, Speichern, Archivieren (V-M-01–V-M-03)", async ({ page }) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await expect(page.getByRole("heading", { name: "Mitglieder und Kontakte" })).toBeVisible();
+  await expect(page.getByText("3 Einträge")).toBeVisible();
+  await axe(page, "Mitgliederliste");
+  // WISO-Rückexport (V-I-06): Dialog barrierefrei, Datei im WISO-Spaltenaufbau
+  await page.getByRole("button", { name: "WISO-Export" }).click();
+  await axe(page, "WISO-Export");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("dialog").getByRole("button", { name: "Exportieren" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^wiso-mitglieder-export-/);
+  const exported = readFileSync((await download.path())!, "utf-8");
+  expect(exported).toContain("DBINDEX");
+  expect(exported).toContain("Ängström");
+  await page.getByLabel("Suche").fill("Ängström");
+  await expect(page.getByText("1 Eintrag")).toBeVisible();
+  await page.getByRole("link", { name: "Ängström" }).click();
+  await expect(page.getByRole("heading", { name: "Ängström, Jörg-Søren" })).toBeVisible();
+  await page.getByLabel("Ort").fill("Graz");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  for (const tab of ["Mitgliedschaft", "Ansprechpartner", "Zusatzfelder", "Historie"]) {
+    await page.getByRole("button", { name: tab, exact: true }).click();
+    await axe(page, `Mitgliedsmaske ${tab}`);
+  }
+  await page.getByRole("button", { name: "Archivieren" }).click();
+  await page.getByRole("dialog").getByLabel("Begründung").fill("E2E-Test");
+  await page.getByRole("dialog").getByRole("button", { name: "Archivieren" }).click();
+  await expect(page.getByText(/Archiviert am/)).toBeVisible();
+
+  // Neues Mitglied mit Nummer aus dem Nummernkreis
+  await page.goto("/app/mitglieder/neu");
+  await page.getByLabel("Nachname").fill("Neumitglied");
+  await page.getByLabel("Vorname").fill("Nora");
+  await page.getByLabel("Familienstatus").selectOption({ label: "verheiratet (2)" });
+  await page.getByLabel("Nummer automatisch aus dem Nummernkreis vergeben").check();
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByText("Nr. 100")).toBeVisible();
+  await expect(page.getByLabel("Familienstatus")).toHaveValue("2");
+  await axe(page, "Mitgliedsmaske neu");
+  // Dunkler Modus
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await axe(page, "Mitgliedsmaske dunkel");
+  expect(problems).toEqual([]);
+});
+
+// ------------------------------------------------------------------------------------ Phase 0.3: Beiträge
+
+test("Beiträge: Pool mit Betrag, Zahlungsarten, Textbaustein-Vorschau, Zuordnung mit zzgl. Betrag (V-B-01–V-B-03)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Beiträge und Spenden" }).click();
+  await expect(page.getByRole("heading", { name: "Beiträge und Spenden", level: 1 })).toBeVisible();
+
+  for (const [name, amount] of [
+    ["Normaltarif", "40,00"],
+    ["Ermäßigt", "20,00"],
+  ]) {
+    await page.getByRole("button", { name: "Neuer Eintrag" }).click();
+    const dlg = page.getByRole("dialog");
+    await dlg.getByLabel("Bezeichnung").fill(name);
+    await dlg.getByLabel("Betrag in €").fill(amount);
+    await dlg.getByLabel("Gültig ab").fill("2020-01-01");
+    await dlg.getByLabel("Ausschlussgruppe").fill("Grundbeitrag");
+    if (name === "Ermäßigt") await axe(page, "Pooleintrag anlegen");
+    await dlg.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByRole("row", { name: new RegExp(`${name}.*${amount} €`) })).toBeVisible();
+  }
+  await axe(page, "Beitragspool");
+
+  await page.getByRole("button", { name: "Zahlungsarten", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Überweisung 30 Tage/ })).toBeVisible();
+  await axe(page, "Zahlungsarten");
+
+  await page.getByRole("button", { name: "Textbausteine", exact: true }).click();
+  await page.getByRole("row", { name: /Standard/ }).getByRole("button", { name: "Bearbeiten" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Vorschau" }).click();
+  await expect(page.getByText("Beispielverein e. V.")).toBeVisible();
+  await axe(page, "Textbaustein mit Vorschau");
+  await page.getByRole("dialog").getByRole("button", { name: "Abbrechen" }).click();
+
+  // Zuordnung in der Mitgliedsmaske: Normaltarif 40 € zzgl. 10 € = 50 € zur nächsten Rechnung
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Suche").fill("Neumitglied");
+  await page.getByRole("link", { name: "Neumitglied" }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  await page.getByRole("button", { name: "Beitrag oder Spende zuordnen" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Normaltarif (40,00 €, Beitrag)" });
+  await dlg.getByLabel("Zzgl. Betrag in €").fill("10,00");
+  await dlg.getByLabel("Beginn").fill("2026-01-01");
+  await dlg.getByLabel("Nächste Rechnung").fill("2027-01-01");
+  await axe(page, "Zuordnung anlegen");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  const row = page.getByRole("row", { name: /Normaltarif/ });
+  await expect(row).toContainText("50,00 €");
+  await expect(row).toContainText("Überweisung 30 Tage");
+  // Zweiter Eintrag derselben Gruppe nur mit Begründung
+  await page.getByRole("button", { name: "Beitrag oder Spende zuordnen" }).click();
+  await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Ermäßigt (20,00 €, Beitrag)" });
+  await dlg.getByLabel("Beginn").fill("2026-06-01");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg.getByLabel("Begründung für die Überschneidung")).toBeVisible();
+  await dlg.getByRole("button", { name: "Abbrechen" }).click();
+  await axe(page, "Mitgliedsmaske Beiträge");
+  expect(problems).toEqual([]);
+});
+
+test("Rechnungsentwürfe: fällige Rechnung als Entwurf erzeugen, prüfen, freigeben (V-B-04, B-12)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  // „Nächste Rechnung“ der Zuordnung auf heute korrigieren, damit sie fällig ist
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Suche").fill("Neumitglied");
+  await page.getByRole("link", { name: "Neumitglied" }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Rechnungen" })).toBeVisible();
+  await page.getByRole("row", { name: /Normaltarif/ }).getByRole("button", { name: "Korrigieren" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Nächste Rechnung").fill(today);
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Rechnungsentwürfe" }).click();
+  await expect(page.getByRole("heading", { name: "Rechnungsentwürfe", level: 1 })).toBeVisible();
+  await expect(page.getByText(/Heute fällig, noch nicht erzeugt \(50,00 €\)/)).toBeVisible();
+  await page.getByRole("button", { name: "Fällige jetzt erzeugen" }).click();
+  await expect(page.getByText("1 Entwurf erzeugt.")).toBeVisible();
+  const row = page.getByRole("row", { name: /Neumitglied/ });
+  await expect(row).toContainText("50,00 €");
+  await expect(row).toContainText("Entwurf");
+  await axe(page, "Rechnungsentwürfe");
+
+  await row.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Ausgewählte freigeben (1)" }).click();
+  await expect(page.getByText("1 freigegeben.")).toBeVisible();
+  await page.getByRole("button", { name: "Freigegeben", exact: true }).click();
+  const approved = page.getByRole("row", { name: /Neumitglied/ });
+  await expect(approved).toContainText("freigegeben");
+  await approved.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(page.getByRole("dialog", { name: "Rechnung verwerfen" })).toBeVisible();
+  await axe(page, "Rechnung verwerfen");
+  await page.getByRole("dialog").getByRole("button", { name: "Abbrechen" }).click();
+
+  // Die Rechnung erscheint auch im Reiter des Mitglieds
+  await approved.getByRole("link", { name: /Neumitglied/ }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  const invoices = page.locator(".card", { has: page.getByRole("heading", { name: "Rechnungen" }) });
+  await expect(invoices.getByRole("row", { name: /Normaltarif/ })).toContainText("freigegeben");
+  await axe(page, "Mitgliedsmaske Rechnungen");
+  expect(problems).toEqual([]);
+});
+
+test("Beitrag nach Geschäftsjahr: Eintritt unterjährig wird anteilig berechnet (B-4)", async ({ page }) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Beiträge und Spenden" }).click();
+  await page.getByRole("button", { name: "Neuer Eintrag" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Bezeichnung").fill("Jahresbeitrag GJ");
+  await dlg.getByLabel("Betrag in €").fill("36,00");
+  await dlg.getByLabel("Gültig ab").fill("2020-01-01");
+  await dlg.getByLabel("Abrechnung", { exact: true }).selectOption({ label: "nach Geschäftsjahr" });
+  await dlg
+    .getByLabel("Unterjähriger Beginn (z. B. Eintritt)")
+    .selectOption({ label: "monatsweise – der angefangene Monat zählt voll" });
+  await axe(page, "Pooleintrag nach Geschäftsjahr");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /Jahresbeitrag GJ/ })).toContainText("nach Geschäftsjahr");
+
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Suche").fill("Neumitglied");
+  await page.getByRole("link", { name: "Neumitglied" }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  await page.getByRole("button", { name: "Beitrag oder Spende zuordnen" }).click();
+  await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Jahresbeitrag GJ (36,00 €, Beitrag)" });
+  await dlg.getByLabel("Beginn").fill("2026-08-15");
+  await dlg.getByLabel("Nächste Rechnung").fill("2026-08-15");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+  // 36 € × 5/12 (August bis Dezember) = 15 €, Zeitraum bis zum Ende des Geschäftsjahres
+  const row = page.getByRole("row", { name: /Jahresbeitrag GJ/ });
+  await expect(row).toContainText("15,00 €");
+  await expect(row).toContainText("31.12.2026");
+  await expect(row).toContainText("anteilig 5 von 12 Monaten");
+  await axe(page, "Mitgliedsmaske anteiliger Beitrag");
+  expect(problems).toEqual([]);
+});

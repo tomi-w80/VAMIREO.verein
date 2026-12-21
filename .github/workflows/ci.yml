@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["15432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+      # Virenscanner für die Upload-Tests (EICAR); Signaturen aus dem Image, ohne Download
+      clamav:
+        image: clamav/clamav:1.4
+        env:
+          CLAMAV_NO_FRESHCLAMD: "true"
+          CLAMAV_NO_MILTERD: "true"
+        ports: ["13310:3310"]
+        options: >-
+          --health-cmd clamdcheck.sh --health-interval 10s --health-timeout 10s --health-retries 60
+          --health-start-period 60s
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Abhängigkeiten
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libkrb5-dev
+          pip install -e "backend[dev]" pip-audit
+      - name: Lint
+        working-directory: backend
+        run: ruff check app tests migrations && ruff format --check app tests migrations
+      - name: Typprüfung (mypy)
+        working-directory: backend
+        run: mypy app
+      - name: Test-AD starten (Simulation)
+        run: |
+          bash deploy/test-ad/gen-certs.sh
+          docker build -t vamireo-verein-test-ad deploy/test-ad
+          docker run -d --name test-ad --hostname test-ad --cap-add SYS_ADMIN \
+            -p 127.0.0.1:16636:636 -p 127.0.0.1:16088:88 -v "$PWD/deploy/test-ad/certs:/certs:ro" \
+            vamireo-verein-test-ad
+          for i in $(seq 1 90); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' test-ad)" = healthy ] && break; sleep 2
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' test-ad)" = healthy ] || { docker logs test-ad | tail -30; exit 1; }
+          # Keytab des fiktiven Dienstkontos für die Windows-Anmeldung (Kerberos-Tests)
+          docker cp test-ad:/var/lib/samba/http.keytab deploy/test-ad/certs/http.keytab
+      - name: Tests (echte PostgreSQL, Test-AD)
+        working-directory: backend
+        env:
+          VEREIN_TEST_DB_ADMIN_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:15432/postgres
+          VEREIN_CLAMAV_HOST: 127.0.0.1
+          VEREIN_CLAMAV_PORT: "13310"
+          VEREIN_TEST_REQUIRE_CLAMAV: "1"
+          VEREIN_TEST_REQUIRE_LDAP: "1"
+        run: pytest -q -rs
+      - name: Abhängigkeiten auf bekannte Schwachstellen prüfen
+        run: pip-audit --skip-editable
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    # Vollständiger Stack (compose.yaml + compose.test.yaml) mit Test-AD und Mailpit (Simulationen)
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend]
+    env:
+      VEREIN_SECRETS_DIR: ${{ github.workspace }}/secrets
+      E2E_ADMIN_PASSWORD: E2E-Systemkonto-Passwort-2026  # Wegwerf-Konto im CI-Container
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vorbereitung (Secrets, Test-AD-Zertifikate)
+        run: |
+          scripts/generate-secrets.sh
+          bash deploy/test-ad/gen-certs.sh
+      - name: Stack bauen und starten
+        run: |
+          docker compose -f compose.yaml -f compose.test.yaml build
+          docker compose -f compose.yaml -f compose.test.yaml up -d --wait --wait-timeout 600
+      - name: Ersten Administrator anlegen
+        run: |
+          echo "$E2E_ADMIN_PASSWORD" | docker compose -f compose.yaml -f compose.test.yaml exec -T backend \
+            verein-cli create-admin --username admin --first-name Ada --last-name Admintest --password-stdin
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: e2e/package-lock.json }
+      - name: Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --trace off
+      - name: Sicherung und Wiederherstellung (TA-B05, TA-B06)
+        env:
+          VEREIN_COMPOSE_FILES: -f compose.yaml -f compose.test.yaml
+        run: |
+          C="docker compose $VEREIN_COMPOSE_FILES"
+          q() { $C exec -T db psql -U verein_owner -d verein -tAc "$1"; }
+          SUM="SELECT md5(coalesce(string_agg(c::text, '|' ORDER BY c.id), '')) FROM contacts c"
+          $C exec -T backend sh -c 'echo fiktiv > /data/documents/ci-probe.txt'
+          before=$(q "$SUM"); test "$(q 'SELECT count(*) FROM contacts')" -gt 0
+          scripts/backup.sh
+          F=$(ls -t backups/*.tar.gpg | head -1)
+          q "UPDATE contacts SET city = 'GEAENDERT'" >/dev/null
+          $C exec -T backend sh -c 'mv /data/documents/ci-probe.txt /data/documents/verschoben.txt'
+          test "$(q "$SUM")" != "$before"
+          scripts/restore.sh --yes "$F"
+          test "$(q "$SUM")" = "$before"
+          $C exec -T backend sh -c 'test "$(cat /data/documents/ci-probe.txt)" = fiktiv && test ! -e /data/documents/verschoben.txt'
+          curl -fsS http://127.0.0.1:8490/api/health/ready >/dev/null
+      - name: Parallelbetrieb (TA-G04)
+        run: scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
+      - name: Protokolle bei Fehler
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml logs --no-color --tail 200
+
+  images:
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Images bauen
+        run: |
+          docker build -f backend/Dockerfile -t vamireo-verein-backend:ci .
+          docker build -f frontend/Dockerfile -t vamireo-verein-proxy:ci .
+      - name: Trivy-Scan (kritische und hohe Schwachstellen)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vamireo-verein-backend:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy-Scan Proxy-Image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vamireo-verein-proxy:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

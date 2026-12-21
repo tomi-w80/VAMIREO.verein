@@ -1,0 +1,214 @@
+# VAMIREO.verein – Produktivbasis (DEP-01). Eigenständig: eigene Netzwerke, Volumes und Secrets.
+# Vorbereitung: scripts/generate-secrets.sh, .env aus .env.example. Start: docker compose up -d
+name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}
+
+x-backend: &backend
+  image: ${VEREIN_IMAGE_BACKEND:-vamireo-verein-backend:${VEREIN_VERSION:-0.3.2}}
+  build: { context: ., dockerfile: backend/Dockerfile }
+  restart: unless-stopped
+  environment: &backend-env
+    VEREIN_ENVIRONMENT: ${VEREIN_ENVIRONMENT:-production}
+    VEREIN_LOG_LEVEL: ${VEREIN_LOG_LEVEL:-INFO}
+    VEREIN_DB_HOST: db
+    VEREIN_DB_NAME: verein
+    VEREIN_DB_APP_USER: verein_app
+    VEREIN_DB_OWNER_USER: verein_owner
+    VEREIN_REDIS_URL: redis://redis:6379/0
+    VEREIN_SESSION_COOKIE_SECURE: ${VEREIN_SESSION_COOKIE_SECURE:-true}
+    VEREIN_API_DOCS_ENABLED: ${VEREIN_API_DOCS_ENABLED:-false}
+    VEREIN_CLAMAV_HOST: clamav
+    VEREIN_CLAMAV_PORT: "3310"
+    TZ: Europe/Berlin
+  secrets:
+    - { source: master_key, target: verein_master_key }
+    - { source: db_app_password, target: verein_db_app_password }
+    - { source: redis_password, target: verein_redis_password }
+  read_only: true
+  tmpfs: [/tmp]
+  volumes:
+    - documents:/data/documents
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging: &logging
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  proxy:
+    image: ${VEREIN_IMAGE_PROXY:-vamireo-verein-proxy:${VEREIN_VERSION:-0.3.2}}
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    restart: unless-stopped
+    environment:
+      VEREIN_TRUSTED_PROXIES: ${VEREIN_TRUSTED_PROXIES:-127.0.0.1/32}
+      VEREIN_BACKEND: backend:8000
+    ports:
+      - "${VEREIN_HTTP_BIND:-127.0.0.1}:${VEREIN_HTTP_PORT:-8490}:8080"
+    networks: [edge]
+    depends_on:
+      backend: { condition: service_healthy }
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp, /etc/nginx/conf.d]
+    security_opt: [no-new-privileges:true]
+    deploy: { resources: { limits: { cpus: "${VEREIN_PROXY_CPUS:-0.5}", memory: "${VEREIN_PROXY_MEMORY:-128M}" } } }
+    logging: *logging
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    secrets:
+      - { source: master_key, target: verein_master_key }
+      - { source: db_app_password, target: verein_db_app_password }
+      - { source: db_owner_password, target: verein_db_owner_password }
+    volumes: []
+    networks: [internal]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck: { disable: true }
+
+  backend:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      # Windows-Anmeldung (Kerberos): optionaler Dienst-Prinzipal, z. B. HTTP/verein.firma.local@FIRMA.LOCAL
+      VEREIN_KERBEROS_SERVICE_PRINCIPAL: ${VEREIN_KERBEROS_SERVICE_PRINCIPAL:-}
+      KRB5RCACHEDIR: /tmp
+    secrets:
+      - { source: master_key, target: verein_master_key }
+      - { source: db_app_password, target: verein_db_app_password }
+      - { source: redis_password, target: verein_redis_password }
+      # Leer = Windows-Anmeldung nicht eingerichtet (siehe Administrationshandbuch)
+      - { source: kerberos_keytab, target: kerberos.keytab }
+    networks: [edge, internal, egress]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "${VEREIN_BACKEND_CPUS:-1.0}", memory: "${VEREIN_BACKEND_MEMORY:-768M}" } } }
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "-Q", "celery"]
+    networks: [internal, egress]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      clamav: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "celery", "-A", "app.workers.celery_app", "inspect", "ping", "--timeout", "5"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    deploy: { resources: { limits: { cpus: "${VEREIN_WORKER_CPUS:-1.0}", memory: "${VEREIN_WORKER_MEMORY:-512M}" } } }
+
+  scheduler:
+    <<: *backend
+    volumes: []
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    networks: [internal]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/celerybeat-schedule"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy: { resources: { limits: { cpus: "0.25", memory: "256M" } } }
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: verein
+      POSTGRES_USER: verein_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+      TZ: UTC
+    secrets: [db_owner_password, db_app_password]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./deploy/postgres/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verein_owner -d verein"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt: [no-new-privileges:true]
+    deploy: { resources: { limits: { cpus: "${VEREIN_DB_CPUS:-1.0}", memory: "${VEREIN_DB_MEMORY:-1G}" } } }
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Passwort aus dem Docker-Secret; Redis ist zusätzlich nur im internen Netz erreichbar.
+    command: ["sh", "-c", "exec redis-server --save 60 1 --appendonly no --requirepass \"$$(cat /run/secrets/redis_password)\""]
+    secrets: [redis_password]
+    volumes: [redis_data:/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_password)\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt: [no-new-privileges:true]
+    deploy: { resources: { limits: { cpus: "0.5", memory: "256M" } } }
+    logging: *logging
+
+  # Virenprüfung aller Uploads (BW-02.4). Nur intern erreichbar; Signatur-Updates über ein eigenes
+  # Netz. Ohne Internetzugang: VEREIN_CLAMAV_NO_FRESHCLAMD=true und Signaturen anderweitig in das
+  # Volume clamav_db bringen (OE-13). Das Image braucht ein beschreibbares Dateisystem und startet als
+  # root (wechselt für clamd/freshclam auf den Benutzer clamav); deshalb nicht read_only.
+  clamav:
+    image: ${VEREIN_IMAGE_CLAMAV:-clamav/clamav:1.4}
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_FRESHCLAMD: ${VEREIN_CLAMAV_NO_FRESHCLAMD:-false}
+      CLAMAV_NO_MILTERD: "true"
+      TZ: Europe/Berlin
+    volumes: [clamav_db:/var/lib/clamav]
+    networks: [internal, clamav_update]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 300s
+    security_opt: [no-new-privileges:true]
+    deploy: { resources: { limits: { cpus: "${VEREIN_CLAMAV_CPUS:-1.0}", memory: "${VEREIN_CLAMAV_MEMORY:-2G}" } } }
+    logging: *logging
+
+networks:
+  edge:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_edge
+  internal:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_internal
+    internal: true
+  egress:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_egress
+  clamav_update:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_clamav_update
+
+volumes:
+  db_data:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_db_data
+  redis_data:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_redis_data
+  documents:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_documents
+  clamav_db:
+    name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}_clamav_db
+
+secrets:
+  master_key:
+    file: ${VEREIN_SECRETS_DIR:-./secrets}/master_key
+  db_owner_password:
+    file: ${VEREIN_SECRETS_DIR:-./secrets}/db_owner_password
+  db_app_password:
+    file: ${VEREIN_SECRETS_DIR:-./secrets}/db_app_password
+  redis_password:
+    file: ${VEREIN_SECRETS_DIR:-./secrets}/redis_password
+  kerberos_keytab:
+    file: ${VEREIN_SECRETS_DIR:-./secrets}/kerberos.keytab

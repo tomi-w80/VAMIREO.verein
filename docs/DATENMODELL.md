@@ -1,0 +1,164 @@
+# Datenmodell – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 21.12.2026, Version 0.2.0 |
+| Schema | Alembic-Migrationen `20261221_0001` (Grundausstattung), `20261221_0002` (Mitglieder und Import) |
+| Grundlage | Pflichtenheft §12 (fachlicher Mindestentwurf), VAMIREO.sys |
+
+## 1. Regeln für alle Tabellen
+
+- **Technische IDs** sind UUIDv7 (zeitlich sortierbar, nicht erratbar) und unabhängig von Mitglieds-, Rechnungs- oder Belegnummern (V-R-03, §12).
+- **Zeitpunkte** als `timestamptz` in UTC; **Fachdaten** (Eintritt, Beitragszeitraum, Buchungstag) als `date` in Europe/Berlin (TA-G06).
+- **Geldbeträge** als `numeric(14,2)` bzw. `Decimal`; nie `float` (V-K-01).
+- **Fremdschlüssel ohne unkontrollierte Kaskadenlöschung.** Verbuchte oder abgerechnete Daten werden archiviert oder storniert, nicht gelöscht.
+- **Optimistische Sperre** über eine Spalte `version` bei allen bearbeitbaren Stammdaten (Konflikt → HTTP 409).
+- **Eindeutigkeit in der Datenbank** statt nur im Code: Nummernkreise, Abrechnungsperiode je Zuordnung, Bankreferenz je Konto, Import-Quelle + externe ID.
+- **Originalwerte unverändert** (Importzeilen, Bankumsätze, Belegdateien); fachliche Zuordnung in eigenen Tabellen.
+- Kein zweiter, unabgestimmter Saldo: Salden werden aus Umsätzen berechnet bzw. gegen Bankauszüge abgestimmt.
+
+## 2. Tabellen der Grundausstattung (umgesetzt in 0.1.0)
+
+```mermaid
+erDiagram
+  users ||--o{ user_role_assignments : erhält
+  roles ||--o{ user_role_assignments : "wird vergeben"
+  roles ||--o{ role_permissions : enthält
+  permissions ||--o{ role_permissions : ""
+  users ||--o{ sessions : hat
+  users ||--o| user_avatars : hat
+  users ||--o{ notifications : erhält
+  email_templates ||--o{ email_messages : "Vorlage für"
+  users ||--o{ email_messages : "Empfänger (optional)"
+```
+
+| Tabelle | Inhalt | Hinweise |
+|---|---|---|
+| `users` | lokale und AD-Konten | `account_type` lokal/ldap; AD-Zuordnung über `directory_id` (objectGUID); Passwort nur als Argon2id-Hash; TOTP-Geheimnis verschlüsselt; Wiederherstellungscodes gehasht |
+| `roles`, `permissions`, `role_permissions` | Rollen und Rechtekatalog | Katalog aus `app/authz/permissions.py`, bei jeder Migration abgeglichen |
+| `user_role_assignments` | Rollenzuweisung | `scope_type` nur `global` (ein Verein je Installation); Begründung, Ablaufdatum, Entzug mit Zeitpunkt (historisiert, nicht gelöscht) |
+| `sessions` | Sitzungen | nur Hash des Tokens; Inaktivitäts- und Höchstdauer; Nachprüfung bei AD-Konten |
+| `login_attempts` | Anmeldeversuche | Benutzername und IP nur als Hash |
+| `kerberos_replay` | Schutz vor Wiedereinspielen von Kerberos-Tickets | nur Hash, wird bereinigt |
+| `user_avatars` | Profilbilder | PNG/JPEG/WebP, ≤ 1 MB |
+| `settings` | versionierte Einstellungen als JSON je Schlüssel | u. a. `system` (Sitzungen, Anmeldeschutz, App-Links, Aufbewahrung), `organization` (Vereinsstammdaten V-R-01) |
+| `branding_assets` | Vereinslogo | ohne Eintrag gilt das VAMIREO-Logo |
+| `ldap_config` | Verzeichnisdienst | Bind-Passwort verschlüsselt, nie in API-Antworten |
+| `smtp_config` | E-Mail-Versand | Passwort verschlüsselt |
+| `email_templates` | Vorlagen | Version je Änderung, Pflichtplatzhalter |
+| `email_messages` | Outbox und Versandprotokoll | `idempotency_key` eindeutig; Status ausstehend → wird gesendet → an SMTP übergeben / fehlgeschlagen / abgebrochen; `related_type`/`related_id` verweisen auf den fachlichen Vorgang |
+| `notifications` | Benachrichtigungen | je Person; `dedup_key`; gelesene werden nach Frist gelöscht |
+| `audit_log` | Audit-Protokoll | nur anfügen (Datenbankrechte), Hash-Kette (`prev_hash`, `hash`), keine Geheimnisse |
+
+**Vereinsstammdaten** (`settings`, Schlüssel `organization`): Name, Kurzname, Anschrift, Land, Telefon, E-Mail,
+Website, Registergericht, Registernummer, vertretungsberechtigte Personen (Name, Funktion), Finanzamt,
+Steuernummer, USt-IdNr., Freistellungsbescheid (Datum, Hinweis), Gläubiger-ID (normalisiert, Prüfziffer geprüft),
+Beginn des Geschäftsjahres (Monat). Brief-/Rechnungskopf, bevorzugtes Vereinskonto und Rechnungsnummernkreis
+kommen mit 0.3/0.4 als eigene Felder bzw. Tabellen hinzu.
+
+## 3. Mitglieder und Import (umgesetzt in 0.2.0)
+
+```mermaid
+erDiagram
+  contacts ||--o{ contact_persons : Ansprechpartner
+  contacts ||--o{ member_status_history : Historie
+  contacts ||--o{ number_history : "vergebene Nummern"
+  contacts ||--o{ external_identities : "Quelle + externe ID"
+  import_batches ||--o{ import_rows : Zeilen
+  import_rows }o--o| contacts : "erzeugt/aktualisiert"
+  custom_field_defs ||--o{ contacts : "beschreibt INDIVIDUELL1–20"
+```
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `contacts` | Mitglieder und Kontakte ohne Mitgliedschaft in einer Tabelle: `kind` (Person/Organisation), `is_member`, `number`, Debitorennummer, Anrede bis Webseite als Text, Geburts-, Eintritts-, Austritts-, AKTIVVON-/AKTIVBIS-Datum, Notizen, `art_raw` (ART-Originalwert), `custom_values` (JSON, Schlüssel `"1"`–`"20"`), Archivierung (Zeitpunkt, Person, Begründung), `version` | Nummer eindeutig (Teilindex, nur wenn gesetzt); Austritt nicht vor Eintritt (Check); PLZ als Text; Status wird abgeleitet, nicht gespeichert; kein Löschen, nur Archivieren |
+| `contact_persons` | Ansprechpartner (die zehn WISO-Felder, zusätzlich Funktion, Reihenfolge) | höchstens ein primärer je Kontakt (Teilindex) |
+| `number_history` | jede je vergebene Nummer mit Kontakt und Herkunft (manuell, automatisch, Import) | Primärschlüssel ist die Nummer: eine Nummer gehört für immer zu genau einem Kontakt, wird nie wiederverwendet |
+| `member_status_history` | Änderungen an Mitgliedschaft, Nummer, Eintritt, Austritt, Aktiv von/bis, Archivierung | Zeitpunkt (UTC), Person, vorher, nachher, Begründung, ggf. Importlauf |
+| `custom_field_defs` | Beschreibung der Zusatzfelder 1–20: Beschriftung, Typ, Pflicht, Auswahlwerte, aktiv | Typwechsel nur, wenn alle Werte passen; Originalwerte bleiben in `contacts.custom_values` |
+| `external_identities` | Herkunft eines Kontakts: Quelle (`wiso`) + externe ID (DBINDEX), Originalwerte der letzten Übernahme (`source_values`) | (Quelle, externe ID) eindeutig; Grundlage für Wiederholimport ohne Dubletten und verlustfreien Rückexport |
+| `import_batches` | ein Importlauf: Profil, Dateiname, SHA-256, Größe, Originaldatei (bis zur Löschung), erkannte Kodierung, BOM, Zeilenende, Datumsformat, Modus, ART-Zuordnung, Zählung, Prüfsumme des Probelaufs, Status (Probelauf/übernommen/verworfen) | Übernahme nur, wenn der Probelauf noch zum Datenbestand passt; Originaldatei löschbar nach Übernahme |
+| `import_rows` | Ergebnis je Zeile: Zeilennummer, externe ID, Werte, Aktion, Meldungen, geplante Änderungen, Kontakt | (Lauf, Zeile) eindeutig |
+
+**Einstellungen** (`settings`): `member_numbers` (Nummernkreis: automatisch, Präfix, nächste Nummer, Stellen),
+`wiso_art_mapping` (zuletzt verwendete ART-Zuordnung).
+
+**Abweichung vom Entwurf:** Statt getrennter Tabellen `contacts`/`members` und `custom_field_values` stehen
+Mitgliedschaftsangaben und Zusatzfeldwerte in `contacts`. Das hält den WISO-Rundlauf einfach (eine Zeile je
+Kontakt) und verhindert Mitglieder ohne Kontakt. Bankverbindungen und Mandate (0.4) bekommen eigene Tabellen.
+
+## 3a. Beiträge und Spenden (umgesetzt in 0.3.0)
+
+```mermaid
+erDiagram
+  contribution_types ||--o{ contribution_rates : "Betrag ab Datum"
+  contribution_types ||--o{ member_contributions : Zuordnungen
+  contacts ||--o{ member_contributions : "Mitglied"
+  contacts ||--o{ member_contributions : "Zahler (optional)"
+  payment_terms ||--o{ member_contributions : ""
+  text_templates ||--o{ member_contributions : ""
+  member_contributions ||--o| member_contributions : "Vorgänger (Ändern ab)"
+```
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `contribution_types` | Pool: Bezeichnung, Art (Beitrag/Spende), Beschreibung, Intervall-Vorgabe, Ausschlussgruppe, Vorgaben für Zahlungsart und Textbaustein, aktiv; ab 0.3.2 (Migration 0005, B-4) Abrechnungsgrundlage `billing_basis` (`individual`/`fiscal_year`), Regel `proration` (`none`, `month_started`, `month_following`, `quarter_started`, `half_started`, `day`), `free_last_months` (1–11), `prorate_additional` | anteilige Regel und `free_last_months` nur bei `fiscal_year` (Check-Constraint); bestehende Einträge `individual`/`none`; Name eindeutig (ohne Groß-/Kleinschreibung); zugeordnete Einträge nicht löschbar |
+| `contribution_rates` | Betrag (`numeric(12,2)`) ab `valid_from` | (Eintrag, `valid_from`) eindeutig; Betrag ≥ 0; keine rückwirkenden neuen Versionen, nur künftige löschbar (Dienst) |
+| `payment_terms` | Bezeichnung, Zahlungsweise (Überweisung/bar), Zahlungsziel in Tagen, Standard, aktiv | höchstens ein Standard (Teilindex) |
+| `text_templates` | Titel, Positionsbezeichnung, Einleitung, Zahlungshinweis, Schluss; Standard, aktiv | höchstens ein Standard; nur bekannte Platzhalter (Dienst) |
+| `member_contributions` | Kontakt, Pooleintrag, zzgl. Betrag, Intervall, gültig von/bis, nächste Rechnung, Ankertag, Zahler, Zahlungsart, Textbaustein, Notiz, Begründung einer Überschneidung, Vorgänger, `version` | Exclusion-Constraint `ex_member_contributions_no_overlap`: (Kontakt, Pooleintrag, `daterange(von, bis, '[]')`) überschneidet sich nicht (Erweiterung `btree_gist`); bis ≥ von; nächste Rechnung ≥ von; Zahler ≠ Kontakt; Ausschlussgruppen mit Begründung (Dienst, unter Zeilensperre des Kontakts) |
+
+Startdaten der Migration: Zahlungsart „Überweisung 30 Tage“ (Standard) und Textbaustein „Standard“, beide änderbar.
+
+## 3b. Rechnungsentwürfe (umgesetzt in 0.3.1, Migration 0004)
+
+| Tabelle | Wesentliche Spalten | Regeln |
+|---|---|---|
+| `invoices` | Zuordnung, Mitglied, Empfänger (Zahler oder Mitglied), Pooleintrag, Intervall, Zeitraum von/bis, Rechnungsdatum (= Zeitraumbeginn), Fälligkeit, Betrag des Pooleintrags, zzgl. Betrag, Summe, Zahlungsart, Textbaustein, Status (`draft`/`approved`/`discarded`), Herkunft (`automatic`/`manual`), erstellt/freigegeben/verworfen mit Person und Zeit, Grund des Verwerfens, `version` | **partieller Unique-Index `uq_invoices_assignment_period`** auf (Zuordnung, Zeitraumbeginn) für alle nicht verworfenen Rechnungen (Schutz gegen Doppelabrechnung, AT-03); Summe = Betrag + zzgl. Betrag; Beträge ≥ 0 (`numeric(12,2)`); verworfen nur mit Grund; freigegeben nur mit Zeitpunkt; alle Fremdschlüssel `RESTRICT` (Zuordnungen und Kontakte mit Rechnungen lassen sich nicht löschen) |
+
+Die Rechnung hält ihre Beträge selbst fest; spätere Änderungen an Pool oder Zuordnung wirken nur über „Neu berechnen“
+eines Entwurfs. Nummer, Festschreibung (unveränderlich), Positionen, Snapshots von Empfänger und Text sowie
+Versandstatus ergänzt 0.3.3 in derselben Tabelle bzw. in `invoice_lines` (§4).
+
+Ab 0.3.2 (Migration 0005): `share_numerator`, `share_denominator`, `share_unit` (`month`/`day`) halten bei anteiliger
+Berechnung nach Geschäftsjahr den angewandten Anteil fest; Betrag und zzgl. Betrag sind dann die anteiligen Werte
+(Summe = Betrag + zzgl. Betrag gilt weiter). Alle drei leer = voller Betrag; sonst 0 ≤ Zähler < Nenner.
+
+## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
+
+Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
+Migration an und aktualisiert diesen Abschnitt. `members` steht im Diagramm für `contacts` mit `is_member`.
+
+```mermaid
+erDiagram
+  contribution_types ||--o{ member_contributions : "Pool (§3a)"
+  members ||--o{ member_contributions : Zuordnungen
+  members ||--o{ member_bank_accounts : Bankverbindungen
+  member_bank_accounts ||--o{ sepa_mandates : Mandate
+  member_contributions ||--o{ invoices : "Rechnung je Zeitraum (§3b)"
+  invoices ||--o{ invoice_lines : Positionen
+  member_contributions ||--o{ invoice_lines : "Periode (eindeutig)"
+  bank_accounts ||--o{ bank_transactions : "Originalumsätze"
+  banking_connections ||--o{ bank_sync_runs : Abrufe
+  bank_transactions ||--o| bookings : Zuordnung
+  bookings ||--o{ booking_splits : Teilbeträge
+  booking_splits }o--|| purposes : Verwendung
+  purposes }o--|| cost_revenue_types : ""
+  cost_revenue_types }o--|| categories : ""
+  booking_splits }o--o| funding_projects : Projekt
+  documents ||--o{ document_links : Verknüpfungen
+  invoices ||--o{ payment_allocations : ""
+  bank_transactions ||--o{ payment_allocations : ""
+  direct_debit_batches ||--o{ direct_debit_items : ""
+```
+
+| Bereich | Tabellen | Wichtige Regeln | Phase |
+|---|---|---|---|
+| Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
+| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, §3b; ab 0.3.3 Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
+| Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
+| Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
+| Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |
+| Portal | `portal_identities` (getrennt von `users`), `membership_applications`, `contribution_change_requests` | keine Verbindung zu internen Konten oder Sys | 0.6 |
+
+Fachliche Historie (V-X-03) über `audit_log` plus fachliche Statusgeschichten in den jeweiligen Tabellen.

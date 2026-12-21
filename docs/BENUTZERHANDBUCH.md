@@ -1,0 +1,288 @@
+# Benutzerhandbuch – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Version | 0.3.1 (Phase 0.3.1 – Rechnungsentwürfe) |
+| Stand | 21.12.2026 |
+| Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungsentwürfe |
+
+> **Stand 0.3.1:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
+> die Stammdaten für Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern) und die
+> **Rechnungsentwürfe**: Die fällige Rechnung entsteht automatisch als Entwurf zur Prüfung und Freigabe.
+> **Rechnungsnummer, PDF und Versand fehlen noch** (ab Version 0.3.3); es wird nichts verschickt. Finanzen und
+> Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist
+> **nicht produktionsbereit**.
+
+Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
+Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
+
+## 1. Anmeldung und Startseite
+
+- Die Oberfläche ist unter `https://<Adresse>/app/` erreichbar. Auf der Anmeldeseite wählen Sie **AD-Konto** (Ihr Windows-/Active-Directory-Konto) oder **Lokales Konto** (für ausdrücklich eingerichtete Konten, z. B. die Administration oder Vereinsmitglieder ohne AD-Konto).
+- **Windows-Anmeldung (wenn eingerichtet):** Auf PCs der Domäne und auf dem Terminalserver werden Sie ohne Passworteingabe angemeldet – sofort beim Öffnen der Seite oder über **„Mit Windows-Anmeldung anmelden“**. Auf anderen Geräten melden Sie sich mit Benutzername und Passwort an. Nach dem Abmelden bleiben Sie im selben Browserfenster abgemeldet, bis Sie die Schaltfläche wieder nutzen.
+- **Administrationskonten** sind immer lokale Konten und melden sich immer mit Zwei-Faktor-Anmeldung an.
+- Was Sie sehen, hängt von Ihren Rollen ab. Ein neues Konto hat zunächst keine Rechte; die Rollen vergibt die Administration.
+- Die **Übersicht** zeigt Ihre Rollen und – wenn Sie Verwaltungsrechte haben – Verknüpfungen zu den Verwaltungsseiten. Wer ausschließlich Verwaltungsrechte hat, landet direkt im Bereich sys.
+- Nach 30 Minuten ohne Aktivität werden Sie automatisch abgemeldet (Standardwert).
+
+### 1.1 Aufbau der Oberfläche
+
+**Kopfzeile**
+
+- links das Logo des Vereins (führt zur Übersicht) und der Vereinsname,
+- **Glocke:** Benachrichtigungen; eine Zahl zeigt ungelesene Einträge (siehe 2),
+- **Zahnrad:** Benutzereinstellungen (siehe 1.2),
+- **Profilbild:** Menü mit Name und Anmeldeart, Benutzereinstellungen, Info und Handbuch, „Als App installieren“ und **Abmelden**.
+
+Menüs der Kopfzeile schließen mit der Escape-Taste oder einem Klick daneben.
+
+**Seitennavigation (links, violett)**
+
+- Oben der Umschalter: **verein** ist die Vereinsarbeit, **sys** die Verwaltung. In sys sehen alle die Gruppe **Info**; Verwaltungsseiten nur mit dem jeweiligen Recht. Den Reiter sys sehen Sie nur, wenn Sie mindestens eine Verwaltungsseite öffnen dürfen; Info und Handbuch erreichen Sie immer auch über das Profilmenü.
+- Darunter die Menüpunkte in aufklappbaren Gruppen; der aktuelle Eintrag ist hervorgehoben.
+- **Unten** stehen Links zu anderen VAMIREO-Anwendungen (z. B. VAMIREO.doku), sofern die Administration sie eingetragen hat. Sie öffnen sich in einem neuen Tab; dort melden Sie sich gegebenenfalls gesondert an.
+- Die Navigation lässt sich auf eine Symbolleiste einklappen. Auf dem Smartphone öffnet sie sich über die Schaltfläche **„Navigation“** links in der Kopfzeile.
+- Alles ist mit der Tastatur bedienbar (Tab, Eingabetaste, Escape).
+
+### 1.2 Benutzereinstellungen
+
+Über das Zahnrad oder das Profilmenü:
+
+- **Profil:** Name, Benutzername, E-Mail-Adresse, Kontoart. Bei AD-Konten kommen Name und E-Mail aus dem Verzeichnisdienst.
+- **Profilbild:** freiwillig, PNG, JPEG oder WebP bis 1 MB; für andere angemeldete Personen sichtbar. Ohne Bild erscheinen Ihre Initialen. „Bild entfernen“ löscht es.
+- **Darstellung:** hell, dunkel oder wie das Gerät. Die Einstellung gilt für diesen Browser.
+- **Passwort ändern** (nur lokale Konten) und **Zwei-Faktor-Anmeldung** einrichten (für lokale Konten ohne Verwaltungsrechte freiwillig, mit Verwaltungsrechten Pflicht).
+
+## 2. Benachrichtigungen
+
+- Die **Glocke** zeigt die neuesten Benachrichtigungen mit Sprung zum Vorgang. **„Alle als gelesen markieren“** setzt den Zähler zurück; **„Alle Benachrichtigungen“** öffnet die vollständige Liste.
+- Auf der Seite **Benachrichtigungen** markieren Sie einzelne Einträge als gelesen. Gelesene Einträge werden nach einer von der Administration eingestellten Frist gelöscht (Standard 90 Tage).
+- Benachrichtigungen enthalten so wenige personenbezogene Angaben wie möglich; Einzelheiten sehen Sie im verlinkten Vorgang, wenn Sie dazu berechtigt sind.
+- In 0.1.0 entstehen Benachrichtigungen nur für die Administration (z. B. „E-Mail-Versand fehlgeschlagen“). Fachliche Benachrichtigungen (z. B. neuer Mitgliedsantrag) folgen mit den jeweiligen Funktionen.
+
+## 3. Software-Info und Handbuch
+
+Unter **sys → Info** oder im Profilmenü unter **„Info und Handbuch“**:
+
+- **Software-Info:** installierte Version, aktueller Entwicklungsstand und die Änderungen jeder Version (neueste oben, aufklappbar).
+- **Handbuch:** dieses Benutzerhandbuch und – mit Verwaltungsrechten – das Administrationshandbuch, jeweils mit Inhaltsverzeichnis.
+  - **Suchen:** Das Feld „Im Handbuch suchen“ durchsucht beide Handbücher. Mehrere Wörter müssen im selben Abschnitt vorkommen. Ein Klick auf einen Treffer springt zum Abschnitt.
+  - **Drucken:** öffnet den Druckdialog; gedruckt wird nur der Text mit Versionsnummer. Über „Als PDF speichern“ entsteht eine PDF-Datei.
+- **Update-Mitteilung per E-Mail:** Nach jedem Update erhalten Sie einmal eine E-Mail „VAMIREO.verein ‹Version›: Neuerungen“ mit denselben Änderungen – sofern für Ihr Konto eine E-Mail-Adresse hinterlegt ist und die Administration die Mitteilungen nicht abgeschaltet hat.
+
+## 4. Als App installieren
+
+VAMIREO.verein lässt sich wie eine App auf Computer, Smartphone oder Tablet installieren. Sie startet dann in einem eigenen Fenster mit eigenem Symbol; Inhalt, Rechte und Anmeldung sind dieselben wie im Browser.
+
+| Gerät | So geht es |
+|---|---|
+| Windows, macOS (Edge, Chrome) | Profilmenü → **„Als App installieren“** oder im Browsermenü „Apps“ → „Diese Website als App installieren“. |
+| Android (Chrome) | Profilmenü → **„Als App installieren“** oder Browsermenü (⋮) → „App installieren“. |
+| iPhone und iPad (Safari) | Teilen-Symbol → **„Zum Home-Bildschirm“**. |
+
+**Gut zu wissen:**
+
+- Die App braucht eine Verbindung zum Server. Ohne Verbindung erscheint die Seite „Keine Verbindung“. Mitglieder- und Finanzdaten werden aus Datenschutzgründen nie auf dem Gerät gespeichert.
+- Nach einem Update erscheint der Hinweis **„Version … ist verfügbar“**; neu laden übernimmt die neue Version.
+- Die Installation wurde für 0.1.0 noch nicht auf allen Geräten geprüft (siehe Testreport).
+
+## 5. Hinweise zum Datenschutz
+
+- Zugriff haben nur Personen mit der passenden Rolle; jede Anfrage wird auf dem Server geprüft.
+- Geben Sie Bank-PIN, TAN und Passwörter niemals weiter – auch nicht an die Administration, per E-Mail oder in Notizfeldern. VAMIREO.verein fragt die TAN nur während eines laufenden Bankabrufs ab (ab Phase 0.4) und speichert sie nie.
+- Exporte und Ausdrucke mit Mitgliederdaten nur so lange aufbewahren wie nötig.
+- Testimporte nur mit erfundenen Daten. Echte WISO-Exporte gehören nur in die eigene Installation des Vereins, nicht in E-Mails, Tickets oder andere Dienste.
+
+## 6. Mitglieder und Kontakte
+
+**verein → Mitglieder → Mitglieder und Kontakte** (Recht `members.read`). Die Rolle **Mitgliederverwaltung** enthält alle Mitgliederrechte; Ändern, Archivieren, Exportieren und Importieren sind einzeln vergebbar (siehe Administrationshandbuch §3).
+
+VAMIREO.verein führt **Mitglieder** und **Kontakte ohne Mitgliedschaft** (z. B. Spender, Lieferanten, Partnervereine) in einem gemeinsamen Bestand. Jeder Eintrag ist eine **Person** oder eine **Organisation**.
+
+### 6.1 Liste
+
+- Oben wählen Sie **Mitglieder**, **Kontakte** oder **Alle**.
+- **Suche** findet Name, Vorname, „Vorname Nachname“, Nummer, Debitorennummer, Ort und E-Mail-Adresse; Groß- und Kleinschreibung spielen keine Rolle.
+- **Filter:** Status (mehrfach wählbar; ohne Auswahl „Alle außer archiviert“), **Fehlende Angaben** (E-Mail-Adresse, Anschrift, Geburtsdatum, Eintrittsdatum, Nummer), **Geburtstag im Monat**, **Eintritt ab/bis**. Die Filter stehen in der Adresszeile; ein Lesezeichen merkt sich also die Auswahl.
+- Ein Klick auf eine Spaltenüberschrift sortiert, ein zweiter Klick kehrt die Reihenfolge um. Je Seite erscheinen 50 Einträge.
+- **Spalten** legt fest, welche Spalten Liste und CSV-Export zeigen (gespeichert in diesem Browser).
+- Über die Kästchen links wählen Sie einzelne Einträge oder alle Einträge der Seite aus.
+
+**Status** wird aus den Daten abgeleitet und nicht von Hand gesetzt:
+
+| Status | Bedeutung |
+|---|---|
+| aktiv | Eintrittsdatum erreicht, kein Austritt oder Austritt noch nicht vorbei |
+| zukünftig | Eintrittsdatum liegt in der Zukunft |
+| ausgetreten | Austrittsdatum liegt in der Vergangenheit (das Austrittsdatum ist der letzte Tag der Mitgliedschaft) |
+| ohne Eintrittsdatum | Mitglied ohne Eintrittsdatum, z. B. nach einem Import – bitte nachtragen |
+| archiviert | aus dem laufenden Bestand genommen (siehe 6.3) |
+| Kontakt (kein Mitglied) | Kontakt ohne Mitgliedschaft |
+
+Die WISO-Felder **Aktiv von/Aktiv bis** (AKTIVVON/AKTIVBIS) werden als Datum geführt, fließen aber nicht in den Status ein. Für eigene Auswertungen gibt es zwei Filter: **Aktiv von/bis (WISO)** – angegeben oder nicht angegeben – und **Aktiv laut „Aktiv von/bis“ am** (Stichtag: „Aktiv von“ leer oder bis zum Stichtag, „Aktiv bis“ leer oder ab dem Stichtag; mindestens eines der beiden Felder muss angegeben sein). Beide Felder sind außerdem als Spalten für den CSV-Export wählbar.
+
+Sortieren nach **Nummer** ordnet Nummern wie `9.950` vor `10.081`; Nummern in anderer Schreibweise folgen danach.
+
+### 6.2 Mitgliedsmaske
+
+Ein Klick auf den Namen öffnet die Maske, **Neu anlegen** eine leere Maske (Recht `members.write`). Die Reiter:
+
+- **Stammdaten:** Art (Person/Organisation), Anrede, Titel, Name, Zusatz, Anschrift, Telefon, E-Mail, Webseite, Geburtsdatum, **Familienstatus**, Debitorennummer, Notizen. Die Postleitzahl bleibt Text (führende Null). Der Familienstatus wird wie in WISO als Schlüssel gespeichert: 0 keine Angabe, 1 ledig, 2 verheiratet, 3 geschieden, 4 verwitwet. Ein importierter Wert ohne bekannte Bedeutung erscheint als „Unbekannter Wert“ und bleibt erhalten, bis Sie einen anderen wählen.
+- **Mitgliedschaft:** Mitglied ja/nein, **Nummer**, Eintritt, Austritt, Aktiv von/bis („Aktiv bis“ darf nicht vor „Aktiv von“ liegen). Bei Einträgen aus WISO steht der Originalwert von ART dabei.
+- **Ansprechpartner:** beliebig viele, höchstens einer ist der **primäre Ansprechpartner**.
+- **Zusatzfelder:** die vom Verein eingerichteten Felder (bis zu 20, beim WISO-Export als INDIVIDUELL1–20) mit Typprüfung (Text, Datum, Zahl, Auswahl, Ja/Nein); Pflichtfelder sind gekennzeichnet. Der WISO-Import füllt sie nicht.
+- **Beiträge & Spenden:** nur mit dem Recht `contributions.read`; siehe Abschnitt 8.4.
+- **Historie:** jede Änderung an Mitgliedschaft, Nummer und Status mit Zeitpunkt, Person, vorher, nachher und Begründung.
+
+**Nummern** sind eindeutig und werden **nie wieder vergeben**, auch nicht nach dem Archivieren. Sie behalten die Schreibweise aus WISO mit Tausenderpunkt (z. B. `10.081`). Ist die automatische Vergabe eingeschaltet, setzt das Kästchen **„Nummer automatisch aus dem Nummernkreis vergeben“** die nächste Nummer oberhalb der höchsten vergebenen.
+
+Haben zwei Personen denselben Eintrag gleichzeitig bearbeitet, wird das zweite Speichern abgelehnt („geändert worden“); bitte die Seite neu laden und die Änderung wiederholen.
+
+### 6.3 Archivieren statt Löschen
+
+Einträge werden nicht gelöscht, sondern **archiviert** (Recht `members.archive`, Begründung erforderlich). Archivierte Einträge sind schreibgeschützt, erscheinen nur mit dem Statusfilter „archiviert“ und lassen sich mit **Wiederherstellen** zurückholen. Das endgültige Löschen nach Ablauf der Aufbewahrungsfristen folgt mit dem Löschkonzept (siehe Datenschutzhinweise der Administration).
+
+### 6.4 Export
+
+Recht `members.export`; jeder Export wird im Audit-Protokoll vermerkt (ohne Inhalte).
+
+- **Liste als CSV** bzw. **Auswahl als CSV:** die gewählten Spalten, UTF-8, Semikolon getrennt, für Excel und LibreOffice. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, erhalten ein vorangestelltes Hochkomma, damit ein Tabellenprogramm sie nicht als Formel ausführt.
+- **WISO-Export:** Datei im Spaltenaufbau des WISO-Mitgliederexports, wahlweise für die gefilterte Liste oder die Auswahl, mit Zeichenkodierung und Datumsformat nach Wahl. Werte, die seit dem Import nicht geändert wurden, werden genau so ausgegeben, wie sie importiert wurden.
+  - **Mit Formelschutz:** zum Weiterbearbeiten in Tabellenprogrammen.
+  - **Rohdaten, verlustfrei:** ohne Formelschutz zum Einlesen in WISO; nur mit dem zusätzlichen Recht `members.import`. Voreinstellung Windows-1252; Reihenfolge und Schreibweise der Anführungszeichen wie in der importierten Datei. Diese Datei nicht in einem Tabellenprogramm öffnen.
+
+Ein PDF-Export der Liste ist noch nicht enthalten.
+
+## 7. WISO-Import
+
+**verein → Mitglieder → WISO-Import** (Recht `members.import`). Der Import liest den Mitgliederexport aus WISO Mein Verein (CSV mit den WISO-Spaltennamen). Er ändert nichts, bevor Sie ausdrücklich übernehmen.
+
+1. **Datei hochladen:** CSV-Datei (höchstens 20 MB), **Zeichenkodierung** und **Datumsformat** wählen. WISO MeinVerein exportiert in **Windows-1252** (Voreinstellung). Beginnt die Datei mit einer UTF-8-Kennung (BOM), wird sie unabhängig von der Auswahl als UTF-8 gelesen. Die WISO-Schreibweise, in der Anführungszeichen innerhalb eines Werts nicht verdoppelt sind, wird erkannt und im Probelauf als Hinweis genannt.
+2. **Probelauf:** Die Seite zeigt Dateiname, Prüfsumme, Zeilenzahl und Hinweise zur Datei, darunter die Zählung **neu anlegen, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft**. Ein Klick auf eine Zahl zeigt die betroffenen Zeilen mit Meldungen und den geplanten Änderungen (vorher/nachher).
+3. **ART zuordnen:** Jeder in der Datei vorkommende Wert von ART wird einmal einer Bedeutung zugeordnet (Mitglied oder Kontakt, Person oder Organisation). Vorbelegt ist die Festlegung des Vereins: **1 = natürliche Person, 0 = juristische Person, beide Mitglied**. Andere Werte bleiben „zu prüfen“, bis Sie sie zuordnen. Eine geänderte Zuordnung wird für den nächsten Import vorgeschlagen.
+4. **Vorhandene Einträge:** Ein Eintrag gilt als vorhanden, wenn er denselben WISO-DBINDEX hat. Für Abweichungen wählen Sie: **zur Prüfung vormerken** (Standard, nichts wird geändert), **überspringen** oder **mit Werten der Datei aktualisieren**. Nur wenn Sie es ausdrücklich ankreuzen, werden Zeilen ohne DBINDEX-Treffer über eine **gleiche Nummer** zugeordnet. Gleiche E-Mail-Adresse oder gleicher Name mit Geburtsdatum erscheinen nur als **Hinweis** und werden nie automatisch zusammengeführt.
+5. **Probelauf aktualisieren**, Ergebnis prüfen, dann **„… Einträge übernehmen“**. Die Übernahme geschieht ganz oder gar nicht. Hat sich der Bestand seit dem Probelauf geändert, wird sie abgelehnt und der Probelauf neu berechnet.
+6. **Ergebnisbericht (CSV)** bzw. **Fehlerbericht (CSV)** enthalten jede Zeile bzw. nur die problematischen Zeilen mit Meldungen.
+
+**Gut zu wissen:**
+
+- Fehlerhafte Zeilen (z. B. Austritt vor Eintritt, zu lange Werte, doppelte Nummer oder doppelter DBINDEX in der Datei, nicht lesbare Zeichen) werden nicht übernommen; alle anderen schon.
+- Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen.
+- Ein erneuter Import derselben Datei erzeugt keine Dubletten, sondern meldet die Einträge als „unverändert“.
+- **Verwerfen** löscht Probelauf und hochgeladene Datei. Nach der Übernahme bleibt die Originaldatei geschützt gespeichert, bis Sie sie mit **Originaldatei löschen** entfernen; der Bericht bleibt erhalten.
+- Fehlt im Import eine Nummer und ist die automatische Vergabe eingeschaltet, vergibt der Import die nächste Nummer und weist im Probelauf darauf hin.
+- Die WISO-Zusatzfelder **INDIVIDUELL1–20 werden nicht übernommen** (Festlegung des Vereins; benötigte Felder legt der Verein in der Anwendung an). Enthält die Datei dort Werte, nennt der Probelauf sie als Hinweis. Die Werte bleiben in der Importquelle erhalten und gehen beim Rohdatenexport wieder hinaus, solange in der Anwendung für dieses Feld kein eigener Wert gepflegt ist.
+- Ein unbekannter **Familienstatus** oder ein **AKTIVBIS vor AKTIVVON** wird als Warnung gemeldet und unverändert übernommen.
+
+## 8. Beiträge und Spenden
+
+**verein → Beiträge → Beiträge und Spenden** (Recht `contributions.read` zum Ansehen, `contributions.write` zum Ändern). Die Seite hat drei Reiter. Zugeordnet werden Beiträge in der Mitgliedsmaske (Abschnitt 8.4).
+
+> Am Datum „Nächste Rechnung“ entsteht die Rechnung automatisch als **Entwurf** (Abschnitt 8.5). Rechnungsnummer, PDF und Versand folgen mit Version 0.3.3; bis dahin wird nichts verschickt.
+
+### 8.1 Pool: Beiträge und Spenden
+
+Der Pool enthält frei benannte Einträge, z. B. „Normaltarif“, „Ermäßigt“, „Familie“ oder „Spende“. Jeder Eintrag hat:
+
+- **Bezeichnung** und **Art** (Beitrag oder Spende) sowie eine Beschreibung, z. B. für wen er gilt.
+- **Betrag** ab einem Datum. Bei Spenden ohne festen Betrag tragen Sie 0,00 € ein; der Betrag der Person kommt bei der Zuordnung als „zzgl. Betrag“ hinzu.
+- **Intervall** als Vorgabe für neue Zuordnungen: monatlich, vierteljährlich, halbjährlich, jährlich oder einmalig.
+- **Ausschlussgruppe** (optional): Einträge mit derselben Gruppe, z. B. „Grundbeitrag“ für Normaltarif und Ermäßigt, schließen sich bei einer Person zeitlich aus. Eine Überschneidung ist nur mit Begründung möglich.
+- **Zahlungsart** und **Textbaustein** als Vorgabe (leer: der jeweilige Standard).
+- **Abrechnungszeitraum (laut Satzung):** siehe unten.
+
+**Abrechnung individuell oder nach Geschäftsjahr** (Festlegung B-4): Weil jede Satzung den Eintritt im laufenden Jahr anders regelt, stellen Sie das je Pooleintrag ein.
+
+- **individuell ab „Nächste Rechnung“** (Voreinstellung): Jeder Zeitraum beginnt am Datum „Nächste Rechnung“ und dauert ein Intervall, z. B. 15.08.2027–14.08.2028. Es wird immer der volle Betrag berechnet.
+- **nach Geschäftsjahr:** Die Zeiträume folgen dem Geschäftsjahr, dessen Beginnmonat die Administration unter sys → Organisation pflegt (Kalenderjahr = Januar). Je nach Intervall beginnt ein Zeitraum zu Beginn des Geschäftsjahres, Halbjahres, Quartals oder Monats. Beginnt die Zuordnung unterjährig, z. B. beim Eintritt am 15.08., reicht die erste Rechnung bis zum Ende des Geschäftsjahres bzw. Rasterzeitraums, danach folgen volle Zeiträume.
+  - **Unterjähriger Beginn (z. B. Eintritt):** wie der Anteil berechnet wird. Beispiel Eintritt 15.08., jährlich, Geschäftsjahr = Kalenderjahr, Betrag 36,00 €:
+
+    | Regel | Anteil | Betrag |
+    |---|---|---|
+    | keine – voller Betrag des Zeitraums | 12/12 | 36,00 € |
+    | monatsweise – der angefangene Monat zählt voll | 5/12 (August–Dezember) | 15,00 € |
+    | monatsweise – ab dem Folgemonat | 4/12 (September–Dezember); Beginn am 1. zählt den Monat | 12,00 € |
+    | je angefangenes Quartal | 6/12 | 18,00 € |
+    | je angefangenes Halbjahr | 6/12 | 18,00 € |
+    | taggenau | 139/365 Tage | 13,71 € |
+
+  - **Beitragsfrei bei Beginn in den letzten Monaten des Geschäftsjahres:** z. B. „in den letzten 3 Monaten“ für eine Satzungsregel wie „Bei Eintritt ab 1. Oktober ist das laufende Jahr beitragsfrei“. Für diesen ersten Zeitraum entsteht keine Rechnung.
+  - **Persönlichen zzgl. Betrag ebenfalls anteilig berechnen** (Voreinstellung ja).
+  - Gerundet wird kaufmännisch auf den Cent. Einmalige Beträge werden nicht anteilig berechnet.
+- Beim **Austritt** gibt es keine Erstattung (Festlegung B-5): Bereits abgerechnete Zeiträume bleiben unverändert.
+- Eine Umstellung wirkt ab der nächsten Rechnung der Zuordnungen; bereits erzeugte Entwürfe ändern sich erst mit **Neu berechnen** (Abschnitt 8.5). Liegt die nächste Rechnung nach einer Umstellung nicht am Beginn eines Geschäftsjahres bzw. Rasterzeitraums, wird dieser erste Zeitraum anteilig berechnet.
+
+Beispiele:
+
+| Verein | Einrichtung im Pool | Zuordnung |
+|---|---|---|
+| Normaltarif 40 €, ermäßigt 20 € für Rentner, Arbeitslose, Schüler und Studenten | „Normaltarif“ 40,00 € und „Ermäßigt“ 20,00 €, beide jährlich, Gruppe „Grundbeitrag“ | je Person einer der beiden Einträge |
+| 30 €, für Geringverdiener 15 € | „Jahresbeitrag“ 30,00 € und „Ermäßigt“ 15,00 €, Gruppe „Grundbeitrag“ | wie oben |
+| Grundbetrag 18 €, jede Person gibt individuell etwas dazu | „Grundbetrag“ 18,00 € | je Person „zzgl. Betrag“, z. B. 7,50 € → 25,50 € |
+
+**Betrag ändern:** Über **Betrag ändern** legen Sie einen neuen Betrag **ab einem Datum** an (frühestens heute). Rechnungen mit einem Rechnungsdatum davor behalten den alten Betrag; es gibt keine rückwirkende Änderung. Künftige Beträge lassen sich wieder löschen, bereits gültige nicht. Unter **Betragsversionen** steht der vollständige Verlauf.
+
+Einträge, die Personen zugeordnet sind, lassen sich nicht löschen, nur **deaktivieren**. Deaktivierte Einträge lassen sich nicht neu zuordnen; bestehende Zuordnungen bleiben.
+
+### 8.2 Zahlungsarten
+
+Eine Zahlungsart hat eine Bezeichnung, eine Zahlungsweise (Überweisung oder Barzahlung) und ein **Zahlungsziel in Tagen**. Die Fälligkeit ist das Rechnungsdatum plus Zahlungsziel. Vorbelegt ist „Überweisung 30 Tage“. Genau eine Zahlungsart ist **Standard**. Die Lastschrift kommt mit der SEPA-Anbindung (Phase 0.4).
+
+### 8.3 Textbausteine
+
+Ein Textbaustein enthält die Texte einer Beitragsrechnung: Titel, Positionsbezeichnung, Einleitung, Zahlungshinweis und Schluss. Vorbelegt ist der Baustein „Standard“. In den Texten stehen **Platzhalter** in geschweiften Klammern, z. B. `{name}`, `{tarif}`, `{zeitraum_von}`, `{betrag}`, `{faelligkeit}`. Die vollständige Liste zeigt der Bearbeitungsdialog unter **Verfügbare Platzhalter**.
+
+- Nur diese Namen sind erlaubt. Ein unbekannter Name oder eine einzelne Klammer verhindert das Speichern.
+- `{vereins_iban}` und `{mandatsreferenz}` haben erst ab Phase 0.4 einen Wert; sie werden mit einem Hinweis gespeichert.
+- **Vorschau** zeigt den Text mit erfundenen Beispielwerten, ohne zu speichern.
+
+### 8.4 Beiträge eines Mitglieds
+
+In der Mitgliedsmaske zeigt der Reiter **Beiträge & Spenden** alle laufenden und künftigen Zuordnungen, auf Wunsch auch die beendeten. Zu jeder Zuordnung steht die **nächste Rechnung**: Datum, Betrag (Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags), Abrechnungszeitraum und Fälligkeit; bei anteiliger Berechnung nach Geschäftsjahr mit dem Anteil, z. B. „anteilig 5 von 12 Monaten“.
+
+**Beitrag oder Spende zuordnen** (Recht `contributions.write`):
+
+- **Beitrag/Spende aus dem Pool** und **zzgl. Betrag** (persönlicher Betrag, Voreinstellung 0,00 €).
+- **Intervall:** leer = Vorgabe des Pooleintrags.
+- **Beginn**, **Ende** (optional) und **Nächste Rechnung**. Der Abrechnungszeitraum beginnt am Datum der nächsten Rechnung und dauert ein Intervall, z. B. 01.01.2027–31.12.2027 bei jährlich. Nach jeder Rechnung rückt das Datum um ein Intervall weiter. Bei Pooleinträgen „nach Geschäftsjahr“ endet der Zeitraum am Ende des Geschäftsjahres bzw. Rasterzeitraums (Abschnitt 8.1). Leer = am Beginn. Für den 31. eines Monats gilt in kürzeren Monaten der letzte Tag des Monats.
+- **Zahlung durch:** leer = das Mitglied selbst; sonst einen anderen Kontakt suchen, z. B. ein Elternteil.
+- **Zahlungsart** und **Textbaustein:** leer = Vorgabe des Pooleintrags bzw. Standard.
+- Derselbe Pooleintrag kann einer Person nicht zweimal im selben Zeitraum zugeordnet werden. Bei Einträgen derselben Ausschlussgruppe erscheint das Feld **Begründung für die Überschneidung**.
+
+Weitere Aktionen:
+
+- **Ändern ab …:** z. B. Wechsel von Normaltarif zu Ermäßigt oder ein anderer persönlicher Betrag ab einem Datum. Die bisherige Zuordnung endet am Vortag und bleibt als früherer Stand sichtbar; die neue beginnt am Datum. Ein vor dem Datum begonnener Zeitraum wird von der bisherigen Zuordnung ganz abgerechnet (keine Erstattung), auch wenn seine Rechnung noch aussteht. Die neue Zuordnung rechnet deshalb erst danach ab: Bleibt „Nächste Rechnung“ leer, setzt die Anwendung das passende Datum ein (Beispiel: jährlich ab 01.01., Wechsel ab 01.07. → erste Rechnung der neuen Zuordnung am 01.01. des Folgejahres). Ein früheres Datum wird abgewiesen, damit kein Zeitraum doppelt abgerechnet wird. Dasselbe gilt beim **Korrigieren** der bisherigen oder der neuen Zuordnung.
+- **Beenden:** letzter Tag der Zuordnung, z. B. beim Austritt. Liegt die nächste Rechnung danach, entfällt sie. Bereits abgerechnete Zeiträume bleiben; das Ende darf deshalb nicht vor dem Beginn eines schon abgerechneten Zeitraums liegen (vorher die Rechnung verwerfen).
+- **Korrigieren:** Erfassungsfehler berichtigen, ohne einen früheren Stand anzulegen. Bestehen schon Rechnungen, bleiben Pooleintrag und Intervall fest und der Beginn darf nicht nach dem ersten abgerechneten Zeitraum liegen; für solche Änderungen **Ändern ab …** verwenden. Ein geänderter zzgl. Betrag wirkt auf künftige Rechnungen; einen offenen Entwurf übernimmt **Neu berechnen** (Abschnitt 8.5).
+- **Löschen:** nur für irrtümlich angelegte Zuordnungen ohne Rechnungen (auch verworfene zählen). Eine Zuordnung mit Nachfolger bleibt erhalten.
+
+Wer Rechnungsentwürfe sehen darf (Abschnitt 8.5), findet darunter die **Rechnungen** des Mitglieds, auch solche, die es als Zahler für andere erhält, mit denselben Aktionen wie auf der Seite Rechnungsentwürfe.
+
+Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im Audit-Protokoll.
+
+### 8.5 Rechnungsentwürfe
+
+**verein → Beiträge → Rechnungsentwürfe** (Recht `billing.prepare` zum Erzeugen, Neu berechnen und Verwerfen, `billing.approve` zum Freigeben; ansehen darf, wer eines der beiden hat). Festlegung des Vereins: Die nächste Rechnung erzeugt sich selbst, und zwar als **Entwurf zur Freigabe** (B-12).
+
+**So entstehen Entwürfe:** Jeden Morgen (gegen 05:23 Uhr) prüft die Anwendung alle Zuordnungen. Ist das Datum „Nächste Rechnung“ erreicht, entsteht für den Zeitraum ein Entwurf über den Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags (nach Geschäftsjahr bei unterjährigem Beginn anteilig, Abschnitt 8.1), an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter; bei „einmalig“ und nach dem Ende der Zuordnung entfällt sie. Sind mehrere Zeiträume fällig (z. B. nach einer Korrektur), entsteht je Zeitraum ein Entwurf. Wer Rechnungsentwürfe sehen darf, erhält eine Benachrichtigung. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
+
+**Beitragsfrei (z. B. Ehrenmitglieder):** Beträgt die Summe 0,00 €, entsteht **keine Rechnung** (Festlegung B-10); „Nächste Rechnung“ rückt trotzdem weiter. Die Übersicht zeigt diese Zeiträume unter „Heute fällig“ gesondert. Mit einem persönlichen zzgl. Betrag entsteht eine Rechnung über diesen Betrag. Jeder Zeitraum wird je Zuordnung nur einmal abgerechnet, auch wenn beide Läufe gleichzeitig arbeiten.
+
+**Stand:** Anzahl und Summe der Entwürfe und der freigegebenen Rechnungen, was heute fällig, aber noch nicht erzeugt ist, und die **Fälle zur Prüfung**. Für diese Fälle entsteht kein Entwurf, und „Nächste Rechnung“ bleibt stehen, bis Sie den Fall geklärt haben:
+
+| Fall | Bedeutung | Abhilfe |
+|---|---|---|
+| Kein Betrag am Rechnungsdatum | Der Pooleintrag hat an diesem Datum noch keinen Betrag | Betrag ab einem früheren Datum anlegen oder „Nächste Rechnung“ korrigieren |
+| Zu viele offene Zeiträume | Mehr als 12 Zeiträume wären nachzuholen, z. B. nach einem Import mit altem Datum | „Nächste Rechnung“ der Zuordnung prüfen und korrigieren |
+| Kontakt bzw. Zahler archiviert | Das Mitglied oder der abweichende Zahler ist archiviert | Zuordnung beenden oder Zahler ändern |
+
+**Rechnungen:** Die Liste zeigt nach Status gefiltert (Entwürfe, Freigegeben, Verworfen, Alle) Mitglied und abweichenden Zahler, Beitrag und Zeitraum, Rechnungsdatum und Fälligkeit, Betrag (bei zzgl. Betrag mit Aufteilung, bei anteiliger Berechnung mit dem Anteil) und Herkunft (automatisch oder von Hand angestoßen). Suche nach Name oder Mitgliedsnummer.
+
+- **Freigeben:** einzeln oder mehrere ausgewählte Entwürfe auf einmal. Wurde ein ausgewählter Entwurf zwischenzeitlich geändert, wird er übersprungen und gemeldet.
+- **Freigabe zurücknehmen:** setzt eine freigegebene Rechnung wieder auf Entwurf (bis zur Festschreibung ab 0.3.3).
+- **Neu berechnen:** übernimmt in einen Entwurf den aktuellen Stand von Zuordnung und Pool (z. B. nach Korrektur des zzgl. Betrags oder des Zahlers). Freigegebene Rechnungen werden nicht neu berechnet.
+- **Verwerfen** mit Grund. Mit **Zeitraum erneut abrechnen** wird „Nächste Rechnung“ auf diesen Zeitraum zurückgesetzt; nach der Korrektur der Zuordnung entsteht der Entwurf beim nächsten Lauf neu. Das geht nur bei der jeweils letzten Rechnung einer Zuordnung. Ohne dieses Häkchen bleibt der Zeitraum unberechnet. Verworfene Rechnungen bleiben mit Grund sichtbar.
+
+**Vier-Augen-Prinzip:** Die Standardrolle „Abrechnung“ enthält beide Rechte. Sollen Vorbereiten und Freigeben getrennt sein, legt die Administration zwei Rollen mit je einem der Rechte an. Eine eingebaute Sperre „nicht dieselbe Person“ gibt es noch nicht (Entscheidung B-11 offen).
+

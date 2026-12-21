@@ -1,0 +1,251 @@
+# Testreport – VAMIREO.verein
+
+Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
+**Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
+
+## Version 0.3.2 – 21.12.2026
+
+**Anlass:** Abrechnung nach Geschäftsjahr mit anteiliger Berechnung bei unterjährigem Eintritt (Festlegungen B-4,
+B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02.2027). Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **285 bestanden, 0 übersprungen, 0 fehlgeschlagen** (nach der Korrektur „Ändern ab“; zuvor 282) | neu: „Ändern ab“ ohne doppelt abgerechnete Zeiträume (3 Tests); Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0005 mit Check-Constraints; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **11 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pooleintrag „nach Geschäftsjahr“, anteilige Vorschau 15,00 € bis 31.12.2026 |
+
+**CI auf GitHub** ([Lauf 50838920726](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50838920726), Commit
+`d451b96`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0005) und images (Trivy)
+**bestanden**. Nach der Korrektur „Ändern ab“ lokal erneut: 285 Backend-Tests, 40 Vitest, 11 E2E bestanden;
+CI ([Lauf 50841868220](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50841868220), Commit `60bc379`): alle vier
+Jobs **bestanden**.
+
+**Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).
+
+## Version 0.3.1 – 21.12.2026
+
+**Anlass:** Rechnungsentwürfe nach der Festlegung B-12 („Entwurf mit Freigabe“). Testdaten ausschließlich
+erfunden. Für die Erzeugung wird „heute“ im Test festgesetzt (z. B. 01.02.2027), damit die Zeiträume nicht vom
+Testtag abhängen. Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **255 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 2 Unit-Tests (fällige Zeiträume, Grenze von 12 nachzuholenden Zeiträumen), 19 API-Tests Rechnungsentwürfe (Rechte und Rollentrennung, Erzeugung mit Weitersetzen, AT-02 an erzeugten Entwürfen, Zahler, einmalig, Ende, beitragsfreie Zeiträume ohne Rechnung (B-10), Fälle zur Prüfung, **zwei parallele Läufe in Threads gegen echte PostgreSQL**, Unique-Index, täglicher Hintergrundlauf mit Benachrichtigung, Freigabe einzeln/gesammelt/zurück, Neu berechnen, Verwerfen mit erneuter Abrechnung, Schutz abgerechneter Zuordnungen, Suche und Seiten); LDAP gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Tabelle `invoices`, partieller Unique-Index; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | neu: Menüpunkt „Rechnungsentwürfe“ nur mit `billing.prepare` oder `billing.approve` |
+| End-to-End mit axe | `playwright test` | **10 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: „Nächste Rechnung“ auf heute korrigieren, Fällige jetzt erzeugen (50,00 €), Freigabe über Auswahl, Dialog Verwerfen, Rechnungen im Mitgliederreiter; axe auf der neuen Seite und den Dialogen |
+
+**CI auf GitHub** ([Lauf 50827566844](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50827566844), Commit
+`cf9907d`, vor der Festlegung B-10): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0004)
+und images (Trivy) **bestanden**. Nach B-10 (keine Rechnung über 0,00 €) lokal erneut: 255 Backend-Tests,
+40 Vitest, 10 E2E bestanden; CI ([Lauf 50830238966](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50830238966),
+Commit `8fe1ecc`): alle vier Jobs **bestanden**.
+
+**Nicht geprüft:** Der tägliche Zeitplan im laufenden Celery-beat-Dienst (geprüft ist die Aufgabe selbst, direkt
+aufgerufen); Festschreibung, Nummern, PDF und Versand (nicht enthalten).
+
+## Version 0.3.0 – 21.12.2026
+
+**Anlass:** Beiträge und Spenden nach der Festlegung des Vereins (Pool, zzgl. Betrag, Intervall, nächste Rechnung).
+Testdaten ausschließlich erfunden; die Beispiele bilden die vom Verein genannten Modelle nach (40 €/20 €,
+Grundbetrag 18 € plus individueller Betrag). Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **234 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 19 Unit-Tests Berechnung und Platzhalter, 19 API-Tests Beiträge (Rechte, Pool, Beträge ab Datum, Zahlungsarten, Textbausteine, Zuordnungen, Exclusion-Constraint, Audit); Rechteabdeckungstest umfasst die neuen Endpunkte; LDAP gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank | bestanden | Erweiterung `btree_gist`, Startdaten, Katalogabgleich mit Rolle „Beitragsverwaltung“ |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (93 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **39 Unit-Tests** | neu: Betragsanzeige und -eingabe |
+| End-to-End mit axe | `playwright test` | **9 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pool, Zahlungsarten, Textbaustein-Vorschau, Zuordnung 40 € + 10 € = 50 €, Ausschlussgruppe; ein erster Lauf fand einen zu kleinen Abstand zwischen Kontrollkästchen und aufklappbarer Platzhalterliste (WCAG 2.2 Zielgröße), behoben |
+
+**CI auf GitHub** ([Lauf 50820467700](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50820467700), Commit
+`1a15739`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0003 und `btree_gist` im
+Datenbank-Image) und images (Trivy) **bestanden**.
+
+**Nicht geprüft:** Erzeugung von Rechnungen (nicht enthalten).
+
+## Version 0.2.2 – 21.12.2026
+
+**Anlass:** Festlegungen des Vereins zu ART, FAMILIENSTATUS, AKTIVVON/AKTIVBIS, INDIVIDUELL1–20 (OE-05) und
+zum Nummernformat (OE-08). Testdaten ausschließlich künstlich. Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **196 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 3 Unit-Tests Nummernformat, 3 API-Tests Mitglieder (Nummern oberhalb der höchsten, Familienstatus, Aktiv von/bis), 3 API-Tests Import (Warnungen, ART-Vorbelegung, INDIVIDUELL im Rückexport); LDAP gegen Samba-Test-AD (**Simulation**) |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (88 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu geprüft: Tausenderpunkt voreingestellt, Familienstatus-Auswahl |
+
+**CI auf GitHub:** Der erste Lauf für Commit `42bb2d5`
+([50793902342](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50793902342)) schlug im E2E-Test
+„Vereinseinstellungen“ fehl: Die Meldung „Gespeichert.“ ging verloren, wenn die Seite den neuen Stand schneller
+nachlud, als der Test prüfte (zeitabhängiger Fehler, bestand schon vorher). Nach der Korrektur in `9de37b1`
+([50795661527](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50795661527)) **bestanden** backend,
+frontend, e2e (Docker-Compose-Stack über nginx) und images (Trivy).
+
+## Version 0.2.1 – 21.12.2026
+
+**Anlass:** Abgleich des WISO-Imports mit den Strukturmerkmalen eines Originalexports (`MIGRATION.md` §2.1).
+Geprüft wurde ausschließlich mit künstlichen Dateien; die neue Testdatei
+`backend/tests/fixtures/wiso/mitglieder_wiso_schreibweise.csv` bildet die beobachtete Struktur mit erfundenen
+Werten nach (Windows-1252, CRLF, alle Werte in Anführungszeichen, innere Anführungszeichen nicht verdoppelt,
+unsortierte DBINDEX, mehrzeiliger Wert). Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **187 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 3 Unit-Tests WISO-Schreibweise, 1 API-Test Import mit Status und byte-gleichem Rückexport; LDAP gegen Samba-Test-AD (**Simulation**) |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (88 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; der WISO-Import im Browser lief mit der neuen Voreinstellung Windows-1252 und einer UTF-8-Datei mit BOM (Kodierung richtig erkannt) |
+
+**CI auf GitHub** ([Lauf 50785752223](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50785752223), Commit
+`82c8776`): backend, frontend, e2e (Docker-Compose-Stack über nginx) und images (Trivy) **bestanden**.
+
+**Nicht ausgeführt:** ein Testimport echter WISO-Daten (bewusst nicht, V-X-04); die Abnahme AT-01 durch den
+Auftraggeber auf seinem System steht aus.
+
+## Version 0.2.0 – 21.12.2026
+
+**Umgebung:** wie 0.1.0 (Entwicklungscontainer, Python 3.12, Node 22, PostgreSQL 17 und Redis als Container,
+Samba-Test-AD, Playwright mit Chromium). Lauf am 21.12.2026, 10:15–10:35 UTC. Testdaten ausschließlich künstlich
+(`backend/tests/fixtures/wiso/mitglieder_fiktiv.csv` und in den Tests erzeugte Werte).
+
+### Ergebnisse
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend Unit | `pytest tests/unit` | **59 bestanden** | |
+| Backend API | `pytest tests/api` | **91 bestanden** | davon neu: 16 Mitglieder, 13 WISO-Import; echte PostgreSQL 17; E-Mail gegen lokalen SMTP-Testserver (**Simulation**) |
+| LDAP und Windows-Anmeldung | `pytest tests/ldap` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **33 bestanden** | gegen Samba-Test-AD (**Simulation**) |
+| Backend gesamt | `pytest -q -rs` | **183 bestanden, 0 übersprungen, 0 fehlgeschlagen** | |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (88 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b --noEmit`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, **nicht** über nginx (in der CI über nginx) |
+| Shell-Skripte | `shellcheck scripts/*.sh` | neue Skripte ohne Befund | drei ältere Hinweise in `check-parallel.sh` unverändert |
+| Sicherung und Wiederherstellung (lokal) | `scripts/backup.sh`, `scripts/restore.sh` | bestanden | siehe unten |
+
+**Sicherung und Wiederherstellung lokal:** Weil die Debian-Paketquellen in dieser Umgebung nicht erreichbar sind,
+ließen sich die Anwendungs-Images nicht bauen. Geprüft wurde deshalb gegen einen Ersatz-Stack aus `compose.yaml`
+mit echter PostgreSQL 17 und einem einfachen Python-Container an Stelle des Backends (nur für Dateizugriff):
+
+- Sicherung erstellt, Datei verschlüsselt mit Rechten `0600` (24 KB, 1 s).
+- Falscher Schlüssel: Abbruch „lässt sich nicht entschlüsseln“, nichts verändert.
+- Ohne `--yes` und ohne Terminal: Abbruch vor jeder Änderung.
+- Wiederherstellung nach Änderung von Datenbank und Dokumenten: Datenbank und Dokumentablage wieder im
+  Sicherungsstand, verschobene und neue Dateien entfernt; Anwendungsrolle hat wieder Zugriff; **Dauer 15 s**.
+
+Der vollständige Test mit den echten Images läuft als CI-Schritt „Sicherung und Wiederherstellung“ im
+Compose-Stack nach den Browser-Tests (Ergebnis unten).
+
+### CI auf GitHub
+
+Lauf [50781764824](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50781764824) zum Commit `41eeff5` am 21.12.2026: **alle vier Jobs erfolgreich.**
+
+| Job | Ergebnis |
+|---|---|
+| backend | ruff, mypy, pytest mit echter PostgreSQL, ClamAV und Test-AD (**Simulation**), pip-audit – bestanden |
+| frontend | Lint, Typen, Vitest, Build, npm audit – bestanden |
+| e2e | Compose-Stack mit nginx, Test-AD und Mailpit (**Simulation**): Playwright **8 bestanden** über den Proxy; **Sicherung und Wiederherstellung bestanden** (Sicherung 104 KB in 2 s, Wiederherstellung **44 s** einschließlich Neustart; Kontakte und Dokument danach im Sicherungsstand, Bereitschaftsprüfung ok); Parallelbetrieb bestanden |
+| images | Images gebaut, Trivy (kritisch/hoch) ohne Befund |
+
+**Korrekturen während der Tests:** Der Mitglieder-Export im WISO-Format war nur über die Schnittstelle erreichbar;
+er hat jetzt einen Dialog in der Mitgliederliste (mit E2E-Test). Der Menüpunkt „Vereinseinstellungen“ stand in der
+Gruppe „Organisation“; nach TA §5.1 gehören anwendungseigene Seiten in eine eigene Gruppe zwischen „Anbindungen“
+und „System“ – verschoben, Navigationstests angepasst.
+
+### E2E-Tests im Einzelnen (neu in 0.2.0)
+
+| Test | Prüft |
+|---|---|
+| Vereinseinstellungen und fachliches Konto | Nummernkreis und Zusatzfeld speichern, axe; Admin sieht keine Mitglieder; lokales Konto anlegen, Rolle „Mitgliederverwaltung“ mit Begründung zuweisen |
+| WISO-Import | Upload der künstlichen Datei, ART-Zuordnung, Probelauf, Übernahme von 4 Einträgen, Wiederholimport „4 unverändert“, axe |
+| Mitgliederliste und -maske | WISO-Export-Dialog mit Download (DBINDEX, Umlaute), Suche, Ort ändern, alle Reiter mit axe, Archivieren mit Begründung, neues Mitglied mit Nummer 100 aus dem Nummernkreis, dunkler Modus |
+
+### Nicht ausgeführt
+
+| Prüfung | Grund | Wann |
+|---|---|---|
+| Import echter WISO-Exporte | Beispieldateien stehen aus (OE-05); echte Mitgliederdaten werden nicht verwendet | nach OE-05 |
+| Installation, Update und Deinstallation per Skript | Images in dieser Umgebung nicht baubar; nur Review und shellcheck | CI bzw. Testsystem des Vereins |
+| Restore nach Bankimport und Beitragslauf (AT-14) | Funktionen fehlen noch | 0.9 |
+| Eigener Test der Sicherheits-Header | noch kein Test | offen |
+| OWASP ZAP, Gerätetests, AD und Mailserver des Vereins | wie 0.1.0 | wie 0.1.0 |
+
+### Bewertung
+
+Mitglieder, WISO-Import und Betriebsskripte sind automatisiert geprüft, der Import jedoch nur mit künstlichen
+Daten. Die Anwendung ist **nicht produktionsbereit**.
+
+## Version 0.1.0 – 21.12.2026
+
+**Umgebung:** Entwicklungscontainer (Linux), Python 3.12.3, Node 22, PostgreSQL 17.12 (Container), Redis
+(Container), Samba-Test-AD 4.19.5 mit Test-CA und KDC (Container), Playwright 1.63 mit Chromium.
+Lauf am 21.12.2026, 09:10–09:13 UTC.
+
+### Ergebnisse
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend Unit | `pytest tests/unit` | **59 bestanden** | inkl. 21 Tests WISO-Format, 17 Tests SEPA-Prüfziffern |
+| Backend API | `pytest tests/api` | **62 bestanden** | echte PostgreSQL 17, eingeschränkte Anwendungsrolle; E-Mail gegen lokalen SMTP-Testserver (**Simulation**) |
+| LDAP und Windows-Anmeldung | `pytest tests/ldap` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **33 bestanden** | gegen Samba-Test-AD und dessen KDC (**Simulation**); nicht gegen das AD des Vereins und nicht mit einem Windows-Browser |
+| Backend gesamt | `pytest -q -rs` | **154 bestanden, 0 übersprungen, 0 fehlgeschlagen** | |
+| Lint / Format Backend | `ruff check .`, `ruff format --check .` | bestanden | |
+| Typprüfung Backend | `mypy app` | bestanden (81 Dateien) | |
+| Frontend Lint / Format | `eslint .`, `prettier --check` | bestanden | |
+| Frontend Typprüfung | `tsc -b --noEmit` | bestanden | |
+| Frontend Unit | `vitest run` | **37 bestanden** (4 Dateien) | Navigation (TA-N03, TA-N06), Info/Handbuch, Kontrast (23 Prüfungen, TA-F02), Formatierung |
+| Frontend Build | `vite build` | bestanden | |
+| End-to-End mit axe | `playwright test` | **5 bestanden** | siehe Einschränkung unten |
+
+**Einschränkung E2E:** Die Browser-Tests liefen gegen Backend (uvicorn) und Oberfläche (`vite preview`) direkt,
+**nicht** gegen den Compose-Stack mit nginx. Sicherheits-Header, CSP und Rate-Limits des Proxys sind damit nicht
+geprüft. In der CI ist der vollständige Compose-Lauf vorgesehen.
+
+**Korrektur während des Testlaufs:** Der E2E-Test deckte auf, dass ein reiner Administrator auch beim bewussten
+Wechsel auf den Reiter „verein“ sofort nach sys umgeleitet wurde. Behoben (Umleitung nur beim Ankommen nach der
+Anmeldung); danach alle Tests erneut ausgeführt.
+
+### E2E-Tests im Einzelnen
+
+| Test | Prüft |
+|---|---|
+| Anmeldeseite | Original-Logo bytegleich ausgeliefert, axe ohne Befund |
+| Administrator | Zwei-Faktor-Pflicht beim ersten Anmelden (TA-P03), Start direkt in sys (TA-N03), Sys-Gruppen in der Reihenfolge der Vorgabe (TA §5.1), ohne fachliche Rechte nur „Übersicht“ im Reiter verein, axe |
+| Organisation | ungültige Gläubiger-ID abgewiesen (Prüfziffer), gültige gespeichert, Vereinsname in der Kopfzeile (V-R-01, TA-O01) |
+| Einstellungen | VAMIREO-Anwendungen als Liste, `http://` abgewiesen, `https://` gespeichert, Link mit `target="_blank"` und `rel="noopener noreferrer"` (TA-Q01–Q04) |
+| Versandprotokoll, Benachrichtigungen, Info | Seiten erreichbar, axe ohne Befund, dunkler Modus |
+
+### CI auf GitHub
+
+Lauf [50767571122](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50767571122) zum Commit `e2c3a18` am 21.12.2026: **alle vier Jobs erfolgreich.**
+
+| Job | Schritte |
+|---|---|
+| backend | ruff, mypy, pytest mit echter PostgreSQL und Test-AD (**Simulation**), pip-audit |
+| frontend | ESLint/Prettier, tsc, Vitest, Build, npm audit (hoch/kritisch) |
+| e2e | Compose-Stack mit nginx, Test-AD und Mailpit (**Simulation**) gebaut und gestartet, Playwright mit axe über den Proxy, Parallelbetrieb `check-parallel.sh` |
+| images | Images gebaut, Trivy-Scan beider Images (kritisch/hoch) ohne Befund |
+
+Damit liefen die Browser-Tests in der CI auch über nginx. Die Sicherheits-Header selbst prüft noch kein eigener Test.
+
+### Nicht ausgeführt
+
+| Prüfung | Grund | Wann |
+|---|---|---|
+| Eigener Test der Sicherheits-Header (CSP, HSTS) | noch kein Test vorhanden | Phase 0.2 |
+| ClamAV-Prüfung | in 0.1.0 kein Datei-Upload außer dem Logo (Typ- und Größenprüfung getestet) | Phase 0.5 |
+| OWASP ZAP (TA-X07) | vor der Freigabe | 0.9 |
+| Gerätetests der App-Installation (TA-W04) | keine Geräte in dieser Umgebung | 0.9 |
+| AD des Vereins, Terminalserver mit Windows-Anmeldung | Zugang beim Auftraggeber | Testumgebung des Auftraggebers |
+| Mailserver des Vereins | Zugang beim Auftraggeber | Testumgebung des Auftraggebers |
+| Backup und Wiederherstellung (TA-B06, AT-14) | Skripte fehlen noch | Phase 0.2 (umgesetzt in 0.2.0) |
+| Bankanbindung (AT-05) | noch nicht umgesetzt; keine Verbindung zu Banken | ab 0.4 (Simulation), real nur nach Freigabe |
+
+### Bewertung
+
+Die Grundausstattung und die Vorarbeiten der Phase 0.1 sind automatisiert geprüft. Die Anwendung enthält noch
+keine fachlichen Funktionen und ist **nicht produktionsbereit**.

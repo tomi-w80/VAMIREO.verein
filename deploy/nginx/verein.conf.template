@@ -1,0 +1,73 @@
+# VAMIREO.verein – projekteigener Nginx hinter dem externen Reverse-Proxy (TLS dort).
+# Variablen werden beim Start per envsubst ersetzt (nur VEREIN_*).
+
+limit_req_zone $binary_remote_addr zone=verein_login:10m rate=10r/m;
+limit_req_zone $binary_remote_addr zone=verein_api:10m rate=20r/s;
+limit_req_status 429;
+
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    absolute_redirect off;  # Weiterleitungen relativ – Port und Host bestimmt der externe Proxy
+    client_max_body_size 2m;
+    proxy_read_timeout 60s;
+
+    # Echte Client-IP nur vom vertrauenswürdigen externen Proxy übernehmen
+    set_real_ip_from ${VEREIN_TRUSTED_PROXIES};
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+
+    location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
+    location = / { return 302 /app/; }
+
+    location = /api/internal/v1/auth/login {
+        limit_req zone=verein_login burst=10 nodelay;
+        proxy_pass http://${VEREIN_BACKEND};
+        include /etc/nginx/snippets/proxy_params.inc;
+    }
+    location /api/ {
+        limit_req zone=verein_api burst=60 nodelay;
+        proxy_pass http://${VEREIN_BACKEND};
+        include /etc/nginx/snippets/proxy_params.inc;
+    }
+
+    location /app/assets/ {
+        root /usr/share/nginx/html;
+        expires 30d;
+        add_header Cache-Control "public, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+    # App-Installation (PWA, 0.5.5): Manifest mit korrektem Typ, Service Worker immer frisch vom Server
+    location = /app/manifest.webmanifest {
+        root /usr/share/nginx/html;
+        types { }
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+    location = /app/sw.js {
+        root /usr/share/nginx/html;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'" always;
+    }
+    location /app/ {
+        root /usr/share/nginx/html;
+        try_files $uri /app/index.html;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "same-origin" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+    }
+    location / { return 404; }
+}

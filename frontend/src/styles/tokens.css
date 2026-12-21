@@ -1,0 +1,101 @@
+/* Design-Tokens – alle Farben an dieser einen Stelle (TA-F03), je Palette hell und dunkel. Keine externen Schriften. */
+:root {
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+
+  --c-navy: #0b2d5b;
+  --c-blue: #1f6fd6;
+  --c-teal: #00a8a2;
+
+  --brand: var(--brand-override, #0069b4);
+  --brand-contrast: #ffffff;
+  /* Diagramme: feste, geprüfte Datenfarbe (unabhängig von der Akzentfarbe) */
+  --chart-1: #0069b4;
+  --chart-grid: #d5dce6;
+
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --border: #d5dce6;
+  --text: #16212f;
+  --text-muted: #5a6778;
+  --focus: #1f6fd6;
+
+  --ok-bg: #e6f6ef;
+  --ok-fg: #12623e;
+  --warn-bg: #fff4dc;
+  --warn-fg: #7a4b00;
+  --err-bg: #fdeceb;
+  --err-fg: #a21c14;
+  --info-bg: #e7f0fc;
+  --info-fg: #164a8c;
+
+  --radius: 8px;
+  --radius-sm: 5px;
+  --shadow: 0 1px 2px rgb(16 32 64 / 6%), 0 4px 16px rgb(16 32 64 / 6%);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --sidebar: 300px;
+
+  /*
+   * Schale (TA-F01–F03): dunkle, neutrale Kopfzeile und Navigationsfarbe „dunkles Violett“
+   * (V-UI-01, freigegeben 21.12.2026, OE-02). Kontraste prüft src/styles/contrast.test.ts.
+   */
+  --shell-head: #1e252e;
+  --shell-line: #6b3fa0;
+  --shell-nav: #3a1d5c;
+  --shell-nav-hover: #472870;
+  --shell-nav-active: #563580;
+  --shell-tab-active: #4c2b76;
+  --shell-sep: #6a4b90;
+  --shell-accent: #dcb8ff;
+  --shell-text: #ffffff;
+  --shell-muted: #dccdee;
+  --shell-org: #e4d6f5;
+  --badge-bg: #c5221f;
+  --badge-fg: #ffffff;
+  --avatar-bg: #6b3fa0;
+  --avatar-fg: #ffffff;
+  --mark-bg: #fff3a3;
+  --mark-fg: #1a1a1a;
+  /* Logos werden immer auf hellem Grund gezeigt (Transparenz, Originalfarben) */
+  --logo-bg: #ffffff;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --chart-1: #5aa2e6;
+  --chart-grid: #36424e;
+  /* an das VAMIREO-Dunkeldesign angelehnt (neutrales Anthrazit statt Blau) */
+  --bg: #161b20;
+  --surface: #1e252e;
+  --surface-2: #27303a;
+  --border: #36424e;
+  --text: #e6ecf3;
+  --text-muted: #9fb0c3;
+  --focus: #6aa8ff;
+  --brand-contrast: #ffffff;
+
+  --ok-bg: #12352a;
+  --ok-fg: #8fe0bb;
+  --warn-bg: #3a2c0c;
+  --warn-fg: #f5cf7a;
+  --err-bg: #3d1715;
+  --err-fg: #ffaaa3;
+  --info-bg: #142a45;
+  --info-fg: #a8cbff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
+
+  /* Navigation im dunklen Modus etwas tiefer, damit sie sich vom Anthrazit-Hintergrund abhebt */
+  --shell-head: #12161b;
+  --shell-nav: #2e1749;
+  --shell-nav-hover: #3d2160;
+  --shell-nav-active: #4d2e74;
+  --shell-tab-active: #42256a;
+  --shell-sep: #5f4386;
+  color-scheme: dark;
+}

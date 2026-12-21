@@ -1,0 +1,184 @@
+# Changelog
+
+Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
+Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
+
+## [0.3.2] – 2026-12-21
+
+Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
+
+### Neu
+
+- **Abrechnung je Pooleintrag** (verein → Beiträge → Beiträge und Spenden, Reiter Pool, Dialog des Eintrags: „Abrechnungszeitraum (laut Satzung)“): **individuell ab „Nächste Rechnung“** wie bisher oder **nach Geschäftsjahr**. Nach Geschäftsjahr folgen die Zeiträume dem Geschäftsjahr aus sys → Organisation (je nach Intervall Jahr, Halbjahr, Quartal oder Monat).
+- **Unterjähriger Beginn**, z. B. Eintritt am 15.08.: Die erste Rechnung reicht bis zum Ende des Geschäftsjahres bzw. Rasterzeitraums und wird anteilig berechnet. Regeln: keine, monatsweise (angefangener Monat zählt voll), monatsweise ab Folgemonat, je angefangenes Quartal, je angefangenes Halbjahr, taggenau. Dazu wahlweise **beitragsfrei bei Beginn in den letzten N Monaten** des Geschäftsjahres und ob der **zzgl. Betrag** anteilig gilt. Rundung kaufmännisch auf den Cent.
+- Der Anteil steht in der Vorschau der nächsten Rechnung, in den Rechnungsentwürfen und in der Mitgliedsmaske („anteilig 5 von 12 Monaten“); der Entwurf hält ihn fest.
+- Die Pool-Tabelle zeigt die Abrechnungsgrundlage jedes Eintrags.
+
+### Geändert
+
+- **Beim Austritt keine Erstattung** (Festlegung B-5): unverändertes Verhalten, jetzt bestätigt.
+- **„Ändern ab …“ rechnet keinen Zeitraum mehr doppelt ab.** Bisher konnten bei einem Wechsel innerhalb eines noch nicht abgerechneten Zeitraums beide Zuordnungen dieselben Monate abrechnen (z. B. jährlich ab 01.01., Wechsel ab 01.07.: Juli bis Dezember doppelt). Jetzt beginnt die neue Zuordnung erst nach dem letzten Tag, den die bisherige abrechnet; ein früheres Datum für „Nächste Rechnung“ wird abgewiesen, ebenso beim Korrigieren von Vorgänger oder Nachfolger.
+- Zuschnitt der Phase 0.3: Festschreibung mit Nummer, PDF, Storno und Versand ist jetzt **0.3.3**, die E-Rechnung **0.3.4**.
+
+### Hinweise zum Update
+
+- Die Migration ergänzt die Pooleinträge um die Abrechnungsgrundlage und die Rechnungen um den angewandten Anteil. **Bestehende Pooleinträge bleiben „individuell“** ohne anteilige Berechnung; es ändert sich nichts, bis Sie einen Eintrag umstellen.
+- Nach einer Umstellung auf „nach Geschäftsjahr“ wird die nächste Rechnung jeder Zuordnung, die nicht am Beginn eines Geschäftsjahres bzw. Rasterzeitraums liegt, bis zu dessen Ende anteilig berechnet. Vorher bitte den Beginn des Geschäftsjahres in sys → Organisation prüfen.
+
+### Dokumentation
+
+- Festlegungen B-4, B-5 und B-7 in Entscheidungsvorlage 0.3 und OE-06; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
+
+## [0.3.1] – 2026-12-21
+
+Zweiter Schritt der Phase 0.3 nach der Festlegung des Vereins B-12: **Die nächste Rechnung erzeugt sich selbst – als Entwurf mit Freigabe.** Rechnungsnummer, PDF und Versand folgen mit 0.3.3; **es wird nichts verschickt.** **Nicht produktionsbereit.**
+
+### Neu
+
+- **Rechnungsentwürfe** (verein → Beiträge → Rechnungsentwürfe): Jeden Morgen entsteht für jede Zuordnung, deren Datum „Nächste Rechnung“ erreicht ist, ein Entwurf je fälligem Zeitraum: Betrag des Pooleintrags am Rechnungsdatum zuzüglich des persönlichen Betrags, an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
+- Jeder Zeitraum wird je Zuordnung **nur einmal** abgerechnet, auch wenn zwei Läufe gleichzeitig arbeiten oder ein Lauf wiederholt wird.
+- **Keine Rechnung über 0,00 €** (Festlegung B-10): Beitragsfreie Zeiträume, z. B. bei Ehrenmitgliedern, werden ohne Rechnung übersprungen; „Nächste Rechnung“ rückt weiter.
+- **Fälle zur Prüfung** statt stiller Annahmen: Ohne Betrag am Rechnungsdatum, bei archiviertem Mitglied oder Zahler und bei mehr als 12 nachzuholenden Zeiträumen entsteht kein Entwurf; der Fall wird angezeigt und „Nächste Rechnung“ bleibt stehen.
+- **Freigeben** einzeln oder gesammelt, **Freigabe zurücknehmen**, **Neu berechnen** (übernimmt Korrekturen an Zuordnung und Pool in einen Entwurf) und **Verwerfen** mit Grund, auf Wunsch mit erneuter Abrechnung des Zeitraums.
+- Im Reiter „Beiträge & Spenden“ der Mitgliedsmaske stehen die **Rechnungen** des Mitglieds, auch solche, die es als Zahler für andere erhält.
+- Benachrichtigung (Glocke), wenn neue Entwürfe entstanden sind.
+- Rechte `billing.prepare` (vorbereiten) und `billing.approve` (freigeben) und die Standardrolle **„Abrechnung“**. Für ein Vier-Augen-Prinzip lassen sich beide Rechte auf getrennte Rollen verteilen. Die Vergabe verlangt eine Begründung.
+
+### Geändert
+
+- Zuordnungen mit Rechnungen sind geschützt: Sie lassen sich nicht löschen; Pooleintrag und Intervall ändern sich nur über „Ändern ab …“; ein Ende vor einem bereits abgerechneten Zeitraum ist nicht möglich.
+
+### Hinweise zum Update
+
+- Die Migration legt die Tabelle `invoices` an. Der Hintergrunddienst erzeugt täglich um 05:23 Uhr Entwürfe; ein Neustart des Dienstes `worker` übernimmt den Zeitplan (das Update-Skript startet alle Dienste neu).
+- **Vor dem ersten Lauf** bitte „Nächste Rechnung“ der Zuordnungen prüfen: Liegt das Datum in der Vergangenheit, entstehen Entwürfe für alle fälligen Zeiträume bis heute (höchstens 12 je Zuordnung). Entwürfe werden erst nach Freigabe weiterverarbeitet.
+
+### Dokumentation
+
+- Festlegungen B-12 und B-10 in Entscheidungsvorlage 0.3, OE-06 und Feinkonzept (§2.2, §3a, §4); Benutzerhandbuch §8.5, Administrationshandbuch (Rechte, Rolle, täglicher Lauf), Datenmodell §3b, Rollen und Rechte.
+
+## [0.3.0] – 2026-12-21
+
+Erster Schritt der Phase 0.3 nach der Festlegung des Vereins zum Beitragsmodell: flexibler Pool, zuzüglicher Betrag je Person, Intervall und „Nächste Rechnung“. **Rechnungen werden noch nicht erzeugt** (ab 0.3.1). **Nicht produktionsbereit.**
+
+### Neu
+
+- **Beiträge und Spenden** (verein → Beiträge): frei erweiterbarer Pool, z. B. „Normaltarif“ 40 € und „Ermäßigt“ 20 €. Jeder Eintrag hat einen Betrag ab einem Datum; Beträge ändern sich nur für die Zukunft, bereits gültige bleiben erhalten. Einträge derselben Ausschlussgruppe (z. B. „Grundbeitrag“) überschneiden sich bei einer Person nur mit Begründung.
+- **Zahlungsarten** mit Zahlungsziel in Tagen (vorbelegt „Überweisung 30 Tage“) und **Textbausteine** für Beitragsrechnungen mit festen Platzhaltern wie `{name}` oder `{betrag}` und einer Vorschau mit erfundenen Werten (vorbelegt „Standard“).
+- Neuer Reiter **„Beiträge & Spenden“** in der Mitgliedsmaske: Eintrag aus dem Pool zuordnen, mit **zzgl. Betrag**, Intervall, Beginn und Ende, **Nächste Rechnung**, abweichendem Zahler („Zahlung durch“), Zahlungsart und Textbaustein. Angezeigt werden Datum, Betrag, Zeitraum und Fälligkeit der nächsten Rechnung. „Ändern ab …“ hält den früheren Stand fest; „Beenden“ verhindert weitere Rechnungen.
+- Rechte `contributions.read` und `contributions.write` und die Standardrolle **„Beitragsverwaltung“**. Die Vergabe verlangt eine Begründung; bestehende Rollen erhalten die Rechte nicht automatisch.
+
+### Hinweise zum Update
+
+- Die Migration legt die PostgreSQL-Erweiterung `btree_gist` an (im mitgelieferten Datenbank-Image enthalten) und ergänzt die Startdaten „Überweisung 30 Tage“ und „Standard“.
+
+### Dokumentation
+
+- Festlegung des Vereins zu B-1 bis B-9 in der Entscheidungsvorlage 0.3; Rückfrage B-12: Soll die automatisch erzeugte nächste Rechnung als Entwurf zur Freigabe entstehen oder sofort festgeschrieben und versendet werden?
+- Benutzerhandbuch §8 (Beiträge und Spenden), Administrationshandbuch (Rechte und Rolle), Datenmodell §3a, Feinkonzept §2.1 und §3.
+
+- Vorbereitung Phase 0.3: Feinkonzept (`docs/KONZEPT_PHASE_0.3.md`) mit Zuschnitt in vier Teilversionen, Datenmodell, Berechnungsregeln, Abrechnungslauf und Tests; Entscheidungsvorlage mit Fragen und Vorschlägen zu Beiträgen, Steuer und Nummernkreisen (`docs/ENTSCHEIDUNGSVORLAGE_0.3.md`); ADR 0003 zu Rechnungs-PDF und E-Rechnung (vorgeschlagen).
+
+## [0.2.2] – 2026-12-21
+
+Festlegungen des Vereins zum WISO-Mitgliederbestand umgesetzt (offene Entscheidungen OE-05 und OE-08). **Nicht produktionsbereit.**
+
+### Neu
+
+- **Mitgliedsnummern mit Tausenderpunkt** wie in WISO (`10.081`). Die automatische Vergabe erzeugt diese Schreibweise und setzt oberhalb der höchsten vergebenen Nummer fort, auch der importierten. sys → Vereinseinstellungen zeigt die höchste vergebene und die nächste Nummer.
+- **Familienstatus** als Auswahl mit den WISO-Schlüsseln: 0 keine Angabe, 1 ledig, 2 verheiratet, 3 geschieden, 4 verwitwet. Unbekannte importierte Werte bleiben erhalten.
+- **Aktiv von/bis (AKTIVVON/AKTIVBIS) auswertbar:** Filter „angegeben/nicht angegeben“ und Stichtagsfilter in der Mitgliederliste, Spalten im CSV-Export, Prüfung „Aktiv bis“ nicht vor „Aktiv von“. Auf den Status wirken die Felder weiterhin nicht.
+
+### Geändert
+
+- **WISO-Import:** ART ist vorbelegt mit 1 = natürliche Person und 0 = juristische Person, beide als Mitglied. Eine eigene Zuordnung bleibt möglich.
+- **WISO-Import:** Die Zusatzfelder INDIVIDUELL1–20 werden nicht mehr übernommen. Vorhandene Werte nennt der Probelauf als Hinweis; sie bleiben für den verlustfreien Rückexport erhalten. Die Zusatzfelder der Anwendung stehen für eigene Angaben des Vereins zur Verfügung.
+- Sortierung nach Nummer: `9.950` vor `10.081`, Nummern in anderer Schreibweise danach.
+
+### Behoben
+
+- sys → Vereinseinstellungen: Die Meldung „Gespeichert.“ beim Nummernkreis verschwand, sobald die Seite den neuen Stand nachgeladen hatte.
+
+## [0.2.1] – 2026-12-21
+
+Korrektur des WISO-Imports nach dem Abgleich mit den Strukturmerkmalen eines Originalexports. **Nicht produktionsbereit.**
+
+### Behoben
+
+- **WISO-Import:** Exporte aus WISO MeinVerein wurden vollständig abgelehnt, sobald ein Wert Anführungszeichen enthielt (zum Beispiel ein Vereinsname mit Zusatz in Anführungszeichen). WISO verdoppelt diese Zeichen nicht. Der Import liest diese Schreibweise jetzt und weist im Probelauf darauf hin.
+- **Rückexport:** Der verlustfreie WISO-Export schreibt wieder in der Schreibweise und Reihenfolge der importierten Datei. Ein Export ohne Änderungen entspricht der Originaldatei Byte für Byte.
+
+### Geändert
+
+- Import und Rohdatenexport sind auf **Windows-1252** voreingestellt, die Kodierung von WISO MeinVerein. Beginnt eine Datei mit einer UTF-8-Kennung (BOM), wird sie unabhängig von der Auswahl als UTF-8 gelesen.
+
+### Dokumentation
+
+- Beobachtete Strukturmerkmale des WISO-Exports und offene Fragen dazu (Bedeutung von ART, FAMILIENSTATUS, AKTIVVON/AKTIVBIS, Format neuer Mitgliedsnummern) im Migrationsplan.
+
+## [0.2.0] – 2026-12-21
+
+Phase 0.2: Mitglieder und Kontakte, WISO-Import und Betriebsskripte. **Nicht produktionsbereit.** Der WISO-Import ist nur mit einer künstlichen Datei geprüft; der Abgleich mit echten WISO-Exporten steht aus (offene Entscheidung OE-05).
+
+### Hinzugefügt
+
+- **Mitglieder und Kontakte** (verein → Mitglieder): Mitglieder und Kontakte ohne Mitgliedschaft (z. B. Spender, Lieferanten), jeweils als Person oder Organisation. Liste mit Suche, Sortierung, wählbaren Spalten und Filtern für Status, fehlende Angaben, Geburtstagsmonat und Eintrittsdatum; Auswahl mehrerer Einträge.
+- **Mitgliedsmaske** mit den Reitern Stammdaten, Mitgliedschaft, Ansprechpartner (mehrere, einer primär), Zusatzfelder und Historie. Der Status (aktiv, zukünftig, ausgetreten, ohne Eintrittsdatum, archiviert) ergibt sich aus Eintritt, Austritt und Archivierung.
+- **Mitgliedsnummern** sind eindeutig und werden nie wiederverwendet. Optional automatische Vergabe aus einem Nummernkreis.
+- **Archivieren statt Löschen** mit Begründung und Wiederherstellen.
+- **Export:** Liste oder Auswahl als CSV (mit Schutz vor Formeln in Tabellenprogrammen) und WISO-Export. Als verlustfreie Rohdaten nur mit dem Importrecht.
+- **WISO-Import** (verein → Mitglieder → WISO-Import):
+  - Hochladen, rein lesender Probelauf mit Vorschau vorher/nachher und Zuordnung der ART-Werte.
+  - Wahl, wie mit vorhandenen Einträgen verfahren wird.
+  - Übernahme ganz oder gar nicht, Ergebnis- und Fehlerbericht als CSV.
+  - Ein erneuter Import erzeugt keine Dubletten. Unveränderte Werte gehen beim WISO-Export genau so hinaus, wie sie kamen.
+- **sys → Vereinseinstellungen → Nummern und Zusatzfelder:** Mitgliedsnummernkreis sowie Beschriftung, Typ und Pflichtstatus der Zusatzfelder INDIVIDUELL1–20.
+- **Rolle „Mitgliederverwaltung“** und einzelne Rechte zum Ansehen, Ändern, Archivieren, Exportieren und Importieren. Die Vergabe verlangt eine Begründung. Die Administration hat weiterhin keinen Zugriff auf Mitgliederdaten.
+- **Betriebsskripte:**
+  - `scripts/install.sh`, `scripts/update.sh` (mit Sicherung vorab) und `scripts/uninstall.sh` (Daten bleiben ohne ausdrückliche Bestätigung erhalten).
+  - `scripts/backup.sh`: verschlüsselte Sicherung von Datenbank und Dokumenten.
+  - `scripts/restore.sh`: Wiederherstellung mit Prüfung der Prüfsummen.
+
+### Geändert
+
+- `scripts/generate-secrets.sh` erzeugt zusätzlich den Sicherungsschlüssel `secrets/backup_key`.
+- Die Sys-Navigation hat die neue Gruppe „Vereinseinstellungen“ zwischen „Anbindungen“ und „System“.
+
+### Technik
+
+- Datenbankmigration `20261221_0002`: Kontakte, Ansprechpartner, Nummernhistorie, Statusgeschichte, Zusatzfelddefinitionen, externe Kennungen (Quelle + DBINDEX), Importläufe und Importzeilen. Die bestehende Rolle „Systemadministration“ erhält das neue Recht für die Vereinseinstellungen; andere Rollen bleiben unverändert.
+- Die CI prüft Sicherung und Wiederherstellung im vollständigen Compose-Stack.
+
+### Hinweise zum Update
+
+- Update mit `scripts/update.sh`. Das Skript legt den neuen Sicherungsschlüssel `secrets/backup_key` an, falls er fehlt, und sichert vor dem Update. **Den Schlüssel getrennt aufbewahren**; ohne ihn lassen sich Sicherungen nicht wiederherstellen.
+- Die Migration ergänzt nur Tabellen; vorhandene Daten bleiben unverändert.
+
+## [0.1.0] – 2026-12-21
+
+Erste Fassung von VAMIREO.verein: Grundausstattung nach der VAMIREO-Systemvorgabe (Fassung 1.3), Planungsunterlagen und Vorarbeiten für die Mitgliederübernahme. **Nicht produktionsbereit.** Mitglieder, Beiträge und Finanzen sind noch nicht enthalten. Active Directory und E-Mail-Versand sind nur gegen Testsysteme geprüft (Simulation).
+
+### Hinzugefügt
+
+- **Anmeldung und Benutzer:** Lokale Konten mit Zwei-Faktor-Anmeldung (für Administratoren immer aktiv), Anmeldung mit dem AD-Konto (genau eine Zugangsgruppe) und Windows-Anmeldung auf Domänen-PCs. Neue Benutzer haben keine Rechte; Rollen werden nur in der Anwendung vergeben. Administratoren erhalten keine fachlichen Rechte.
+- **Rollen und Rechte:** Rollen frei aus dem Rechtekatalog zusammenstellen; Geltungsbereich ist der gesamte Verein.
+- **sys → Organisation:** Vereinsname, Anschrift, Kontaktdaten, Vereinsregister, vertretungsberechtigte Personen, Steuernummer, Gläubiger-Identifikationsnummer (mit Prüfung der Prüfziffer) und Beginn des Geschäftsjahres. Eigenes Vereinslogo mit Vorschau vor dem Speichern; das VAMIREO-Logo lässt sich wiederherstellen.
+- **E-Mail:** Versand über eine Warteschlange mit Wiederholungen, E-Mail-Vorlagen und neues **Versandprotokoll** (sys → Versandprotokoll) mit Filter und „Erneut senden“ für fehlgeschlagene Nachrichten.
+- **Benachrichtigungen:** Glocke in der Kopfzeile und Seite „Benachrichtigungen“; Aufbewahrungsdauer in den Einstellungen.
+- **Links zu anderen VAMIREO-Anwendungen:** Frei pflegbare Liste in sys → Einstellungen (bis zu 20 Einträge, nur HTTPS); die Links stehen unten in der Navigation und öffnen sich in einem neuen Tab.
+- **Navigation nach VAMIREO-Vorgabe:** Gruppen Benutzer und Rechte, Organisation, Anbindungen, System und Info; Benutzer mit ausschließlich Administrationsrechten landen direkt in der Systemverwaltung.
+- **Farbgebung:** Eigene Navigationsfarbe (dunkles Violett) mit geprüften Kontrasten in hellem und dunklem Modus. Die Farbe ist freigegeben (21.12.2026).
+- **Software-Info und Handbuch** in der Anwendung, Installation als App, Audit-Protokoll, Einstellungen zu Sitzungen und Anmeldeschutz.
+
+### Technik
+
+- Grundausstattung aus VAMIREO.recruiting 0.5.6 übernommen und auf eine Installation je Verein vereinfacht (ADR 0002). Fachcode des Bewerbermanagements, Karriereportal und Organisationseinheiten entfernt.
+- **WISO-Mitgliederformat:** Lese- und Schreibmodul für den WISO-Mitgliederexport (55 Spalten, Semikolon, UTF-8/Windows-1252/ISO-8859-1, BOM, CRLF/LF, mehrzeilige Felder). Alle Werte bleiben unverändert als Text erhalten; Fehler werden mit Zeile und Spalte gemeldet. Zwei Exportarten: verlustfrei (Rückweg nach WISO) und gegen Formel-Einschleusung geschützt (Tabellenkalkulation). Noch ohne Oberfläche.
+- Prüfung von Gläubiger-ID und IBAN nach ISO 7064 (MOD 97-10).
+- Architekturentscheidung zur Bankanbindung, freigegeben am 21.12.2026 (ADR 0001: FinTS über python-fints hinter einer Adapter-Schnittstelle, Simulation für Tests; Umsetzung ab Phase 0.4). Es gibt noch keine Bankverbindung.
+- Planungsunterlagen: Anforderungsmatrix mit allen `V-` und `TA-` Kennungen, Datenmodell, Rollenmatrix, Entwicklungsplan, offene Entscheidungen, Migrationsplan.
+- Standardport 8490.
+
+### Hinweise zum Update
+
+- Erstinstallation; es gibt keine Vorgängerversion von VAMIREO.verein. Datenbankschema: Migration `20261221_0001`.
