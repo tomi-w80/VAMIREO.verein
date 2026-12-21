@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import appSource from "../../App.tsx?raw";
+import { holds } from "../../auth/AuthContext";
 import { INFO_NAV, SYS_NAV, WORK_NAV, isActive, isGroup, visibleEntries } from "./nav";
 
 describe("isActive", () => {
@@ -15,6 +16,19 @@ describe("isActive", () => {
     expect(isActive(list, "/admin/rollen")).toBe(false);
     expect(isActive(withQuery, "/admin/protokoll")).toBe(false);
     expect(isActive(withQuery, "/admin/protokoll?typ=login")).toBe(true);
+  });
+});
+
+describe("Rechnungsentwürfe (0.3.1)", () => {
+  const entry = (perms: string[]) =>
+    visibleEntries(WORK_NAV, (p) => holds(new Set(perms), p))
+      .flatMap((e) => (isGroup(e) ? e.items : [e]))
+      .some((i) => i.to === "/abrechnung");
+  it("erscheinen mit Vorbereitungs- oder Freigaberecht, sonst nicht", () => {
+    expect(entry(["billing.prepare"])).toBe(true);
+    expect(entry(["billing.approve"])).toBe(true);
+    expect(entry(["contributions.read", "contributions.write"])).toBe(false);
+    expect(entry([])).toBe(false);
   });
 });
 

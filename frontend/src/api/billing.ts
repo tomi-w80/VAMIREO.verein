@@ -1,0 +1,78 @@
+/** Rechnungsentwürfe (Phase 0.3.1, V-B-04; Entscheidung B-12 „Entwurf mit Freigabe“). */
+
+export type InvoiceStatus = "draft" | "approved" | "discarded";
+
+export interface BillingMeta {
+  statuses: Record<string, string>;
+  origins: Record<string, string>;
+  issues: Record<string, string>;
+  max_backlog: number;
+  can_prepare: boolean;
+  can_approve: boolean;
+}
+
+export interface Invoice {
+  id: string;
+  member_contribution_id: string;
+  contact_id: string;
+  contact_name: string;
+  recipient_contact_id: string;
+  recipient_name: string;
+  contribution_type_name: string;
+  interval: string;
+  period_start: string;
+  period_end: string;
+  invoice_date: string;
+  due_date: string | null;
+  base_amount: string;
+  additional_amount: string;
+  total: string;
+  status: InvoiceStatus;
+  origin: string;
+  created_at: string;
+  approved_at: string | null;
+  discarded_at: string | null;
+  discard_reason: string | null;
+  version: number;
+}
+
+export interface InvoicePage {
+  items: Invoice[];
+  total_count: number;
+  sum_total: string;
+  page: number;
+  page_size: number;
+}
+
+export interface BillingIssue {
+  assignment_id: string;
+  contact_id: string;
+  contact_name: string;
+  contribution_type_name: string;
+  period_start: string;
+  code: string;
+  message: string;
+}
+
+export interface DueInfo {
+  today: string;
+  due_count: number;
+  due_sum: string;
+  issues: BillingIssue[];
+}
+
+export interface GenerateResult {
+  created: number;
+  already_billed: number;
+  skipped_locked: number;
+  issues: BillingIssue[];
+}
+
+export const INVOICE_BADGE: Record<InvoiceStatus, string> = {
+  draft: "warn",
+  approved: "ok",
+  discarded: "",
+};
+
+/** Ansehen dürfen Personen mit billing.prepare oder billing.approve (siehe AuthContext.can mit „|“). */
+export const BILLING_VIEW = "billing.prepare|billing.approve";

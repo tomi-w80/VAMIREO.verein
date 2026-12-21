@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.openapi.utils import get_openapi
 
 from app.api import health
-from app.api.internal import auth, contributions, member_imports, members, notifications
+from app.api.internal import auth, billing, contributions, member_imports, members, notifications
 from app.api.internal.admin import (
     association,
     audit,
@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
         members,
         member_imports,
         contributions,
+        billing,
         users,
         roles,
         organization,

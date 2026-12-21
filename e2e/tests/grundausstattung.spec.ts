@@ -190,6 +190,12 @@ test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (T
   await dialog.getByLabel("Begründung").fill("E2E-Test Beiträge, fiktive Daten");
   await dialog.getByRole("button", { name: "Zuweisen" }).click();
   await expect(page.getByRole("cell", { name: "Beitragsverwaltung" })).toBeVisible();
+  // Dritte Rolle für Phase 0.3.1: Abrechnung (Rechnungsentwürfe prüfen und freigeben)
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  await dialog.getByLabel("Rolle").selectOption({ label: "Abrechnung" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Abrechnung, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Abrechnung", exact: true })).toBeVisible();
 });
 
 async function loginMember(page: Page, password = MV_PW) {
@@ -362,5 +368,56 @@ test("Beiträge: Pool mit Betrag, Zahlungsarten, Textbaustein-Vorschau, Zuordnun
   await expect(dlg.getByLabel("Begründung für die Überschneidung")).toBeVisible();
   await dlg.getByRole("button", { name: "Abbrechen" }).click();
   await axe(page, "Mitgliedsmaske Beiträge");
+  expect(problems).toEqual([]);
+});
+
+test("Rechnungsentwürfe: fällige Rechnung als Entwurf erzeugen, prüfen, freigeben (V-B-04, B-12)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  // „Nächste Rechnung“ der Zuordnung auf heute korrigieren, damit sie fällig ist
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Suche").fill("Neumitglied");
+  await page.getByRole("link", { name: "Neumitglied" }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Rechnungen" })).toBeVisible();
+  await page.getByRole("row", { name: /Normaltarif/ }).getByRole("button", { name: "Korrigieren" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Nächste Rechnung").fill(today);
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Rechnungsentwürfe" }).click();
+  await expect(page.getByRole("heading", { name: "Rechnungsentwürfe", level: 1 })).toBeVisible();
+  await expect(page.getByText(/Heute fällig, noch nicht erzeugt \(50,00 €\)/)).toBeVisible();
+  await page.getByRole("button", { name: "Fällige jetzt erzeugen" }).click();
+  await expect(page.getByText("1 Entwurf erzeugt.")).toBeVisible();
+  const row = page.getByRole("row", { name: /Neumitglied/ });
+  await expect(row).toContainText("50,00 €");
+  await expect(row).toContainText("Entwurf");
+  await axe(page, "Rechnungsentwürfe");
+
+  await row.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Ausgewählte freigeben (1)" }).click();
+  await expect(page.getByText("1 freigegeben.")).toBeVisible();
+  await page.getByRole("button", { name: "Freigegeben", exact: true }).click();
+  const approved = page.getByRole("row", { name: /Neumitglied/ });
+  await expect(approved).toContainText("freigegeben");
+  await approved.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(page.getByRole("dialog", { name: "Rechnung verwerfen" })).toBeVisible();
+  await axe(page, "Rechnung verwerfen");
+  await page.getByRole("dialog").getByRole("button", { name: "Abbrechen" }).click();
+
+  // Die Rechnung erscheint auch im Reiter des Mitglieds
+  await approved.getByRole("link", { name: /Neumitglied/ }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  const invoices = page.locator(".card", { has: page.getByRole("heading", { name: "Rechnungen" }) });
+  await expect(invoices.getByRole("row", { name: /Normaltarif/ })).toContainText("freigegeben");
+  await axe(page, "Mitgliedsmaske Rechnungen");
   expect(problems).toEqual([]);
 });

@@ -110,6 +110,17 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Zuordnungen | Grundbetrag + zzgl. Betrag mit Zeitraum und Fälligkeit, Betrag am Rechnungsdatum, keine Überschneidung (Dienst und Exclusion-Constraint), Ausschlussgruppe nur mit Begründung, „Ändern ab“ mit Vorgänger, Beenden, Zahler, Korrektur mit Versionsprüfung, Datumsprüfung, archivierter Kontakt, Audit | V-B-02 |
 | Oberfläche | Vitest `contributions.test.ts` (Betragsanzeige und -eingabe); E2E: Pool anlegen, Zahlungsarten, Textbaustein-Vorschau, Zuordnung 40 € + 10 € = 50 €, Ausschlussgruppe verlangt Begründung, axe auf allen neuen Seiten und Dialogen | V-B-01–V-B-03, TA-F01 |
 
+## 4c. Tests der Phase 0.3.1
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Fällige Zeiträume | `tests/unit/test_contributions_domain.py`: Zeiträume bis heute und bis zum Ende der Zuordnung, Monatsende, einmalig, Grenze von 12 nachzuholenden Zeiträumen | V-B-04 |
+| Erzeugung | `tests/api/test_billing.py`: Entwurf je Zeitraum mit Betrag, Fälligkeit, Empfänger (Zahler), Weitersetzen von „Nächste Rechnung“, Wiederholung ohne Doppelung, Betrag am Rechnungsdatum (AT-02), Fälle zur Prüfung ohne stille Annahme (kein Betrag, 0 €, Rückstand, archiviert) | V-B-04, AT-02 |
+| Eindeutigkeit | zwei gleichzeitige Läufe in Threads gegen echte PostgreSQL; Unique-Index weist einen zweiten Entwurf für denselben Zeitraum ab; täglicher Hintergrundlauf wiederholbar | AT-03 (Teil) |
+| Bearbeitung | Freigabe einzeln und gesammelt mit Versionsprüfung, Freigabe zurücknehmen, Neu berechnen nur für Entwürfe, Verwerfen nur mit Grund, erneute Abrechnung nur für die letzte Rechnung; abgerechnete Zuordnungen nicht löschbar, Pooleintrag nicht korrigierbar, Ende nicht vor abgerechnetem Zeitraum | V-B-04 |
+| Rechte | ohne `billing.*` (auch Administration und Beitragsverwaltung) 403; Vorbereiten und Freigeben auf getrennte Rollen verteilbar; Vergabe der Rolle „Abrechnung“ nur mit Begründung; Rechteabdeckungstest | V-R-02, TA-A04 |
+| Oberfläche | Vitest: Menüpunkt nur mit einem der Rechte; E2E mit axe: Fällige jetzt erzeugen, Freigabe, Verwerfen-Dialog, Rechnungen im Mitgliederreiter | V-B-04, TA-F01 |
+
 ### 4.1 Prüffälle WISO-Format (Auszug)
 
 | Fall | Erwartung |

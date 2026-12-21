@@ -25,6 +25,12 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null);
 
+/** Rechteprüfung der Oberfläche; „a|b“ heißt: mindestens eines der Rechte (z. B. Rechnungsentwürfe für
+ * Vorbereitung oder Freigabe). Die verbindliche Prüfung erfolgt immer serverseitig. */
+export function holds(perms: ReadonlySet<string>, permission: string): boolean {
+  return permission.split("|").some((p) => perms.has(p));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMeState] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setMe,
       refresh,
       logout,
-      can: (p) => perms.has(p),
+      can: (p) => holds(perms, p),
       canAny: (...ps) => ps.some((p) => perms.has(p)),
     };
   }, [me, loading, branding, notice, setMe, refresh, logout]);

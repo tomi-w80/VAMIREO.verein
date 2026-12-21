@@ -73,3 +73,32 @@ def test_placeholders_check_and_render() -> None:
 def test_render_does_not_evaluate_values() -> None:
     """Werte werden nicht erneut ausgewertet: ein Wert mit Klammern bleibt Text."""
     assert placeholders.render("{name}", {"name": "{betrag}"}) == "{betrag}"
+
+
+# ------------------------------------------------------------------------------------------ 0.3.1: fällige Zeiträume
+
+
+def test_due_periods_until_today_and_end():
+    from app.domain.contributions import due_periods, following
+
+    assert due_periods(date(2026, 1, 31), "monthly", 31, None, date(2026, 3, 31)).starts == (
+        date(2026, 1, 31),
+        date(2026, 2, 28),
+        date(2026, 3, 31),
+    )
+    assert due_periods(date(2026, 1, 1), "yearly", 1, date(2026, 6, 30), date(2028, 1, 1)).starts == (date(2026, 1, 1),)
+    assert due_periods(date(2027, 1, 1), "yearly", 1, None, date(2026, 12, 31)).starts == ()
+    assert due_periods(None, "yearly", 1, None, date(2026, 12, 31)).starts == ()
+    assert due_periods(date(2026, 5, 1), "once", 1, None, date(2030, 1, 1)).starts == (date(2026, 5, 1),)
+    assert following(date(2026, 1, 1), "yearly", 1, date(2026, 12, 31)) is None
+    assert following(date(2026, 1, 1), "yearly", 1, None) == date(2027, 1, 1)
+    assert following(date(2026, 5, 1), "once", 1, None) is None
+
+
+def test_due_periods_backlog_limit():
+    from app.domain.contributions import MAX_BACKLOG, due_periods
+
+    exactly = due_periods(date(2026, 1, 1), "monthly", 1, None, date(2026, 12, 1))
+    assert len(exactly.starts) == MAX_BACKLOG and not exactly.backlog_exceeded
+    over = due_periods(date(2026, 1, 1), "monthly", 1, None, date(2027, 1, 1))
+    assert over.starts == () and over.backlog_exceeded

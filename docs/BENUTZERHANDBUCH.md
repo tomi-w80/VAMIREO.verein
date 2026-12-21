@@ -2,15 +2,17 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.3.0 (Phase 0.3.0 – Beiträge und Spenden) |
+| Version | 0.3.1 (Phase 0.3.1 – Rechnungsentwürfe) |
 | Stand | 21.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungsentwürfe |
 
-> **Stand 0.3.0:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import und
-> die Stammdaten für Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern).
-> **Rechnungen werden noch nicht erzeugt** (ab Version 0.3.1). Finanzen und Auswertungen folgen später und
-> erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
+> **Stand 0.3.1:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
+> die Stammdaten für Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern) und die
+> **Rechnungsentwürfe**: Die fällige Rechnung entsteht automatisch als Entwurf zur Prüfung und Freigabe.
+> **Rechnungsnummer, PDF und Versand fehlen noch** (ab Version 0.3.2); es wird nichts verschickt. Finanzen und
+> Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist
+> **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
 Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
@@ -177,7 +179,7 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 
 **verein → Beiträge → Beiträge und Spenden** (Recht `contributions.read` zum Ansehen, `contributions.write` zum Ändern). Die Seite hat drei Reiter. Zugeordnet werden Beiträge in der Mitgliedsmaske (Abschnitt 8.4).
 
-> **Rechnungen entstehen ab Version 0.3.1.** Bis dahin zeigt die Anwendung zu jeder Zuordnung, wann die nächste Rechnung fällig wäre und über welchen Betrag. Es wird noch nichts erzeugt oder versendet.
+> Am Datum „Nächste Rechnung“ entsteht die Rechnung automatisch als **Entwurf** (Abschnitt 8.5). Rechnungsnummer, PDF und Versand folgen mit Version 0.3.2; bis dahin wird nichts verschickt.
 
 ### 8.1 Pool: Beiträge und Spenden
 
@@ -229,9 +231,35 @@ In der Mitgliedsmaske zeigt der Reiter **Beiträge & Spenden** alle laufenden un
 Weitere Aktionen:
 
 - **Ändern ab …:** z. B. Wechsel von Normaltarif zu Ermäßigt oder ein anderer persönlicher Betrag ab einem Datum. Die bisherige Zuordnung endet am Vortag und bleibt als früherer Stand sichtbar; die neue beginnt am Datum.
-- **Beenden:** letzter Tag der Zuordnung, z. B. beim Austritt. Liegt die nächste Rechnung danach, entfällt sie.
-- **Korrigieren:** Erfassungsfehler berichtigen, ohne einen früheren Stand anzulegen.
-- **Löschen:** nur für irrtümlich angelegte Zuordnungen. Eine Zuordnung mit Nachfolger bleibt erhalten. Ab Version 0.3.1 sind Zuordnungen mit Rechnungen geschützt.
+- **Beenden:** letzter Tag der Zuordnung, z. B. beim Austritt. Liegt die nächste Rechnung danach, entfällt sie. Bereits abgerechnete Zeiträume bleiben; das Ende darf deshalb nicht vor dem Beginn eines schon abgerechneten Zeitraums liegen (vorher die Rechnung verwerfen).
+- **Korrigieren:** Erfassungsfehler berichtigen, ohne einen früheren Stand anzulegen. Bestehen schon Rechnungen, bleiben Pooleintrag und Intervall fest und der Beginn darf nicht nach dem ersten abgerechneten Zeitraum liegen; für solche Änderungen **Ändern ab …** verwenden. Ein geänderter zzgl. Betrag wirkt auf künftige Rechnungen; einen offenen Entwurf übernimmt **Neu berechnen** (Abschnitt 8.5).
+- **Löschen:** nur für irrtümlich angelegte Zuordnungen ohne Rechnungen (auch verworfene zählen). Eine Zuordnung mit Nachfolger bleibt erhalten.
+
+Wer Rechnungsentwürfe sehen darf (Abschnitt 8.5), findet darunter die **Rechnungen** des Mitglieds, auch solche, die es als Zahler für andere erhält, mit denselben Aktionen wie auf der Seite Rechnungsentwürfe.
 
 Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im Audit-Protokoll.
+
+### 8.5 Rechnungsentwürfe
+
+**verein → Beiträge → Rechnungsentwürfe** (Recht `billing.prepare` zum Erzeugen, Neu berechnen und Verwerfen, `billing.approve` zum Freigeben; ansehen darf, wer eines der beiden hat). Festlegung des Vereins: Die nächste Rechnung erzeugt sich selbst, und zwar als **Entwurf zur Freigabe** (B-12).
+
+**So entstehen Entwürfe:** Jeden Morgen (gegen 05:23 Uhr) prüft die Anwendung alle Zuordnungen. Ist das Datum „Nächste Rechnung“ erreicht, entsteht für den Zeitraum ein Entwurf über den Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags, an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter; bei „einmalig“ und nach dem Ende der Zuordnung entfällt sie. Sind mehrere Zeiträume fällig (z. B. nach einer Korrektur), entsteht je Zeitraum ein Entwurf. Wer Rechnungsentwürfe sehen darf, erhält eine Benachrichtigung. **Fällige jetzt erzeugen** startet denselben Lauf sofort. Jeder Zeitraum wird je Zuordnung nur einmal abgerechnet, auch wenn beide Läufe gleichzeitig arbeiten.
+
+**Stand:** Anzahl und Summe der Entwürfe und der freigegebenen Rechnungen, was heute fällig, aber noch nicht erzeugt ist, und die **Fälle zur Prüfung**. Für diese Fälle entsteht kein Entwurf, und „Nächste Rechnung“ bleibt stehen, bis Sie den Fall geklärt haben:
+
+| Fall | Bedeutung | Abhilfe |
+|---|---|---|
+| Kein Betrag am Rechnungsdatum | Der Pooleintrag hat an diesem Datum noch keinen Betrag | Betrag ab einem früheren Datum anlegen oder „Nächste Rechnung“ korrigieren |
+| Betrag 0,00 € | Ob für beitragsfreie Mitglieder eine Rechnung entsteht, ist noch nicht festgelegt (B-10) | bis zur Festlegung nichts zu tun |
+| Zu viele offene Zeiträume | Mehr als 12 Zeiträume wären nachzuholen, z. B. nach einem Import mit altem Datum | „Nächste Rechnung“ der Zuordnung prüfen und korrigieren |
+| Kontakt bzw. Zahler archiviert | Das Mitglied oder der abweichende Zahler ist archiviert | Zuordnung beenden oder Zahler ändern |
+
+**Rechnungen:** Die Liste zeigt nach Status gefiltert (Entwürfe, Freigegeben, Verworfen, Alle) Mitglied und abweichenden Zahler, Beitrag und Zeitraum, Rechnungsdatum und Fälligkeit, Betrag (bei zzgl. Betrag mit Aufteilung) und Herkunft (automatisch oder von Hand angestoßen). Suche nach Name oder Mitgliedsnummer.
+
+- **Freigeben:** einzeln oder mehrere ausgewählte Entwürfe auf einmal. Wurde ein ausgewählter Entwurf zwischenzeitlich geändert, wird er übersprungen und gemeldet.
+- **Freigabe zurücknehmen:** setzt eine freigegebene Rechnung wieder auf Entwurf (bis zur Festschreibung ab 0.3.2).
+- **Neu berechnen:** übernimmt in einen Entwurf den aktuellen Stand von Zuordnung und Pool (z. B. nach Korrektur des zzgl. Betrags oder des Zahlers). Freigegebene Rechnungen werden nicht neu berechnet.
+- **Verwerfen** mit Grund. Mit **Zeitraum erneut abrechnen** wird „Nächste Rechnung“ auf diesen Zeitraum zurückgesetzt; nach der Korrektur der Zuordnung entsteht der Entwurf beim nächsten Lauf neu. Das geht nur bei der jeweils letzten Rechnung einer Zuordnung. Ohne dieses Häkchen bleibt der Zeitraum unberechnet. Verworfene Rechnungen bleiben mit Grund sichtbar.
+
+**Vier-Augen-Prinzip:** Die Standardrolle „Abrechnung“ enthält beide Rechte. Sollen Vorbereiten und Freigeben getrennt sein, legt die Administration zwei Rollen mit je einem der Rechte an. Eine eingebaute Sperre „nicht dieselbe Person“ gibt es noch nicht (Entscheidung B-11 offen).
 

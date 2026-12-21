@@ -1,0 +1,384 @@
+"""Rechnungsentwürfe (Phase 0.3.1, V-B-04): „Die nächste Rechnung erzeugt sich selbst“.
+
+Festlegung des Vereins vom 21.12.2026 (B-12): Die fällige Rechnung entsteht automatisch als **Entwurf**. Sie wird
+geprüft und freigegeben; erst danach folgen Festschreibung mit Nummer, PDF und Versand (0.3.2).
+
+Ablauf je Zuordnung mit „Nächste Rechnung“ ≤ heute (Europe/Berlin):
+
+1. Für jeden fälligen Zeitraum entsteht ein Entwurf über Betrag des Pooleintrags am Rechnungsdatum plus
+   zzgl. Betrag (AT-02); danach rückt „Nächste Rechnung“ um ein Intervall weiter.
+2. Je Zuordnung und Zeitraumbeginn höchstens eine nicht verworfene Rechnung: Zeilensperre mit SKIP LOCKED und ein
+   partieller Unique-Index verhindern Doppelabrechnung, auch wenn der tägliche Lauf und „Fällige jetzt erzeugen“
+   gleichzeitig laufen (AT-03).
+3. Es wird **nichts stillschweigend entschieden**. Ohne Betrag am Rechnungsdatum, bei 0,00 € (B-10 offen), bei
+   archiviertem Mitglied oder Zahler und bei mehr als ``MAX_BACKLOG`` nachzuholenden Zeiträumen (B-15 offen)
+   entsteht kein Entwurf; „Nächste Rechnung“ bleibt stehen und der Fall erscheint als Hinweis.
+"""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import Select, exists, func, select
+from sqlalchemy.orm import Session
+
+from app.core.errors import bad_request, conflict
+from app.core.time import berlin_today, utcnow
+from app.domain import contributions as dom
+from app.models import Contact, Invoice, MemberContribution
+from app.services import audit, notifications
+from app.services.audit import Actor
+from app.services.contributions import rates_of
+
+STATUS_LABELS = {"draft": "Entwurf", "approved": "freigegeben", "discarded": "verworfen"}
+ORIGIN_LABELS = {"automatic": "automatisch", "manual": "von Hand angestoßen"}
+
+ISSUE_LABELS = {
+    "missing_rate": "Kein Betrag am Rechnungsdatum",
+    "zero_amount": "Betrag 0,00 €",
+    "archived": "Kontakt archiviert",
+    "payer_archived": "Zahler archiviert",
+    "backlog": "Zu viele offene Zeiträume",
+}
+
+
+@dataclass(frozen=True)
+class Planned:
+    period_start: date
+    period_end: date
+    base_amount: Decimal
+    total: Decimal
+
+
+@dataclass(frozen=True)
+class Issue:
+    assignment_id: uuid.UUID
+    contact_id: uuid.UUID
+    contribution_type_name: str
+    period_start: date
+    code: str
+    message: str
+
+
+@dataclass
+class Plan:
+    planned: list[Planned] = field(default_factory=list)
+    issue: Issue | None = None
+
+
+def _issue(a: MemberContribution, start: date, code: str, message: str) -> Issue:
+    return Issue(a.id, a.contact_id, a.contribution_type.name, start, code, message)
+
+
+def plan_assignment(db: Session, a: MemberContribution, today: date) -> Plan:
+    """Fällige Zeiträume einer Zuordnung mit Beträgen; ändert nichts."""
+    if a.next_invoice_date is None:
+        return Plan()
+    due = dom.due_periods(a.next_invoice_date, a.interval, a.anchor_day, a.valid_to, today)
+    if due.backlog_exceeded:
+        return Plan(
+            issue=_issue(
+                a,
+                a.next_invoice_date,
+                "backlog",
+                f"Mehr als {dom.MAX_BACKLOG} Zeiträume wären nachzuholen. Bitte „Nächste Rechnung“ der Zuordnung "
+                "prüfen; es wurde nichts erzeugt.",
+            )
+        )
+    if not due.starts:
+        return Plan()
+    contact = db.get(Contact, a.contact_id)
+    if contact is None or contact.archived_at is not None:
+        return Plan(issue=_issue(a, due.starts[0], "archived", "Das Mitglied ist archiviert."))
+    if a.payer_contact_id is not None:
+        payer = db.get(Contact, a.payer_contact_id)
+        if payer is None or payer.archived_at is not None:
+            return Plan(issue=_issue(a, due.starts[0], "payer_archived", "Der abweichende Zahler ist archiviert."))
+    result = Plan()
+    rates = rates_of(a.contribution_type)
+    for start in due.starts:
+        base = dom.rate_at(rates, start)
+        if base is None:
+            result.issue = _issue(
+                a, start, "missing_rate", f"„{a.contribution_type.name}“ hat am {start:%d.%m.%Y} keinen Betrag."
+            )
+            break
+        amount = dom.total(base, a.additional_amount)
+        assert amount is not None
+        if amount == 0:
+            result.issue = _issue(
+                a,
+                start,
+                "zero_amount",
+                "Betrag 0,00 €: Ob dafür eine Rechnung entsteht, ist noch nicht festgelegt (B-10).",
+            )
+            break
+        result.planned.append(Planned(start, dom.period_end(start, a.interval, a.anchor_day), base, amount))
+    return result
+
+
+def _due_query(today: date) -> Select[Any]:
+    return (
+        select(MemberContribution)
+        .where(MemberContribution.next_invoice_date.is_not(None), MemberContribution.next_invoice_date <= today)
+        .order_by(MemberContribution.next_invoice_date, MemberContribution.id)
+    )
+
+
+@dataclass
+class Preview:
+    planned: list[tuple[MemberContribution, Planned]]
+    issues: list[Issue]
+
+
+def preview(db: Session, today: date | None = None) -> Preview:
+    """Was der nächste Lauf erzeugen würde, und welche Fälle er auslassen würde (ohne Änderung)."""
+    today = today or berlin_today()
+    out = Preview([], [])
+    for a in db.execute(_due_query(today)).unique().scalars():
+        p = plan_assignment(db, a, today)
+        out.planned.extend((a, x) for x in p.planned)
+        if p.issue:
+            out.issues.append(p.issue)
+    return out
+
+
+@dataclass
+class GenerationResult:
+    created: int = 0
+    already_billed: int = 0
+    issues: list[Issue] = field(default_factory=list)
+    skipped_locked: int = 0
+
+
+def _exists_for_period(db: Session, assignment_id: uuid.UUID, start: date) -> bool:
+    return bool(
+        db.execute(
+            select(
+                exists().where(
+                    Invoice.member_contribution_id == assignment_id,
+                    Invoice.period_start == start,
+                    Invoice.status != "discarded",
+                )
+            )
+        ).scalar()
+    )
+
+
+def generate(db: Session, actor: Actor, *, origin: str, today: date | None = None) -> GenerationResult:
+    """Erzeugt die fälligen Entwürfe in der laufenden Transaktion (Commit durch den Aufrufer)."""
+    today = today or berlin_today()
+    result = GenerationResult()
+    candidates = db.execute(_due_query(today).with_only_columns(MemberContribution.id)).scalars().all()
+    for assignment_id in candidates:
+        # Einzeln sperren: Was ein paralleler Lauf gerade bearbeitet, wird übersprungen statt doppelt abgerechnet.
+        a = (
+            db.execute(
+                select(MemberContribution)
+                .where(MemberContribution.id == assignment_id)
+                .with_for_update(of=MemberContribution, skip_locked=True)
+                .execution_options(populate_existing=True)
+            )
+            .unique()
+            .scalar_one_or_none()
+        )
+        if a is None:
+            result.skipped_locked += 1
+            continue
+        # populate_existing: Stand nach der Sperre (ein paralleler Lauf kann das Datum weitergesetzt haben)
+        p = plan_assignment(db, a, today)
+        if p.issue:
+            result.issues.append(p.issue)
+        for x in p.planned:
+            if _exists_for_period(db, a.id, x.period_start):
+                result.already_billed += 1
+            else:
+                db.add(_new_invoice(db, a, x, actor, origin))
+                result.created += 1
+            a.next_invoice_date = dom.following(x.period_start, a.interval, a.anchor_day, a.valid_to)
+        if p.planned:
+            db.flush()
+    if result.created:
+        audit.record(
+            db,
+            "billing.drafts_generated",
+            actor,
+            details={"created": result.created, "origin": origin, "issues": len(result.issues)},
+            system=actor.user_id is None,
+        )
+        _notify(db, result.created, today)
+    return result
+
+
+def _new_invoice(db: Session, a: MemberContribution, x: Planned, actor: Actor, origin: str) -> Invoice:
+    inv = Invoice(
+        member_contribution_id=a.id,
+        contact_id=a.contact_id,
+        created_by=actor.user_id,
+        origin=origin,
+        status="draft",
+        period_start=x.period_start,
+        invoice_date=x.period_start,
+    )
+    _apply_amounts(inv, a, x)
+    return inv
+
+
+def _apply_amounts(inv: Invoice, a: MemberContribution, x: Planned) -> None:
+    inv.recipient_contact_id = a.payer_contact_id or a.contact_id
+    inv.contribution_type_id = a.contribution_type_id
+    inv.interval = a.interval
+    inv.period_end = x.period_end
+    inv.base_amount = x.base_amount
+    inv.additional_amount = a.additional_amount
+    inv.total = x.total
+    inv.payment_term_id = a.payment_term_id
+    inv.text_template_id = a.text_template_id
+    inv.due_date = inv.invoice_date + timedelta(days=a.payment_term.due_days) if a.payment_term else None
+
+
+def _notify(db: Session, created: int, today: date) -> None:
+    users = {
+        u.id for perm in ("billing.prepare", "billing.approve") for u in notifications.users_with_permission(db, perm)
+    }
+    if not users:
+        return
+    open_drafts = db.execute(select(func.count()).where(Invoice.status == "draft")).scalar_one()
+    notifications.notify(
+        db,
+        sorted(users),
+        type="billing.drafts",
+        text=f"{created} neue Rechnungsentwürfe, insgesamt {open_drafts} warten auf Prüfung und Freigabe.",
+        dedup_key=f"billing.drafts:{today.isoformat()}:{open_drafts}",
+        link="/abrechnung",
+    )
+
+
+# ------------------------------------------------------------------------------------------ Bearbeitung
+
+
+class VersionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int
+
+
+class DiscardIn(VersionIn):
+    reason: str = Field(min_length=1, max_length=500)
+    #: „Nächste Rechnung“ der Zuordnung auf diesen Zeitraum zurücksetzen, damit er neu abgerechnet wird
+    rebill: bool = False
+
+
+def _check_version(inv: Invoice, version: int) -> None:
+    if inv.version != version:
+        raise conflict()
+
+
+def recalculate(db: Session, inv: Invoice, version: int, actor: Actor) -> bool:
+    """Entwurf mit dem aktuellen Stand von Pool und Zuordnung neu berechnen. Gibt zurück, ob sich etwas änderte."""
+    _check_version(inv, version)
+    if inv.status != "draft":
+        raise bad_request("Nur Entwürfe lassen sich neu berechnen. Bitte zuerst die Freigabe zurücknehmen.")
+    a = inv.assignment
+    base = dom.rate_at(rates_of(a.contribution_type), inv.invoice_date)
+    if base is None:
+        raise bad_request(f"„{a.contribution_type.name}“ hat am {inv.invoice_date:%d.%m.%Y} keinen Betrag.")
+    amount = dom.total(base, a.additional_amount)
+    assert amount is not None
+    if amount == 0:
+        raise bad_request("Der Betrag wäre 0,00 €. Bitte den Entwurf verwerfen (B-10 ist noch offen).")
+    tracked = (
+        "recipient_contact_id",
+        "base_amount",
+        "additional_amount",
+        "total",
+        "payment_term_id",
+        "due_date",
+        "text_template_id",
+        "period_end",
+        "interval",
+    )
+    before = {c: getattr(inv, c) for c in tracked}
+    _apply_amounts(
+        inv, a, Planned(inv.period_start, dom.period_end(inv.period_start, a.interval, a.anchor_day), base, amount)
+    )
+    changed = [c for c in tracked if getattr(inv, c) != before[c]]
+    if not changed:
+        return False
+    inv.updated_by = actor.user_id
+    db.flush()
+    audit.record(
+        db, "invoice.recalculated", actor, object_type="invoice", object_id=inv.id, details={"fields": changed}
+    )
+    return True
+
+
+def approve(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
+    _check_version(inv, version)
+    if inv.status != "draft":
+        raise bad_request("Nur Entwürfe lassen sich freigeben.")
+    inv.status, inv.approved_at, inv.approved_by, inv.updated_by = "approved", utcnow(), actor.user_id, actor.user_id
+    db.flush()
+    audit.record(db, "invoice.approved", actor, object_type="invoice", object_id=inv.id)
+
+
+def revoke(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
+    """Freigabe zurücknehmen (bis zur Festschreibung in 0.3.2 möglich)."""
+    _check_version(inv, version)
+    if inv.status != "approved":
+        raise bad_request("Die Rechnung ist nicht freigegeben.")
+    inv.status, inv.approved_at, inv.approved_by, inv.updated_by = "draft", None, None, actor.user_id
+    db.flush()
+    audit.record(db, "invoice.approval_revoked", actor, object_type="invoice", object_id=inv.id)
+
+
+def discard(db: Session, inv: Invoice, body: DiscardIn, actor: Actor) -> None:
+    """Entwurf oder freigegebene Rechnung verwerfen. Mit ``rebill`` wird der Zeitraum wieder fällig."""
+    _check_version(inv, body.version)
+    reason = body.reason.strip()
+    if not reason:
+        raise bad_request("Bitte einen Grund angeben.", {"reason": "Pflichtfeld"})
+    if inv.status == "discarded":
+        raise bad_request("Die Rechnung ist bereits verworfen.")
+    if body.rebill:
+        a = (
+            db.execute(
+                select(MemberContribution)
+                .where(MemberContribution.id == inv.member_contribution_id)
+                .with_for_update(of=MemberContribution)
+            )
+            .unique()
+            .scalar_one()
+        )
+        later = db.execute(
+            select(
+                exists().where(
+                    Invoice.member_contribution_id == a.id,
+                    Invoice.period_start > inv.period_start,
+                    Invoice.status != "discarded",
+                )
+            )
+        ).scalar()
+        if later:
+            raise bad_request(
+                "Für spätere Zeiträume dieser Zuordnung bestehen bereits Rechnungen. Nur die jeweils letzte Rechnung "
+                "lässt sich zur erneuten Abrechnung verwerfen.",
+                {"rebill": "Nicht möglich"},
+            )
+        if a.valid_to is not None and inv.period_start > a.valid_to:
+            raise bad_request("Die Zuordnung endet vor diesem Zeitraum.", {"rebill": "Nicht möglich"})
+        a.next_invoice_date = inv.period_start
+        a.updated_by = actor.user_id
+    inv.status, inv.discarded_at, inv.discarded_by = "discarded", utcnow(), actor.user_id
+    inv.discard_reason, inv.updated_by = reason, actor.user_id
+    db.flush()
+    audit.record(
+        db,
+        "invoice.discarded",
+        actor,
+        object_type="invoice",
+        object_id=inv.id,
+        details={"rebill": body.rebill},
+    )

@@ -49,7 +49,10 @@ export const WORK_NAV: NavEntry[] = [
     id: "beitraege",
     label: "Beiträge",
     icon: "euro",
-    items: [{ to: "/beitraege", label: "Beiträge und Spenden", perm: "contributions.read" }],
+    items: [
+      { to: "/beitraege", label: "Beiträge und Spenden", perm: "contributions.read" },
+      { to: "/abrechnung", label: "Rechnungsentwürfe", perm: "billing.prepare|billing.approve" },
+    ],
   },
 ];
 

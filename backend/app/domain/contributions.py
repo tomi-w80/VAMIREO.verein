@@ -95,3 +95,42 @@ def total(base: Decimal | None, additional: Decimal) -> Decimal | None:
 
 def valid_amount(value: Decimal) -> bool:
     return value == value.quantize(CENT) and Decimal(0) <= value <= MAX_AMOUNT
+
+
+#: Höchstzahl der Zeiträume, die ein Lauf für eine Zuordnung nachholt. Liegt „Nächste Rechnung“ weiter zurück
+#: (z. B. nach einem Import), entsteht nichts und der Fall wird zur Prüfung gemeldet (B-15 offen).
+MAX_BACKLOG = 12
+
+
+@dataclass(frozen=True)
+class DuePeriods:
+    starts: tuple[date, ...]
+    #: Es wären mehr als ``MAX_BACKLOG`` Zeiträume fällig; ``starts`` ist dann leer.
+    backlog_exceeded: bool = False
+
+
+def due_periods(
+    next_invoice: date | None,
+    interval: str,
+    anchor_day: int | None,
+    valid_to: date | None,
+    today: date,
+    limit: int = MAX_BACKLOG,
+) -> DuePeriods:
+    """Beginn aller bis ``today`` fälligen Zeiträume ab ``next_invoice``, höchstens bis zum Ende der Zuordnung."""
+    starts: list[date] = []
+    current = next_invoice
+    while current is not None and current <= today and (valid_to is None or current <= valid_to):
+        if len(starts) == limit:
+            return DuePeriods((), backlog_exceeded=True)
+        starts.append(current)
+        current = next_date(current, interval, anchor_day)
+    return DuePeriods(tuple(starts))
+
+
+def following(start: date, interval: str, anchor_day: int | None, valid_to: date | None) -> date | None:
+    """„Nächste Rechnung“ nach dem Zeitraum ab ``start``; ``None``, wenn danach nichts mehr abzurechnen ist."""
+    nxt = next_date(start, interval, anchor_day)
+    if nxt is None or (valid_to is not None and nxt > valid_to):
+        return None
+    return nxt

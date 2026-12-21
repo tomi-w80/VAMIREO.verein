@@ -100,3 +100,18 @@ def notifications_cleanup() -> int:
         )
         db.commit()
     return removed
+
+
+@celery_app.task(name="verein.invoice_drafts_generate")
+def invoice_drafts_generate() -> dict[str, int]:
+    """Fällige Rechnungen als Entwurf zur Freigabe erzeugen (V-B-04, B-12). Wiederholbar ohne Doppelungen."""
+    from app.services import billing
+    from app.services.audit import SYSTEM
+
+    with get_sessionmaker()() as db:
+        result = billing.generate(db, SYSTEM, origin="automatic")
+        db.commit()
+    counts = {"created": result.created, "issues": len(result.issues), "already_billed": result.already_billed}
+    if result.issues:
+        log.info("Rechnungsentwürfe: Fälle zur Prüfung", extra={"counts": counts})
+    return counts

@@ -30,6 +30,7 @@ from app.models import (
     Contact,
     ContributionRate,
     ContributionType,
+    Invoice,
     MemberContribution,
     PaymentTerm,
     TextTemplate,
@@ -545,10 +546,53 @@ def get_assignment(db: Session, assignment_id: uuid.UUID) -> MemberContribution:
     return a
 
 
+def _billed(db: Session, assignment_id: uuid.UUID) -> tuple[bool, date | None]:
+    """Ob Rechnungen zur Zuordnung bestehen und der früheste nicht verworfene abgerechnete Zeitraum."""
+    any_invoice = db.execute(select(Invoice.id).where(Invoice.member_contribution_id == assignment_id).limit(1)).first()
+    first = db.execute(
+        select(func.min(Invoice.period_start)).where(
+            Invoice.member_contribution_id == assignment_id, Invoice.status != "discarded"
+        )
+    ).scalar()
+    return any_invoice is not None, first
+
+
+def _check_end_after_billed(db: Session, assignment_id: uuid.UUID, end: date, field: str) -> None:
+    """Das Ende darf nicht vor einem Zeitraum liegen, für den schon eine (nicht verworfene) Rechnung besteht."""
+    last = db.execute(
+        select(func.max(Invoice.period_start)).where(
+            Invoice.member_contribution_id == assignment_id, Invoice.status != "discarded"
+        )
+    ).scalar()
+    if last is not None and end < last:
+        raise bad_request(
+            f"Für den Zeitraum ab {last:%d.%m.%Y} besteht bereits eine Rechnung. Bitte die Rechnung zuerst verwerfen "
+            "oder ein späteres Datum wählen.",
+            {field: f"Frühestens {last:%d.%m.%Y}"},
+        )
+
+
 def update_assignment(db: Session, a: MemberContribution, version: int, body: AssignmentIn, actor: Actor) -> list[str]:
-    """Korrektur einer Zuordnung (Erfassungsfehler). Für Änderungen ab einem Datum: ``change_assignment``."""
+    """Korrektur einer Zuordnung (Erfassungsfehler). Für Änderungen ab einem Datum: ``change_assignment``.
+
+    Bestehen schon Rechnungen (0.3.1), bleiben Pooleintrag und Intervall fest und der Beginn darf nicht nach dem
+    ersten abgerechneten Zeitraum liegen; solche Änderungen gehen über „Ändern ab“.
+    """
     if a.version != version:
         raise conflict()
+    _, first_billed = _billed(db, a.id)
+    if first_billed is not None:
+        errors: dict[str, str] = {}
+        if body.contribution_type_id != a.contribution_type_id:
+            errors["contribution_type_id"] = "Bereits abgerechnet – bitte „Ändern ab“ verwenden"
+        if (body.interval or a.interval) != a.interval:
+            errors["interval"] = "Bereits abgerechnet – bitte „Ändern ab“ verwenden"
+        if body.valid_from > first_billed:
+            errors["valid_from"] = f"Spätestens {first_billed:%d.%m.%Y} (erster abgerechneter Zeitraum)"
+        if body.valid_to is not None and body.valid_to < first_billed:
+            errors["valid_to"] = "Liegt vor bereits abgerechneten Zeiträumen"
+        if errors:
+            raise bad_request("Zu dieser Zuordnung bestehen bereits Rechnungen.", errors)
     contact = _lock_contact(db, a.contact_id)
     r = _resolve(db, contact, body, own_ids=(a.id,), existing=a)
     before = {c: getattr(a, c) for c in _TRACKED}
@@ -596,6 +640,7 @@ def change_assignment(db: Session, a: MemberContribution, body: AssignmentChange
         )
     if a.valid_to is not None and effective > a.valid_to:
         raise bad_request("Die Zuordnung ist zu diesem Datum bereits beendet.", {"valid_from": "Nach dem Ende"})
+    _check_end_after_billed(db, a.id, effective - timedelta(days=1), "valid_from")
     contact = _lock_contact(db, a.contact_id)
     if contact.archived_at is not None:
         raise bad_request("Archivierte Kontakte können nicht geändert werden.")
@@ -636,6 +681,7 @@ def end_assignment(db: Session, a: MemberContribution, version: int, end: date, 
         raise bad_request("Das Ende liegt vor dem Beginn.", {"valid_to": "Ende liegt vor dem Beginn"})
     if a.valid_to is not None and end > a.valid_to:
         raise bad_request("Die Zuordnung endet bereits früher.", {"valid_to": "Bereits früher beendet"})
+    _check_end_after_billed(db, a.id, end, "valid_to")
     a.valid_to = end
     if a.next_invoice_date is not None and a.next_invoice_date > end:
         a.next_invoice_date = None
@@ -652,7 +698,9 @@ def end_assignment(db: Session, a: MemberContribution, version: int, end: date, 
 
 
 def delete_assignment(db: Session, a: MemberContribution, actor: Actor) -> None:
-    """Erfassungsfehler entfernen. Ab Phase 0.3.1 nur, solange keine Rechnung dazu besteht."""
+    """Erfassungsfehler entfernen; nur, solange keine Rechnung dazu besteht (auch keine verworfene)."""
+    if _billed(db, a.id)[0]:
+        raise bad_request("Zu dieser Zuordnung bestehen Rechnungen. Bitte die Zuordnung beenden statt löschen.")
     successor = db.execute(select(MemberContribution.id).where(MemberContribution.previous_id == a.id)).first()
     if successor:
         raise bad_request("Die Zuordnung hat einen Nachfolger und bleibt als früherer Stand erhalten.")

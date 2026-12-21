@@ -31,10 +31,10 @@ und Spenden (z. B. Normaltarif, ermäßigt) mit einem Betrag je Eintrag, dazu je
 | B-7 | entfällt (keine zeitanteilige Berechnung) | – |
 | B-8 | „Zahlung durch“: abweichender Zahler je Zuordnung (z. B. ein Elternteil) | **entschieden**, umgesetzt in 0.3.0 |
 | B-9 | Individueller Betrag als „zzgl. Betrag“ je Person; festlegen darf, wer das Recht `contributions.write` hat. Eine Begründung wird **nicht** verlangt (Abweichung vom Vorschlag; das Audit-Protokoll hält jede Änderung fest) | **entschieden**, umgesetzt in 0.3.0 |
-| B-10 | Beitragsfrei: Pooleintrag mit 0,00 € ist möglich. Ob dafür eine Rechnung über 0 € entsteht, wird mit 0.3.1 festgelegt (Vorschlag: keine) | offen für 0.3.1 |
-| B-12 | Die nächste Rechnung soll sich **selbst erzeugen**. **Offen:** als Entwurf zur Freigabe (Vorschlag) oder sofort festgeschrieben und versendet? | **Rückfrage**, nötig für 0.3.1 |
+| B-10 | Beitragsfrei: Pooleintrag mit 0,00 € ist möglich. Ob dafür eine Rechnung über 0 € entsteht, ist offen (Vorschlag: keine). Bis zur Antwort entsteht kein Entwurf; der Fall erscheint in 0.3.1 unter „Fälle zur Prüfung“ und „Nächste Rechnung“ bleibt stehen | **offen**, Antwort erbeten |
+| B-12 | Die nächste Rechnung soll sich **selbst erzeugen**, und zwar als **Entwurf mit Freigabe**: täglicher Lauf, Entwurf je fälligem Zeitraum, Prüfung und Freigabe von Hand; keine automatische Festschreibung und kein automatischer Versand | **entschieden** (21.12.2026), umgesetzt in 0.3.1 |
 
-Die übrigen Fragen (B-11, B-13 bis B-15, Teil S und C) sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
+Die übrigen Fragen (B-10, B-11, B-13 bis B-15, Teil S und C) sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
 Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 
 ## Teil B – Beiträge (OE-06)
@@ -81,6 +81,9 @@ Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 
 Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
 
-- B-4 bis B-7 fehlen → betroffene Fälle erscheinen in der Vorschau als „Regel nicht festgelegt“ und werden nicht abgerechnet.
+- B-4 bis B-7 fehlen → betroffene Fälle erscheinen in der Vorschau als „Regel nicht festgelegt“ und werden nicht abgerechnet. Seit B-2 gibt es keine zeitanteilige Berechnung; die Entwürfe folgen den abgeleiteten Regeln B-4/B-5 und werden erst nach Prüfung freigegeben.
+- B-10 fehlt → für 0,00 € entsteht kein Entwurf (Fall zur Prüfung).
+- B-11 fehlt → Freigabe durch jede Person mit `billing.approve`; Vier-Augen nur über getrennte Rollen.
+- B-15 fehlt → Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
 - S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.
 - S-5 und C-3 fehlen → keine E-Rechnungen.

@@ -27,7 +27,7 @@ import {
   TextArea,
   fieldError,
 } from "../../components/ui";
-import { MemberContributions } from "../contributions/MemberContributions";
+import { MemberContributions, MemberInvoices } from "../contributions/MemberContributions";
 
 const TEXT_FIELDS = [
   "number",
@@ -241,7 +241,10 @@ function MemberView({ id }: { id?: string }) {
       {tab === "historie" && m ? (
         <History id={m.id} />
       ) : tab === "beitraege" && m ? (
-        <MemberContributions contactId={m.id} archived={!!m.archived_at} />
+        <>
+          <MemberContributions contactId={m.id} archived={!!m.archived_at} />
+          <MemberInvoices contactId={m.id} />
+        </>
       ) : (
         <form className="card" onSubmit={submit} noValidate>
           <ErrorAlert error={save.error} />

@@ -12,6 +12,7 @@ import { LdapPage } from "./pages/admin/LdapPage";
 import { MailLogPage } from "./pages/admin/MailLogPage";
 import { OrganizationPage } from "./pages/admin/OrganizationPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
+import { BillingPage } from "./pages/contributions/BillingPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
@@ -112,6 +113,14 @@ export function App() {
           element={
             <Guard perm="contributions.read">
               <ContributionsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="abrechnung"
+          element={
+            <Guard perm="billing.prepare|billing.approve">
+              <BillingPage />
             </Guard>
           }
         />

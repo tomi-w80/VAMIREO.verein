@@ -3,6 +3,25 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.1 – 21.12.2026
+
+**Anlass:** Rechnungsentwürfe nach der Festlegung B-12 („Entwurf mit Freigabe“). Testdaten ausschließlich
+erfunden. Für die Erzeugung wird „heute“ im Test festgesetzt (z. B. 01.02.2027), damit die Zeiträume nicht vom
+Testtag abhängen. Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **254 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 2 Unit-Tests (fällige Zeiträume, Grenze von 12 nachzuholenden Zeiträumen), 18 API-Tests Rechnungsentwürfe (Rechte und Rollentrennung, Erzeugung mit Weitersetzen, AT-02 an erzeugten Entwürfen, Zahler, einmalig, Ende, Fälle zur Prüfung, **zwei parallele Läufe in Threads gegen echte PostgreSQL**, Unique-Index, täglicher Hintergrundlauf mit Benachrichtigung, Freigabe einzeln/gesammelt/zurück, Neu berechnen, Verwerfen mit erneuter Abrechnung, Schutz abgerechneter Zuordnungen, Suche und Seiten); LDAP gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Tabelle `invoices`, partieller Unique-Index; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | neu: Menüpunkt „Rechnungsentwürfe“ nur mit `billing.prepare` oder `billing.approve` |
+| End-to-End mit axe | `playwright test` | **10 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: „Nächste Rechnung“ auf heute korrigieren, Fällige jetzt erzeugen (50,00 €), Freigabe über Auswahl, Dialog Verwerfen, Rechnungen im Mitgliederreiter; axe auf der neuen Seite und den Dialogen |
+
+**CI auf GitHub:** Ergebnis wird nach dem Lauf nachgetragen.
+
+**Nicht geprüft:** Der tägliche Zeitplan im laufenden Celery-beat-Dienst (geprüft ist die Aufgabe selbst, direkt
+aufgerufen); Festschreibung, Nummern, PDF und Versand (nicht enthalten).
+
 ## Version 0.3.0 – 21.12.2026
 
 **Anlass:** Beiträge und Spenden nach der Festlegung des Vereins (Pool, zzgl. Betrag, Intervall, nächste Rechnung).

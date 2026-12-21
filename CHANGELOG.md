@@ -3,6 +3,33 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.1] – 2026-12-21
+
+Zweiter Schritt der Phase 0.3 nach der Festlegung des Vereins B-12: **Die nächste Rechnung erzeugt sich selbst – als Entwurf mit Freigabe.** Rechnungsnummer, PDF und Versand folgen mit 0.3.2; **es wird nichts verschickt.** **Nicht produktionsbereit.**
+
+### Neu
+
+- **Rechnungsentwürfe** (verein → Beiträge → Rechnungsentwürfe): Jeden Morgen entsteht für jede Zuordnung, deren Datum „Nächste Rechnung“ erreicht ist, ein Entwurf je fälligem Zeitraum: Betrag des Pooleintrags am Rechnungsdatum zuzüglich des persönlichen Betrags, an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
+- Jeder Zeitraum wird je Zuordnung **nur einmal** abgerechnet, auch wenn zwei Läufe gleichzeitig arbeiten oder ein Lauf wiederholt wird.
+- **Fälle zur Prüfung** statt stiller Annahmen: Ohne Betrag am Rechnungsdatum, bei 0,00 € (B-10 offen), bei archiviertem Mitglied oder Zahler und bei mehr als 12 nachzuholenden Zeiträumen entsteht kein Entwurf; der Fall wird angezeigt und „Nächste Rechnung“ bleibt stehen.
+- **Freigeben** einzeln oder gesammelt, **Freigabe zurücknehmen**, **Neu berechnen** (übernimmt Korrekturen an Zuordnung und Pool in einen Entwurf) und **Verwerfen** mit Grund, auf Wunsch mit erneuter Abrechnung des Zeitraums.
+- Im Reiter „Beiträge & Spenden“ der Mitgliedsmaske stehen die **Rechnungen** des Mitglieds, auch solche, die es als Zahler für andere erhält.
+- Benachrichtigung (Glocke), wenn neue Entwürfe entstanden sind.
+- Rechte `billing.prepare` (vorbereiten) und `billing.approve` (freigeben) und die Standardrolle **„Abrechnung“**. Für ein Vier-Augen-Prinzip lassen sich beide Rechte auf getrennte Rollen verteilen. Die Vergabe verlangt eine Begründung.
+
+### Geändert
+
+- Zuordnungen mit Rechnungen sind geschützt: Sie lassen sich nicht löschen; Pooleintrag und Intervall ändern sich nur über „Ändern ab …“; ein Ende vor einem bereits abgerechneten Zeitraum ist nicht möglich.
+
+### Hinweise zum Update
+
+- Die Migration legt die Tabelle `invoices` an. Der Hintergrunddienst erzeugt täglich um 05:23 Uhr Entwürfe; ein Neustart des Dienstes `worker` übernimmt den Zeitplan (das Update-Skript startet alle Dienste neu).
+- **Vor dem ersten Lauf** bitte „Nächste Rechnung“ der Zuordnungen prüfen: Liegt das Datum in der Vergangenheit, entstehen Entwürfe für alle fälligen Zeiträume bis heute (höchstens 12 je Zuordnung). Entwürfe werden erst nach Freigabe weiterverarbeitet.
+
+### Dokumentation
+
+- Festlegung B-12 in Entscheidungsvorlage 0.3, OE-06 und Feinkonzept (§2.2, §3a, §4); Benutzerhandbuch §8.5, Administrationshandbuch (Rechte, Rolle, täglicher Lauf), Datenmodell §3b, Rollen und Rechte.
+
 ## [0.3.0] – 2026-12-21
 
 Erster Schritt der Phase 0.3 nach der Festlegung des Vereins zum Beitragsmodell: flexibler Pool, zuzüglicher Betrag je Person, Intervall und „Nächste Rechnung“. **Rechnungen werden noch nicht erzeugt** (ab 0.3.1). **Nicht produktionsbereit.**

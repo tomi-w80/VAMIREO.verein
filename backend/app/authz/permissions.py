@@ -23,8 +23,9 @@ def _p(key: str, category: str, description: str, kind: str = "object") -> Permi
 _SYS = "system"
 _MEMBERS = "Mitglieder"
 _CONTRIB = "Beiträge"
+_BILLING = "Abrechnung"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
-# sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden.
+# sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
 # Geplanter Katalog: docs/ROLLEN_RECHTE.md §3.
 CATALOG: tuple[PermissionDef, ...] = (
     _p("members.read", _MEMBERS, "Mitglieder und Kontakte ansehen, Liste und Historie"),
@@ -46,6 +47,16 @@ CATALOG: tuple[PermissionDef, ...] = (
         _CONTRIB,
         "Beitrags- und Spendenpool mit Beträgen, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge "
         "zuordnen, ändern und beenden",
+    ),
+    _p(
+        "billing.prepare",
+        _BILLING,
+        "Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen",
+    ),
+    _p(
+        "billing.approve",
+        _BILLING,
+        "Rechnungsentwürfe freigeben und Freigaben zurücknehmen (vor der Festschreibung)",
     ),
     _p(
         "system.users.manage",
@@ -78,7 +89,7 @@ OBJECT_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "object")
 # Rechte, deren Vergabe Zugriff auf Mitglieder-, Bank- oder Förderdaten eröffnet – Vergabe erfordert eine
 # Begründung.
 PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
-    p.key for p in CATALOG if p.key.startswith(("members.", "contributions."))
+    p.key for p in CATALOG if p.key.startswith(("members.", "contributions.", "billing."))
 )
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
 MFA_SENSITIVE_PREFIX = "system."
@@ -126,6 +137,13 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Beitrags- und Spendenpool, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge zuordnen; "
         "Mitglieder ansehen.",
         frozenset(_with_prefix("contributions.") | {"members.read"}),
+    ),
+    RoleDef(
+        "billing",
+        "Abrechnung",
+        "Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben; Beiträge und Mitglieder ansehen. Für "
+        "ein Vier-Augen-Prinzip lassen sich Vorbereiten und Freigeben auf getrennte Rollen verteilen.",
+        frozenset(_with_prefix("billing.") | {"contributions.read", "members.read"}),
     ),
 )
 

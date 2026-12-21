@@ -18,6 +18,7 @@ from app.models.identity import (
     UserRoleAssignment,
     UserSession,
 )
+from app.models.invoices import Invoice
 from app.models.mail import EmailMessage, EmailTemplate, SmtpConfig
 from app.models.members import (
     Contact,
@@ -62,4 +63,5 @@ __all__ = [
     "MemberContribution",
     "PaymentTerm",
     "TextTemplate",
+    "Invoice",
 ]

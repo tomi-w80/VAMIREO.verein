@@ -110,6 +110,16 @@ erDiagram
 
 Startdaten der Migration: Zahlungsart „Überweisung 30 Tage“ (Standard) und Textbaustein „Standard“, beide änderbar.
 
+## 3b. Rechnungsentwürfe (umgesetzt in 0.3.1, Migration 0004)
+
+| Tabelle | Wesentliche Spalten | Regeln |
+|---|---|---|
+| `invoices` | Zuordnung, Mitglied, Empfänger (Zahler oder Mitglied), Pooleintrag, Intervall, Zeitraum von/bis, Rechnungsdatum (= Zeitraumbeginn), Fälligkeit, Betrag des Pooleintrags, zzgl. Betrag, Summe, Zahlungsart, Textbaustein, Status (`draft`/`approved`/`discarded`), Herkunft (`automatic`/`manual`), erstellt/freigegeben/verworfen mit Person und Zeit, Grund des Verwerfens, `version` | **partieller Unique-Index `uq_invoices_assignment_period`** auf (Zuordnung, Zeitraumbeginn) für alle nicht verworfenen Rechnungen (Schutz gegen Doppelabrechnung, AT-03); Summe = Betrag + zzgl. Betrag; Beträge ≥ 0 (`numeric(12,2)`); verworfen nur mit Grund; freigegeben nur mit Zeitpunkt; alle Fremdschlüssel `RESTRICT` (Zuordnungen und Kontakte mit Rechnungen lassen sich nicht löschen) |
+
+Die Rechnung hält ihre Beträge selbst fest; spätere Änderungen an Pool oder Zuordnung wirken nur über „Neu berechnen“
+eines Entwurfs. Nummer, Festschreibung (unveränderlich), Positionen, Snapshots von Empfänger und Text sowie
+Versandstatus ergänzt 0.3.2 in derselben Tabelle bzw. in `invoice_lines` (§4).
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
@@ -121,7 +131,7 @@ erDiagram
   members ||--o{ member_contributions : Zuordnungen
   members ||--o{ member_bank_accounts : Bankverbindungen
   member_bank_accounts ||--o{ sepa_mandates : Mandate
-  billing_runs ||--o{ invoices : erzeugt
+  member_contributions ||--o{ invoices : "Rechnung je Zeitraum (§3b)"
   invoices ||--o{ invoice_lines : Positionen
   member_contributions ||--o{ invoice_lines : "Periode (eindeutig)"
   bank_accounts ||--o{ bank_transactions : "Originalumsätze"
@@ -141,7 +151,7 @@ erDiagram
 | Bereich | Tabellen | Wichtige Regeln | Phase |
 |---|---|---|---|
 | Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
-| Abrechnung | `billing_runs`, `invoices` (Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
+| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, §3b; ab 0.3.2 Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
 | Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
 | Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
 | Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |

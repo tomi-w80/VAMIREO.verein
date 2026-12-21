@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.3.0 (Phase 0.3.0 – Beiträge und Spenden) |
+| Version | 0.3.1 (Phase 0.3.1 – Rechnungsentwürfe) |
 | Stand | 21.12.2026 |
 | Umfang | Benutzer, Rollen, Organisation (Vereinsstammdaten, Logo), Verzeichnisdienst und Windows-Anmeldung, E-Mail-Versand, Versandprotokoll, E-Mail-Vorlagen, Einstellungen, Audit-Protokoll, Systeminformationen, Update-Mitteilungen. Fachliche Einstellungen (Rechnungsparameter, Banking, Importprofile, Portal) folgen mit ihren Phasen. |
 
@@ -62,6 +62,7 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 | Systemadministration | Technische Verwaltung (Benutzer, Rollen, Organisation, Anbindungen, Vereinseinstellungen, Einstellungen, Vorlagen, Audit-Protokoll), keine fachlichen Rechte |
 | Mitgliederverwaltung | Mitglieder und Kontakte ansehen, anlegen, ändern, archivieren, exportieren und aus WISO importieren |
 | Beitragsverwaltung | Pool der Beiträge und Spenden, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge zuordnen; Mitglieder ansehen (ab 0.3.0) |
+| Abrechnung | Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben; Beiträge und Mitglieder ansehen (ab 0.3.1) |
 
 **Fachliche Rechte (Mitglieder):**
 
@@ -82,7 +83,16 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 
 Für den Reiter in der Mitgliedsmaske und die Suche nach einem abweichenden Zahler braucht die Person zusätzlich `members.read`; die Standardrolle „Beitragsverwaltung“ enthält es.
 
-Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rollen „Mitgliederverwaltung“ und „Beitragsverwaltung“ werden nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
+**Fachliche Rechte (Abrechnung, ab 0.3.1):**
+
+| Recht | Erlaubt |
+|---|---|
+| `billing.prepare` | Rechnungsentwürfe ansehen, fällige Rechnungen sofort erzeugen, Entwürfe neu berechnen und verwerfen |
+| `billing.approve` | Rechnungsentwürfe ansehen, freigeben und Freigaben zurücknehmen |
+
+Die Standardrolle „Abrechnung“ enthält beide Rechte sowie `contributions.read` und `members.read` (für den Reiter in der Mitgliedsmaske). Für ein **Vier-Augen-Prinzip** zwei eigene Rollen anlegen, eine mit `billing.prepare`, eine mit `billing.approve` (jeweils mit `members.read`), und verschiedenen Personen zuweisen. Eine Sperre, die dieselbe Person bei Vorbereitung und Freigabe verhindert, gibt es noch nicht (Entscheidung B-11 offen).
+
+Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rollen „Mitgliederverwaltung“, „Beitragsverwaltung“ und „Abrechnung“ werden nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
 
 Eigene Rollen lassen sich aus den Einzelrechten des Katalogs zusammenstellen. Weitere fachliche Rechte und Standardrollen (Vorstand, Schatzmeister, Kassenprüfung …) kommen mit den Phasen, in denen ihre Funktionen fertig sind. Den geplanten Katalog zeigt `ROLLEN_RECHTE.md`. Bestehende Rollen werden bei einem Update nie verändert; neue Standardrollen werden nur ergänzt.
 
@@ -226,6 +236,8 @@ Am Seitenende: **Logo hochladen** (PNG, JPEG oder WebP, höchstens 1 MB; SVG wir
 | VAMIREO-Anwendungen | VAMIREO.doku, VAMIREO.erp, VAMIREO.project ohne Adresse | Liste mit Name und Adresse, bis zu 20 Einträge, Reihenfolge mit den Pfeilen. Ein Eintrag erscheint unten in der Navigation nur mit Adresse. Nur `https://` (im Testbetrieb auch `http://localhost`). Links öffnen sich in einem neuen Tab und übergeben keine Anmeldedaten. |
 | Aufbewahrung des Audit-Protokolls | 24 Monate | 6–120 Monate; Grundlage für `purge-audit-log` (siehe 10) |
 | Gelesene Benachrichtigungen löschen nach | 90 Tage | 7–730 Tage; täglich um 02:17 Uhr |
+
+**Tägliche Rechnungsentwürfe (ab 0.3.1):** Der Hintergrunddienst (Celery beat im Dienst `worker`) erzeugt täglich um 05:23 Uhr (Europe/Berlin) die fälligen Rechnungen als Entwurf (Benutzerhandbuch §8.5). Der Lauf ist wiederholbar und erzeugt nichts doppelt; fällt er aus, holt der nächste Lauf oder „Fällige jetzt erzeugen“ die Zeiträume nach (höchstens 12 je Zuordnung, darüber hinaus Meldung als Fall zur Prüfung). Er versendet nichts. Personen mit `billing.prepare` oder `billing.approve` erhalten eine Benachrichtigung, wenn neue Entwürfe entstanden sind.
 | Update-Mitteilungen | ein | siehe 12 |
 
 Die Zwei-Faktor-Pflicht für Administration ist immer an und erscheint deshalb nicht als Einstellung.
@@ -299,8 +311,9 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
-- Weitere Vereinseinstellungen: Rechnungsparameter und Rechnungsnummernkreis (ab 0.3.1), Banking, Importprofile, Portal.
-- Rechnungen, Abrechnungslauf und Versand (ab 0.3.1). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Weitere Vereinseinstellungen: Rechnungsparameter und Rechnungsnummernkreis (ab 0.3.2), Banking, Importprofile, Portal.
+- Festschreibung mit Rechnungsnummer, PDF, Storno und Versand von Rechnungen (ab 0.3.2), E-Rechnung (0.3.3). Bis dahin gibt es nur Rechnungsentwürfe und Freigaben. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Eingebautes Vier-Augen-Prinzip bei der Freigabe (Entscheidung B-11).
 - Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.
