@@ -24,16 +24,17 @@ export interface Release {
   body: string;
 }
 
-/** Zerlegt den Changelog in Versionen (Überschriften „## [x.y.z] – Datum“). */
+/**
+ * Zerlegt den Changelog in Versionen (Überschriften „## [x.y.z] – Datum“). Andere Abschnitte, etwa
+ * „## [Unveröffentlicht]“ während einer laufenden Phase, sind keine Version und erscheinen nicht – wie im Backend.
+ */
 export function releases(): Release[] {
   const parts = changelog.split(/^## /m).slice(1);
-  return parts
-    .map((part) => {
-      const nl = part.indexOf("\n");
-      const head = part.slice(0, nl === -1 ? undefined : nl).trim();
-      const body = nl === -1 ? "" : part.slice(nl + 1).trim();
-      const m = /^\[([^\]]+)\]\s*(?:[–-]\s*(.+))?$/.exec(head);
-      return { version: m?.[1] ?? head, date: m?.[2]?.trim() ?? "", body };
-    })
-    .filter((r) => r.body !== "" || r.version !== "Unveröffentlicht");
+  return parts.flatMap((part) => {
+    const nl = part.indexOf("\n");
+    const head = part.slice(0, nl === -1 ? undefined : nl).trim();
+    const body = nl === -1 ? "" : part.slice(nl + 1).trim();
+    const m = /^\[(\d+\.\d+\.\d+)\]\s*(?:[–-]\s*(.+))?$/.exec(head);
+    return m ? [{ version: m[1] ?? head, date: m[2]?.trim() ?? "", body }] : [];
+  });
 }
