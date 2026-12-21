@@ -1,8 +1,10 @@
-"""Rechnungsentwürfe (Phase 0.3.1, V-B-04): Übersicht, fällige Rechnungen erzeugen, prüfen, freigeben, verwerfen.
+"""Rechnungen (Phase 0.3.1, V-B-04; 0.3.3, V-B-06): Übersicht, fällige Rechnungen erzeugen, prüfen, freigeben,
+verwerfen, festschreiben und stornieren.
 
-Rechte: Ansehen mit ``billing.prepare`` oder ``billing.approve``; Erzeugen, Neu berechnen und Verwerfen mit
-``billing.prepare``; Freigeben und Freigabe zurücknehmen mit ``billing.approve``; Abrechnungseinstellungen
-(Vier-Augen-Prinzip, B-11) ändern mit ``billing.settings``. Rechnungen enthalten
+Rechte: Ansehen mit ``billing.prepare``, ``billing.approve`` oder ``invoices.cancel``; Erzeugen, Neu berechnen und
+Verwerfen mit ``billing.prepare``; Freigeben, Freigabe zurücknehmen und Festschreiben mit ``billing.approve``;
+Stornieren mit ``invoices.cancel``; Abrechnungseinstellungen (Vier-Augen-Prinzip, B-11) ändern mit
+``billing.settings``. Rechnungen enthalten
 Mitgliederdaten; der Zugriff auf einzelne Rechnungen und Mitglieder folgt ``visible_or_404``.
 """
 
@@ -19,22 +21,30 @@ from sqlalchemy.orm import Session, aliased
 from app.authn.deps import require_any_object_permission, require_object_permission
 from app.authz.policy import visible_or_404
 from app.authz.principal import Principal
-from app.core.errors import bad_request, conflict
+from app.core.errors import AppError, bad_request, conflict
 from app.core.time import berlin_today
 from app.db.session import get_db
 from app.domain import contributions as dom
 from app.domain.contributions import MAX_BACKLOG
-from app.models import Contact, Invoice
+from app.models import Contact, Invoice, InvoiceCancellation
 from app.services import billing as svc
+from app.services import documents
 from app.services import members as members_svc
 
 router = APIRouter(prefix="/billing", tags=["Abrechnung"])
 _PREPARE, _APPROVE, _SETTINGS = "billing.prepare", "billing.approve", "billing.settings"
-_view = require_any_object_permission(_PREPARE, _APPROVE)
+_CANCEL = "invoices.cancel"
+_view = require_any_object_permission(_PREPARE, _APPROVE, _CANCEL)
 _settings_view = require_any_object_permission(_PREPARE, _APPROVE, _SETTINGS)
 _settings_write = require_object_permission(_SETTINGS)
 _prepare = require_object_permission(_PREPARE)
 _approve = require_object_permission(_APPROVE)
+_cancel = require_object_permission(_CANCEL)
+
+
+def _view_perm(principal: Principal) -> str:
+    """Das Recht, unter dem die angemeldete Person Rechnungen und Mitglieder sieht."""
+    return next(p for p in (_PREPARE, _APPROVE, _CANCEL) if principal.holds(p))
 
 
 def _commit(db: Session) -> None:
@@ -44,6 +54,8 @@ def _commit(db: Session) -> None:
         db.rollback()
         if "uq_invoices_assignment_period" in str(exc.orig):
             raise bad_request("Für diesen Zeitraum besteht bereits eine Rechnung.") from None
+        if "unveränderlich" in str(exc.orig):
+            raise bad_request("Festgeschriebene Rechnungen sind unveränderlich; Korrektur nur per Storno.") from None
         raise conflict() from None
 
 
@@ -57,8 +69,13 @@ class BillingMeta(BaseModel):
     max_backlog: int
     can_prepare: bool
     can_approve: bool
+    can_cancel: bool
     #: Vier-Augen-Prinzip eingeschaltet (B-11)
     four_eyes: bool
+    #: Fehlende Voraussetzungen für jede Festschreibung, z. B. Anschrift des Vereins (leer: keine)
+    finalize_problems: list[str]
+    #: Nächste Nummern je Dokumenttyp im laufenden Jahr (nur Anzeige)
+    next_numbers: dict[str, str]
 
 
 @router.get("/meta", response_model=BillingMeta)
@@ -70,7 +87,12 @@ def meta(principal: Principal = Depends(_view), db: Session = Depends(get_db)) -
         max_backlog=MAX_BACKLOG,
         can_prepare=principal.holds(_PREPARE),
         can_approve=principal.holds(_APPROVE),
+        can_cancel=principal.holds(_CANCEL),
         four_eyes=svc.get_settings(db).four_eyes,
+        finalize_problems=svc.finalize_requirements(db),
+        next_numbers={
+            t: documents.peek_number(db, t, berlin_today().year) for t in ("contribution_invoice", "cancellation")
+        },
     )
 
 
@@ -104,6 +126,14 @@ def put_settings(
 # ------------------------------------------------------------------------------------------ Rechnungen
 
 
+class CancellationOut(BaseModel):
+    number: str
+    issue_date: date
+    reason: str
+    rebill: bool
+    created_at: datetime
+
+
 class InvoiceOut(BaseModel):
     id: uuid.UUID
     member_contribution_id: uuid.UUID
@@ -130,6 +160,14 @@ class InvoiceOut(BaseModel):
     discard_reason: str | None
     #: Vier-Augen-Prinzip: die angemeldete Person darf diesen Entwurf nicht freigeben (B-11)
     approval_blocked: bool = False
+    # Festschreibung (0.3.3)
+    document_type: str
+    document_title: str | None
+    number: str | None
+    issue_date: date | None
+    finalized_at: datetime | None
+    payment_reference: str | None
+    cancellation: CancellationOut | None
     version: int
 
 
@@ -146,7 +184,14 @@ def contact_label(c: Contact) -> str:
     return f"{name} ({c.number})" if c.number else name
 
 
-def _out(inv: Invoice, member: Contact, recipient: Contact, *, blocked: bool = False) -> InvoiceOut:
+def _out(
+    inv: Invoice,
+    member: Contact,
+    recipient: Contact,
+    cancellation: InvoiceCancellation | None = None,
+    *,
+    blocked: bool = False,
+) -> InvoiceOut:
     return InvoiceOut(
         id=inv.id,
         member_contribution_id=inv.member_contribution_id,
@@ -175,6 +220,23 @@ def _out(inv: Invoice, member: Contact, recipient: Contact, *, blocked: bool = F
         discarded_at=inv.discarded_at,
         discard_reason=inv.discard_reason,
         approval_blocked=blocked,
+        document_type=inv.document_type,
+        document_title=(inv.text_snapshot or {}).get("document_title"),
+        number=inv.number,
+        issue_date=inv.issue_date,
+        finalized_at=inv.finalized_at,
+        payment_reference=inv.payment_reference,
+        cancellation=(
+            CancellationOut(
+                number=cancellation.number,
+                issue_date=cancellation.issue_date,
+                reason=cancellation.reason,
+                rebill=cancellation.rebill,
+                created_at=cancellation.created_at,
+            )
+            if cancellation
+            else None
+        ),
         version=inv.version,
     )
 
@@ -189,9 +251,10 @@ _Recipient = aliased(Contact)
 
 def _base_query() -> Select:
     return (
-        select(Invoice, _Member, _Recipient)
+        select(Invoice, _Member, _Recipient, InvoiceCancellation)
         .join(_Member, _Member.id == Invoice.contact_id)
         .join(_Recipient, _Recipient.id == Invoice.recipient_contact_id)
+        .outerjoin(InvoiceCancellation, InvoiceCancellation.invoice_id == Invoice.id)
     )
 
 
@@ -199,12 +262,16 @@ def _with_names(db: Session, principal: Principal, inv: Invoice) -> InvoiceOut:
     member = db.get(Contact, inv.contact_id)
     recipient = db.get(Contact, inv.recipient_contact_id)
     assert member is not None and recipient is not None
-    return _out(inv, member, recipient, blocked=_blocked(db, principal, inv, svc.get_settings(db).four_eyes))
+    cancellation = db.execute(
+        select(InvoiceCancellation).where(InvoiceCancellation.invoice_id == inv.id)
+    ).scalar_one_or_none()
+    four_eyes = svc.get_settings(db).four_eyes
+    return _out(inv, member, recipient, cancellation, blocked=_blocked(db, principal, inv, four_eyes))
 
 
 @router.get("/invoices", response_model=InvoicePage)
 def list_invoices(
-    status: str | None = Query(default="draft", pattern="^(draft|approved|discarded|all)$"),
+    status: str | None = Query(default="draft", pattern="^(draft|approved|finalized|cancelled|discarded|all)$"),
     q: str | None = Query(default=None, max_length=200),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
@@ -223,18 +290,20 @@ def list_invoices(
                 _Member.number.ilike(like),
                 _Recipient.last_name.ilike(like),
                 _Recipient.first_name.ilike(like),
+                Invoice.number.ilike(like),
             )
         )
     sub = stmt.with_only_columns(Invoice.id, Invoice.total).subquery()
     count, total = db.execute(select(func.count(), func.coalesce(func.sum(sub.c.total), 0)).select_from(sub)).one()
-    rows = db.execute(
-        stmt.order_by(Invoice.invoice_date, _Member.last_name, _Member.first_name, Invoice.id)
-        .limit(page_size)
-        .offset((page - 1) * page_size)
-    ).all()
+    order = (
+        (Invoice.number,)
+        if status in ("finalized", "cancelled")
+        else (Invoice.invoice_date, _Member.last_name, _Member.first_name, Invoice.id)
+    )
+    rows = db.execute(stmt.order_by(*order).limit(page_size).offset((page - 1) * page_size)).all()
     four_eyes = svc.get_settings(db).four_eyes
     return InvoicePage(
-        items=[_out(inv, m, r, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r in rows],
+        items=[_out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r, c in rows],
         total_count=count,
         sum_total=Decimal(total),
         page=page,
@@ -247,15 +316,14 @@ def member_invoices(
     contact_id: uuid.UUID, principal: Principal = Depends(_view), db: Session = Depends(get_db)
 ) -> list[InvoiceOut]:
     """Rechnungen eines Mitglieds, auch solche, die es als Zahler für andere erhält."""
-    perm = _PREPARE if principal.holds(_PREPARE) else _APPROVE
-    contact = visible_or_404(principal, perm, members_svc.get_contact(db, contact_id))
+    contact = visible_or_404(principal, _view_perm(principal), members_svc.get_contact(db, contact_id))
     rows = db.execute(
         _base_query()
         .where(or_(Invoice.contact_id == contact.id, Invoice.recipient_contact_id == contact.id))
         .order_by(Invoice.period_start.desc(), Invoice.created_at.desc())
     ).all()
     four_eyes = svc.get_settings(db).four_eyes
-    return [_out(inv, m, r, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r in rows]
+    return [_out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r, c in rows]
 
 
 def _invoice(db: Session, principal: Principal, invoice_id: uuid.UUID, perm: str) -> Invoice:
@@ -345,6 +413,77 @@ def discard(
 ) -> InvoiceOut:
     inv = _invoice(db, principal, invoice_id, _PREPARE)
     svc.discard(db, inv, body, principal.actor)
+    _commit(db)
+    db.refresh(inv)
+    return _with_names(db, principal, inv)
+
+
+@router.post("/invoices/{invoice_id}/finalize", response_model=InvoiceOut)
+def finalize(
+    invoice_id: uuid.UUID, body: svc.VersionIn, principal: Principal = Depends(_approve), db: Session = Depends(get_db)
+) -> InvoiceOut:
+    """Freigegebene Rechnung festschreiben: Rechnungsnummer, Rechnungsdatum, Momentaufnahme; danach unveränderlich."""
+    inv = _invoice(db, principal, invoice_id, _APPROVE)
+    svc.finalize(db, inv, body.version, principal.actor)
+    _commit(db)
+    db.refresh(inv)
+    return _with_names(db, principal, inv)
+
+
+class BulkFinalizeResult(BaseModel):
+    finalized: int
+    skipped: int
+    #: nicht festschreibbar, z. B. fehlende Zahlungsart oder unbrauchbarer Textbaustein
+    failed: int
+    #: Gründe der ersten nicht festschreibbaren Rechnungen (höchstens zehn)
+    messages: list[str]
+    numbers: list[str]
+
+
+@router.post("/invoices/finalize", response_model=BulkFinalizeResult)
+def finalize_many(
+    body: BulkApproveIn, principal: Principal = Depends(_approve), db: Session = Depends(get_db)
+) -> BulkFinalizeResult:
+    """Mehrere freigegebene Rechnungen festschreiben. Die Nummern werden in der Reihenfolge der Auswahl vergeben;
+    eine nicht festschreibbare Rechnung verbraucht keine Nummer (Sicherungspunkt je Rechnung)."""
+    if not body.items or len(body.items) > 500:
+        raise bad_request("Bitte 1 bis 500 Rechnungen auswählen.")
+    if problems := svc.finalize_requirements(db):
+        raise bad_request(" ".join(problems), code="not_finalizable")
+    skipped = failed = 0
+    messages: list[str] = []
+    numbers: list[str] = []
+    for item in body.items:
+        inv = db.get(Invoice, item.id)
+        if inv is None or inv.status != "approved" or inv.version != item.version:
+            skipped += 1
+            continue
+        member = visible_or_404(principal, _APPROVE, db.get(Contact, inv.contact_id))
+        savepoint = db.begin_nested()
+        try:
+            svc.finalize(db, inv, item.version, principal.actor)
+        except AppError as exc:
+            savepoint.rollback()
+            db.refresh(inv)
+            failed += 1
+            if len(messages) < 10:
+                messages.append(f"{contact_label(member)}: {exc.message}")
+            continue
+        savepoint.commit()
+        numbers.append(inv.number or "")
+    _commit(db)
+    return BulkFinalizeResult(
+        finalized=len(numbers), skipped=skipped, failed=failed, messages=messages, numbers=numbers
+    )
+
+
+@router.post("/invoices/{invoice_id}/cancel", response_model=InvoiceOut)
+def cancel(
+    invoice_id: uuid.UUID, body: svc.CancelIn, principal: Principal = Depends(_cancel), db: Session = Depends(get_db)
+) -> InvoiceOut:
+    """Festgeschriebene Rechnung stornieren (Storno mit eigener Nummer), auf Wunsch Zeitraum neu abrechnen."""
+    inv = _invoice(db, principal, invoice_id, _CANCEL)
+    svc.cancel(db, inv, body, principal.actor)
     _commit(db)
     db.refresh(inv)
     return _with_names(db, principal, inv)

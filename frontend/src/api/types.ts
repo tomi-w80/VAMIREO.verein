@@ -232,5 +232,10 @@ export interface Organization {
   exemption_notice_date: string | null;
   exemption_notice_note: string | null;
   creditor_id: string | null;
+  /** Bankverbindung für Überweisungen und den GiroCode auf Rechnungen (B-14, 0.3.3) */
+  bank_account_holder: string | null;
+  iban: string | null;
+  bic: string | null;
+  bank_name: string | null;
   fiscal_year_start_month: number;
 }

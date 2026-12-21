@@ -117,8 +117,19 @@ Startdaten der Migration: Zahlungsart „Überweisung 30 Tage“ (Standard) und 
 | `invoices` | Zuordnung, Mitglied, Empfänger (Zahler oder Mitglied), Pooleintrag, Intervall, Zeitraum von/bis, Rechnungsdatum (= Zeitraumbeginn), Fälligkeit, Betrag des Pooleintrags, zzgl. Betrag, Summe, Zahlungsart, Textbaustein, Status (`draft`/`approved`/`discarded`), Herkunft (`automatic`/`manual`), erstellt/freigegeben/verworfen mit Person und Zeit, Grund des Verwerfens, `version` | **partieller Unique-Index `uq_invoices_assignment_period`** auf (Zuordnung, Zeitraumbeginn) für alle nicht verworfenen Rechnungen (Schutz gegen Doppelabrechnung, AT-03); Summe = Betrag + zzgl. Betrag; Beträge ≥ 0 (`numeric(12,2)`); verworfen nur mit Grund; freigegeben nur mit Zeitpunkt; alle Fremdschlüssel `RESTRICT` (Zuordnungen und Kontakte mit Rechnungen lassen sich nicht löschen) |
 
 Die Rechnung hält ihre Beträge selbst fest; spätere Änderungen an Pool oder Zuordnung wirken nur über „Neu berechnen“
-eines Entwurfs. Nummer, Festschreibung (unveränderlich), Positionen, Snapshots von Empfänger und Text sowie
-Versandstatus ergänzt 0.3.3 in derselben Tabelle bzw. in `invoice_lines` (§4).
+eines Entwurfs.
+
+**Festschreibung und Storno (umgesetzt in 0.3.3, Migration 0007; Festlegungen S-1, S-3, B-14):**
+
+| Tabelle / Spalten | Inhalt | Regeln |
+|---|---|---|
+| `invoices`: `document_type` (`contribution_invoice`, ab 0.3.5 `invoice`), `number`, `issue_date`, `finalized_at`, `finalized_by`, `payment_reference`, `recipient_snapshot`, `issuer_snapshot`, `text_snapshot` (JSONB); Status zusätzlich `finalized`/`cancelled` | Nummer, Rechnungsdatum, Verwendungszweck und Momentaufnahme von Empfänger, Verein (mit Bankverbindung) und gerenderten Texten | Nummer eindeutig; Check `finalized_complete`: festgeschrieben bzw. storniert ⇔ Nummer gesetzt, dann alle Angaben vollständig. **Trigger `invoices_protect_finalized`:** Eine Rechnung mit Nummer ist unveränderlich (Beträge, Zeitraum, Bezüge, Snapshots) und nicht löschbar; erlaubt ist nur der Statuswechsel `finalized` → `cancelled`. Der Unique-Index `uq_invoices_assignment_period` gilt für alle nicht verworfenen und nicht stornierten Rechnungen |
+| `number_counters` | (Dokumenttyp, Jahr) → nächste laufende Nummer | Vergabe unter Zeilensperre in der Transaktion der Festschreibung: lückenlos, ein Abbruch gibt die Nummer zurück (keine Datenbank-Sequenz) |
+| `invoice_cancellations` | Rechnung (eindeutig), eigene Nummer, Datum, Grund, stornierter Betrag (> 0), erneut abrechnen ja/nein, Person und Zeit | **Trigger `invoice_cancellations_immutable`:** weder änderbar noch löschbar |
+
+Format und Überschrift je Dokumenttyp liegen in `settings` (Schlüssel `document_numbers`, sys → Vereinseinstellungen),
+die Bankverbindung des Vereins in `settings` (Schlüssel `organization`). Positionen (`invoice_lines`) folgen mit den
+Erlösen (0.3.5), der Versandstatus mit 0.3.4.
 
 Ab 0.3.2 (Migration 0005): `share_numerator`, `share_denominator`, `share_unit` (`month`/`day`) halten bei anteiliger
 Berechnung nach Geschäftsjahr den angewandten Anteil fest; Betrag und zzgl. Betrag sind dann die anteiligen Werte
@@ -160,7 +171,7 @@ erDiagram
 | Bereich | Tabellen | Wichtige Regeln | Phase |
 |---|---|---|---|
 | Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
-| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, §3b; ab 0.3.3 Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
+| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, Festschreibung und Storno in 0.3.3, §3b), `number_counters`, `invoice_cancellations` (0.3.3), `invoice_lines` (0.3.5) | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
 | Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
 | Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
 | Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |

@@ -19,14 +19,15 @@ describe("isActive", () => {
   });
 });
 
-describe("Rechnungsentwürfe (0.3.1)", () => {
+describe("Rechnungen (0.3.1, 0.3.3)", () => {
   const entry = (perms: string[]) =>
     visibleEntries(WORK_NAV, (p) => holds(new Set(perms), p))
       .flatMap((e) => (isGroup(e) ? e.items : [e]))
       .some((i) => i.to === "/abrechnung");
-  it("erscheinen mit Vorbereitungs- oder Freigaberecht, sonst nicht", () => {
+  it("erscheinen mit Vorbereitungs-, Freigabe- oder Stornorecht, sonst nicht", () => {
     expect(entry(["billing.prepare"])).toBe(true);
     expect(entry(["billing.approve"])).toBe(true);
+    expect(entry(["invoices.cancel"])).toBe(true);
     expect(entry(["contributions.read", "contributions.write"])).toBe(false);
     expect(entry([])).toBe(false);
   });

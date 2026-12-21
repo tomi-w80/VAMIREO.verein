@@ -3,6 +3,29 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht] – 0.3.3 in Arbeit
+
+Vierter Schritt der Phase 0.3 nach den Festlegungen S-1, S-3 und B-14: **Festschreibung mit lückenloser Rechnungsnummer, Storno und Bankverbindung des Vereins.** Briefpapier, PDF mit GiroCode folgen im nächsten Schritt von 0.3.3, der Versand mit 0.3.4; **es wird nichts verschickt.** **Nicht produktionsbereit.**
+
+### Neu
+
+- **Festschreiben** freigegebener Rechnungen (verein → Beiträge → Rechnungen, einzeln oder gesammelt, mit Bestätigung; Recht `billing.approve`): Rechnungsnummer aus dem Nummernkreis des Dokumenttyps, z. B. `BR-2027-00001`, je Jahr fortlaufend und lückenlos – auch bei gleichzeitiger Festschreibung und wenn eine Festschreibung scheitert. Rechnungsdatum ist der Tag der Festschreibung; die Fälligkeit wird frühestens Rechnungsdatum plus Zahlungsziel. Empfänger, Vereinsangaben mit Bankverbindung und die Texte mit eingesetzten Platzhaltern werden festgehalten; Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ (B-14). Danach ist die Rechnung unveränderlich, auch gegen direkte Änderungen in der Datenbank (Trigger).
+- **Stornieren** festgeschriebener Rechnungen mit Grund (neues Recht `invoices.cancel`): Das Storno erhält eine eigene Nummer (`ST-2027-00001`) und verweist auf die Rechnung, die unverändert als „storniert“ erhalten bleibt. Wahlweise wird der Zeitraum erneut abgerechnet.
+- **Dokumenttypen und Rechnungsnummern** (sys → Vereinseinstellungen, Festlegungen S-1 und S-3): Beitragsrechnung (`BR`), Rechnung für Erlöse (`RE`, ab 0.3.5) und Storno (`ST`) mit einstellbarer Überschrift, Präfix und Stellenzahl.
+- **Bankverbindung für Rechnungen** (sys → Organisation): Kontoinhaber, IBAN (mit Prüfziffer), BIC, Kreditinstitut. Der Platzhalter `{vereins_iban}` hat jetzt einen Wert.
+- Die Liste zeigt Rechnungsnummer, Dokumenttyp und Storno; neue Filter „Festgeschrieben“ und „Storniert“; Suche auch nach Rechnungsnummer. Der Menüpunkt heißt jetzt **„Rechnungen“**.
+
+### Geändert
+
+- Festgeschriebene Rechnungen lassen sich nicht mehr verwerfen, neu berechnen oder zurücknehmen – nur stornieren.
+- Stornierte Rechnungen zählen wie verworfene nicht mehr als abgerechneter Zeitraum (z. B. bei „Ändern ab …“ und beim Beenden einer Zuordnung).
+
+### Hinweise zum Update
+
+- Migration 0007 ergänzt die Rechnungen und legt `number_counters` und `invoice_cancellations` mit Schutz-Triggern an. Bestehende Entwürfe und Freigaben bleiben unverändert.
+- Das neue Recht `invoices.cancel` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt das Recht in der Rolle „Abrechnung“ oder in einer eigenen Rolle.
+- Vor dem ersten Festschreiben in sys → Organisation die **Anschrift** und die **IBAN** des Vereins eintragen und in sys → Vereinseinstellungen die **Nummernkreise** prüfen.
+
 ## [0.3.2] – 2026-12-21
 
 Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Dazu nach B-11 ein einschaltbares **Vier-Augen-Prinzip** bei der Freigabe und nach B-15 ein **Abrechnungsbeginn** (Stichtag) für den Übergang aus WISO. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**

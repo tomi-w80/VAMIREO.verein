@@ -45,13 +45,27 @@ function parseNumber(r: Pick<NumberRange, "prefix" | "grouping">, s: string): nu
   const ok = r.grouping ? /^\d{1,3}(\.\d{3})*$/.test(rest) : /^\d+$/.test(rest);
   return ok ? Number(rest.replace(/\./g, "")) : null;
 }
+type DocumentType = "contribution_invoice" | "invoice" | "cancellation";
+const DOCUMENT_TYPES: DocumentType[] = ["contribution_invoice", "invoice", "cancellation"];
+interface DocumentFormat {
+  title: string;
+  prefix: string;
+  width: number;
+}
+type DocumentNumbers = Record<DocumentType, DocumentFormat> & {
+  version: number;
+  /** nächste Nummer je Dokumenttyp im laufenden Jahr */
+  preview: Record<DocumentType, string>;
+  type_labels: Record<DocumentType, string>;
+};
 interface AssociationSettings {
   custom_fields: CustomField[];
   number_range: NumberRange;
   custom_field_types: Record<string, string>;
+  document_numbers: DocumentNumbers;
 }
 
-/** sys → Vereinseinstellungen: Zusatzfelder und Mitgliedsnummernkreis (keine Mitgliederdaten). */
+/** sys → Vereinseinstellungen: Zusatzfelder, Mitgliedsnummernkreis, Dokumenttypen (keine Mitgliederdaten). */
 export function AssociationPage() {
   const q = useQuery({
     queryKey: ["association-settings"],
@@ -60,6 +74,7 @@ export function AssociationPage() {
   const [editing, setEditing] = useState<CustomField | null>(null);
   // Erfolgsmeldung außerhalb der Karte: die Karte wird mit jeder neuen Version neu aufgebaut
   const [rangeSaved, setRangeSaved] = useState(false);
+  const [docsSaved, setDocsSaved] = useState(false);
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorAlert error={q.error} />;
   const types = q.data.custom_field_types;
@@ -69,7 +84,8 @@ export function AssociationPage() {
         <div>
           <h1>Vereinseinstellungen</h1>
           <p className="muted">
-            Einstellungen für die Mitgliederverwaltung. Mitgliederdaten selbst sind hier nicht sichtbar.
+            Einstellungen für Mitgliederverwaltung und Rechnungen. Mitgliederdaten selbst sind hier nicht
+            sichtbar.
           </p>
         </div>
       </div>
@@ -78,6 +94,12 @@ export function AssociationPage() {
         range={q.data.number_range}
         saved={rangeSaved}
         onSaved={setRangeSaved}
+      />
+      <DocumentNumbersCard
+        key={`docs-${q.data.document_numbers.version}`}
+        docs={q.data.document_numbers}
+        saved={docsSaved}
+        onSaved={setDocsSaved}
       />
       <div className="card">
         <h2 className="h4">Zusatzfelder</h2>
@@ -169,8 +191,10 @@ function NumberRangeCard({
   const highest = range.highest_assigned !== null ? parseNumber(range, range.highest_assigned) : null;
   const preview = formatNumber(form, Math.max(form.next, highest !== null ? highest + 1 : 1));
   return (
-    <form className="card" onSubmit={submit}>
-      <h2 className="h4">Mitgliedsnummernkreis</h2>
+    <form className="card" onSubmit={submit} aria-labelledby="number-range-title">
+      <h2 className="h4" id="number-range-title">
+        Mitgliedsnummernkreis
+      </h2>
       <Alert kind="info">
         Nummern behalten die Schreibweise aus WISO mit Tausenderpunkt (z. B. 10.081). Die automatische Vergabe
         setzt oberhalb der höchsten vergebenen Nummer fort; Lücken werden nicht aufgefüllt, einmal vergebene
@@ -228,6 +252,99 @@ function NumberRangeCard({
         <br />
         Nächste Nummer: <strong className="mono">{preview}</strong>
       </p>
+      <button className="btn primary" type="submit" disabled={save.isPending}>
+        Speichern
+      </button>
+    </form>
+  );
+}
+
+/** Dokumenttypen und Nummernkreise (S-1, S-3): ein Kreis je Typ mit Jahr, lückenlos, z. B. BR-2027-00001. */
+function DocumentNumbersCard({
+  docs,
+  saved,
+  onSaved,
+}: {
+  docs: DocumentNumbers;
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
+}) {
+  const [form, setForm] = useState<Record<DocumentType, DocumentFormat>>({
+    contribution_invoice: docs.contribution_invoice,
+    invoice: docs.invoice,
+    cancellation: docs.cancellation,
+  });
+  const save = useAction(
+    () => api.put<DocumentNumbers>("/admin/association/document-numbers", { version: docs.version, ...form }),
+    [["association-settings"], ["billing-meta"]],
+  );
+  const set = (t: DocumentType, patch: Partial<DocumentFormat>) => {
+    setForm({ ...form, [t]: { ...form[t], ...patch } });
+    onSaved(false);
+  };
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    onSaved(false);
+    if (await save.mutateAsync(undefined).catch(() => null)) onSaved(true);
+  }
+  // Laufende Nummer aus der Vorschau des Servers, damit die Anzeige der Eingabe sofort folgt
+  const preview = (t: DocumentType) => {
+    const parts = docs.preview[t].split("-");
+    const n = Number(parts.pop());
+    const year = parts.pop();
+    return `${form[t].prefix}-${year}-${String(n).padStart(form[t].width, "0")}`;
+  };
+  return (
+    <form className="card" onSubmit={submit} aria-labelledby="document-numbers-title">
+      <h2 className="h4" id="document-numbers-title">
+        Dokumenttypen und Rechnungsnummern
+      </h2>
+      <Alert kind="info">
+        Jeder Dokumenttyp hat einen eigenen Nummernkreis mit Jahr, lückenlos vergeben beim Festschreiben. Die
+        laufende Nummer beginnt jedes Jahr bei 1. Bereits vergebene Nummern ändern sich nicht; nach einer
+        Änderung zählt die laufende Nummer weiter. Die Überschrift erscheint auf dem Dokument.
+      </Alert>
+      <ErrorAlert error={save.error} />
+      {saved && !save.isPending && <Alert kind="ok">Gespeichert.</Alert>}
+      {DOCUMENT_TYPES.map((t) => (
+        <fieldset key={t}>
+          <legend>{docs.type_labels[t]}</legend>
+          {t === "invoice" && (
+            <p className="small muted">Für selbst hinterlegte Erlöse; wird ab Version 0.3.5 verwendet.</p>
+          )}
+          <div className="grid-3">
+            <Field
+              label="Überschrift"
+              value={form[t].title}
+              maxLength={60}
+              required
+              error={fieldError(save.error, `${t}.title`)}
+              onChange={(e) => set(t, { title: e.target.value })}
+            />
+            <Field
+              label="Präfix"
+              value={form[t].prefix}
+              maxLength={10}
+              required
+              hint="Buchstaben und Ziffern"
+              error={fieldError(save.error, `${t}.prefix`)}
+              onChange={(e) => set(t, { prefix: e.target.value })}
+            />
+            <Field
+              label="Stellen der laufenden Nummer"
+              type="number"
+              min={3}
+              max={9}
+              value={form[t].width}
+              error={fieldError(save.error, `${t}.width`)}
+              onChange={(e) => set(t, { width: Number(e.target.value) })}
+            />
+          </div>
+          <p className="small">
+            Nächste Nummer: <strong className="mono">{preview(t)}</strong>
+          </p>
+        </fieldset>
+      ))}
       <button className="btn primary" type="submit" disabled={save.isPending}>
         Speichern
       </button>

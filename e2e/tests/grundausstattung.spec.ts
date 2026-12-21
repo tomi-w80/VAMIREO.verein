@@ -159,8 +159,9 @@ test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (T
   await expect(sys.getByRole("link", { name: "Nummern und Zusatzfelder" })).toHaveAttribute("aria-current", "page");
   await page.getByLabel("Automatische Vergabe anbieten").check();
   await expect(page.getByLabel("Tausenderpunkt wie in WISO (10.081)")).toBeChecked(); // OE-08
-  await page.getByLabel("Nächste Nummer").fill("100");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  const range = page.getByRole("form", { name: "Mitgliedsnummernkreis" });
+  await range.getByLabel("Nächste Nummer").fill("100");
+  await range.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   await page.getByRole("row", { name: /INDIVIDUELL1\b/ }).getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByLabel("Beschriftung").fill("Funktion im Verein");
@@ -371,7 +372,7 @@ test("Beiträge: Pool mit Betrag, Zahlungsarten, Textbaustein-Vorschau, Zuordnun
   expect(problems).toEqual([]);
 });
 
-test("Rechnungsentwürfe: fällige Rechnung als Entwurf erzeugen, prüfen, freigeben (V-B-04, B-12)", async ({
+test("Rechnungen: fällige Rechnung als Entwurf erzeugen, prüfen, freigeben (V-B-04, B-12)", async ({
   page,
 }) => {
   const problems = watchProblems(page);
@@ -392,8 +393,8 @@ test("Rechnungsentwürfe: fällige Rechnung als Entwurf erzeugen, prüfen, freig
   await expect(dlg).toBeHidden();
 
   await work.getByRole("button", { name: "Beiträge" }).click();
-  await work.getByRole("link", { name: "Rechnungsentwürfe" }).click();
-  await expect(page.getByRole("heading", { name: "Rechnungsentwürfe", level: 1 })).toBeVisible();
+  await work.getByRole("link", { name: "Rechnungen", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Rechnungen", level: 1 })).toBeVisible();
   await expect(page.getByText(/Heute fällig, noch nicht erzeugt \(50,00 €\)/)).toBeVisible();
   await page.getByRole("button", { name: "Fällige jetzt erzeugen" }).click();
   await expect(page.getByText("1 Entwurf erzeugt.")).toBeVisible();
@@ -497,7 +498,7 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   await axe(page, "Abrechnungseinstellungen");
 
   // Von Hand erzeugte Entwürfe darf dieselbe Person nicht freigeben
-  await work.getByRole("link", { name: "Rechnungsentwürfe" }).click();
+  await work.getByRole("link", { name: "Rechnungen", exact: true }).click();
   await expect(page.getByText("Vier-Augen-Prinzip ist eingeschaltet")).toBeVisible();
   await page.getByRole("button", { name: "Fällige jetzt erzeugen" }).click();
   await expect(page.getByText(/Entw(urf|ürfe) erzeugt\./)).toBeVisible();
@@ -506,5 +507,62 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   await expect(row.getByRole("button", { name: "Freigeben" })).toHaveCount(0);
   await expect(row.getByRole("checkbox")).toHaveCount(0);
   await axe(page, "Rechnungsentwürfe mit Vier-Augen-Prinzip");
+  expect(problems).toEqual([]);
+});
+
+test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Storno mit eigener Nummer (V-B-06, S-1, S-3)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  const year = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }).slice(0, 4);
+  // Anschrift und Bankverbindung des Vereins (Beispiel-IBAN aus Bankdokumentationen, kein echtes Konto)
+  await loginWithCode(page);
+  await page.goto("/app/admin/organisation");
+  await page.getByLabel("Straße und Hausnummer").fill("Musterweg 1");
+  await page.getByLabel("PLZ").fill("01234");
+  await page.getByLabel("Ort").fill("Testhausen");
+  await page.getByLabel("IBAN").fill("DE00 0000 0000 0000 0000 00");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Die IBAN ist ungültig", { exact: false })).toBeVisible();
+  await page.getByLabel("IBAN").fill("DE89 3704 0044 0532 0130 00");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await axe(page, "Organisation mit Bankverbindung");
+  // Nummernkreise unter Vereinseinstellungen
+  await page.goto("/app/admin/verein");
+  await expect(page.getByRole("heading", { name: "Dokumenttypen und Rechnungsnummern" })).toBeVisible();
+  await expect(page.getByText(`BR-${year}-00001`)).toBeVisible();
+  await axe(page, "Vereinseinstellungen Nummernkreise");
+  await page.context().clearCookies();
+
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Rechnungen", exact: true }).click();
+  await page.getByRole("button", { name: "Freigegeben", exact: true }).click();
+  const row = page.getByRole("row", { name: /Neumitglied/ }).first();
+  await row.getByRole("button", { name: "Festschreiben" }).click();
+  const confirm = page.getByRole("dialog", { name: "Bitte bestätigen" });
+  await expect(confirm).toContainText("nur noch stornieren");
+  await axe(page, "Festschreiben bestätigen");
+  await confirm.getByRole("button", { name: "Bestätigen" }).click();
+  await page.getByRole("button", { name: "Festgeschrieben", exact: true }).click();
+  const fixed = page.getByRole("row", { name: new RegExp(`BR-${year}-00001`) });
+  await expect(fixed).toContainText("festgeschrieben");
+  await expect(fixed.getByRole("button", { name: "Verwerfen" })).toHaveCount(0);
+  await axe(page, "Festgeschriebene Rechnungen");
+
+  await fixed.getByRole("button", { name: "Stornieren" }).click();
+  const dlg = page.getByRole("dialog", { name: `Rechnung BR-${year}-00001 stornieren` });
+  await dlg.getByRole("button", { name: "Stornieren" }).click();
+  await expect(dlg.getByText("Bitte prüfen Sie die markierten Eingaben.")).toBeVisible();
+  await dlg.getByLabel("Grund").fill("E2E-Test, fiktive Daten");
+  await axe(page, "Rechnung stornieren");
+  await dlg.getByRole("button", { name: "Stornieren" }).click();
+  await expect(dlg).toBeHidden();
+  await page.getByRole("button", { name: "Storniert", exact: true }).click();
+  await expect(page.getByRole("row", { name: new RegExp(`BR-${year}-00001`) })).toContainText(
+    `Storno ST-${year}-00001`,
+  );
   expect(problems).toEqual([]);
 });

@@ -1,4 +1,5 @@
-"""Sys → Vereinseinstellungen: Zusatzfelder INDIVIDUELL1–20 und Mitgliedsnummernkreis (V-M-02, V-M-03).
+"""Sys → Vereinseinstellungen: Zusatzfelder INDIVIDUELL1–20, Mitgliedsnummernkreis (V-M-02, V-M-03) und
+Dokumenttypen mit Nummernkreisen (0.3.3, Festlegungen S-1 und S-3).
 
 Die Einstellungen enthalten keine Mitgliederdaten. Bei einem Typwechsel wird nur gezählt, wie viele
 vorhandene Werte nicht zum neuen Typ passen; die Werte selbst werden nicht angezeigt.
@@ -12,10 +13,11 @@ from sqlalchemy.orm import Session
 from app.authn.deps import require_system
 from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
+from app.core.time import berlin_today
 from app.db.session import get_db
 from app.models import Contact, CustomFieldDef
 from app.models.members import CUSTOM_FIELD_SLOTS, CUSTOM_FIELD_TYPES
-from app.services import audit
+from app.services import audit, documents
 from app.services import members as svc
 
 router = APIRouter(prefix="/admin/association", tags=["Administration: Vereinseinstellungen"])
@@ -70,10 +72,22 @@ class NumberRangeIn(svc.NumberRange):
     version: int
 
 
+class DocumentNumbersOut(documents.DocumentNumbers):
+    version: int
+    #: nächste Nummer je Dokumenttyp im laufenden Jahr
+    preview: dict[str, str]
+    type_labels: dict[str, str]
+
+
+class DocumentNumbersIn(documents.DocumentNumbers):
+    version: int
+
+
 class AssociationSettings(BaseModel):
     custom_fields: list[CustomFieldOut]
     number_range: NumberRangeOut
     custom_field_types: dict[str, str]
+    document_numbers: DocumentNumbersOut
 
 
 def _fields(db: Session) -> list[CustomFieldOut]:
@@ -108,10 +122,24 @@ def _range(db: Session) -> NumberRangeOut:
     )
 
 
+def _documents(db: Session) -> DocumentNumbersOut:
+    value, version = documents.get_document_numbers(db)
+    year = berlin_today().year
+    return DocumentNumbersOut(
+        **value.model_dump(),
+        version=version,
+        preview={t: documents.peek_number(db, t, year) for t in documents.TYPE_LABELS},
+        type_labels=documents.TYPE_LABELS,
+    )
+
+
 @router.get("", response_model=AssociationSettings)
 def read(_: Principal = Depends(_manage), db: Session = Depends(get_db)) -> AssociationSettings:
     return AssociationSettings(
-        custom_fields=_fields(db), number_range=_range(db), custom_field_types=svc.CUSTOM_TYPE_LABELS
+        custom_fields=_fields(db),
+        number_range=_range(db),
+        custom_field_types=svc.CUSTOM_TYPE_LABELS,
+        document_numbers=_documents(db),
     )
 
 
@@ -185,3 +213,31 @@ def write_range(
     )
     db.commit()
     return _range(db)
+
+
+@router.put("/document-numbers", response_model=DocumentNumbersOut)
+def write_document_numbers(
+    body: DocumentNumbersIn, actor: Principal = Depends(_manage), db: Session = Depends(get_db)
+) -> DocumentNumbersOut:
+    """Überschriften, Präfixe und Stellenzahl der Dokumenttypen. Bereits vergebene Nummern bleiben unverändert;
+    die laufende Nummer eines Jahres zählt nach einer Änderung weiter."""
+    current, version = documents.get_document_numbers(db, lock=True)
+    if version != body.version:
+        raise conflict()
+    new = documents.DocumentNumbers.model_validate(body.model_dump(exclude={"version"}))
+    if clashes := new.prefix_clashes():
+        raise bad_request(
+            "Jeder Dokumenttyp braucht ein eigenes Präfix, sonst wären die Nummern nicht eindeutig.",
+            {f"{t}.prefix": "Präfix bereits vergeben" for t in clashes},
+        )
+    documents.save_document_numbers(db, new, actor.user.id)
+    audit.record(
+        db,
+        "config.document_numbers.updated",
+        actor.actor,
+        object_type="config",
+        object_id="document_numbers",
+        details={"old": current.model_dump(), "new": new.model_dump()},
+    )
+    db.commit()
+    return _documents(db)

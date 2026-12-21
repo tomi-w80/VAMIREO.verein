@@ -26,6 +26,7 @@ _CONTRIB = "Beiträge"
 _BILLING = "Abrechnung"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
 # sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
+# 0.3.3: Festschreibung und Storno.
 # Geplanter Katalog: docs/ROLLEN_RECHTE.md §3.
 CATALOG: tuple[PermissionDef, ...] = (
     _p("members.read", _MEMBERS, "Mitglieder und Kontakte ansehen, Liste und Historie"),
@@ -56,7 +57,13 @@ CATALOG: tuple[PermissionDef, ...] = (
     _p(
         "billing.approve",
         _BILLING,
-        "Rechnungsentwürfe freigeben und Freigaben zurücknehmen (vor der Festschreibung)",
+        "Rechnungsentwürfe freigeben, Freigaben zurücknehmen und freigegebene Rechnungen festschreiben "
+        "(Rechnungsnummer vergeben)",
+    ),
+    _p(
+        "invoices.cancel",
+        _BILLING,
+        "Festgeschriebene Rechnungen stornieren (Storno mit eigener Nummer)",
     ),
     _p(
         "billing.settings",
@@ -94,7 +101,7 @@ OBJECT_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "object")
 # Rechte, deren Vergabe Zugriff auf Mitglieder-, Bank- oder Förderdaten eröffnet – Vergabe erfordert eine
 # Begründung.
 PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
-    p.key for p in CATALOG if p.key.startswith(("members.", "contributions.", "billing."))
+    p.key for p in CATALOG if p.key.startswith(("members.", "contributions.", "billing.", "invoices."))
 )
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
 MFA_SENSITIVE_PREFIX = "system."
@@ -146,10 +153,10 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "billing",
         "Abrechnung",
-        "Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben; Beiträge und Mitglieder ansehen. Für "
-        "ein Vier-Augen-Prinzip lassen sich Vorbereiten und Freigeben auf getrennte Rollen verteilen. Die "
-        "Abrechnungseinstellungen (billing.settings) gehören bewusst nicht dazu.",
-        frozenset({"billing.prepare", "billing.approve", "contributions.read", "members.read"}),
+        "Rechnungsentwürfe prüfen, neu berechnen, verwerfen, freigeben und festschreiben, Rechnungen stornieren; "
+        "Beiträge und Mitglieder ansehen. Für ein Vier-Augen-Prinzip lassen sich Vorbereiten und Freigeben auf "
+        "getrennte Rollen verteilen. Die Abrechnungseinstellungen (billing.settings) gehören bewusst nicht dazu.",
+        frozenset({"billing.prepare", "billing.approve", "invoices.cancel", "contributions.read", "members.read"}),
     ),
 )
 

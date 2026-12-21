@@ -23,7 +23,15 @@ import {
   usePaymentTerms,
   useTextTemplates,
 } from "./ContributionsPage";
-import { DiscardDialog, InvoiceButtons, useBillingMeta, useInvoiceActions } from "./BillingPage";
+import {
+  CancelDialog,
+  CancellationNote,
+  DiscardDialog,
+  InvoiceButtons,
+  InvoiceNumber,
+  useBillingMeta,
+  useInvoiceActions,
+} from "./BillingPage";
 
 type Mode = { kind: "new" } | { kind: "correct"; a: Assignment } | { kind: "change"; a: Assignment };
 
@@ -199,11 +207,12 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
   });
   const actions = useInvoiceActions();
   const [discarding, setDiscarding] = useState<Invoice | null>(null);
+  const [cancelling, setCancelling] = useState<Invoice | null>(null);
   if (!allowed) return null;
   if (list.isLoading || meta.isLoading) return <Loading />;
   if (list.error || meta.error) return <ErrorAlert error={list.error ?? meta.error} />;
   const m = meta.data!;
-  const error = actions.approve.error ?? actions.revoke.error ?? actions.recalculate.error;
+  const error = actions.error;
   return (
     <div className="card">
       <h2>Rechnungen</h2>
@@ -213,7 +222,7 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
           <thead>
             <tr>
               <th>Beitrag/Spende und Zeitraum</th>
-              <th>Rechnungsdatum</th>
+              <th>Nummer / Datum</th>
               <th>Betrag</th>
               <th>Status</th>
               <th>Aktionen</th>
@@ -233,8 +242,7 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
                   )}
                 </td>
                 <td>
-                  {formatDate(inv.invoice_date)}
-                  <div className="small muted">fällig {formatDate(inv.due_date)}</div>
+                  <InvoiceNumber inv={inv} />
                 </td>
                 <td>
                   {formatEuro(inv.total)}
@@ -243,9 +251,16 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
                 <td>
                   <span className={`badge ${INVOICE_BADGE[inv.status]}`}>{m.statuses[inv.status]}</span>
                   {inv.discard_reason && <div className="small">Grund: {inv.discard_reason}</div>}
+                  <CancellationNote inv={inv} />
                 </td>
                 <td className="actions">
-                  <InvoiceButtons meta={m} inv={inv} actions={actions} onDiscard={setDiscarding} />
+                  <InvoiceButtons
+                    meta={m}
+                    inv={inv}
+                    actions={actions}
+                    onDiscard={setDiscarding}
+                    onCancel={setCancelling}
+                  />
                 </td>
               </tr>
             ))}
@@ -260,6 +275,8 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
         </table>
       </div>
       {discarding && <DiscardDialog inv={discarding} onClose={() => setDiscarding(null)} />}
+      {cancelling && <CancelDialog inv={cancelling} onClose={() => setCancelling(null)} />}
+      {actions.confirmElement}
     </div>
   );
 }

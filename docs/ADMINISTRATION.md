@@ -62,7 +62,7 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 | Systemadministration | Technische Verwaltung (Benutzer, Rollen, Organisation, Anbindungen, Vereinseinstellungen, Einstellungen, Vorlagen, Audit-Protokoll), keine fachlichen Rechte |
 | Mitgliederverwaltung | Mitglieder und Kontakte ansehen, anlegen, ändern, archivieren, exportieren und aus WISO importieren |
 | Beitragsverwaltung | Pool der Beiträge und Spenden, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge zuordnen; Mitglieder ansehen (ab 0.3.0) |
-| Abrechnung | Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben; Beiträge und Mitglieder ansehen (ab 0.3.1) |
+| Abrechnung | Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben (ab 0.3.1), Rechnungen festschreiben und stornieren (ab 0.3.3); Beiträge und Mitglieder ansehen |
 
 **Fachliche Rechte (Mitglieder):**
 
@@ -88,9 +88,10 @@ Für den Reiter in der Mitgliedsmaske und die Suche nach einem abweichenden Zahl
 | Recht | Erlaubt |
 |---|---|
 | `billing.prepare` | Rechnungsentwürfe ansehen, fällige Rechnungen sofort erzeugen, Entwürfe neu berechnen und verwerfen |
-| `billing.approve` | Rechnungsentwürfe ansehen, freigeben und Freigaben zurücknehmen |
+| `billing.approve` | Rechnungsentwürfe ansehen, freigeben und Freigaben zurücknehmen; freigegebene Rechnungen festschreiben (ab 0.3.3) |
+| `invoices.cancel` | Rechnungen ansehen und festgeschriebene Rechnungen stornieren (ab 0.3.3) |
 
-Die Standardrolle „Abrechnung“ enthält beide Rechte sowie `contributions.read` und `members.read` (für den Reiter in der Mitgliedsmaske). Für ein **Vier-Augen-Prinzip** zwei eigene Rollen anlegen, eine mit `billing.prepare`, eine mit `billing.approve` (jeweils mit `members.read`), und verschiedenen Personen zuweisen. Zusätzlich gibt es ab 0.3.2 eine eingebaute **Vier-Augen-Sperre** (Entscheidung B-11): Ist sie eingeschaltet, kann niemand einen Entwurf freigeben, den er selbst vorbereitet hat. Als vorbereitet gilt ein Entwurf für die Person, die die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Beitragszuordnung zuletzt geändert hat. Entwürfe aus dem täglichen automatischen Lauf, die niemand bearbeitet hat, darf jede Person mit Freigaberecht freigeben. Die Sperre ist zunächst **aus**. Ein- und ausschalten darf nur, wer das eigene Recht `billing.settings` hat (verein → Beiträge → Abrechnungseinstellungen). Dieses Recht steckt in keiner Standardrolle, auch nicht in „Abrechnung“ und nicht in „Systemadministration“: Für den Vorstand eine eigene Rolle mit `billing.settings` anlegen und zuweisen (Begründung erforderlich). Jede Umstellung steht im Audit-Protokoll (`billing.settings_changed`). Erst einschalten, wenn mindestens zwei Personen `billing.approve` haben. Auf derselben Seite legt diese Rolle den **Abrechnungsbeginn** (Stichtag, B-15) für den Übergang aus WISO fest; bitte vor dem ersten echten Abrechnungslauf setzen (Benutzerhandbuch §8.5, `MIGRATION.md` §4).
+Die Standardrolle „Abrechnung“ enthält diese drei Rechte sowie `contributions.read` und `members.read` (für den Reiter in der Mitgliedsmaske). **Bei einem Update** einer bestehenden Installation erhält die Rolle „Abrechnung“ das neue Recht `invoices.cancel` nicht automatisch, weil bestehende Rollen bei Updates nie verändert werden: Die Administration ergänzt es in der Rolle oder legt eine eigene Rolle zum Stornieren an. Für ein **Vier-Augen-Prinzip** zwei eigene Rollen anlegen, eine mit `billing.prepare`, eine mit `billing.approve` (jeweils mit `members.read`), und verschiedenen Personen zuweisen. Zusätzlich gibt es ab 0.3.2 eine eingebaute **Vier-Augen-Sperre** (Entscheidung B-11): Ist sie eingeschaltet, kann niemand einen Entwurf freigeben, den er selbst vorbereitet hat. Als vorbereitet gilt ein Entwurf für die Person, die die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Beitragszuordnung zuletzt geändert hat. Entwürfe aus dem täglichen automatischen Lauf, die niemand bearbeitet hat, darf jede Person mit Freigaberecht freigeben. Die Sperre ist zunächst **aus**. Ein- und ausschalten darf nur, wer das eigene Recht `billing.settings` hat (verein → Beiträge → Abrechnungseinstellungen). Dieses Recht steckt in keiner Standardrolle, auch nicht in „Abrechnung“ und nicht in „Systemadministration“: Für den Vorstand eine eigene Rolle mit `billing.settings` anlegen und zuweisen (Begründung erforderlich). Jede Umstellung steht im Audit-Protokoll (`billing.settings_changed`). Erst einschalten, wenn mindestens zwei Personen `billing.approve` haben. Auf derselben Seite legt diese Rolle den **Abrechnungsbeginn** (Stichtag, B-15) für den Übergang aus WISO fest; bitte vor dem ersten echten Abrechnungslauf setzen (Benutzerhandbuch §8.5, `MIGRATION.md` §4).
 
 Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rollen „Mitgliederverwaltung“, „Beitragsverwaltung“ und „Abrechnung“ werden nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
 
@@ -180,8 +181,9 @@ Optional lässt sich in der `.env` mit `VEREIN_KERBEROS_SERVICE_PRINCIPAL=HTTP/v
 | Vereinsregister und Vertretung | Registergericht, Registernummer, vertretungsberechtigte Personen mit Funktion | Liste beliebig erweiterbar |
 | Steuerliche Angaben | Finanzamt, Steuernummer, USt-IdNr., Datum und Hinweis des Freistellungsbescheids | vertraulich: nur auf dieser Seite sichtbar; im Audit-Protokoll steht nur „geändert“, nicht der Wert |
 | SEPA-Lastschrift | Gläubiger-Identifikationsnummer | Prüfziffer wird geprüft (ISO 7064); Leerzeichen und Kleinbuchstaben werden vereinheitlicht. Lastschriften selbst folgen in Phase 0.4. |
+| Bankverbindung für Rechnungen (ab 0.3.3) | Kontoinhaber, IBAN, BIC, Kreditinstitut | Erscheint auf Rechnungen für Überweisungen und im Platzhalter `{vereins_iban}` (Festlegung B-14). Die IBAN wird mit Prüfziffer geprüft, Leerzeichen sind erlaubt; Kontoinhaber leer = Name des Vereins. **Ohne IBAN lassen sich Rechnungen mit Zahlungsart Überweisung nicht festschreiben**, ohne Anschrift des Vereins gar keine. Eine Änderung wirkt nur auf künftig festgeschriebene Rechnungen. |
 
-Weitere Angaben aus dem Pflichtenheft (Brief- und Rechnungskopf, Rechnungsnummernkreis, bevorzugtes Vereinskonto) kommen mit den Phasen 0.3 und 0.4.
+Briefkopf und Fuß der Rechnungen kommen vom Briefpapier des Vereins (Festlegung S-4), das mit dem nächsten Schritt von 0.3.3 als PDF hinterlegt wird. Rechnungsnummernkreise: Abschnitt 14.
 
 ### 5.1 Logo
 
@@ -285,7 +287,7 @@ VAMIREO.verein informiert alle Mitarbeitenden per E-Mail, sobald eine neue Versi
 
 ## 14. Vereinseinstellungen: Nummern und Zusatzfelder
 
-**sys → Vereinseinstellungen → Nummern und Zusatzfelder** (Recht `system.association.manage`, in der Rolle „Systemadministration“ enthalten). Die Seite enthält keine Mitgliederdaten.
+**sys → Vereinseinstellungen → Nummern und Zusatzfelder** (Recht `system.association.manage`, in der Rolle „Systemadministration“ enthalten). Die Seite enthält keine Mitglieder- oder Rechnungsdaten.
 
 **Mitgliedsnummernkreis**
 
@@ -299,6 +301,18 @@ VAMIREO.verein informiert alle Mitarbeitenden per E-Mail, sobald eine neue Versi
 
 Die Seite zeigt die **höchste vergebene Nummer** in dieser Schreibweise (auch importierte) und die **nächste Nummer**. Lücken werden nicht aufgefüllt. **Einmal vergebene Nummern werden nie wiederverwendet**, auch nicht nach Archivierung oder Änderung. Entscheidung des Vereins (OE-08): Die Nummern behalten die WISO-Schreibweise mit Tausenderpunkt; ob neue Nummern automatisch vergeben werden, legt der Verein mit dem Häkchen fest.
 
+**Dokumenttypen und Rechnungsnummern** (ab 0.3.3, Festlegungen S-1 und S-3)
+
+Je Dokumenttyp ein eigener Nummernkreis im Format `Präfix-Jahr-laufende Nummer`. Voreinstellung:
+
+| Dokumenttyp | Überschrift | Präfix | Beispiel | Verwendung |
+|---|---|---|---|---|
+| Beitragsrechnung | Beitragsrechnung | `BR` | `BR-2027-00001` | Beiträge und Spenden aus dem Pool (ohne Umsatzsteuer, ohne E-Rechnung) |
+| Rechnung | Rechnung | `RE` | `RE-2027-00001` | selbst hinterlegte Erlöse (ab 0.3.5) |
+| Storno | Storno | `ST` | `ST-2027-00001` | Storno einer festgeschriebenen Rechnung |
+
+Einstellbar sind **Überschrift** (erscheint auf dem Dokument), **Präfix** (Buchstaben und Ziffern, je Typ verschieden) und **Stellen der laufenden Nummer** (3 bis 9). Die Nummer wird erst beim **Festschreiben** vergeben, lückenlos: Schlägt eine Festschreibung fehl, wird die Nummer nicht verbraucht. Die laufende Nummer beginnt jedes Kalenderjahr (Jahr des Rechnungsdatums) bei 1. Bereits vergebene Nummern ändern sich bei einer Änderung nicht; die laufende Nummer zählt weiter. Die Seite zeigt die nächste Nummer je Typ. Jede Änderung steht im Audit-Protokoll (`config.document_numbers.updated`).
+
 **Zusatzfelder (WISO INDIVIDUELL1–20)**
 
 Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO-Felder INDIVIDUELL1–20 nicht (Festlegung des Vereins); die Felder hier sind für eigene Angaben des Vereins und werden beim WISO-Export als INDIVIDUELL1–20 geschrieben. Je Feld: **Beschriftung**, **Typ** (Text, Datum, Zahl, Auswahl, Ja/Nein), bei Auswahl die **Auswahlwerte** (ein Wert je Zeile), **Pflichtfeld** und **In der Mitgliedsmaske anzeigen**.
@@ -311,8 +325,8 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
-- Weitere Vereinseinstellungen: Rechnungsparameter und Rechnungsnummernkreis (ab 0.3.3), Banking, Importprofile, Portal.
-- Festschreibung mit Rechnungsnummer, PDF, Storno und Versand von Rechnungen (ab 0.3.3), E-Rechnung (0.3.4). Bis dahin gibt es nur Rechnungsentwürfe und Freigaben. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Weitere Vereinseinstellungen: Briefpapier als PDF (nächster Schritt von 0.3.3), Banking, Importprofile, Portal.
+- PDF der Rechnungen mit GiroCode (nächster Schritt von 0.3.3), Versand per E-Mail und Druckliste (0.3.4), Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.6). Festschreibung mit Nummer und Storno sind ab 0.3.3 enthalten. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

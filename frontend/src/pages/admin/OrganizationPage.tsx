@@ -228,6 +228,29 @@ function OrganizationForm({
           hint="Wird mit Prüfziffer geprüft, z. B. DE98ZZZ09999999999 (Beispielwert der Bundesbank)"
         />
       </fieldset>
+      <fieldset>
+        <legend>Bankverbindung für Rechnungen</legend>
+        <p className="small muted">
+          Erscheint auf Rechnungen für Überweisungen, im Zahlungshinweis über den Platzhalter{" "}
+          {"{vereins_iban}"} und ab Version 0.3.3 im GiroCode. Ohne IBAN lassen sich Rechnungen mit
+          Zahlungsart Überweisung nicht festschreiben.
+        </p>
+        <Field
+          label="Kontoinhaber"
+          maxLength={70}
+          {...text("bank_account_holder")}
+          hint="Leer: Name des Vereins"
+        />
+        <Field
+          label="IBAN"
+          maxLength={42}
+          autoComplete="off"
+          {...text("iban")}
+          hint="Wird mit Prüfziffer geprüft; Leerzeichen sind erlaubt"
+        />
+        <Field label="BIC" maxLength={11} autoComplete="off" {...text("bic")} hint="Optional" />
+        <Field label="Kreditinstitut" maxLength={200} {...text("bank_name")} />
+      </fieldset>
       <button className="btn primary" type="submit" disabled={save.isPending}>
         Speichern
       </button>

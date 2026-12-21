@@ -38,12 +38,35 @@ from sqlalchemy.orm import Session
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today, utcnow
 from app.domain import contributions as dom
-from app.models import Contact, Invoice, MemberContribution, Setting
+from app.domain import placeholders, sepa
+from app.models import (
+    Contact,
+    Invoice,
+    InvoiceCancellation,
+    MemberContribution,
+    PaymentTerm,
+    Setting,
+    TextTemplate,
+)
+from app.models.invoices import INACTIVE_STATUSES
 from app.services import audit, notifications
 from app.services.audit import Actor
-from app.services.contributions import fiscal_year_start, rates_of, schedule_of
+from app.services.contributions import (
+    TEMPLATE_TEXT_FIELDS,
+    fiscal_year_start,
+    rates_of,
+    schedule_of,
+)
+from app.services.documents import allocate_number, format_date, format_euro, get_document_numbers
+from app.services.organization import get_organization
 
-STATUS_LABELS = {"draft": "Entwurf", "approved": "freigegeben", "discarded": "verworfen"}
+STATUS_LABELS = {
+    "draft": "Entwurf",
+    "approved": "freigegeben",
+    "finalized": "festgeschrieben",
+    "cancelled": "storniert",
+    "discarded": "verworfen",
+}
 ORIGIN_LABELS = {"automatic": "automatisch", "manual": "von Hand angestoßen"}
 
 ISSUE_LABELS = {
@@ -202,7 +225,7 @@ def _exists_for_period(db: Session, assignment_id: uuid.UUID, start: date) -> bo
                 exists().where(
                     Invoice.member_contribution_id == assignment_id,
                     Invoice.period_start == start,
-                    Invoice.status != "discarded",
+                    Invoice.status.not_in(INACTIVE_STATUSES),
                 )
             )
         ).scalar()
@@ -394,6 +417,39 @@ def revoke(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
     audit.record(db, "invoice.approval_revoked", actor, object_type="invoice", object_id=inv.id)
 
 
+def _reset_for_rebill(db: Session, inv: Invoice, actor: Actor) -> None:
+    """„Nächste Rechnung“ der Zuordnung auf den Zeitraum der Rechnung zurücksetzen, damit er neu abgerechnet wird.
+    Nur für die jeweils letzte Rechnung einer Zuordnung, sonst entstünden Doppelabrechnungen."""
+    a = (
+        db.execute(
+            select(MemberContribution)
+            .where(MemberContribution.id == inv.member_contribution_id)
+            .with_for_update(of=MemberContribution)
+        )
+        .unique()
+        .scalar_one()
+    )
+    later = db.execute(
+        select(
+            exists().where(
+                Invoice.member_contribution_id == a.id,
+                Invoice.period_start > inv.period_start,
+                Invoice.status.not_in(INACTIVE_STATUSES),
+            )
+        )
+    ).scalar()
+    if later:
+        raise bad_request(
+            "Für spätere Zeiträume dieser Zuordnung bestehen bereits Rechnungen. Nur die jeweils letzte Rechnung "
+            "lässt sich zur erneuten Abrechnung zurücknehmen.",
+            {"rebill": "Nicht möglich"},
+        )
+    if a.valid_to is not None and inv.period_start > a.valid_to:
+        raise bad_request("Die Zuordnung endet vor diesem Zeitraum.", {"rebill": "Nicht möglich"})
+    a.next_invoice_date = inv.period_start
+    a.updated_by = actor.user_id
+
+
 def discard(db: Session, inv: Invoice, body: DiscardIn, actor: Actor) -> None:
     """Entwurf oder freigegebene Rechnung verwerfen. Mit ``rebill`` wird der Zeitraum wieder fällig."""
     _check_version(inv, body.version)
@@ -402,35 +458,10 @@ def discard(db: Session, inv: Invoice, body: DiscardIn, actor: Actor) -> None:
         raise bad_request("Bitte einen Grund angeben.", {"reason": "Pflichtfeld"})
     if inv.status == "discarded":
         raise bad_request("Die Rechnung ist bereits verworfen.")
+    if inv.status not in ("draft", "approved"):
+        raise bad_request("Festgeschriebene Rechnungen lassen sich nicht verwerfen, nur stornieren.")
     if body.rebill:
-        a = (
-            db.execute(
-                select(MemberContribution)
-                .where(MemberContribution.id == inv.member_contribution_id)
-                .with_for_update(of=MemberContribution)
-            )
-            .unique()
-            .scalar_one()
-        )
-        later = db.execute(
-            select(
-                exists().where(
-                    Invoice.member_contribution_id == a.id,
-                    Invoice.period_start > inv.period_start,
-                    Invoice.status != "discarded",
-                )
-            )
-        ).scalar()
-        if later:
-            raise bad_request(
-                "Für spätere Zeiträume dieser Zuordnung bestehen bereits Rechnungen. Nur die jeweils letzte Rechnung "
-                "lässt sich zur erneuten Abrechnung verwerfen.",
-                {"rebill": "Nicht möglich"},
-            )
-        if a.valid_to is not None and inv.period_start > a.valid_to:
-            raise bad_request("Die Zuordnung endet vor diesem Zeitraum.", {"rebill": "Nicht möglich"})
-        a.next_invoice_date = inv.period_start
-        a.updated_by = actor.user_id
+        _reset_for_rebill(db, inv, actor)
     inv.status, inv.discarded_at, inv.discarded_by = "discarded", utcnow(), actor.user_id
     inv.discard_reason, inv.updated_by = reason, actor.user_id
     db.flush()
@@ -442,6 +473,209 @@ def discard(db: Session, inv: Invoice, body: DiscardIn, actor: Actor) -> None:
         object_id=inv.id,
         details={"rebill": body.rebill},
     )
+
+
+# ------------------------------------------------------------------------------------------ Festschreibung (0.3.3)
+
+#: Ersatztexte, falls weder Zuordnung noch Pool einen Textbaustein haben und kein Standard besteht
+FALLBACK_TEXTS = {
+    "title": "Mitgliedsbeitrag",
+    "line_label": "{tarif} für den Zeitraum {zeitraum_von} bis {zeitraum_bis}",
+    "intro": "",
+    "closing": "{vereinsname}",
+    "payment_note": "",
+}
+
+
+def _person_name(c: Contact) -> str:
+    return " ".join(p for p in (c.first_name, c.last_name) if p) if c.kind == "person" else c.last_name
+
+
+def _address(c: Contact) -> dict[str, Any]:
+    return {
+        "kind": c.kind,
+        "salutation": c.salutation,
+        "title": c.title,
+        "first_name": c.first_name,
+        "last_name": c.last_name,
+        "name_addition": c.name_addition,
+        "street": c.street,
+        "postal_code": c.postal_code,
+        "city": c.city,
+        "country": c.country,
+        "email": c.email,
+        "number": c.number,
+    }
+
+
+def _template(db: Session, inv: Invoice) -> tuple[str | None, dict[str, str]]:
+    tpl = db.get(TextTemplate, inv.text_template_id) if inv.text_template_id else None
+    if tpl is None:
+        tpl = db.execute(select(TextTemplate).where(TextTemplate.is_default.is_(True))).scalar_one_or_none()
+    if tpl is None:
+        return None, dict(FALLBACK_TEXTS)
+    return tpl.name, {f: getattr(tpl, f) for f in TEMPLATE_TEXT_FIELDS}
+
+
+TEMPLATE_FIELD_LABELS = {
+    "title": "Titel",
+    "line_label": "Positionsbezeichnung",
+    "intro": "Einleitung",
+    "closing": "Schluss",
+    "payment_note": "Zahlungshinweis",
+}
+
+
+class FinalizeProblem(Exception):
+    """Festschreiben nicht möglich; die Meldung richtet sich an die Bearbeitung."""
+
+
+def finalize_requirements(db: Session) -> list[str]:
+    """Voraussetzungen, die für alle Festschreibungen gelten (ohne Bezug auf eine einzelne Rechnung)."""
+    org = get_organization(db)
+    problems = []
+    if not org.street or not org.postal_code or not org.city:
+        problems.append("Die Anschrift des Vereins fehlt (sys → Organisation).")
+    return problems
+
+
+def _check_finalizable(db: Session, inv: Invoice, texts: dict[str, str]) -> PaymentTerm:
+    if inv.status != "approved":
+        raise FinalizeProblem("Nur freigegebene Rechnungen lassen sich festschreiben.")
+    if problems := finalize_requirements(db):
+        raise FinalizeProblem(" ".join(problems))
+    term = db.get(PaymentTerm, inv.payment_term_id) if inv.payment_term_id else None
+    if term is None:
+        raise FinalizeProblem(
+            "Für die Rechnung ist keine Zahlungsart hinterlegt. Bitte die Freigabe zurücknehmen, die Zahlungsart in "
+            "der Zuordnung festlegen und den Entwurf neu berechnen."
+        )
+    if term.method == "transfer" and not get_organization(db).iban:
+        raise FinalizeProblem("Für Überweisungen fehlt die Bankverbindung des Vereins (sys → Organisation, IBAN).")
+    # Fehler und Platzhalter ohne Wert (Warnung) blockieren gleichermaßen: Gedruckt würde sonst „{…}“
+    for field_name, text in texts.items():
+        if text_problems := placeholders.check(text):
+            raise FinalizeProblem(
+                f"Der Textbaustein ist nicht verwendbar ({TEMPLATE_FIELD_LABELS[field_name]}: "
+                f"{text_problems[0].message})."
+            )
+    recipient = db.get(Contact, inv.recipient_contact_id)
+    if recipient is None or recipient.archived_at is not None:
+        raise FinalizeProblem("Der Rechnungsempfänger ist archiviert.")
+    return term
+
+
+def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
+    """Freigegebene Rechnung festschreiben (V-B-06): Nummer aus dem Nummernkreis, Rechnungsdatum heute,
+    Momentaufnahme von Empfänger, Verein und Texten, Verwendungszweck (B-14). Danach unveränderlich.
+
+    Fälligkeit: das geplante Fälligkeitsdatum, frühestens aber Rechnungsdatum plus Zahlungsziel – eine verspätet
+    festgeschriebene Rechnung erhält damit immer die volle Zahlungsfrist."""
+    _check_version(inv, version)
+    tpl_name, texts = _template(db, inv)
+    try:
+        term = _check_finalizable(db, inv, texts)
+    except FinalizeProblem as exc:
+        raise bad_request(str(exc), code="not_finalizable") from exc
+    today = berlin_today()
+    member = db.get(Contact, inv.contact_id)
+    recipient = db.get(Contact, inv.recipient_contact_id)
+    assert member is not None and recipient is not None
+    org = get_organization(db)
+    doc = get_document_numbers(db)[0].of(inv.document_type)
+    number = allocate_number(db, inv.document_type, today)
+    due = today + timedelta(days=term.due_days)
+    if inv.due_date is not None and inv.due_date > due:
+        due = inv.due_date
+    reference = f"{number}, {member.number}" if member.number else number
+    values = {
+        "mitgliedsnummer": member.number or "",
+        "anrede": recipient.salutation or "",
+        "name": _person_name(recipient),
+        "zeitraum_von": format_date(inv.period_start),
+        "zeitraum_bis": format_date(inv.period_end),
+        "tarif": inv.contribution_type.name,
+        "betrag": format_euro(inv.total),
+        "rechnungsnummer": number,
+        "faelligkeit": format_date(due),
+        "vereinsname": org.name,
+        "vereins_iban": sepa.format_iban(org.iban) if org.iban else "",
+    }
+    inv.number, inv.issue_date, inv.due_date = number, today, due
+    inv.finalized_at, inv.finalized_by = utcnow(), actor.user_id
+    inv.payment_reference = reference[:140]
+    inv.recipient_snapshot = {
+        **_address(recipient),
+        "member": {"number": member.number, "name": _person_name(member)} if member.id != recipient.id else None,
+    }
+    inv.issuer_snapshot = {
+        "name": org.name,
+        "street": org.street,
+        "postal_code": org.postal_code,
+        "city": org.city,
+        "country": org.country,
+        "email": org.email,
+        "phone": org.phone,
+        "website": org.website,
+        "bank_account_holder": org.bank_account_holder or org.name,
+        "iban": org.iban,
+        "bic": org.bic,
+        "bank_name": org.bank_name,
+    }
+    inv.text_snapshot = {
+        "document_title": doc.title,
+        "template": tpl_name,
+        "payment_method": term.method,
+        "payment_term": term.name,
+        "due_days": term.due_days,
+        **{f: placeholders.render(texts[f], values) for f in TEMPLATE_TEXT_FIELDS},
+    }
+    inv.status, inv.updated_by = "finalized", actor.user_id
+    db.flush()
+    audit.record(db, "invoice.finalized", actor, object_type="invoice", object_id=inv.id, details={"number": number})
+
+
+class CancelIn(VersionIn):
+    reason: str = Field(min_length=1, max_length=500)
+    #: Zeitraum erneut abrechnen (nur bei der jeweils letzten Rechnung einer Zuordnung)
+    rebill: bool = False
+
+
+def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCancellation:
+    """Festgeschriebene Rechnung stornieren (S-1): Storno mit eigener Nummer und Verweis auf das Original.
+    Das Original bleibt unverändert erhalten und wechselt nur in den Zustand „storniert“."""
+    _check_version(inv, body.version)
+    reason = " ".join(body.reason.split())
+    if not reason:
+        raise bad_request("Bitte einen Grund angeben.", {"reason": "Pflichtfeld"})
+    if inv.status == "cancelled":
+        raise bad_request("Die Rechnung ist bereits storniert.")
+    if inv.status != "finalized":
+        raise bad_request("Nur festgeschriebene Rechnungen lassen sich stornieren; Entwürfe werden verworfen.")
+    if body.rebill:
+        _reset_for_rebill(db, inv, actor)
+    today = berlin_today()
+    c = InvoiceCancellation(
+        invoice_id=inv.id,
+        number=allocate_number(db, "cancellation", today),
+        issue_date=today,
+        reason=reason,
+        total=inv.total,
+        rebill=body.rebill,
+        created_by=actor.user_id,
+    )
+    db.add(c)
+    inv.status, inv.updated_by = "cancelled", actor.user_id
+    db.flush()
+    audit.record(
+        db,
+        "invoice.cancelled",
+        actor,
+        object_type="invoice",
+        object_id=inv.id,
+        details={"number": inv.number, "cancellation": c.number, "rebill": body.rebill},
+    )
+    return c
 
 
 # ------------------------------------------------------------------------- Einstellungen, Vier-Augen-Prinzip (B-11)

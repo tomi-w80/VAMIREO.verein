@@ -6,6 +6,7 @@ import {
   INVOICE_BADGE,
   type BillingIssue,
   type BulkApproveResult,
+  type BulkFinalizeResult,
   type BillingMeta,
   type DueInfo,
   type GenerateResult,
@@ -16,11 +17,13 @@ import { api } from "../../api/client";
 import { formatEuro } from "../../api/contributions";
 import { useAction } from "../../api/hooks";
 import { formatDate } from "../../components/format";
-import { Alert, Dialog, ErrorAlert, Loading, TextArea, fieldError } from "../../components/ui";
+import { Alert, Dialog, ErrorAlert, Loading, TextArea, fieldError, useConfirm } from "../../components/ui";
 
 const FILTERS = [
   ["draft", "Entwürfe"],
   ["approved", "Freigegeben"],
+  ["finalized", "Festgeschrieben"],
+  ["cancelled", "Storniert"],
   ["discarded", "Verworfen"],
   ["all", "Alle"],
 ] as const;
@@ -37,15 +40,23 @@ const INVALIDATE = [
 export const useBillingMeta = (enabled = true) =>
   useQuery({ queryKey: ["billing-meta"], queryFn: () => api.get<BillingMeta>("/billing/meta"), enabled });
 
-/** Aktionen je Rechnung (Neu berechnen, Freigeben, Freigabe zurücknehmen, Verwerfen) – auch im Mitgliederreiter. */
+/** Aktionen je Rechnung (Neu berechnen, Freigeben, Freigabe zurücknehmen, Festschreiben) – auch im
+ * Mitgliederreiter. Verwerfen und Stornieren laufen über eigene Dialoge mit Grund. */
 export function useInvoiceActions() {
   const call = (path: string) => (inv: Invoice) =>
     api.post<Invoice>(`/billing/invoices/${inv.id}/${path}`, { version: inv.version });
   const recalculate = useAction(call("recalculate"), INVALIDATE);
   const approve = useAction(call("approve"), INVALIDATE);
   const revoke = useAction(call("revoke"), INVALIDATE);
-  return { recalculate, approve, revoke };
+  const finalize = useAction(call("finalize"), INVALIDATE);
+  const { confirm, element: confirmElement } = useConfirm();
+  const error = recalculate.error ?? approve.error ?? revoke.error ?? finalize.error;
+  return { recalculate, approve, revoke, finalize, confirm, confirmElement, error };
 }
+
+const FINALIZE_TEXT =
+  "Festschreiben vergibt die Rechnungsnummer und setzt das Rechnungsdatum auf heute. Danach lässt sich die " +
+  "Rechnung nicht mehr ändern oder verwerfen, sondern nur noch stornieren.";
 
 export function BillingPage() {
   const meta = useBillingMeta();
@@ -56,14 +67,19 @@ export function BillingPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Rechnungsentwürfe</h1>
+          <h1>Rechnungen</h1>
           <p className="muted">
             Die nächste Rechnung jeder Beitragszuordnung entsteht am Datum „Nächste Rechnung“ automatisch als
-            Entwurf (täglicher Lauf). Prüfen Sie die Entwürfe und geben Sie sie frei. Rechnungsnummer, PDF und
-            Versand folgen mit Version 0.3.3; bis dahin wird nichts verschickt.
+            Entwurf (täglicher Lauf). Prüfen Sie die Entwürfe, geben Sie sie frei und schreiben Sie sie fest:
+            Erst dann erhält die Rechnung ihre Nummer und ist unveränderlich. Korrekturen danach nur per
+            Storno. Versand per E-Mail und Druckliste folgen mit Version 0.3.4; bis dahin wird nichts
+            verschickt.
           </p>
         </div>
       </div>
+      {m.can_approve && m.finalize_problems.length > 0 && (
+        <Alert kind="info">Festschreiben ist noch nicht möglich: {m.finalize_problems.join(" ")}</Alert>
+      )}
       <DueCard meta={m} />
       <InvoiceList meta={m} />
     </>
@@ -202,20 +218,28 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
     queryKey: ["billing-invoices", filter, q.trim(), page],
     queryFn: () => api.get<InvoicePage>(`/billing/invoices?${params}`),
   });
+  const [cancelling, setCancelling] = useState<Invoice | null>(null);
   const actions = useInvoiceActions();
+  const ids = (items: Invoice[]) => ({ items: items.map((i) => ({ id: i.id, version: i.version })) });
   const bulk = useAction(
-    (items: Invoice[]) =>
-      api.post<BulkApproveResult>("/billing/invoices/approve", {
-        items: items.map((i) => ({ id: i.id, version: i.version })),
-      }),
+    (items: Invoice[]) => api.post<BulkApproveResult>("/billing/invoices/approve", ids(items)),
+    INVALIDATE,
+  );
+  const bulkFinalize = useAction(
+    (items: Invoice[]) => api.post<BulkFinalizeResult>("/billing/invoices/finalize", ids(items)),
     INVALIDATE,
   );
   const items = list.data?.items ?? [];
-  const selectable = meta.can_approve ? items.filter((i) => i.status === "draft" && !i.approval_blocked) : [];
+  const selectable = !meta.can_approve
+    ? []
+    : filter === "draft"
+      ? items.filter((i) => i.status === "draft" && !i.approval_blocked)
+      : filter === "approved" && meta.finalize_problems.length === 0
+        ? items.filter((i) => i.status === "approved")
+        : [];
   const chosen = selectable.filter((i) => selected.has(i.id));
   const pages = Math.max(1, Math.ceil((list.data?.total_count ?? 0) / PAGE_SIZE));
-  const error =
-    list.error ?? bulk.error ?? actions.approve.error ?? actions.revoke.error ?? actions.recalculate.error;
+  const error = list.error ?? bulk.error ?? bulkFinalize.error ?? actions.error;
 
   function changeFilter(f: Filter) {
     setFilter(f);
@@ -279,6 +303,30 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
             Ausgewählte freigeben ({chosen.length})
           </button>
         )}
+        {selectable.length > 0 && filter === "approved" && (
+          <button
+            className="btn primary"
+            type="button"
+            disabled={chosen.length === 0 || bulkFinalize.isPending}
+            onClick={async () => {
+              if (!(await actions.confirm(`${chosen.length} Rechnungen festschreiben? ${FINALIZE_TEXT}`)))
+                return;
+              const r = await bulkFinalize.mutateAsync(chosen).catch(() => null);
+              if (r) {
+                setSelected(new Set());
+                setNotice(
+                  `${r.finalized} festgeschrieben` +
+                    (r.numbers.length ? ` (${r.numbers[0]} bis ${r.numbers[r.numbers.length - 1]})` : "") +
+                    (r.skipped ? `, ${r.skipped} übersprungen (zwischenzeitlich geändert)` : "") +
+                    (r.failed ? `, ${r.failed} nicht festschreibbar: ${r.messages.join("; ")}` : "") +
+                    ".",
+                );
+              }
+            }}
+          >
+            Ausgewählte festschreiben ({chosen.length})
+          </button>
+        )}
       </div>
       {meta.four_eyes && (
         <p className="small muted">
@@ -299,7 +347,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                   <th>
                     <input
                       type="checkbox"
-                      aria-label="Alle Entwürfe dieser Seite auswählen"
+                      aria-label="Alle Rechnungen dieser Seite auswählen"
                       checked={chosen.length === selectable.length}
                       onChange={(e) =>
                         setSelected(e.target.checked ? new Set(selectable.map((i) => i.id)) : new Set())
@@ -309,7 +357,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                 )}
                 <th>Mitglied / Empfänger</th>
                 <th>Beitrag/Spende und Zeitraum</th>
-                <th>Rechnungsdatum / fällig</th>
+                <th>Nummer / Datum / fällig</th>
                 <th>Betrag</th>
                 <th>Status</th>
                 <th>Aktionen</th>
@@ -320,10 +368,10 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                 <tr key={inv.id}>
                   {selectable.length > 0 && (
                     <td>
-                      {inv.status === "draft" && !inv.approval_blocked && (
+                      {selectable.includes(inv) && (
                         <input
                           type="checkbox"
-                          aria-label={`Entwurf für ${inv.contact_name} auswählen`}
+                          aria-label={`Rechnung für ${inv.contact_name} auswählen`}
                           checked={selected.has(inv.id)}
                           onChange={() => toggle(inv.id)}
                         />
@@ -343,8 +391,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                     </div>
                   </td>
                   <td>
-                    {formatDate(inv.invoice_date)}
-                    <div className="small muted">fällig {formatDate(inv.due_date)}</div>
+                    <InvoiceNumber inv={inv} />
                   </td>
                   <td>
                     <strong>{formatEuro(inv.total)}</strong>
@@ -359,9 +406,16 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                     <span className={`badge ${INVOICE_BADGE[inv.status]}`}>{meta.statuses[inv.status]}</span>
                     <div className="small muted">{meta.origins[inv.origin] ?? inv.origin}</div>
                     {inv.discard_reason && <div className="small">Grund: {inv.discard_reason}</div>}
+                    <CancellationNote inv={inv} />
                   </td>
                   <td className="actions">
-                    <InvoiceButtons meta={meta} inv={inv} actions={actions} onDiscard={setDiscarding} />
+                    <InvoiceButtons
+                      meta={meta}
+                      inv={inv}
+                      actions={actions}
+                      onDiscard={setDiscarding}
+                      onCancel={setCancelling}
+                    />
                   </td>
                 </tr>
               ))}
@@ -401,7 +455,38 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
         </nav>
       )}
       {discarding && <DiscardDialog inv={discarding} onClose={() => setDiscarding(null)} />}
+      {cancelling && <CancelDialog inv={cancelling} onClose={() => setCancelling(null)} />}
+      {actions.confirmElement}
     </section>
+  );
+}
+
+/** Nummer und Rechnungsdatum der festgeschriebenen Rechnung, sonst das geplante Rechnungsdatum. */
+export function InvoiceNumber({ inv }: { inv: Invoice }) {
+  if (!inv.number)
+    return (
+      <>
+        {formatDate(inv.invoice_date)}
+        <div className="small muted">fällig {formatDate(inv.due_date)}</div>
+      </>
+    );
+  return (
+    <>
+      <strong>{inv.number}</strong>
+      <div className="small muted">
+        {inv.document_title} vom {formatDate(inv.issue_date)}, fällig {formatDate(inv.due_date)}
+      </div>
+    </>
+  );
+}
+
+export function CancellationNote({ inv }: { inv: Invoice }) {
+  if (!inv.cancellation) return null;
+  return (
+    <div className="small">
+      Storno {inv.cancellation.number} vom {formatDate(inv.cancellation.issue_date)}:{" "}
+      {inv.cancellation.reason}
+    </div>
   );
 }
 
@@ -410,11 +495,13 @@ export function InvoiceButtons({
   inv,
   actions,
   onDiscard,
+  onCancel,
 }: {
   meta: BillingMeta;
   inv: Invoice;
   actions: ReturnType<typeof useInvoiceActions>;
   onDiscard: (inv: Invoice) => void;
+  onCancel: (inv: Invoice) => void;
 }) {
   return (
     <>
@@ -433,14 +520,31 @@ export function InvoiceButtons({
           Neu berechnen
         </button>
       )}
+      {meta.can_approve && inv.status === "approved" && meta.finalize_problems.length === 0 && (
+        <button
+          className="btn small primary"
+          type="button"
+          onClick={async () => {
+            if (await actions.confirm(`Rechnung für ${inv.contact_name} festschreiben? ${FINALIZE_TEXT}`))
+              actions.finalize.mutate(inv);
+          }}
+        >
+          Festschreiben
+        </button>
+      )}
       {meta.can_approve && inv.status === "approved" && (
         <button className="btn small" type="button" onClick={() => actions.revoke.mutate(inv)}>
           Freigabe zurücknehmen
         </button>
       )}
-      {meta.can_prepare && inv.status !== "discarded" && (
+      {meta.can_prepare && (inv.status === "draft" || inv.status === "approved") && (
         <button className="btn small danger" type="button" onClick={() => onDiscard(inv)}>
           Verwerfen
+        </button>
+      )}
+      {meta.can_cancel && inv.status === "finalized" && (
+        <button className="btn small danger" type="button" onClick={() => onCancel(inv)}>
+          Stornieren
         </button>
       )}
     </>
@@ -501,6 +605,66 @@ export function DiscardDialog({ inv, onClose }: { inv: Invoice; onClose: () => v
         <p className="small muted">
           Der verworfene Eintrag bleibt mit Grund sichtbar. Ohne erneute Abrechnung bleibt der Zeitraum
           unberechnet.
+        </p>
+      </form>
+    </Dialog>
+  );
+}
+
+export function CancelDialog({ inv, onClose }: { inv: Invoice; onClose: () => void }) {
+  const [reason, setReason] = useState("");
+  const [rebill, setRebill] = useState(false);
+  const cancel = useAction(
+    () => api.post<Invoice>(`/billing/invoices/${inv.id}/cancel`, { version: inv.version, reason, rebill }),
+    INVALIDATE,
+  );
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await cancel.mutateAsync(undefined).catch(() => null)) onClose();
+  }
+  return (
+    <Dialog
+      open
+      title={`Rechnung ${inv.number ?? ""} stornieren`}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button className="btn danger" type="submit" form="cancel-form" disabled={cancel.isPending}>
+            Stornieren
+          </button>
+        </>
+      }
+    >
+      <form id="cancel-form" onSubmit={submit} noValidate>
+        <p>
+          {inv.contact_name}: {inv.contribution_type_name}, {formatDate(inv.period_start)} bis{" "}
+          {formatDate(inv.period_end)}, {formatEuro(inv.total)}
+        </p>
+        <ErrorAlert error={cancel.error} />
+        <TextArea
+          label="Grund"
+          value={reason}
+          onChange={setReason}
+          error={fieldError(cancel.error, "reason")}
+          required
+          maxLength={500}
+        />
+        <label className="check">
+          <input type="checkbox" checked={rebill} onChange={(e) => setRebill(e.target.checked)} />
+          <span>
+            Zeitraum erneut abrechnen („Nächste Rechnung“ wird auf den {formatDate(inv.period_start)}{" "}
+            zurückgesetzt; ein neuer Entwurf entsteht beim nächsten Lauf)
+          </span>
+        </label>
+        {fieldError(cancel.error, "rebill") && (
+          <Alert kind="error">{fieldError(cancel.error, "rebill")}</Alert>
+        )}
+        <p className="small muted">
+          Das Storno erhält eine eigene Nummer und verweist auf die Rechnung. Die Rechnung selbst bleibt
+          unverändert erhalten und wird als „storniert“ geführt.
         </p>
       </form>
     </Dialog>

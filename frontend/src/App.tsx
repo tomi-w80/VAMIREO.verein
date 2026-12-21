@@ -120,7 +120,7 @@ export function App() {
         <Route
           path="abrechnung"
           element={
-            <Guard perm="billing.prepare|billing.approve">
+            <Guard perm="billing.prepare|billing.approve|invoices.cancel">
               <BillingPage />
             </Guard>
           }

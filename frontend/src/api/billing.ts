@@ -1,6 +1,6 @@
-/** Rechnungsentwürfe (Phase 0.3.1, V-B-04; Entscheidung B-12 „Entwurf mit Freigabe“). */
+/** Rechnungen (Phase 0.3.1, V-B-04; Entscheidung B-12 „Entwurf mit Freigabe“; Festschreibung und Storno 0.3.3). */
 
-export type InvoiceStatus = "draft" | "approved" | "discarded";
+export type InvoiceStatus = "draft" | "approved" | "finalized" | "cancelled" | "discarded";
 
 export interface BillingMeta {
   statuses: Record<string, string>;
@@ -9,8 +9,13 @@ export interface BillingMeta {
   max_backlog: number;
   can_prepare: boolean;
   can_approve: boolean;
+  can_cancel: boolean;
   /** Vier-Augen-Prinzip bei der Freigabe eingeschaltet (B-11) */
   four_eyes: boolean;
+  /** Fehlende Voraussetzungen für jede Festschreibung (leer: keine) */
+  finalize_problems: string[];
+  /** Nächste Nummer je Dokumenttyp im laufenden Jahr (nur Anzeige) */
+  next_numbers: Record<string, string>;
 }
 
 /** Abrechnungseinstellungen (B-11); ändern nur mit billing.settings */
@@ -27,6 +32,22 @@ export interface BulkApproveResult {
   skipped: number;
   /** wegen Vier-Augen-Prinzip nicht freigegeben (B-11) */
   blocked: number;
+}
+
+export interface BulkFinalizeResult {
+  finalized: number;
+  skipped: number;
+  failed: number;
+  messages: string[];
+  numbers: string[];
+}
+
+export interface Cancellation {
+  number: string;
+  issue_date: string;
+  reason: string;
+  rebill: boolean;
+  created_at: string;
 }
 
 export interface Invoice {
@@ -56,6 +77,14 @@ export interface Invoice {
   version: number;
   /** Vier-Augen-Prinzip: die angemeldete Person hat diesen Entwurf vorbereitet und darf ihn nicht freigeben (B-11) */
   approval_blocked: boolean;
+  /** Festschreibung (0.3.3) */
+  document_type: string;
+  document_title: string | null;
+  number: string | null;
+  issue_date: string | null;
+  finalized_at: string | null;
+  payment_reference: string | null;
+  cancellation: Cancellation | null;
 }
 
 export interface InvoicePage {
@@ -100,11 +129,13 @@ export interface GenerateResult {
 export const INVOICE_BADGE: Record<InvoiceStatus, string> = {
   draft: "warn",
   approved: "ok",
+  finalized: "ok",
+  cancelled: "",
   discarded: "",
 };
 
-/** Ansehen dürfen Personen mit billing.prepare oder billing.approve (siehe AuthContext.can mit „|“). */
-export const BILLING_VIEW = "billing.prepare|billing.approve";
+/** Ansehen dürfen Personen mit billing.prepare, billing.approve oder invoices.cancel (AuthContext.can mit „|“). */
+export const BILLING_VIEW = "billing.prepare|billing.approve|invoices.cancel";
 
 /** Hinweis an gesperrten Freigaben (B-11). */
 export const FOUR_EYES_HINT =

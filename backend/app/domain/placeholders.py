@@ -22,11 +22,11 @@ PLACEHOLDERS: dict[str, str] = {
     "rechnungsnummer": "Rechnungsnummer",
     "faelligkeit": "Fälligkeitsdatum",
     "vereinsname": "Name des Vereins",
-    "vereins_iban": "IBAN des Vereinskontos (ab Phase 0.4)",
+    "vereins_iban": "IBAN des Vereinskontos (sys → Organisation)",
     "mandatsreferenz": "Mandatsreferenz der SEPA-Lastschrift (ab Phase 0.4)",
 }
 #: Platzhalter, deren Werte erst mit einer späteren Phase verfügbar sind
-NOT_YET_AVAILABLE: frozenset[str] = frozenset({"vereins_iban", "mandatsreferenz"})
+NOT_YET_AVAILABLE: frozenset[str] = frozenset({"mandatsreferenz"})
 
 #: Erfundene Werte für die Vorschau (V-X-04)
 SAMPLE_VALUES: dict[str, str] = {
@@ -37,7 +37,7 @@ SAMPLE_VALUES: dict[str, str] = {
     "zeitraum_bis": "31.12.2027",
     "tarif": "Normaltarif",
     "betrag": "50,00 €",
-    "rechnungsnummer": "BA-2027-00001",
+    "rechnungsnummer": "BR-2027-00001",
     "faelligkeit": "31.01.2027",
     "vereinsname": "Beispielverein e. V.",
     "vereins_iban": "DE00 0000 0000 0000 0000 00",

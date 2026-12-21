@@ -12,6 +12,11 @@ Zuordnung wirken nur nach „Neu berechnen“ eines Entwurfs.
 
 Anteilige Zeiträume (B-4, Abrechnung nach Geschäftsjahr, 0.3.2): ``share_*`` hält den angewandten Anteil fest
 (z. B. 5 von 12 Monaten); ``base_amount`` und ``additional_amount`` sind dann bereits die anteiligen Beträge.
+
+Festschreibung (0.3.3, Festlegungen S-1/S-3 vom 21.12.2026): Eine freigegebene Rechnung erhält beim Festschreiben
+eine lückenlose Nummer aus dem Nummernkreis ihres Dokumenttyps (``number_counters``) und hält Empfänger, Verein,
+Texte und Verwendungszweck als Momentaufnahme fest. Danach ist sie unveränderlich (Datenbank-Trigger, Migration
+0007); korrigiert wird nur über ein **Storno** (``invoice_cancellations``) mit eigener Nummer.
 """
 
 import uuid
@@ -19,13 +24,18 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models._types import check_in, created_at, updated_at, uuid_pk
 from app.models.contributions import ContributionType, MemberContribution
 
-INVOICE_STATUSES = ("draft", "approved", "discarded")
+INVOICE_STATUSES = ("draft", "approved", "finalized", "cancelled", "discarded")
+#: Rechnungen in diesen Zuständen rechnen ihren Zeitraum nicht (mehr) ab
+INACTIVE_STATUSES = ("discarded", "cancelled")
+#: Dokumenttypen (S-1): Beitragsrechnung für den Pool, Rechnung für Erlöse (ab 0.3.5), Storno
+DOCUMENT_TYPES = ("contribution_invoice", "invoice", "cancellation")
 INVOICE_ORIGINS = ("automatic", "manual")
 SHARE_UNITS = ("month", "day")
 
@@ -46,6 +56,13 @@ class Invoice(Base):
             name="share",
         ),
         CheckConstraint("status <> 'approved' OR approved_at IS NOT NULL", name="approved_has_time"),
+        CheckConstraint(check_in("document_type", DOCUMENT_TYPES[:2]), name="document_type"),
+        CheckConstraint(
+            "(status IN ('finalized', 'cancelled')) = (number IS NOT NULL) AND (number IS NULL OR ("
+            "finalized_at IS NOT NULL AND issue_date IS NOT NULL AND recipient_snapshot IS NOT NULL AND "
+            "issuer_snapshot IS NOT NULL AND text_snapshot IS NOT NULL))",
+            name="finalized_complete",
+        ),
         CheckConstraint(
             "status <> 'discarded' OR (discarded_at IS NOT NULL AND discard_reason IS NOT NULL)",
             name="discarded_has_reason",
@@ -55,7 +72,7 @@ class Invoice(Base):
             "member_contribution_id",
             "period_start",
             unique=True,
-            postgresql_where=text("status <> 'discarded'"),
+            postgresql_where=text("status NOT IN ('discarded', 'cancelled')"),
         ),
         Index("ix_invoices_status", "status", "invoice_date"),
         Index("ix_invoices_contact", "contact_id"),
@@ -102,6 +119,20 @@ class Invoice(Base):
     discard_reason: Mapped[str | None] = mapped_column(String(500))
     #: Wer den Entwurf zuletzt neu berechnet hat (Vier-Augen-Prinzip, B-11)
     recalculated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # ---- Festschreibung (0.3.3); nach dem Festschreiben unveränderlich (Trigger)
+    document_type: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="contribution_invoice", server_default="contribution_invoice"
+    )
+    number: Mapped[str | None] = mapped_column(String(40), unique=True)
+    #: Datum des Dokuments (= Tag der Festschreibung, Europe/Berlin); bestimmt das Jahr im Nummernkreis
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finalized_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    #: Verwendungszweck der Überweisung (B-14: „Rechnungsnummer, Mitgliedsnummer“)
+    payment_reference: Mapped[str | None] = mapped_column(String(140))
+    recipient_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    issuer_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    text_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = updated_at()
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
@@ -109,3 +140,39 @@ class Invoice(Base):
 
     contribution_type: Mapped[ContributionType] = relationship(lazy="joined")
     assignment: Mapped[MemberContribution] = relationship(lazy="select")
+
+
+class NumberCounter(Base):
+    """Lückenloser Zähler je Dokumenttyp und Jahr (S-3). Vergabe unter Zeilensperre in derselben Transaktion wie
+    die Festschreibung; keine Datenbank-Sequenz, die bei einem Abbruch Lücken ließe."""
+
+    __tablename__ = "number_counters"
+    __table_args__ = (
+        CheckConstraint(check_in("document_type", DOCUMENT_TYPES), name="document_type"),
+        CheckConstraint("next_value >= 1", name="next_value"),
+    )
+    document_type: Mapped[str] = mapped_column(String(30), primary_key=True)
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    next_value: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class InvoiceCancellation(Base):
+    """Storno einer festgeschriebenen Rechnung (S-1): eigenes Dokument mit eigener Nummer und Verweis auf das
+    Original. Unveränderlich (Trigger); das Original erhält den Zustand ``cancelled``."""
+
+    __tablename__ = "invoice_cancellations"
+    __table_args__ = (CheckConstraint("total > 0", name="total_positive"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    invoice_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("invoices.id", ondelete="RESTRICT"), unique=True, nullable=False
+    )
+    number: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    issue_date: Mapped[date] = mapped_column(Date, nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    #: stornierter Betrag (positiv gespeichert, im Dokument als Gutschrift mit Minus)
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    #: ob der Zeitraum erneut abgerechnet wird („Nächste Rechnung“ zurückgesetzt)
+    rebill: Mapped[bool] = mapped_column(nullable=False, default=False)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

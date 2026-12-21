@@ -51,7 +51,7 @@ export const WORK_NAV: NavEntry[] = [
     icon: "euro",
     items: [
       { to: "/beitraege", label: "Beiträge und Spenden", perm: "contributions.read" },
-      { to: "/abrechnung", label: "Rechnungsentwürfe", perm: "billing.prepare|billing.approve" },
+      { to: "/abrechnung", label: "Rechnungen", perm: "billing.prepare|billing.approve|invoices.cancel" },
       { to: "/abrechnung/einstellungen", label: "Abrechnungseinstellungen", perm: "billing.settings" },
     ],
   },
