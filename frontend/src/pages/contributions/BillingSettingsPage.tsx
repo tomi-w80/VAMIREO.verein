@@ -14,15 +14,24 @@ export function BillingSettingsPage() {
     queryKey: ["billing-settings"],
     queryFn: () => api.get<BillingSettings>("/billing/settings"),
   });
+  // Liegt außerhalb des Formulars: Nach dem Speichern lädt eine neue Version, die das Formular neu aufbaut
+  const [saved, setSaved] = useState(false);
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorAlert error={q.error} />;
   // Neu aufbauen, sobald eine neue Version geladen ist (Formular startet mit dem gespeicherten Stand)
-  return <SettingsForm key={q.data!.version} settings={q.data!} />;
+  return <SettingsForm key={q.data!.version} settings={q.data!} saved={saved} onSaved={setSaved} />;
 }
 
-function SettingsForm({ settings }: { settings: BillingSettings }) {
+function SettingsForm({
+  settings,
+  saved,
+  onSaved: setSaved,
+}: {
+  settings: BillingSettings;
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
+}) {
   const [fourEyes, setFourEyes] = useState(settings.four_eyes);
-  const [saved, setSaved] = useState(false);
   const save = useAction(
     () => api.put<BillingSettings>("/billing/settings", { four_eyes: fourEyes, version: settings.version }),
     [["billing-settings"], ["billing-meta"], ["billing-invoices"], ["member-invoices"]],

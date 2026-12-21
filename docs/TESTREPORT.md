@@ -20,7 +20,10 @@ B-5); danach einschaltbares Vier-Augen-Prinzip bei der Freigabe (Festlegung B-11
 `d451b96`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0005) und images (Trivy)
 **bestanden**. Nach der Korrektur „Ändern ab“ lokal erneut: 285 Backend-Tests, 40 Vitest, 11 E2E bestanden;
 CI ([Lauf 50841868220](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50841868220), Commit `60bc379`): alle vier
-Jobs **bestanden**. Vier-Augen-Prinzip: CI-Ergebnis wird nachgetragen.
+Jobs **bestanden**. Vier-Augen-Prinzip: Der erste CI-Lauf ([50849076334](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50849076334),
+Commit `d00a229`) schlug im neuen E2E-Test fehl: Nach dem Speichern baute das Nachladen der Einstellung das Formular
+neu auf und die Meldung „Gespeichert.“ verschwand (gespeichert war richtig). Behoben, der Test prüft zusätzlich den
+Stand nach dem Neuladen; CI-Ergebnis wird nachgetragen.
 
 **Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).
 

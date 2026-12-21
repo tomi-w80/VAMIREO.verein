@@ -491,6 +491,8 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   await box.check();
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Vier-Augen-Prinzip bei der Freigabe")).toBeChecked();
   await axe(page, "Abrechnungseinstellungen");
 
   // Von Hand erzeugte Entwürfe darf dieselbe Person nicht freigeben
