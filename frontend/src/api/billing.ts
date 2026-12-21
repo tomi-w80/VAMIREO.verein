@@ -1,5 +1,7 @@
 /** Rechnungen (Phase 0.3.1, V-B-04; Entscheidung B-12 „Entwurf mit Freigabe“; Festschreibung und Storno 0.3.3). */
 
+import { API } from "./client";
+
 export type InvoiceStatus = "draft" | "approved" | "finalized" | "cancelled" | "discarded";
 
 export interface BillingMeta {
@@ -140,3 +142,7 @@ export const BILLING_VIEW = "billing.prepare|billing.approve|invoices.cancel";
 /** Hinweis an gesperrten Freigaben (B-11). */
 export const FOUR_EYES_HINT =
   "Vier-Augen-Prinzip: Sie haben diesen Entwurf oder die zugrunde liegende Zuordnung bearbeitet. Die Freigabe muss eine andere Person erteilen.";
+
+/** PDF einer festgeschriebenen Rechnung bzw. ihres Stornos (beim ersten Abruf erzeugt, danach archiviert). */
+export const invoicePdfUrl = (id: string) => `${API}/billing/invoices/${id}/pdf`;
+export const cancellationPdfUrl = (id: string) => `${API}/billing/invoices/${id}/cancellation.pdf`;

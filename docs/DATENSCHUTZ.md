@@ -32,7 +32,9 @@
 | Bankdaten | IBAN, BIC, Kontoinhaber, SEPA-Mandate | 0.4 | geplant |
 | Beiträge und Spenden | Zuordnung je Kontakt: Pooleintrag, persönlicher zzgl. Betrag, Intervall, Zeitraum, nächste Rechnung, abweichender Zahler (Bezug zwischen zwei Personen, z. B. Elternteil), Notiz, Begründung einer Überschneidung | 0.3.0 | `member_contributions` (Pool, Zahlungsarten, Textbausteine ohne Personenbezug) |
 | Rechnungsentwürfe | Mitglied und Empfänger (Zahler), Beitrag, Zeitraum, Beträge, Fälligkeit, Status, freigebende bzw. verwerfende Person mit Zeit und Grund | 0.3.1 | `invoices`; Zugriff nur mit `billing.prepare` oder `billing.approve` (Vergabe mit Begründung); Aufbewahrung nach den Fristen für Rechnungen, sobald festgeschrieben (Löschkonzept OE-15) |
-| Rechnungs- und Finanzdaten | festgeschriebene Rechnungen, Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.3.3–0.5 | geplant |
+| Festgeschriebene Rechnungen und Stornos | Nummer, Momentaufnahme von Empfänger und Anschrift (bei abweichendem Zahler auch Name und Nummer des Mitglieds), Beträge, Verwendungszweck; erzeugte PDFs | 0.3.3 | `invoices`, `invoice_cancellations`, `rendered_documents`; unveränderlich (Aufbewahrungspflicht); Zugriff nur mit `billing.prepare`, `billing.approve` oder `invoices.cancel`; Löschung nach Ablauf der Fristen über das Löschkonzept (OE-15, S-6) |
+| Briefpapier | PDF des Vereins ohne Personenbezug (ggf. Namen des Vorstands im Briefkopf) | 0.3.3 | `letterheads`; nur `system.org.manage` |
+| Finanzdaten | Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.4–0.5 | geplant |
 | Belege | Rechnungen, Kontoauszüge, Förderbescheide | 0.5 | geplant |
 | Portal-Anträge | Antragsdaten, Kenntnisnahmen, Einwilligungen | 0.6 | geplant |
 

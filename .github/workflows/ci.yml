@@ -35,7 +35,8 @@ jobs:
         with: { python-version: "3.12" }
       - name: Abhängigkeiten
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends libkrb5-dev
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libkrb5-dev \
+            libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
           pip install -e "backend[dev]" pip-audit
       - name: Lint
         working-directory: backend

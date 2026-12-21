@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.2 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.3 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Teil B der Entscheidungsvorlage ist vollständig beantwortet (B-13 Versand und B-14 GiroCode fließen in 0.3.3 ein). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.3 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert). **Der Versand fehlt noch.** Nächster Schritt: 0.3.4 – Versand per E-Mail, sonst Druckliste (B-13). Danach 0.3.5 Erlöse und Rechnungen, 0.3.6 E-Rechnung (S-5 bis S-7 offen). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -107,6 +107,18 @@ flowchart LR
 | Abrechnungsbeginn (B-15) | Stichtag in den Abrechnungseinstellungen; früher beginnende Zeiträume ohne Rechnung übersprungen und gezählt, nicht zur Grenze von 12 Zeiträumen gerechnet |
 | Teil C (21.12.2026) | C-1: Versionshistorie bleibt auf Software-Info (freigegebene Abweichung TA-C01); C-2: Beispielexporte E-04–E-07 folgen später; C-3: ADR 0003 angenommen |
 | Offen beim Verein | Teil S (Steuerberatung); B-13/B-14 entschieden, Umsetzung 0.3.3; Lieferung E-04–E-07 |
+
+## 4d. Phase 0.3.3 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegungen des Vereins vom 21.12.2026: S-1 zwei Dokumenttypen (Beitragsrechnung, Rechnung) plus Storno; S-2 Erlöse hinterlegt der Verein selbst (0.3.5); S-3 keine Vorgaben für Nummernkreise; S-4 Briefkopf und Fuß vom Briefpapier als PDF; B-14 Überweisung mit GiroCode |
+| Datenmodell | Migration `20261221_0007` (Festschreibung, Nummernzähler, Storno, Schutz-Trigger) und `20261221_0008` (Briefpapier, archivierte PDFs, Satzspiegel des Stornos, Schutz-Trigger) |
+| Festschreibung | lückenlose Nummer je Dokumenttyp und Jahr unter Zeilensperre, Momentaufnahme von Empfänger, Verein, Texten, Briefpapier und Rändern; unveränderlich auch gegen direkte Datenbankänderungen |
+| Dokumente | PDF lokal mit WeasyPrint, Briefpapier mit pypdf darübergelegt, GiroCode mit segno (ADR 0003); kein Nachladen externer Inhalte; beim ersten Abruf unveränderlich archiviert |
+| Briefpapier | sys → Organisation: Prüfung von Format, Seiten, Verschlüsselung und aktiven Inhalten, Virenprüfung, Ränder nach DIN 5008 einstellbar, Vorschau mit erfundenen Angaben |
+| Zuschnitt | Versand 0.3.4, Erlöse und Rechnungen 0.3.5, E-Rechnung 0.3.6 |
+| Offen beim Verein | S-5 bis S-7, Lieferung E-04–E-07, OE-12, OE-17, OE-18, Abnahme AT-01 |
 
 ## 5. Risiken
 

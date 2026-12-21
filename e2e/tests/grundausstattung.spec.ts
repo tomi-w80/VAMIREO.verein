@@ -100,10 +100,10 @@ test("Organisation: Stammdaten mit Prüfung der Gläubiger-ID, Name erscheint in
   await expect(page.getByRole("heading", { name: "Organisation", level: 1 })).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Musterverein Testhausen e. V.");
   await page.getByLabel("Gläubiger-Identifikationsnummer").fill("DE00ZZZ09999999999");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Prüfziffer", { exact: false }).first()).toBeVisible();
   await page.getByLabel("Gläubiger-Identifikationsnummer").fill("DE98 ZZZ0 9999 9999 99");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   await expect(page.getByRole("banner").getByText("Musterverein Testhausen e. V.")).toBeVisible();
   await axe(page, "Organisation");
@@ -114,10 +114,10 @@ test("Einstellungen: VAMIREO-Anwendungen als Liste, nur https, Link öffnet neue
   await page.goto("/app/admin/einstellungen");
   const first = page.getByRole("listitem", { name: "Anwendung 1" });
   await first.getByLabel("Adresse").fill("http://doku.example.org");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(first.locator(".error")).toBeVisible();
   await first.getByLabel("Adresse").fill("https://doku.example.org");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert. Die Einstellungen gelten ab sofort.")).toBeVisible();
   const link = page.getByRole("navigation", { name: "Weitere VAMIREO-Anwendungen" }).getByRole("link");
   await expect(link).toHaveCount(1);
@@ -148,6 +148,8 @@ const MV_USER = "mv.e2e";
 const MV_START = "Start-Passwort-E2E-2026";
 const MV_PW = "Mitglieder-Passwort-E2E-2026";
 const WISO_FIXTURE = new URL("../../backend/tests/fixtures/wiso/mitglieder_fiktiv.csv", import.meta.url);
+// Frei erfundenes Briefpapier (mit WeasyPrint erzeugt, keine Vereinsdaten)
+const LETTERHEAD_FIXTURE = new URL("../../backend/tests/fixtures/briefpapier/briefpapier_fiktiv.pdf", import.meta.url);
 
 test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (TA-A04, V-M-02, V-M-03)", async ({
   page,
@@ -161,11 +163,11 @@ test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (T
   await expect(page.getByLabel("Tausenderpunkt wie in WISO (10.081)")).toBeChecked(); // OE-08
   const range = page.getByRole("form", { name: "Mitgliedsnummernkreis" });
   await range.getByLabel("Nächste Nummer").fill("100");
-  await range.getByRole("button", { name: "Speichern" }).click();
+  await range.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   await page.getByRole("row", { name: /INDIVIDUELL1\b/ }).getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByLabel("Beschriftung").fill("Funktion im Verein");
-  await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByRole("row", { name: /Funktion im Verein/ })).toBeVisible();
   await axe(page, "Vereinseinstellungen");
   // Die Systemadministration hat keine fachlichen Rechte: kein Menüpunkt, Seite leitet um
@@ -278,7 +280,7 @@ test("Mitgliederliste und Mitgliedsmaske: Suche, Reiter, Speichern, Archivieren 
   await page.getByRole("link", { name: "Ängström" }).click();
   await expect(page.getByRole("heading", { name: "Ängström, Jörg-Søren" })).toBeVisible();
   await page.getByLabel("Ort").fill("Graz");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   for (const tab of ["Mitgliedschaft", "Ansprechpartner", "Zusatzfelder", "Historie"]) {
     await page.getByRole("button", { name: tab, exact: true }).click();
@@ -328,7 +330,7 @@ test("Beiträge: Pool mit Betrag, Zahlungsarten, Textbaustein-Vorschau, Zuordnun
     await dlg.getByLabel("Gültig ab").fill("2020-01-01");
     await dlg.getByLabel("Ausschlussgruppe").fill("Grundbeitrag");
     if (name === "Ermäßigt") await axe(page, "Pooleintrag anlegen");
-    await dlg.getByRole("button", { name: "Speichern" }).click();
+    await dlg.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page.getByRole("row", { name: new RegExp(`${name}.*${amount} €`) })).toBeVisible();
   }
   await axe(page, "Beitragspool");
@@ -357,7 +359,7 @@ test("Beiträge: Pool mit Betrag, Zahlungsarten, Textbaustein-Vorschau, Zuordnun
   await dlg.getByLabel("Beginn").fill("2026-01-01");
   await dlg.getByLabel("Nächste Rechnung").fill("2027-01-01");
   await axe(page, "Zuordnung anlegen");
-  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await dlg.getByRole("button", { name: "Speichern", exact: true }).click();
   const row = page.getByRole("row", { name: /Normaltarif/ });
   await expect(row).toContainText("50,00 €");
   await expect(row).toContainText("Überweisung 30 Tage");
@@ -365,7 +367,7 @@ test("Beiträge: Pool mit Betrag, Zahlungsarten, Textbaustein-Vorschau, Zuordnun
   await page.getByRole("button", { name: "Beitrag oder Spende zuordnen" }).click();
   await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Ermäßigt (20,00 €, Beitrag)" });
   await dlg.getByLabel("Beginn").fill("2026-06-01");
-  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await dlg.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(dlg.getByLabel("Begründung für die Überschneidung")).toBeVisible();
   await dlg.getByRole("button", { name: "Abbrechen" }).click();
   await axe(page, "Mitgliedsmaske Beiträge");
@@ -389,7 +391,7 @@ test("Rechnungen: fällige Rechnung als Entwurf erzeugen, prüfen, freigeben (V-
   await page.getByRole("row", { name: /Normaltarif/ }).getByRole("button", { name: "Korrigieren" }).click();
   const dlg = page.getByRole("dialog");
   await dlg.getByLabel("Nächste Rechnung").fill(today);
-  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await dlg.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(dlg).toBeHidden();
 
   await work.getByRole("button", { name: "Beiträge" }).click();
@@ -439,7 +441,7 @@ test("Beitrag nach Geschäftsjahr: Eintritt unterjährig wird anteilig berechnet
     .getByLabel("Unterjähriger Beginn (z. B. Eintritt)")
     .selectOption({ label: "monatsweise – der angefangene Monat zählt voll" });
   await axe(page, "Pooleintrag nach Geschäftsjahr");
-  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await dlg.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByRole("row", { name: /Jahresbeitrag GJ/ })).toContainText("nach Geschäftsjahr");
 
   await work.getByRole("button", { name: "Mitglieder" }).click();
@@ -451,7 +453,7 @@ test("Beitrag nach Geschäftsjahr: Eintritt unterjährig wird anteilig berechnet
   await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Jahresbeitrag GJ (36,00 €, Beitrag)" });
   await dlg.getByLabel("Beginn").fill("2026-08-15");
   await dlg.getByLabel("Nächste Rechnung").fill("2026-08-15");
-  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await dlg.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(dlg).toBeHidden();
   // 36 € × 5/12 (August bis Dezember) = 15 €, Zeitraum bis zum Ende des Geschäftsjahres
   const row = page.getByRole("row", { name: /Jahresbeitrag GJ/ });
@@ -470,7 +472,7 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   await page.getByRole("button", { name: "Neue Rolle" }).click();
   await page.getByLabel("Name").fill("Vorstand E2E");
   await page.getByRole("checkbox", { name: /billing\.settings/ }).check();
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Vorstand E2E", level: 2 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Abrechnungseinstellungen" })).toHaveCount(0);
   await page.goto("/app/admin/benutzer");
@@ -491,7 +493,7 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   await expect(box).not.toBeChecked(); // Voreinstellung: aus
   await expect(page.getByLabel("Abrechnungsbeginn (Stichtag)")).toHaveValue(""); // B-15: Voreinstellung leer
   await box.check();
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Vier-Augen-Prinzip bei der Freigabe")).toBeChecked();
@@ -522,12 +524,34 @@ test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Sto
   await page.getByLabel("PLZ").fill("01234");
   await page.getByLabel("Ort").fill("Testhausen");
   await page.getByLabel("IBAN").fill("DE00 0000 0000 0000 0000 00");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Die IBAN ist ungültig", { exact: false })).toBeVisible();
   await page.getByLabel("IBAN").fill("DE89 3704 0044 0532 0130 00");
-  await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.").first()).toBeVisible();
   await axe(page, "Organisation mit Bankverbindung");
+  // Briefpapier und Ränder (S-4); Vorschau mit erfundenen Angaben
+  const letterhead = page.getByRole("region", { name: "Briefpapier für Rechnungen" });
+  await expect(letterhead).toContainText("Aktuell ist kein Briefpapier hinterlegt.");
+  await letterhead.getByLabel("PDF auswählen").setInputFiles({
+    name: "briefpapier_fiktiv.pdf",
+    mimeType: "application/pdf",
+    buffer: readFileSync(LETTERHEAD_FIXTURE),
+  });
+  await letterhead.getByRole("button", { name: "Briefpapier übernehmen" }).click();
+  await expect(letterhead.getByText("Briefpapier übernommen.", { exact: false })).toBeVisible();
+  await expect(letterhead).toContainText("Aktuell: briefpapier_fiktiv.pdf (1 Seite");
+  const layout = letterhead.getByRole("form", { name: "Ränder in Millimetern" });
+  await layout.getByLabel("Brieftext ab (Seite 1)").fill("60");
+  await layout.getByRole("button", { name: "Ränder speichern" }).click();
+  await expect(layout.getByText("40 mm", { exact: false })).toBeVisible();
+  await layout.getByLabel("Brieftext ab (Seite 1)").fill("100");
+  await layout.getByRole("button", { name: "Ränder speichern" }).click();
+  await expect(layout.getByText("Gespeichert.")).toBeVisible();
+  const preview = await page.request.get("/api/internal/v1/admin/letterhead/preview");
+  expect(preview.status()).toBe(200);
+  expect((await preview.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  await axe(page, "Organisation mit Briefpapier");
   // Nummernkreise unter Vereinseinstellungen
   await page.goto("/app/admin/verein");
   await expect(page.getByRole("heading", { name: "Dokumenttypen und Rechnungsnummern" })).toBeVisible();
@@ -551,6 +575,11 @@ test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Sto
   await expect(fixed).toContainText("festgeschrieben");
   await expect(fixed.getByRole("button", { name: "Verwerfen" })).toHaveCount(0);
   await axe(page, "Festgeschriebene Rechnungen");
+  // PDF mit GiroCode (B-14), beim ersten Abruf archiviert
+  const downloading = page.waitForEvent("download");
+  await fixed.getByRole("link", { name: `PDF BR-${year}-00001 herunterladen` }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe(`BR-${year}-00001.pdf`);
 
   await fixed.getByRole("button", { name: "Stornieren" }).click();
   const dlg = page.getByRole("dialog", { name: `Rechnung BR-${year}-00001 stornieren` });
@@ -561,8 +590,8 @@ test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Sto
   await dlg.getByRole("button", { name: "Stornieren" }).click();
   await expect(dlg).toBeHidden();
   await page.getByRole("button", { name: "Storniert", exact: true }).click();
-  await expect(page.getByRole("row", { name: new RegExp(`BR-${year}-00001`) })).toContainText(
-    `Storno ST-${year}-00001`,
-  );
+  const cancelled = page.getByRole("row", { name: new RegExp(`BR-${year}-00001`) });
+  await expect(cancelled).toContainText(`Storno ST-${year}-00001`);
+  await expect(cancelled.getByRole("link", { name: `PDF ST-${year}-00001 herunterladen` })).toBeVisible();
   expect(problems).toEqual([]);
 });

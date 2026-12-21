@@ -127,6 +127,17 @@ eines Entwurfs.
 | `number_counters` | (Dokumenttyp, Jahr) → nächste laufende Nummer | Vergabe unter Zeilensperre in der Transaktion der Festschreibung: lückenlos, ein Abbruch gibt die Nummer zurück (keine Datenbank-Sequenz) |
 | `invoice_cancellations` | Rechnung (eindeutig), eigene Nummer, Datum, Grund, stornierter Betrag (> 0), erneut abrechnen ja/nein, Person und Zeit | **Trigger `invoice_cancellations_immutable`:** weder änderbar noch löschbar |
 
+**Briefpapier und PDF (umgesetzt in 0.3.3, Migration 0008; Festlegungen S-4, B-14):**
+
+| Tabelle / Spalten | Inhalt | Regeln |
+|---|---|---|
+| `letterheads` | Dateiname, PDF (`bytea`), SHA-256, Seitenzahl (1 oder 2), aktiv, Person und Zeit des Hochladens | höchstens ein aktives (Teilindex `uq_letterheads_active`); **Trigger `letterheads_protect`:** nicht löschbar, Inhalt unveränderlich, nur „aktiv“ darf wechseln |
+| `rendered_documents` | Rechnung, Art (`invoice`/`cancellation`), Nummer, PDF (`bytea`), SHA-256, Zeit | eindeutig je Rechnung und Art; **Trigger `rendered_documents_immutable`:** weder änderbar noch löschbar; Fremdschlüssel `RESTRICT` |
+| `invoice_cancellations.layout_snapshot` (JSONB) | Überschrift, Absender und Briefpapier mit Rändern zum Zeitpunkt des Stornos | wie die übrige Storno-Zeile unveränderlich |
+
+Die Momentaufnahme der Rechnung enthält in `issuer_snapshot.layout` die Kennung des Briefpapiers und die Ränder zum
+Zeitpunkt der Festschreibung. Ränder und Optionen liegen in `settings` (Schlüssel `document_layout`).
+
 Format und Überschrift je Dokumenttyp liegen in `settings` (Schlüssel `document_numbers`, sys → Vereinseinstellungen),
 die Bankverbindung des Vereins in `settings` (Schlüssel `organization`). Positionen (`invoice_lines`) folgen mit den
 Erlösen (0.3.5), der Versandstatus mit 0.3.4.
@@ -171,7 +182,7 @@ erDiagram
 | Bereich | Tabellen | Wichtige Regeln | Phase |
 |---|---|---|---|
 | Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
-| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, Festschreibung und Storno in 0.3.3, §3b), `number_counters`, `invoice_cancellations` (0.3.3), `invoice_lines` (0.3.5) | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
+| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, Festschreibung und Storno in 0.3.3, §3b), `number_counters`, `invoice_cancellations`, `letterheads`, `rendered_documents` (0.3.3), `invoice_lines` (0.3.5) | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
 | Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
 | Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
 | Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |

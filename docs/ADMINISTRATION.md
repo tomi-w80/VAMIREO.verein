@@ -183,11 +183,23 @@ Optional lässt sich in der `.env` mit `VEREIN_KERBEROS_SERVICE_PRINCIPAL=HTTP/v
 | SEPA-Lastschrift | Gläubiger-Identifikationsnummer | Prüfziffer wird geprüft (ISO 7064); Leerzeichen und Kleinbuchstaben werden vereinheitlicht. Lastschriften selbst folgen in Phase 0.4. |
 | Bankverbindung für Rechnungen (ab 0.3.3) | Kontoinhaber, IBAN, BIC, Kreditinstitut | Erscheint auf Rechnungen für Überweisungen und im Platzhalter `{vereins_iban}` (Festlegung B-14). Die IBAN wird mit Prüfziffer geprüft, Leerzeichen sind erlaubt; Kontoinhaber leer = Name des Vereins. **Ohne IBAN lassen sich Rechnungen mit Zahlungsart Überweisung nicht festschreiben**, ohne Anschrift des Vereins gar keine. Eine Änderung wirkt nur auf künftig festgeschriebene Rechnungen. |
 
-Briefkopf und Fuß der Rechnungen kommen vom Briefpapier des Vereins (Festlegung S-4), das mit dem nächsten Schritt von 0.3.3 als PDF hinterlegt wird. Rechnungsnummernkreise: Abschnitt 14.
+Briefkopf und Fuß der Rechnungen kommen vom Briefpapier des Vereins (Festlegung S-4, Abschnitt 5.2). Rechnungsnummernkreise: Abschnitt 14.
 
 ### 5.1 Logo
 
 Am Seitenende: **Logo hochladen** (PNG, JPEG oder WebP, höchstens 1 MB; SVG wird abgelehnt, der Inhalt wird geprüft). Vor dem Speichern zeigt die Seite eine **Vorschau**; erst „Logo speichern“ übernimmt es. Das Logo erscheint oben links in der Kopfzeile und auf der Anmeldeseite. **„VAMIREO-Logo wiederherstellen“** entfernt das eigene Logo. Das VAMIREO.verein-Produktlogo bleibt unabhängig davon auf der Anmeldeseite, in der Software-Info und als App-Symbol sichtbar.
+
+### 5.2 Briefpapier für Rechnungen (ab 0.3.3)
+
+Rechnungen und Stornos werden auf das Briefpapier des Vereins gedruckt (Festlegung S-4). Briefkopf, Fußzeile, Logo und alle Angaben darauf (z. B. Vorstand, Registereintrag, Bankverbindung in der Fußzeile) stammen **allein aus dem Briefpapier**; die Anwendung druckt nur den Inhalt der Rechnung in die eingestellten Ränder.
+
+- **Hochladen:** „PDF auswählen“, dann **„Briefpapier übernehmen“**. Zulässig ist eine PDF-Datei im Format **DIN A4 hoch** mit **einer oder zwei Seiten** (Seite 1 und optional eine Folgeseite), höchstens 5 MB, nicht verschlüsselt, ohne Skripte, Aktionen, Formularfelder oder eingebettete Dateien. Links im PDF (z. B. auf die Webseite) sind erlaubt, werden aber nicht übernommen. Jede Datei durchläuft die **Virenprüfung** (ClamAV); ist sie nicht erreichbar, wird das Hochladen abgelehnt. Am besten das Briefpapier aus dem Textprogramm als PDF exportieren, ohne Brieftext.
+- **Folgeseiten:** Hat das Briefpapier zwei Seiten, nutzen Folgeseiten Seite 2. Bei einseitigem Briefpapier wird Seite 1 auch für Folgeseiten verwendet; das lässt sich unter den Rändern abschalten.
+- **Ränder** in Millimetern, voreingestellt nach DIN 5008 Form B: linker Rand 25, rechter Rand 20, Anschrift ab 45 (Abstand vom oberen Blattrand auf Seite 1), Brieftext ab 98, oberer Rand der Folgeseiten 30, unterer Rand 30. Der Brieftext muss mindestens 40 mm unter der Oberkante der Anschrift beginnen. Optional druckt die Anwendung eine kleine **Absenderzeile** (Name und Anschrift des Vereins) über der Anschrift – abschalten, wenn das Briefpapier sie schon enthält. Folgeseiten erhalten oben rechts „Seite x von y“.
+- **Vorschau:** „Vorschau mit erfundenen Angaben (PDF)“ zeigt eine Beispielrechnung an Erika Musterfrau auf dem gespeicherten Briefpapier mit den gespeicherten Rändern. Erst Ränder speichern, dann die Vorschau öffnen. Die Vorschau wird nicht gespeichert.
+- **Abschalten:** „Briefpapier abschalten“. Ohne Briefpapier erhalten Rechnungen einen einfachen Kopf mit dem Namen des Vereins und eine Fußzeile mit Anschrift, Kontakt und Bankverbindung aus Abschnitt 5.
+- **Wirkung:** Briefpapier und Ränder gelten für alle **ab dann festgeschriebenen** Rechnungen. Jede Rechnung merkt sich bei der Festschreibung (ein Storno beim Stornieren), welches Briefpapier und welche Ränder galten. Ein ersetztes oder abgeschaltetes Briefpapier wird deshalb **nie gelöscht**, sondern nur deaktiviert; die Datenbank verhindert Änderung und Löschung. Erzeugte Rechnungs-PDFs werden ebenfalls unveränderlich aufbewahrt.
+- **Audit-Protokoll:** `config.letterhead.updated` (Dateiname, Prüfsumme, Seitenzahl), `config.letterhead.removed`, `config.letterhead.rejected` (Fund der Virenprüfung) und `config.document_layout.updated`.
 
 ## 6. Versandprotokoll
 
@@ -325,8 +337,8 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
-- Weitere Vereinseinstellungen: Briefpapier als PDF (nächster Schritt von 0.3.3), Banking, Importprofile, Portal.
-- PDF der Rechnungen mit GiroCode (nächster Schritt von 0.3.3), Versand per E-Mail und Druckliste (0.3.4), Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.6). Festschreibung mit Nummer und Storno sind ab 0.3.3 enthalten. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
+- Versand per E-Mail und Druckliste (0.3.4), Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.6). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

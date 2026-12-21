@@ -3,6 +3,31 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.3 – 21.12.2026
+
+**Anlass:** Festschreibung mit lückenloser Rechnungsnummer, Storno, Bankverbindung des Vereins, Briefpapier als PDF
+und Rechnungs-PDF mit GiroCode (Festlegungen S-1, S-3, S-4, B-14). Testdaten ausschließlich erfunden: Personen,
+Beispiel-IBAN `DE89 3704 0044 0532 0130 00` aus Bankdokumentationen, ein mit WeasyPrint erzeugtes Briefpapier
+(`backend/tests/fixtures/briefpapier/briefpapier_fiktiv.pdf`). „Heute“ im Test festgesetzt (01.02.2027).
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **327 bestanden, 0 übersprungen, 0 fehlgeschlagen** (nach dem ersten Schritt 308) | neu: Festschreibung und Storno (15 Tests), Briefpapier und PDF (19 Tests, `TESTPLAN.md` §4e); ClamAV lokal als Container `clamav/clamav:1.4` wie in der CI; AD-Tests gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migrationen 0007 und 0008 mit Triggern; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (100 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **41 Unit-Tests** | Software-Info liest nur nummerierte Versionen aus dem Changelog |
+| End-to-End mit axe | `playwright test` | **13 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Festschreiben und Stornieren, Briefpapier über die Oberfläche hochladen (echter ClamAV), Ränder, Vorschau, PDF-Download |
+| Sichtprüfung PDF | Beispielrechnung ohne und mit erfundenem Briefpapier als Bild | in Ordnung | Anschrift im Fensterbereich nach DIN 5008, Infoblock, Positionen, Überweisungskasten mit GiroCode |
+
+**CI auf GitHub:** Der Lauf zum ersten Schritt ([50884194428](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50884194428),
+Commit `96c0e12`) schlug im Frontend-Test der Software-Info fehl: Der Abschnitt „Unveröffentlicht“ im Changelog
+wurde als neueste Version gelesen. Behoben (Commit `ece342e`). Ergebnis für den Abschluss von 0.3.3: siehe unten.
+
+**Nicht geprüft:** Lesen des GiroCodes mit einer echten Banking-App (geprüft sind die Eingangswerte des
+QR-Erzeugers nach EPC069-12); Druck auf Papier; Briefpapier aus gängigen Textprogrammen des Vereins (nur ein
+erzeugtes Test-PDF); PDF/A (nicht vorgesehen vor 0.3.6); Versand (0.3.4). Das Backend-Image mit den neuen
+Systempaketen wurde lokal nicht gebaut (Debian-Spiegel hier nicht erreichbar); das prüft der CI-Job „images“.
+
 ## Version 0.3.2 – 21.12.2026
 
 **Anlass:** Abrechnung nach Geschäftsjahr mit anteiliger Berechnung bei unterjährigem Eintritt (Festlegungen B-4,

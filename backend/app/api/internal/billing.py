@@ -12,7 +12,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -26,9 +26,9 @@ from app.core.time import berlin_today
 from app.db.session import get_db
 from app.domain import contributions as dom
 from app.domain.contributions import MAX_BACKLOG
-from app.models import Contact, Invoice, InvoiceCancellation
+from app.models import Contact, Invoice, InvoiceCancellation, RenderedDocument
 from app.services import billing as svc
-from app.services import documents
+from app.services import document_pdf, documents
 from app.services import members as members_svc
 
 router = APIRouter(prefix="/billing", tags=["Abrechnung"])
@@ -330,6 +330,43 @@ def _invoice(db: Session, principal: Principal, invoice_id: uuid.UUID, perm: str
     inv = visible_or_404(principal, perm, db.get(Invoice, invoice_id))
     visible_or_404(principal, perm, db.get(Contact, inv.contact_id))
     return inv
+
+
+def _pdf(doc: RenderedDocument) -> Response:
+    return Response(
+        content=doc.content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{doc.number}.pdf"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/invoices/{invoice_id}/pdf", response_class=Response)
+def invoice_pdf(
+    invoice_id: uuid.UUID, principal: Principal = Depends(_view), db: Session = Depends(get_db)
+) -> Response:
+    """PDF einer festgeschriebenen (auch stornierten) Rechnung – beim ersten Abruf erzeugt, danach archiviert."""
+    inv = _invoice(db, principal, invoice_id, _view_perm(principal))
+    if inv.number is None:
+        raise bad_request("Ein PDF gibt es erst für festgeschriebene Rechnungen.")
+    doc = document_pdf.archived_pdf(db, inv, "invoice")
+    _commit(db)
+    return _pdf(doc)
+
+
+@router.get("/invoices/{invoice_id}/cancellation.pdf", response_class=Response)
+def cancellation_pdf(
+    invoice_id: uuid.UUID, principal: Principal = Depends(_view), db: Session = Depends(get_db)
+) -> Response:
+    inv = _invoice(db, principal, invoice_id, _view_perm(principal))
+    if inv.status != "cancelled":
+        raise bad_request("Zu dieser Rechnung gibt es kein Storno.")
+    doc = document_pdf.archived_pdf(db, inv, "cancellation")
+    _commit(db)
+    return _pdf(doc)
 
 
 @router.post("/invoices/{invoice_id}/recalculate", response_model=InvoiceOut)

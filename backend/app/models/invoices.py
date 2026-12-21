@@ -23,7 +23,18 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    Numeric,
+    String,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,6 +49,7 @@ INACTIVE_STATUSES = ("discarded", "cancelled")
 DOCUMENT_TYPES = ("contribution_invoice", "invoice", "cancellation")
 INVOICE_ORIGINS = ("automatic", "manual")
 SHARE_UNITS = ("month", "day")
+RENDERED_KINDS = ("invoice", "cancellation")
 
 
 class Invoice(Base):
@@ -174,5 +186,48 @@ class InvoiceCancellation(Base):
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     #: ob der Zeitraum erneut abgerechnet wird („Nächste Rechnung“ zurückgesetzt)
     rebill: Mapped[bool] = mapped_column(nullable=False, default=False)
+    #: Briefpapier und Satzspiegel zum Zeitpunkt des Stornos (Grundlage des Storno-PDF, 0.3.3)
+    layout_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class Letterhead(Base):
+    """Briefpapier des Vereins als PDF (Festlegung S-4): Seite 1 für die erste Seite, optional Seite 2 für
+    Folgeseiten. Einträge werden nie gelöscht, sondern nur deaktiviert: Festgeschriebene Rechnungen verweisen über
+    ihre Momentaufnahme auf das Briefpapier, das bei der Festschreibung galt."""
+
+    __tablename__ = "letterheads"
+    __table_args__ = (
+        CheckConstraint("page_count IN (1, 2)", name="page_count"),
+        Index("uq_letterheads_active", "active", unique=True, postgresql_where=text("active")),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    page_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    active: Mapped[bool] = mapped_column(nullable=False, default=True)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class RenderedDocument(Base):
+    """Archiviertes PDF einer festgeschriebenen Rechnung bzw. eines Stornos. Beim ersten Abruf aus der
+    Momentaufnahme erzeugt und danach unverändert ausgeliefert (Trigger: weder änderbar noch löschbar)."""
+
+    __tablename__ = "rendered_documents"
+    __table_args__ = (
+        CheckConstraint(check_in("kind", RENDERED_KINDS), name="kind"),
+        Index("uq_rendered_documents_invoice_kind", "invoice_id", "kind", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id", ondelete="RESTRICT"), nullable=False)
+    #: invoice = Rechnung, cancellation = Storno
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    number: Mapped[str] = mapped_column(String(40), nullable=False)
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = created_at()

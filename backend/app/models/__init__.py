@@ -18,7 +18,7 @@ from app.models.identity import (
     UserRoleAssignment,
     UserSession,
 )
-from app.models.invoices import Invoice, InvoiceCancellation, NumberCounter
+from app.models.invoices import Invoice, InvoiceCancellation, Letterhead, NumberCounter, RenderedDocument
 from app.models.mail import EmailMessage, EmailTemplate, SmtpConfig
 from app.models.members import (
     Contact,
@@ -65,5 +65,7 @@ __all__ = [
     "TextTemplate",
     "Invoice",
     "InvoiceCancellation",
+    "Letterhead",
     "NumberCounter",
+    "RenderedDocument",
 ]

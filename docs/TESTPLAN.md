@@ -132,6 +132,19 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Oberfläche | E2E mit axe: Pooleintrag „nach Geschäftsjahr“ anlegen, Zuordnung mit Beginn 15.08.2026 zeigt 15,00 € bis 31.12.2026 „anteilig 5 von 12 Monaten“ | V-B-01, TA-F01 |
 | Vier-Augen-Prinzip (B-11) | `test_four_eyes_settings_need_own_right` (Schalten nur mit `billing.settings`; Administration und Rolle „Abrechnung“ erhalten 403; Versionskonflikt 409; Audit-Eintrag); `test_four_eyes_blocks_whoever_prepared` (von Hand erzeugt: Einzelfreigabe 400 `four_eyes`, Sammelfreigabe zählt „gesperrt“, zweite Person darf); `test_four_eyes_automatic_drafts_and_recalculation` (automatischer Entwurf frei, nach Änderung der Zuordnung oder Neu berechnen gesperrt); Vitest Menüpunkt nur mit eigenem Recht; E2E mit axe: Rolle mit `billing.settings` anlegen, Schalter einschalten, eigener Entwurf ohne „Freigeben“ und ohne Auswahl | V-B-04, TA-A04, TA-F01 |
 | Abrechnungsbeginn (B-15) | `test_due_periods_before_billing_start` (Altbestand getrennt, nicht zur Grenze gezählt, Geschäftsjahr, Ende vor Stichtag); `test_billing_start_skips_old_periods_without_invoice` (jährlich, monatlich, einmalig; Datum rückt weiter; Audit); `test_billing_start_does_not_count_towards_backlog`; `test_billing_start_with_fiscal_year_skips_whole_started_year`; `test_billing_start_settings_validated_and_audited` (Format, Recht, Audit); E2E: Feld leer voreingestellt, axe | V-B-04, V-I-03 |
+## 4e. Tests der Phase 0.3.3 (Festschreibung, Storno, Briefpapier, PDF; S-1, S-3, S-4, B-14)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Festschreibung | `tests/api/test_invoice_finalize.py`: Nummer, Rechnungsdatum, Fälligkeit, Momentaufnahme, Verwendungszweck mit Mitgliedsnummer und abweichendem Zahler; Platzhalter im Snapshot; Voraussetzungen (Anschrift, IBAN, Zahlungsart, Textbaustein) ohne Verbrauch einer Nummer; Sammelfestschreibung mit Meldungen | V-B-03, V-B-06 |
+| Lückenlose Nummern | `test_numbers_are_gapless_per_type_and_year`; `test_parallel_finalize_gets_distinct_gapless_numbers` (Threads gegen echte PostgreSQL) | V-B-06, AT-03 |
+| Unveränderlichkeit | `test_finalized_invoice_is_immutable_in_database`, `test_archived_pdf_is_immutable`, `test_letterhead_remove_keeps_row` (Trigger lehnen UPDATE und DELETE ab) | V-B-06 |
+| Storno | `test_cancel_creates_own_document_and_keeps_original`, `test_cancel_with_rebill_creates_new_draft`, `test_cancel_only_finalized_and_needs_own_right`, `test_cancellation_pdf` | V-B-06, S-1 |
+| Rechnungs-PDF | `tests/api/test_invoice_pdf.py`: Text des PDF (Nummer, Empfänger, Positionen, Betrag, IBAN, Verwendungszweck, Fälligkeit) aus der Momentaufnahme, nicht aus geänderten Stammdaten; zweiter Abruf byte-gleich; Barzahlung ohne Überweisungsblock; nur festgeschriebene Rechnungen; Administration ohne Zugriff | V-B-05, B-14 |
+| GiroCode | `test_girocode_contents`: Kontoinhaber, IBAN ohne Leerzeichen, Betrag, Verwendungszweck; ohne IBAN kein Code | B-14 |
+| Briefpapier | `test_letterhead_used_for_pdf_and_kept_per_invoice` (Briefpapier der Festschreibung bleibt nach Austausch maßgeblich); Ablehnung von Nicht-PDF, beschädigt, drei Seiten, A5, quer, JavaScript-Aktion, verschlüsselt – jeweils vor der Virenprüfung; Virenprüfung nicht erreichbar bzw. Fund mit Audit; mit echtem ClamAV in der CI (`test_letterhead_with_real_scanner`, EICAR) | S-4, TA-O03 |
+| Ränder und Vorschau | `test_layout_and_preview` (Plausibilitätsprüfung, Feldfehler, Versionskonflikt, Vorschau mit erfundenen Angaben); `test_letterhead_requires_org_right` | S-4, TA-S02 |
+| Oberfläche | E2E mit axe: Briefpapier über die Oberfläche hochladen (erfundenes PDF), Ränder mit Fehlermeldung und Speichern, Vorschau abrufen, PDF der festgeschriebenen Rechnung herunterladen (Dateiname mit Nummer), Storno-PDF-Link | V-B-05, TA-F01 |
 
 ### 4.1 Prüffälle WISO-Format (Auszug)
 

@@ -2,6 +2,7 @@
 
 import socket
 import struct
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,13 +22,22 @@ class ScanResult:
 
 
 def scan_file(path: Path) -> ScanResult:
+    with path.open("rb") as fh:
+        return _scan(iter(lambda: fh.read(_CHUNK), b""))
+
+
+def scan_bytes(data: bytes) -> ScanResult:
+    """Prüft Daten im Speicher, z. B. ein hochgeladenes Briefpapier (wird nie als Datei abgelegt)."""
+    return _scan(data[i : i + _CHUNK] for i in range(0, len(data), _CHUNK))
+
+
+def _scan(chunks: Iterator[bytes]) -> ScanResult:
     s = get_settings()
     try:
         with socket.create_connection((s.clamav_host, s.clamav_port), timeout=s.clamav_timeout) as sock:
             sock.sendall(b"zINSTREAM\0")
-            with path.open("rb") as fh:
-                while chunk := fh.read(_CHUNK):
-                    sock.sendall(struct.pack("!L", len(chunk)) + chunk)
+            for chunk in chunks:
+                sock.sendall(struct.pack("!L", len(chunk)) + chunk)
             sock.sendall(struct.pack("!L", 0))
             reply = b""
             while not reply.endswith(b"\0"):

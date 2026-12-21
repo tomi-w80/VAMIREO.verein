@@ -58,7 +58,8 @@ from app.services.contributions import (
     schedule_of,
 )
 from app.services.documents import allocate_number, format_date, format_euro, get_document_numbers
-from app.services.organization import get_organization
+from app.services.letterhead import layout_snapshot
+from app.services.organization import Organization, get_organization
 
 STATUS_LABELS = {
     "draft": "Entwurf",
@@ -608,7 +609,22 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
         **_address(recipient),
         "member": {"number": member.number, "name": _person_name(member)} if member.id != recipient.id else None,
     }
-    inv.issuer_snapshot = {
+    inv.issuer_snapshot = {**issuer_snapshot(org), "layout": layout_snapshot(db)}
+    inv.text_snapshot = {
+        "document_title": doc.title,
+        "template": tpl_name,
+        "payment_method": term.method,
+        "payment_term": term.name,
+        "due_days": term.due_days,
+        **{f: placeholders.render(texts[f], values) for f in TEMPLATE_TEXT_FIELDS},
+    }
+    inv.status, inv.updated_by = "finalized", actor.user_id
+    db.flush()
+    audit.record(db, "invoice.finalized", actor, object_type="invoice", object_id=inv.id, details={"number": number})
+
+
+def issuer_snapshot(org: Organization) -> dict[str, Any]:
+    return {
         "name": org.name,
         "street": org.street,
         "postal_code": org.postal_code,
@@ -622,17 +638,6 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
         "bic": org.bic,
         "bank_name": org.bank_name,
     }
-    inv.text_snapshot = {
-        "document_title": doc.title,
-        "template": tpl_name,
-        "payment_method": term.method,
-        "payment_term": term.name,
-        "due_days": term.due_days,
-        **{f: placeholders.render(texts[f], values) for f in TEMPLATE_TEXT_FIELDS},
-    }
-    inv.status, inv.updated_by = "finalized", actor.user_id
-    db.flush()
-    audit.record(db, "invoice.finalized", actor, object_type="invoice", object_id=inv.id, details={"number": number})
 
 
 class CancelIn(VersionIn):
@@ -663,6 +668,12 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
         total=inv.total,
         rebill=body.rebill,
         created_by=actor.user_id,
+        # Absender, Überschrift, Briefpapier und Satzspiegel zum Zeitpunkt des Stornos (S-4)
+        layout_snapshot={
+            "title": get_document_numbers(db)[0].of("cancellation").title,
+            "issuer": issuer_snapshot(get_organization(db)),
+            "layout": layout_snapshot(db),
+        },
     )
     db.add(c)
     inv.status, inv.updated_by = "cancelled", actor.user_id

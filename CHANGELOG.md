@@ -3,9 +3,9 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht] – 0.3.3 in Arbeit
+## [0.3.3] – 2026-12-21
 
-Vierter Schritt der Phase 0.3 nach den Festlegungen S-1, S-3 und B-14: **Festschreibung mit lückenloser Rechnungsnummer, Storno und Bankverbindung des Vereins.** Briefpapier, PDF mit GiroCode folgen im nächsten Schritt von 0.3.3, der Versand mit 0.3.4; **es wird nichts verschickt.** **Nicht produktionsbereit.**
+Vierter Schritt der Phase 0.3 nach den Festlegungen S-1, S-3, S-4 und B-14: **Festschreibung mit lückenloser Rechnungsnummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode.** Der Versand an die Mitglieder folgt mit 0.3.4; **es wird nichts verschickt.** **Nicht produktionsbereit.**
 
 ### Neu
 
@@ -13,18 +13,22 @@ Vierter Schritt der Phase 0.3 nach den Festlegungen S-1, S-3 und B-14: **Festsch
 - **Stornieren** festgeschriebener Rechnungen mit Grund (neues Recht `invoices.cancel`): Das Storno erhält eine eigene Nummer (`ST-2027-00001`) und verweist auf die Rechnung, die unverändert als „storniert“ erhalten bleibt. Wahlweise wird der Zeitraum erneut abgerechnet.
 - **Dokumenttypen und Rechnungsnummern** (sys → Vereinseinstellungen, Festlegungen S-1 und S-3): Beitragsrechnung (`BR`), Rechnung für Erlöse (`RE`, ab 0.3.5) und Storno (`ST`) mit einstellbarer Überschrift, Präfix und Stellenzahl.
 - **Bankverbindung für Rechnungen** (sys → Organisation): Kontoinhaber, IBAN (mit Prüfziffer), BIC, Kreditinstitut. Der Platzhalter `{vereins_iban}` hat jetzt einen Wert.
+- **Briefpapier** (sys → Organisation, Festlegung S-4): PDF im Format DIN A4 mit Seite 1 und optional einer Folgeseite, geprüft auf Format, Verschlüsselung und aktive Inhalte sowie mit Virenprüfung. Einstellbare Ränder (Voreinstellung DIN 5008 Form B), optionale Absenderzeile und **Vorschau mit erfundenen Angaben**. Ersetztes Briefpapier wird nur deaktiviert, nie gelöscht.
+- **Rechnungs-PDF** mit **GiroCode** (B-14): Link „PDF“ neben jeder festgeschriebenen und stornierten Rechnung, auch in der Mitgliedsmaske. Bei Überweisung mit Bankverbindung, Verwendungszweck und GiroCode zum Scannen mit der Banking-App. Das PDF entsteht lokal (WeasyPrint, pypdf, segno; ADR 0003) aus der Momentaufnahme der Festschreibung mit dem damals gültigen Briefpapier und wird beim ersten Abruf unveränderlich archiviert. **Storno-PDF** mit Bezug auf die Rechnung und Grund.
 - Die Liste zeigt Rechnungsnummer, Dokumenttyp und Storno; neue Filter „Festgeschrieben“ und „Storniert“; Suche auch nach Rechnungsnummer. Der Menüpunkt heißt jetzt **„Rechnungen“**.
 
 ### Geändert
 
 - Festgeschriebene Rechnungen lassen sich nicht mehr verwerfen, neu berechnen oder zurücknehmen – nur stornieren.
 - Stornierte Rechnungen zählen wie verworfene nicht mehr als abgerechneter Zeitraum (z. B. bei „Ändern ab …“ und beim Beenden einer Zuordnung).
+- Software-Info zeigt nur nummerierte Versionen aus dem Changelog (ein Abschnitt „Unveröffentlicht“ erschien als Version).
 
 ### Hinweise zum Update
 
-- Migration 0007 ergänzt die Rechnungen und legt `number_counters` und `invoice_cancellations` mit Schutz-Triggern an. Bestehende Entwürfe und Freigaben bleiben unverändert.
+- Migration 0007 ergänzt die Rechnungen und legt `number_counters` und `invoice_cancellations` mit Schutz-Triggern an. Migration 0008 legt `letterheads` (Briefpapier) und `rendered_documents` (archivierte PDFs) an, beide gegen Änderung und Löschung geschützt. Bestehende Entwürfe und Freigaben bleiben unverändert.
+- Das Backend-Image enthält zusätzlich die Satzbibliotheken Pango und HarfBuzz sowie die Schrift DejaVu für das PDF (Systempakete aus Debian). Es werden keine externen Dienste oder Webschriften verwendet.
 - Das neue Recht `invoices.cancel` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt das Recht in der Rolle „Abrechnung“ oder in einer eigenen Rolle.
-- Vor dem ersten Festschreiben in sys → Organisation die **Anschrift** und die **IBAN** des Vereins eintragen und in sys → Vereinseinstellungen die **Nummernkreise** prüfen.
+- Vor dem ersten Festschreiben in sys → Organisation die **Anschrift** und die **IBAN** des Vereins eintragen, das **Briefpapier** hochladen und mit der Vorschau die Ränder prüfen sowie in sys → Vereinseinstellungen die **Nummernkreise** prüfen. Briefpapier und Ränder gelten jeweils für die ab dann festgeschriebenen Rechnungen.
 
 ## [0.3.2] – 2026-12-21
 

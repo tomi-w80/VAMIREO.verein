@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import {
   FOUR_EYES_HINT,
   INVOICE_BADGE,
+  cancellationPdfUrl,
+  invoicePdfUrl,
   type BillingIssue,
   type BulkApproveResult,
   type BulkFinalizeResult,
@@ -472,7 +474,15 @@ export function InvoiceNumber({ inv }: { inv: Invoice }) {
     );
   return (
     <>
-      <strong>{inv.number}</strong>
+      <strong>{inv.number}</strong>{" "}
+      <a
+        className="small"
+        href={invoicePdfUrl(inv.id)}
+        download
+        aria-label={`PDF ${inv.number} herunterladen`}
+      >
+        PDF
+      </a>
       <div className="small muted">
         {inv.document_title} vom {formatDate(inv.issue_date)}, fällig {formatDate(inv.due_date)}
       </div>
@@ -485,7 +495,14 @@ export function CancellationNote({ inv }: { inv: Invoice }) {
   return (
     <div className="small">
       Storno {inv.cancellation.number} vom {formatDate(inv.cancellation.issue_date)}:{" "}
-      {inv.cancellation.reason}
+      {inv.cancellation.reason}{" "}
+      <a
+        href={cancellationPdfUrl(inv.id)}
+        download
+        aria-label={`PDF ${inv.cancellation.number} herunterladen`}
+      >
+        PDF
+      </a>
     </div>
   );
 }
