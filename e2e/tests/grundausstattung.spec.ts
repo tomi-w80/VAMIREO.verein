@@ -548,6 +548,7 @@ test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Sto
   await layout.getByLabel("Brieftext ab (Seite 1)").fill("100");
   await layout.getByRole("button", { name: "Ränder speichern" }).click();
   await expect(layout.getByText("Gespeichert.")).toBeVisible();
+  await expect(layout.getByLabel("Brieftext ab (Seite 1)")).toHaveValue("100");
   const preview = await page.request.get("/api/internal/v1/admin/letterhead/preview");
   expect(preview.status()).toBe(200);
   expect((await preview.body()).subarray(0, 5).toString()).toBe("%PDF-");

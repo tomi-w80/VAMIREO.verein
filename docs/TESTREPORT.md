@@ -21,7 +21,13 @@ Beispiel-IBAN `DE89 3704 0044 0532 0130 00` aus Bankdokumentationen, ein mit Wea
 
 **CI auf GitHub:** Der Lauf zum ersten Schritt ([50884194428](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50884194428),
 Commit `96c0e12`) schlug im Frontend-Test der Software-Info fehl: Der Abschnitt „Unveröffentlicht“ im Changelog
-wurde als neueste Version gelesen. Behoben (Commit `ece342e`). Ergebnis für den Abschluss von 0.3.3: siehe unten.
+wurde als neueste Version gelesen. Behoben (Commit `ece342e`); CI danach ([50885149424](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50885149424))
+alle vier Jobs **bestanden**. Der Lauf zum Abschluss ([50889097828](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50889097828),
+Commit `ad64431`): backend (mit echtem ClamAV), frontend und images (Trivy, Backend-Image mit den neuen
+Systempaketen) **bestanden**; e2e schlug fehl: Nach dem Speichern der Ränder baute das Nachladen das Formular neu
+auf, und die Meldung „Gespeichert.“ verschwand (gespeichert war richtig; derselbe Fehlertyp wie bei 0.3.2). Behoben,
+der Test prüft zusätzlich den gespeicherten Wert; lokal danach 13 E2E bestanden. Ergebnis des erneuten CI-Laufs:
+siehe Abschlussbericht an den Auftraggeber.
 
 **Nicht geprüft:** Lesen des GiroCodes mit einer echten Banking-App (geprüft sind die Eingangswerte des
 QR-Erzeugers nach EPC069-12); Druck auf Papier; Briefpapier aus gängigen Textprogrammen des Vereins (nur ein

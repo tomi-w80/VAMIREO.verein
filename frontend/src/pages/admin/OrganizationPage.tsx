@@ -428,6 +428,8 @@ function LetterheadCard() {
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  // außerhalb des Formulars: Das Nachladen nach dem Speichern baut das Formular neu auf (key = Version)
+  const [layoutSaved, setLayoutSaved] = useState(false);
   const upload = useAction(
     (f: File) => {
       const fd = new FormData();
@@ -531,7 +533,12 @@ function LetterheadCard() {
           </button>
         )}
       </div>
-      <LayoutForm key={state.data.layout.version} layout={state.data.layout} />
+      <LayoutForm
+        key={state.data.layout.version}
+        layout={state.data.layout}
+        saved={layoutSaved}
+        setSaved={setLayoutSaved}
+      />
       <p>
         <a href={`${API}/admin/letterhead/preview`} target="_blank" rel="noopener noreferrer">
           Vorschau mit erfundenen Angaben (PDF)
@@ -545,10 +552,17 @@ function LetterheadCard() {
   );
 }
 
-function LayoutForm({ layout }: { layout: DocumentLayout & { version: number } }) {
+function LayoutForm({
+  layout,
+  saved,
+  setSaved,
+}: {
+  layout: DocumentLayout & { version: number };
+  saved: boolean;
+  setSaved: (v: boolean) => void;
+}) {
   const { version, ...initial } = layout;
   const [form, setForm] = useState<DocumentLayout>(initial);
-  const [saved, setSaved] = useState(false);
   const save = useAction((body: object) => api.put("/admin/letterhead/layout", body), [["letterhead"]]);
   const set = (patch: Partial<DocumentLayout>) => {
     setForm({ ...form, ...patch });
