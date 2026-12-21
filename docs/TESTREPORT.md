@@ -16,7 +16,9 @@ B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02
 | Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | |
 | End-to-End mit axe | `playwright test` | **11 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pooleintrag „nach Geschäftsjahr“, anteilige Vorschau 15,00 € bis 31.12.2026 |
 
-**CI auf GitHub:** wird nach dem Push nachgetragen.
+**CI auf GitHub** ([Lauf 50838920726](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50838920726), Commit
+`d451b96`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0005) und images (Trivy)
+**bestanden**.
 
 **Nicht geprüft:** automatische Prüfung auf Überschneidung nach „Ändern ab“ mit noch nicht abgerechneten
 Zeiträumen (nicht umgesetzt, bekannte Grenze); Festschreibung, Nummern, PDF und Versand (nicht enthalten).
