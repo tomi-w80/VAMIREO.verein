@@ -23,12 +23,12 @@ und Spenden (z. B. Normaltarif, ermäßigt) mit einem Betrag je Eintrag, dazu je
 | Nr. | Antwort | Stand |
 |---|---|---|
 | B-1 | Pool mit frei benannten Einträgen (Beitrag oder Spende) und Betrag ab Datum; je Person ein Eintrag plus zzgl. Betrag. Beispiele: 40 €/20 € ermäßigt; 30 €/15 €; Grundbetrag 18 € plus individueller Betrag | **entschieden**, umgesetzt in 0.3.0 |
-| B-2 | Kein Kalenderbezug: Der Abrechnungszeitraum beginnt am Datum „Nächste Rechnung“ der Zuordnung und dauert ein Intervall; danach rückt das Datum um ein Intervall weiter | **entschieden** (abgeleitet aus dem WISO-Vorbild „Nächste Rechnung“), umgesetzt in 0.3.0 |
+| B-2 | Abrechnungszeitraum ab dem Datum „Nächste Rechnung“ der Zuordnung, Dauer ein Intervall; danach rückt das Datum um ein Intervall weiter. Seit B-4 ist das die Grundlage „individuell“; je Pooleintrag ist alternativ „nach Geschäftsjahr“ wählbar | **entschieden** (abgeleitet aus dem WISO-Vorbild „Nächste Rechnung“), umgesetzt in 0.3.0, ergänzt durch B-4 |
 | B-3 | Fälligkeit über die Zahlungsart: Rechnungsdatum plus Zahlungsziel in Tagen (z. B. „Überweisung 30 Tage“), je Zuordnung wählbar | **entschieden**, umgesetzt in 0.3.0 |
-| B-4 | Eintritt: Die Zuordnung beginnt am gewünschten Datum; die erste Rechnung kommt am Datum „Nächste Rechnung“ über ein volles Intervall. Keine zeitanteilige Berechnung | abgeleitet aus B-2, **bitte bestätigen** |
-| B-5 | Austritt: Die Zuordnung wird beendet; liegt „Nächste Rechnung“ danach, entfällt sie. Bereits abgerechnete Zeiträume bleiben unverändert, keine Erstattung | abgeleitet aus B-2, **bitte bestätigen** (Satzung) |
+| B-4 | Eintritt: **je Pooleintrag in den Stammdaten wählbar, weil es je Satzung verschieden ist.** Abrechnung „individuell“ (erste Rechnung am Datum „Nächste Rechnung“ über ein volles Intervall) oder **„nach Geschäftsjahr“**: Die Zeiträume folgen dem Geschäftsjahr (Beginnmonat in sys → Organisation); bei unterjährigem Eintritt zahlt das Mitglied **nur einen Anteil** bis zum Ende des Geschäftsjahres bzw. Rasterzeitraums. Regel wählbar: keine, monatsweise (angefangener Monat zählt voll), monatsweise ab Folgemonat, je angefangenes Quartal, je angefangenes Halbjahr, taggenau; dazu wahlweise „beitragsfrei bei Beginn in den letzten N Monaten des Geschäftsjahres“ und ob der zzgl. Betrag anteilig gilt. Rundung kaufmännisch auf den Cent | **entschieden** (21.12.2026: „Ich brauche die Option Geschäftsjahr … muss in den Stammdaten definierbar sein“), umgesetzt in 0.3.2 |
+| B-5 | Austritt: Die Zuordnung wird beendet; liegt „Nächste Rechnung“ danach, entfällt sie. Bereits abgerechnete Zeiträume bleiben unverändert, **keine Erstattung** | **entschieden** (21.12.2026), umgesetzt seit 0.3.0 |
 | B-6 | Wechsel (z. B. ermäßigt ab 01.07.): „Ändern ab“ beendet die Zuordnung am Vortag und beginnt eine neue; die nächste Rechnung folgt dem neuen Stand | abgeleitet aus B-2, umgesetzt in 0.3.0 |
-| B-7 | entfällt (keine zeitanteilige Berechnung) | – |
+| B-7 | Zeitanteilige Berechnung: Regel je Pooleintrag wählbar (siehe B-4), Vorgabe für neue Einträge „keine“ | **entschieden** mit B-4, umgesetzt in 0.3.2 |
 | B-8 | „Zahlung durch“: abweichender Zahler je Zuordnung (z. B. ein Elternteil) | **entschieden**, umgesetzt in 0.3.0 |
 | B-9 | Individueller Betrag als „zzgl. Betrag“ je Person; festlegen darf, wer das Recht `contributions.write` hat. Eine Begründung wird **nicht** verlangt (Abweichung vom Vorschlag; das Audit-Protokoll hält jede Änderung fest) | **entschieden**, umgesetzt in 0.3.0 |
 | B-10 | Beitragsfrei (z. B. Ehrenmitglieder): Pooleintrag mit 0,00 €. **Keine Rechnung über 0,00 €**: Der Zeitraum wird ohne Rechnung übersprungen, „Nächste Rechnung“ rückt weiter. Mit einem persönlichen zzgl. Betrag entsteht eine Rechnung über diesen Betrag | **entschieden** (21.12.2026), umgesetzt in 0.3.1 |
@@ -53,20 +53,20 @@ Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 | B-10 | Beitragsfreie Mitglieder (z. B. Ehrenmitglieder): als eigener Tarif „beitragsfrei“? | ja, eigener Tarif mit Betrag 0, erzeugt keine Forderung | 0.3.0 |
 | B-11 | Wer gibt einen Abrechnungslauf frei? Vier-Augen-Prinzip (Vorbereiten und Freigeben durch verschiedene Personen)? | Freigabe durch Schatzmeister oder Vorstand; Vier-Augen-Prinzip einschaltbar, zunächst aus | 0.3.1 |
 | B-12 | Sollen Läufe zu festen Terminen automatisch vorbereitet werden? Automatische Freigabe und automatischer Versand? | automatische **Vorschau** zum Termin mit Benachrichtigung; Freigabe und Versand von Hand | 0.3.1 |
-| B-13 | Versandweg: E-Mail mit PDF; für Mitglieder ohne E-Mail Druck bzw. Post? | E-Mail, sonst Druckliste mit PDF | 0.3.2 |
-| B-14 | Zahlungsweg, bis die Lastschrift mit Phase 0.4 kommt: Überweisung mit Verwendungszweck? Format des Verwendungszwecks? | Überweisung, Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ | 0.3.2 |
+| B-13 | Versandweg: E-Mail mit PDF; für Mitglieder ohne E-Mail Druck bzw. Post? | E-Mail, sonst Druckliste mit PDF | 0.3.3 |
+| B-14 | Zahlungsweg, bis die Lastschrift mit Phase 0.4 kommt: Überweisung mit Verwendungszweck? Format des Verwendungszwecks? | Überweisung, Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ | 0.3.3 |
 | B-15 | Offene Forderungen aus WISO: sollen sie übernommen werden oder beginnt die Abrechnung neu ab einem Stichtag? | Neubeginn ab Stichtag; offene Posten aus WISO mit Beispielexport E-05/E-06 gesondert abgleichen | 0.3.1 |
 
 ## Teil S – Steuer, Dokumente, Nummern (OE-09, mit Steuerberatung)
 
 | Nr. | Frage | Vorschlag / Hinweis | nötig für |
 |---|---|---|---|
-| S-1 | Dokumenttyp für **Mitgliedsbeiträge**: „Beitragsanforderung“ ohne Umsatzsteuer (echter, nicht steuerbarer Mitgliedsbeitrag) – oder liegt bei einzelnen Beiträgen ein Leistungsaustausch vor? | Beitragsanforderung ohne Steuerausweis; Bestätigung durch die Steuerberatung | 0.3.2 |
-| S-2 | Gibt es **weitere Erlöse** mit Rechnung (z. B. Vermietung, Kurse, Sponsoring, Verkauf)? Steuersatz bzw. Befreiung je Fall, Kleinunternehmerregelung? | Liste der Fälle mit Steuerbehandlung; die Anwendung bietet nur die freigegebenen Fälle an | 0.3.2 |
-| S-3 | **Nummernkreise:** ein gemeinsamer oder getrennte für Beitragsanforderung, Rechnung, Storno? Format und Jahreswechsel (z. B. `BA-2027-00001`, `RE-2027-00001`)? | getrennt je Dokumenttyp, mit Jahr, lückenlos | 0.3.2 |
-| S-4 | Angaben im Briefkopf und Fuß: Registergericht und -nummer, Vertretungsberechtigte, Steuernummer bzw. USt-IdNr., Bankverbindung, Hinweis auf Freistellungsbescheid? | aus den Vereinsstammdaten; welche Angaben auf welchem Dokumenttyp, legt der Verein fest | 0.3.2 |
-| S-5 | **E-Rechnung:** In welchen Fällen stellt der Verein Rechnungen an Unternehmen aus (z. B. Firmen als Mitglieder mit Leistungsaustausch, Sponsoring)? Ab wann muss er E-Rechnungen ausstellen? | Nach unserem Kenntnisstand gilt die Ausstellungspflicht im Inland zwischen Unternehmen gestaffelt (Übergangsregeln bis Ende 2027, abhängig vom Vorjahresumsatz); Kleinbetragsrechnungen und Kleinunternehmer sind ausgenommen. **Bitte mit der Steuerberatung bestätigen.** Echte Mitgliedsbeiträge sind keine Rechnungen im umsatzsteuerlichen Sinn (Pflichtenheft §5, BMF-FAQ E-Rechnung, Frage 5) | 0.3.3 |
-| S-6 | Aufbewahrungsfristen für Rechnungen, Beitragsanforderungen und E-Rechnungs-Originale | nach unserem Kenntnisstand 8 Jahre für Buchungsbelege, 10 Jahre für Abschlüsse; **bitte bestätigen** (betrifft auch das Löschkonzept OE-15) | 0.3.2 |
+| S-1 | Dokumenttyp für **Mitgliedsbeiträge**: „Beitragsanforderung“ ohne Umsatzsteuer (echter, nicht steuerbarer Mitgliedsbeitrag) – oder liegt bei einzelnen Beiträgen ein Leistungsaustausch vor? | Beitragsanforderung ohne Steuerausweis; Bestätigung durch die Steuerberatung | 0.3.3 |
+| S-2 | Gibt es **weitere Erlöse** mit Rechnung (z. B. Vermietung, Kurse, Sponsoring, Verkauf)? Steuersatz bzw. Befreiung je Fall, Kleinunternehmerregelung? | Liste der Fälle mit Steuerbehandlung; die Anwendung bietet nur die freigegebenen Fälle an | 0.3.3 |
+| S-3 | **Nummernkreise:** ein gemeinsamer oder getrennte für Beitragsanforderung, Rechnung, Storno? Format und Jahreswechsel (z. B. `BA-2027-00001`, `RE-2027-00001`)? | getrennt je Dokumenttyp, mit Jahr, lückenlos | 0.3.3 |
+| S-4 | Angaben im Briefkopf und Fuß: Registergericht und -nummer, Vertretungsberechtigte, Steuernummer bzw. USt-IdNr., Bankverbindung, Hinweis auf Freistellungsbescheid? | aus den Vereinsstammdaten; welche Angaben auf welchem Dokumenttyp, legt der Verein fest | 0.3.3 |
+| S-5 | **E-Rechnung:** In welchen Fällen stellt der Verein Rechnungen an Unternehmen aus (z. B. Firmen als Mitglieder mit Leistungsaustausch, Sponsoring)? Ab wann muss er E-Rechnungen ausstellen? | Nach unserem Kenntnisstand gilt die Ausstellungspflicht im Inland zwischen Unternehmen gestaffelt (Übergangsregeln bis Ende 2027, abhängig vom Vorjahresumsatz); Kleinbetragsrechnungen und Kleinunternehmer sind ausgenommen. **Bitte mit der Steuerberatung bestätigen.** Echte Mitgliedsbeiträge sind keine Rechnungen im umsatzsteuerlichen Sinn (Pflichtenheft §5, BMF-FAQ E-Rechnung, Frage 5) | 0.3.4 |
+| S-6 | Aufbewahrungsfristen für Rechnungen, Beitragsanforderungen und E-Rechnungs-Originale | nach unserem Kenntnisstand 8 Jahre für Buchungsbelege, 10 Jahre für Abschlüsse; **bitte bestätigen** (betrifft auch das Löschkonzept OE-15) | 0.3.3 |
 | S-7 | Zuwendungsbestätigungen für Beiträge und Spenden: werden sie gebraucht, einzeln oder als Sammelbestätigung? | erst mit einer späteren Phase; jetzt nur, ob sie gebraucht werden | Planung |
 
 ## Teil C – Sonstiges
@@ -75,13 +75,13 @@ Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 |---|---|---|---|
 | C-1 | OE-13: Versionshistorie als eigener Info-Punkt „Changelog“ oder auf der Seite Software-Info? | eigener Punkt, gleiche Quelle `CHANGELOG.md` | 0.3.0 |
 | C-2 | Beispielexporte aus einem **Testverein** mit erfundenen Werten: E-04 Bankverbindungen und SEPA-Mandate, E-05 Beitragssätze und -zuordnungen, E-06 offene Forderungen/Rechnungen, E-07 Konten und Bankumsätze (Liste in `MIGRATION.md` §3) | bitte wie beim Mitgliederexport nur aus einem Testverein | 0.3.1 (E-05, E-06), 0.4 (E-04, E-07) |
-| C-3 | Freigabe von ADR 0003 (Rechnungs-PDF und E-Rechnung, lokales Prüfwerkzeug als eigener Dienst) | freigeben | 0.3.3 |
+| C-3 | Freigabe von ADR 0003 (Rechnungs-PDF und E-Rechnung, lokales Prüfwerkzeug als eigener Dienst) | freigeben | 0.3.4 |
 
 ## Was ohne Antwort geschieht
 
 Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
 
-- B-4 bis B-7 fehlen → betroffene Fälle erscheinen in der Vorschau als „Regel nicht festgelegt“ und werden nicht abgerechnet. Seit B-2 gibt es keine zeitanteilige Berechnung; die Entwürfe folgen den abgeleiteten Regeln B-4/B-5 und werden erst nach Prüfung freigegeben.
+- B-4, B-5 und B-7 sind entschieden. Bestehende Pooleinträge bleiben „individuell“ ohne anteilige Berechnung, bis der Verein die Abrechnung des Eintrags auf „nach Geschäftsjahr“ umstellt.
 - B-11 fehlt → Freigabe durch jede Person mit `billing.approve`; Vier-Augen nur über getrennte Rollen.
 - B-15 fehlt → Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
 - S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.

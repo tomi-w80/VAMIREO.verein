@@ -103,9 +103,28 @@ interface TypeForm {
   default_payment_term_id: string;
   default_text_template_id: string;
   active: boolean;
+  billing_basis: string;
+  proration: string;
+  free_last_months: string;
+  prorate_additional: boolean;
   amount: string;
   valid_from: string;
 }
+
+const MONTHS = [
+  "Januar",
+  "Februar",
+  "März",
+  "April",
+  "Mai",
+  "Juni",
+  "Juli",
+  "August",
+  "September",
+  "Oktober",
+  "November",
+  "Dezember",
+];
 
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 
@@ -119,6 +138,10 @@ function toTypeForm(t?: ContributionType): TypeForm {
     default_payment_term_id: t?.default_payment_term_id ?? "",
     default_text_template_id: t?.default_text_template_id ?? "",
     active: t?.active ?? true,
+    billing_basis: t?.billing_basis ?? "individual",
+    proration: t?.proration ?? "none",
+    free_last_months: t?.free_last_months ? String(t.free_last_months) : "",
+    prorate_additional: t?.prorate_additional ?? true,
     amount: "",
     valid_from: today(),
   };
@@ -159,6 +182,7 @@ function Pool({ meta }: { meta: ContributionMeta }) {
               <th>Betrag heute</th>
               <th>Künftiger Betrag</th>
               <th>Intervall</th>
+              <th>Abrechnung</th>
               <th>Gruppe</th>
               <th>Zugeordnet</th>
               <th>Status</th>
@@ -184,6 +208,15 @@ function Pool({ meta }: { meta: ContributionMeta }) {
                   )}
                 </td>
                 <td>{meta.intervals[t.default_interval] ?? t.default_interval}</td>
+                <td>
+                  {meta.billing_bases[t.billing_basis] ?? t.billing_basis}
+                  {t.billing_basis === "fiscal_year" && (
+                    <div className="small muted">
+                      Eintritt: {meta.prorations[t.proration] ?? t.proration}
+                      {t.free_last_months ? `; letzte ${t.free_last_months} Monate beitragsfrei` : ""}
+                    </div>
+                  )}
+                </td>
                 <td>{t.exclusive_group ?? "–"}</td>
                 <td>{t.assigned_count}</td>
                 <td>
@@ -312,6 +345,8 @@ function TypeDialog({
   const err = (n: string) => fieldError(save.error, n);
   const set = (k: keyof TypeForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [k]: e.target.value });
+  const fiscal = form.billing_basis === "fiscal_year";
+  const fyStart = MONTHS[meta.fiscal_year_start_month - 1];
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -324,6 +359,10 @@ function TypeDialog({
       default_payment_term_id: form.default_payment_term_id || null,
       default_text_template_id: form.default_text_template_id || null,
       active: form.active,
+      billing_basis: form.billing_basis,
+      proration: fiscal ? form.proration : "none",
+      free_last_months: fiscal && form.free_last_months ? Number(form.free_last_months) : null,
+      prorate_additional: form.prorate_additional,
     };
     if (!type) Object.assign(body, { amount: parseEuro(form.amount), valid_from: form.valid_from });
     if (await save.mutateAsync(body).catch(() => null)) onClose();
@@ -394,6 +433,55 @@ function TypeDialog({
           options={Object.entries(meta.intervals).map(([value, label]) => ({ value, label }))}
           error={err("default_interval")}
         />
+        <fieldset>
+          <legend>Abrechnungszeitraum (laut Satzung)</legend>
+          <SelectField
+            label="Abrechnung"
+            value={form.billing_basis}
+            onChange={(v) => setForm({ ...form, billing_basis: v })}
+            options={Object.entries(meta.billing_bases).map(([value, label]) => ({ value, label }))}
+            error={err("billing_basis")}
+            hint={
+              fiscal
+                ? `Zeiträume folgen dem Geschäftsjahr ab 1. ${fyStart} (sys → Organisation), je nach Intervall als Jahr, Halbjahr, Quartal oder Monat. Einmalige Beträge werden nicht anteilig berechnet.`
+                : "Jeder Zeitraum beginnt am Datum „Nächste Rechnung“ und dauert ein Intervall; immer voller Betrag."
+            }
+          />
+          {fiscal && (
+            <>
+              <SelectField
+                label="Unterjähriger Beginn (z. B. Eintritt)"
+                value={form.proration}
+                onChange={(v) => setForm({ ...form, proration: v })}
+                options={Object.entries(meta.prorations).map(([value, label]) => ({ value, label }))}
+                error={err("proration")}
+                hint="Beginnt ein Zeitraum nicht am Anfang des Geschäftsjahres bzw. Rasterzeitraums, wird er bis zu dessen Ende so berechnet. Beim Austritt gibt es keine Erstattung."
+              />
+              <SelectField
+                label="Beitragsfrei bei Beginn in den letzten Monaten des Geschäftsjahres"
+                value={form.free_last_months}
+                onChange={(v) => setForm({ ...form, free_last_months: v })}
+                options={[
+                  { value: "", label: "nein" },
+                  ...Array.from({ length: 11 }, (_, i) => ({
+                    value: String(i + 1),
+                    label: i === 0 ? "im letzten Monat" : `in den letzten ${i + 1} Monaten`,
+                  })),
+                ]}
+                error={err("free_last_months")}
+                hint="Z. B. „Bei Eintritt ab 1. Oktober ist das laufende Jahr beitragsfrei“: bei Geschäftsjahr = Kalenderjahr „in den letzten 3 Monaten“."
+              />
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={form.prorate_additional}
+                  onChange={(e) => setForm({ ...form, prorate_additional: e.target.checked })}
+                />
+                <span>Persönlichen zzgl. Betrag ebenfalls anteilig berechnen</span>
+              </label>
+            </>
+          )}
+        </fieldset>
         <Field
           label="Ausschlussgruppe"
           value={form.exclusive_group}

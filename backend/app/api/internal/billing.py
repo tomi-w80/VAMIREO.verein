@@ -21,6 +21,7 @@ from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today
 from app.db.session import get_db
+from app.domain import contributions as dom
 from app.domain.contributions import MAX_BACKLOG
 from app.models import Contact, Invoice
 from app.services import billing as svc
@@ -86,6 +87,8 @@ class InvoiceOut(BaseModel):
     base_amount: Decimal
     additional_amount: Decimal
     total: Decimal
+    #: z. B. „anteilig 5 von 12 Monaten“ (Abrechnung nach Geschäftsjahr); None bei vollem Betrag
+    share_label: str | None
     status: str
     origin: str
     created_at: datetime
@@ -122,6 +125,11 @@ def _out(inv: Invoice, member: Contact, recipient: Contact) -> InvoiceOut:
         period_end=inv.period_end,
         invoice_date=inv.invoice_date,
         due_date=inv.due_date,
+        share_label=(
+            dom.Share(inv.share_numerator, inv.share_denominator, inv.share_unit or "month").label
+            if inv.share_numerator is not None and inv.share_denominator is not None
+            else None
+        ),
         base_amount=inv.base_amount,
         additional_amount=inv.additional_amount,
         total=inv.total,

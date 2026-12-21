@@ -58,7 +58,7 @@ export function BillingPage() {
           <p className="muted">
             Die nächste Rechnung jeder Beitragszuordnung entsteht am Datum „Nächste Rechnung“ automatisch als
             Entwurf (täglicher Lauf). Prüfen Sie die Entwürfe und geben Sie sie frei. Rechnungsnummer, PDF und
-            Versand folgen mit Version 0.3.2; bis dahin wird nichts verschickt.
+            Versand folgen mit Version 0.3.3; bis dahin wird nichts verschickt.
           </p>
         </div>
       </div>
@@ -336,6 +336,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                         {formatEuro(inv.base_amount)} + {formatEuro(inv.additional_amount)}
                       </div>
                     )}
+                    {inv.share_label && <div className="small muted">{inv.share_label}</div>}
                   </td>
                   <td>
                     <span className={`badge ${INVOICE_BADGE[inv.status]}`}>{meta.statuses[inv.status]}</span>

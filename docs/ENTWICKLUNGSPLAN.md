@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.1 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; neu in 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.2 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Offen beim Verein außerdem B-4/B-5 bestätigen, B-11, B-13–B-15. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.2 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.3 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Offen beim Verein außerdem B-11, B-13–B-15. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -36,7 +36,7 @@ flowchart LR
 |---|---|---|---|
 | **0.1.x** | Grundausstattung, Vereinsstammdaten, ADR Banking, Datenmodell, Rollen, WISO-Formatmodul, Planungsunterlagen, Exportanforderung an den Auftraggeber | – | **erreicht mit 0.1.0** (Navigationsfarbe und ADR 0001 freigegeben am 21.12.2026) |
 | **0.2.x** | Mitglieder und Kontakte, Ansprechpartner, Zusatzfelder (INDIVIDUELL1–20), Statusgeschichte, Mitgliederliste, Importassistent „WISO – Mitgliederstammdaten“ mit Vorschau, Mapping, Probelauf, Dublettenprüfung (Quelle + DBINDEX), Rückexport; fachliche Rechte Mitglieder; getrennte Sys-Rechte Sehen/Ändern; Skripte Installation/Update/Backup/Restore | OE-05 (Exportbeispiele, Semantik ART/AKTIVVON/AKTIVBIS), OE-08 (Nummernkreis), OE-12 | **0.2.0 umgesetzt** außer getrennten Sys-Rechten (OE-12), PDF-Liste, Gruppen/Funktionen, Anonymisierung; AT-01 mit künstlicher Datei bestanden, mit echter Struktur offen (OE-05) |
-| **0.3.x** | Beitragstarife mit Versionen, Zuordnungen, Textbausteine, Abrechnungslauf mit Vorschau und Freigabe, Rechnungen (PDF), XRechnung/ZUGFeRD, Versand über Outbox. Zuschnitt: 0.3.0 Tarife/Zuordnungen/Textbausteine, 0.3.1 Abrechnungslauf, 0.3.2 Festschreibung/PDF/Storno/Versand, 0.3.3 E-Rechnung (`KONZEPT_PHASE_0.3.md`) | OE-06, OE-09, OE-13 – Fragen B-1 bis B-15, S-1 bis S-7, C-1 bis C-3 in `ENTSCHEIDUNGSVORLAGE_0.3.md`; ADR 0003 | AT-02, AT-03, AT-04 |
+| **0.3.x** | Beitragstarife mit Versionen, Zuordnungen, Textbausteine, Abrechnungslauf mit Vorschau und Freigabe, Rechnungen (PDF), XRechnung/ZUGFeRD, Versand über Outbox. Zuschnitt: 0.3.0 Tarife/Zuordnungen/Textbausteine, 0.3.1 Abrechnungslauf, 0.3.2 Geschäftsjahr und anteilige Berechnung, 0.3.3 Festschreibung/PDF/Storno/Versand, 0.3.4 E-Rechnung (`KONZEPT_PHASE_0.3.md`) | OE-06, OE-09, OE-13 – Fragen B-1 bis B-15, S-1 bis S-7, C-1 bis C-3 in `ENTSCHEIDUNGSVORLAGE_0.3.md`; ADR 0003 | AT-02, AT-03, AT-04 |
 | **0.4.x** | Vereinskonten, Kasse, Dateiimport CAMT/MT940/CSV, Bankadapter (Simulation, danach FinTS), TAN-Workflow, SEPA-Mandate, Lastschriftstapel pain.008, offene Posten, Zahlungsausgleich | OE-04 (Bankdaten, Produktregistrierung); ADR 0001 freigegeben | AT-05 (Simulation), AT-06 |
 | **0.5.x** | Klassifikation (Kategorie → Kosten-/Erlösart → Verwendung), Buchungssplits, Belege mit Virenprüfung, Kontoauszüge, interne Umsatzübersicht, Förderprojekte und Nachweispakete, Auswertungen, Dashboard, Periodenabschluss | OE-10 (Kategorienbaum, Projekte) | AT-07 bis AT-11 |
 | **0.6.x** | Mitgliederportal (Antrag, Beitragsänderung) nach Fachfreigabe; Sicherheitsabnahme | OE-07 (Portaldefinition), Freigabemeilenstein V-P-04 | AT-12 |
@@ -78,7 +78,7 @@ flowchart LR
 | Datenmodell | Migration `20261221_0003`: Pool, Betragsversionen, Zahlungsarten, Textbausteine, Zuordnungen mit Exclusion-Constraint (`DATENMODELL.md` §3a) |
 | Rechte | `contributions.read/write`, Standardrolle „Beitragsverwaltung“ (mit `members.read`); Vergabe nur mit Begründung |
 | Oberfläche | verein → Beiträge → Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine mit Vorschau); Reiter „Beiträge & Spenden“ in der Mitgliedsmaske mit Vorschau der nächsten Rechnung |
-| Nicht umgesetzt | Erzeugung von Rechnungen (0.3.1), Snapshot im Dokument (0.3.2), Filter nach Beitrag in der Mitgliederliste |
+| Nicht umgesetzt | Erzeugung von Rechnungen (0.3.1), Snapshot im Dokument (0.3.3), Filter nach Beitrag in der Mitgliederliste |
 | Offen beim Verein | B-12 (inzwischen entschieden, siehe 4b), B-4/B-5 bestätigen, B-10, B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
 
 ## 4b. Phase 0.3.1 – Ergebnis
@@ -90,8 +90,20 @@ flowchart LR
 | Ablauf | täglicher Lauf (Celery beat, 05:23 Uhr) und „Fällige jetzt erzeugen“ mit Zeilensperre `SKIP LOCKED`; beitragsfreie Zeiträume ohne Rechnung (B-10); Fälle zur Prüfung statt stiller Annahmen (B-15) |
 | Rechte | `billing.prepare`, `billing.approve`, Standardrolle „Abrechnung“; Vergabe nur mit Begründung |
 | Oberfläche | verein → Beiträge → Rechnungsentwürfe (Stand, Fälle zur Prüfung, Liste mit Freigabe einzeln und gesammelt, Neu berechnen, Verwerfen); Rechnungen im Reiter „Beiträge & Spenden“ |
-| Nicht umgesetzt | Festschreibung mit Nummer, PDF, Storno, Versand (0.3.2); E-Rechnung (0.3.3); eingebaute Vier-Augen-Sperre (B-11) |
-| Offen beim Verein | B-4/B-5 bestätigen, B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+| Nicht umgesetzt | Festschreibung mit Nummer, PDF, Storno, Versand (0.3.3); E-Rechnung (0.3.4); eingebaute Vier-Augen-Sperre (B-11) |
+| Offen beim Verein | B-4/B-5 (inzwischen entschieden, siehe 4c), B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+
+## 4c. Phase 0.3.2 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegungen des Vereins vom 21.12.2026: B-4 – Option „Geschäftsjahr“, unterjähriger Eintritt anteilig, Regel je Satzung in den Stammdaten definierbar; B-5 – keine Erstattung beim Austritt |
+| Datenmodell | Migration `20261221_0005`: Abrechnungsgrundlage und Regel je Pooleintrag, angewandter Anteil je Rechnung (`DATENMODELL.md`) |
+| Berechnung | reine Funktionen in `app/domain/contributions.py` (Raster ab Geschäftsjahresbeginn, sechs Regeln, „beitragsfrei in den letzten N Monaten“, zzgl. Betrag wahlweise anteilig, kaufmännische Rundung) mit Tabellentests |
+| Oberfläche | Dialog des Pooleintrags „Abrechnungszeitraum (laut Satzung)“; Anteil in Pool-Tabelle, Vorschau der nächsten Rechnung, Rechnungsentwürfen und Mitgliedsmaske |
+| Zuschnitt | Festschreibung mit Nummer, PDF, Storno, Versand wird 0.3.3, E-Rechnung 0.3.4 |
+| Nicht umgesetzt | automatische Prüfung auf Überschneidung nach „Ändern ab“ mit noch nicht abgerechneten Zeiträumen (bekannte Grenze, `KONZEPT_PHASE_0.3.md` §3b) |
+| Offen beim Verein | B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
 
 ## 5. Risiken
 

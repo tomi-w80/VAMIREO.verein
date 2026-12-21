@@ -121,6 +121,15 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Rechte | ohne `billing.*` (auch Administration und Beitragsverwaltung) 403; Vorbereiten und Freigeben auf getrennte Rollen verteilbar; Vergabe der Rolle „Abrechnung“ nur mit Begründung; Rechteabdeckungstest | V-R-02, TA-A04 |
 | Oberfläche | Vitest: Menüpunkt nur mit einem der Rechte; E2E mit axe: Fällige jetzt erzeugen, Freigabe, Verwerfen-Dialog, Rechnungen im Mitgliederreiter | V-B-04, TA-F01 |
 
+## 4d. Tests der Phase 0.3.2 (Geschäftsjahr, B-4/B-5)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Raster und Anteil | `tests/unit/test_contributions_domain.py`: Rasterbeginn bei Geschäftsjahr ab Januar, Juli, Oktober und Quartalen ab Februar; Zeiträume bis Rasterende, danach Rasteranfang; alle sechs Regeln (auch Schaltjahr taggenau), voll am Rasteranfang, individuell und einmalig ohne Anteil; „beitragsfrei in den letzten N Monaten“; kaufmännische Rundung; zzgl. Betrag anteilig oder voll | V-B-01, V-B-02, AT-02 |
+| Erzeugung | `tests/api/test_billing.py`: Eintritt 15.08. → 5/12 mit zzgl. Betrag, danach volles Geschäftsjahr; Anteil im Entwurf und in der Vorschau; Regeländerung wirkt nach „Neu berechnen“; Geschäftsjahr ab 01.07. mit beitragsfreiem Beginn im Mai (keine Nullrechnung) | V-B-04, B-10 |
+| Prüfung der Eingaben | anteilige Regel und „beitragsfrei“ nur bei „nach Geschäftsjahr“ (Dienst und Check-Constraint), unbekannte Werte abgewiesen | V-B-01 |
+| Oberfläche | E2E mit axe: Pooleintrag „nach Geschäftsjahr“ anlegen, Zuordnung mit Beginn 15.08.2026 zeigt 15,00 € bis 31.12.2026 „anteilig 5 von 12 Monaten“ | V-B-01, TA-F01 |
+
 ### 4.1 Prüffälle WISO-Format (Auszug)
 
 | Fall | Erwartung |
@@ -142,7 +151,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
-| 0.3.1–0.3.3 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.3.1–0.3.4 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
 | 0.5 | AT-07 bis AT-11 |
 | 0.6 | AT-12, Portal-Sicherheitstests |

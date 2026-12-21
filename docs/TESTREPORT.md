@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.2 – 21.12.2026
+
+**Anlass:** Abrechnung nach Geschäftsjahr mit anteiliger Berechnung bei unterjährigem Eintritt (Festlegungen B-4,
+B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02.2027). Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **282 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0005 mit Check-Constraints; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **11 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pooleintrag „nach Geschäftsjahr“, anteilige Vorschau 15,00 € bis 31.12.2026 |
+
+**CI auf GitHub:** wird nach dem Push nachgetragen.
+
+**Nicht geprüft:** automatische Prüfung auf Überschneidung nach „Ändern ab“ mit noch nicht abgerechneten
+Zeiträumen (nicht umgesetzt, bekannte Grenze); Festschreibung, Nummern, PDF und Versand (nicht enthalten).
+
 ## Version 0.3.1 – 21.12.2026
 
 **Anlass:** Rechnungsentwürfe nach der Festlegung B-12 („Entwurf mit Freigabe“). Testdaten ausschließlich

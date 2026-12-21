@@ -66,7 +66,7 @@ Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung u
 | `members.bank.read` | Bankverbindungen und Mandate der Mitglieder ansehen | 0.4 |
 | `members.bank.write` | Bankverbindungen und Mandate pflegen | 0.4 |
 | `contributions.read` / `contributions.write` | umgesetzt in 0.3.0 (§2) | 0.3.0 |
-| `billing.prepare` / `billing.approve` | umgesetzt in 0.3.1 (§2): Entwürfe vorbereiten bzw. freigeben; die Festschreibung (0.3.2) wird der Freigabe zugeordnet, sobald sie umgesetzt ist | 0.3.1 |
+| `billing.prepare` / `billing.approve` | umgesetzt in 0.3.1 (§2): Entwürfe vorbereiten bzw. freigeben; die Festschreibung (0.3.3) wird der Freigabe zugeordnet, sobald sie umgesetzt ist | 0.3.1 |
 | `invoices.send` | Rechnungen versenden | 0.3 |
 | `invoices.cancel` | Rechnungen stornieren / korrigieren | 0.3 |
 | `receivables.manage` | offene Posten, manueller Ausgleich, Stundung, Erlass | 0.4 |

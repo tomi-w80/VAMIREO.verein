@@ -102,3 +102,104 @@ def test_due_periods_backlog_limit():
     assert len(exactly.starts) == MAX_BACKLOG and not exactly.backlog_exceeded
     over = due_periods(date(2026, 1, 1), "monthly", 1, None, date(2027, 1, 1))
     assert over.starts == () and over.backlog_exceeded
+
+
+# ------------------------------------------------------------------ Geschäftsjahr und anteilige Berechnung (B-4)
+
+
+def _fy(proration: str = "month_started", start_month: int = 1, **kw: object) -> dom.Schedule:
+    return dom.Schedule(fiscal_year_start_month=start_month, proration=proration, **kw)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("d", "months", "fy", "expected"),
+    [
+        (date(2027, 3, 15), 12, 1, date(2027, 1, 1)),
+        (date(2027, 3, 15), 12, 7, date(2026, 7, 1)),  # Geschäftsjahr 01.07.–30.06.
+        (date(2027, 7, 1), 12, 7, date(2027, 7, 1)),
+        (date(2027, 5, 31), 3, 1, date(2027, 4, 1)),
+        (date(2027, 5, 31), 3, 2, date(2027, 5, 1)),  # Quartale ab Februar
+        (date(2027, 1, 10), 6, 10, date(2026, 10, 1)),
+        (date(2027, 8, 20), 1, 4, date(2027, 8, 1)),
+    ],
+)
+def test_grid_start(d: date, months: int, fy: int, expected: date) -> None:
+    assert dom.grid_start(d, months, fy) == expected
+
+
+def test_fiscal_year_periods_follow_the_grid() -> None:
+    s = _fy(start_month=7)
+    assert dom.period_end(date(2027, 3, 15), "yearly", 15, s) == date(2027, 6, 30)
+    assert dom.next_date(date(2027, 3, 15), "yearly", 15, s) == date(2027, 7, 1)
+    assert dom.next_date(date(2027, 7, 1), "yearly", 15, s) == date(2028, 7, 1)
+    assert dom.next_date(date(2027, 3, 15), "quarterly", 15, s) == date(2027, 4, 1)
+    # einmalig bleibt einmalig, individuell bleibt beim Ankertag
+    assert dom.next_date(date(2027, 3, 15), "once", 15, s) is None
+    assert dom.next_date(date(2027, 3, 15), "yearly", 15) == date(2028, 3, 15)
+
+
+@pytest.mark.parametrize(
+    ("proration", "start", "expected"),
+    [
+        ("month_started", date(2027, 8, 15), (5, 12, "month")),  # August bis Dezember
+        ("month_started", date(2027, 12, 31), (1, 12, "month")),
+        ("month_following", date(2027, 8, 15), (4, 12, "month")),  # September bis Dezember
+        ("month_following", date(2027, 8, 1), (5, 12, "month")),  # Beginn am 1. zählt den Monat
+        ("quarter_started", date(2027, 8, 15), (6, 12, "month")),  # 3. und 4. Quartal
+        ("quarter_started", date(2027, 2, 1), None),  # 1. Quartal angefangen: voller Betrag
+        ("half_started", date(2027, 8, 15), (6, 12, "month")),
+        ("half_started", date(2027, 6, 30), None),
+        ("day", date(2027, 12, 1), (31, 365, "day")),
+        ("day", date(2028, 12, 1), (31, 366, "day")),  # Schaltjahr
+        ("none", date(2027, 8, 15), None),
+    ],
+)
+def test_share_rules(proration: str, start: date, expected: tuple[int, int, str] | None) -> None:
+    part = dom.share(start, "yearly", _fy(proration))
+    assert (None if part is None else (part.numerator, part.denominator, part.unit)) == expected
+
+
+def test_share_full_at_grid_start_and_for_individual() -> None:
+    assert dom.share(date(2027, 1, 1), "yearly", _fy("day")) is None
+    assert dom.share(date(2027, 8, 15), "yearly", dom.INDIVIDUAL) is None
+    assert dom.share(date(2027, 8, 15), "once", _fy("day")) is None
+
+
+def test_share_with_other_fiscal_year_and_shorter_interval() -> None:
+    # Geschäftsjahr ab 01.07., Eintritt 10.03.: März bis Juni = 4 von 12 Monaten
+    assert dom.share(date(2027, 3, 10), "yearly", _fy(start_month=7)) == dom.Share(4, 12, "month")
+    # vierteljährlich ab Januar, Eintritt 20.05.: Mai und Juni = 2 von 3 Monaten
+    assert dom.share(date(2027, 5, 20), "quarterly", _fy()) == dom.Share(2, 3, "month")
+    # je angefangenes Halbjahr bei vierteljährlicher Abrechnung: Einheit höchstens ein Quartal → voll
+    assert dom.share(date(2027, 5, 20), "quarterly", _fy("half_started")) is None
+
+
+def test_free_in_last_months_of_fiscal_year() -> None:
+    s = _fy(free_last_months=3)
+    assert dom.share(date(2027, 10, 1), "yearly", s) == dom.Share(0, 12, "month", free_rule=True)
+    assert dom.share(date(2027, 9, 30), "yearly", s) == dom.Share(4, 12, "month")
+    # gilt für anteilige Zeiträume, nicht für den Rasteranfang
+    assert dom.share(date(2027, 10, 1), "quarterly", s) is None
+    # Geschäftsjahr ab 01.07.: letzte drei Monate sind April bis Juni
+    assert dom.share(date(2027, 4, 2), "yearly", _fy(start_month=7, free_last_months=3)).free_rule  # type: ignore[union-attr]
+
+
+def test_period_amounts_rounding_and_additional() -> None:
+    part = dom.Share(5, 12, "month")
+    with_add = dom.period_amounts(Decimal("40.00"), Decimal("10.00"), part, _fy())
+    assert (with_add.base, with_add.additional, with_add.total) == (Decimal("16.67"), Decimal("4.17"), Decimal("20.84"))
+    without = dom.period_amounts(Decimal("40.00"), Decimal("10.00"), part, _fy(prorate_additional=False))
+    assert (without.base, without.additional, without.total) == (Decimal("16.67"), Decimal("10.00"), Decimal("26.67"))
+    free = dom.period_amounts(
+        Decimal("40.00"), Decimal("10.00"), dom.Share(0, 12, "month", free_rule=True), _fy(prorate_additional=False)
+    )
+    assert free.total == Decimal("0.00")
+    full = dom.period_amounts(Decimal("40.00"), Decimal("10.00"), None, _fy())
+    assert full.total == Decimal("50.00") and full.share is None
+    assert dom.Share(1, 2, "month").apply(Decimal("0.05")) == Decimal("0.03")  # kaufmännisch gerundet
+
+
+def test_due_periods_in_fiscal_year_mode() -> None:
+    due = dom.due_periods(date(2027, 8, 15), "yearly", 15, None, date(2029, 1, 5), schedule=_fy())
+    assert due.starts == (date(2027, 8, 15), date(2028, 1, 1), date(2029, 1, 1))
+    assert dom.following(date(2027, 8, 15), "yearly", 15, None, _fy()) == date(2028, 1, 1)

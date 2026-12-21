@@ -1,12 +1,14 @@
 """Rechnungsentwürfe (Phase 0.3.1, V-B-04): „Die nächste Rechnung erzeugt sich selbst“.
 
 Festlegung des Vereins vom 21.12.2026 (B-12): Die fällige Rechnung entsteht automatisch als **Entwurf**. Sie wird
-geprüft und freigegeben; erst danach folgen Festschreibung mit Nummer, PDF und Versand (0.3.2).
+geprüft und freigegeben; erst danach folgen Festschreibung mit Nummer, PDF und Versand (0.3.3).
 
 Ablauf je Zuordnung mit „Nächste Rechnung“ ≤ heute (Europe/Berlin):
 
 1. Für jeden fälligen Zeitraum entsteht ein Entwurf über Betrag des Pooleintrags am Rechnungsdatum plus
-   zzgl. Betrag (AT-02); danach rückt „Nächste Rechnung“ um ein Intervall weiter.
+   zzgl. Betrag (AT-02); danach rückt „Nächste Rechnung“ um ein Intervall weiter. Bei Abrechnung nach
+   Geschäftsjahr (B-4) folgen die Zeiträume dem Raster des Geschäftsjahres; ein unterjährig beginnender
+   Zeitraum wird nach der Regel des Pooleintrags anteilig berechnet.
 2. Je Zuordnung und Zeitraumbeginn höchstens eine nicht verworfene Rechnung: Zeilensperre mit SKIP LOCKED und ein
    partieller Unique-Index verhindern Doppelabrechnung, auch wenn der tägliche Lauf und „Fällige jetzt erzeugen“
    gleichzeitig laufen (AT-03).
@@ -33,7 +35,7 @@ from app.domain import contributions as dom
 from app.models import Contact, Invoice, MemberContribution
 from app.services import audit, notifications
 from app.services.audit import Actor
-from app.services.contributions import rates_of
+from app.services.contributions import fiscal_year_start, rates_of, schedule_of
 
 STATUS_LABELS = {"draft": "Entwurf", "approved": "freigegeben", "discarded": "verworfen"}
 ORIGIN_LABELS = {"automatic": "automatisch", "manual": "von Hand angestoßen"}
@@ -51,7 +53,9 @@ class Planned:
     period_start: date
     period_end: date
     base_amount: Decimal
+    additional_amount: Decimal
     total: Decimal
+    share: dom.Share | None = None
 
     @property
     def free(self) -> bool:
@@ -73,17 +77,32 @@ class Issue:
 class Plan:
     planned: list[Planned] = field(default_factory=list)
     issue: Issue | None = None
+    schedule: dom.Schedule = dom.INDIVIDUAL
 
 
 def _issue(a: MemberContribution, start: date, code: str, message: str) -> Issue:
     return Issue(a.id, a.contact_id, a.contribution_type.name, start, code, message)
 
 
-def plan_assignment(db: Session, a: MemberContribution, today: date) -> Plan:
+def _plan_period(a: MemberContribution, start: date, base: Decimal, schedule: dom.Schedule) -> Planned:
+    part = dom.share(start, a.interval, schedule)
+    amounts = dom.period_amounts(base, a.additional_amount, part, schedule)
+    return Planned(
+        start,
+        dom.period_end(start, a.interval, a.anchor_day, schedule),
+        amounts.base,
+        amounts.additional,
+        amounts.total,
+        part,
+    )
+
+
+def plan_assignment(db: Session, a: MemberContribution, today: date, fy_start: int | None = None) -> Plan:
     """Fällige Zeiträume einer Zuordnung mit Beträgen; ändert nichts."""
     if a.next_invoice_date is None:
         return Plan()
-    due = dom.due_periods(a.next_invoice_date, a.interval, a.anchor_day, a.valid_to, today)
+    schedule = schedule_of(a.contribution_type, fiscal_year_start(db) if fy_start is None else fy_start)
+    due = dom.due_periods(a.next_invoice_date, a.interval, a.anchor_day, a.valid_to, today, schedule=schedule)
     if due.backlog_exceeded:
         return Plan(
             issue=_issue(
@@ -103,7 +122,7 @@ def plan_assignment(db: Session, a: MemberContribution, today: date) -> Plan:
         payer = db.get(Contact, a.payer_contact_id)
         if payer is None or payer.archived_at is not None:
             return Plan(issue=_issue(a, due.starts[0], "payer_archived", "Der abweichende Zahler ist archiviert."))
-    result = Plan()
+    result = Plan(schedule=schedule)
     rates = rates_of(a.contribution_type)
     for start in due.starts:
         base = dom.rate_at(rates, start)
@@ -112,9 +131,7 @@ def plan_assignment(db: Session, a: MemberContribution, today: date) -> Plan:
                 a, start, "missing_rate", f"„{a.contribution_type.name}“ hat am {start:%d.%m.%Y} keinen Betrag."
             )
             break
-        amount = dom.total(base, a.additional_amount)
-        assert amount is not None
-        result.planned.append(Planned(start, dom.period_end(start, a.interval, a.anchor_day), base, amount))
+        result.planned.append(_plan_period(a, start, base, schedule))
     return result
 
 
@@ -136,8 +153,9 @@ def preview(db: Session, today: date | None = None) -> Preview:
     """Was der nächste Lauf erzeugen würde, und welche Fälle er auslassen würde (ohne Änderung)."""
     today = today or berlin_today()
     out = Preview([], [])
+    fy_start = fiscal_year_start(db)
     for a in db.execute(_due_query(today)).unique().scalars():
-        p = plan_assignment(db, a, today)
+        p = plan_assignment(db, a, today, fy_start)
         out.planned.extend((a, x) for x in p.planned)
         if p.issue:
             out.issues.append(p.issue)
@@ -172,6 +190,7 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
     """Erzeugt die fälligen Entwürfe in der laufenden Transaktion (Commit durch den Aufrufer)."""
     today = today or berlin_today()
     result = GenerationResult()
+    fy_start = fiscal_year_start(db)
     candidates = db.execute(_due_query(today).with_only_columns(MemberContribution.id)).scalars().all()
     for assignment_id in candidates:
         # Einzeln sperren: Was ein paralleler Lauf gerade bearbeitet, wird übersprungen statt doppelt abgerechnet.
@@ -189,7 +208,7 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
             result.skipped_locked += 1
             continue
         # populate_existing: Stand nach der Sperre (ein paralleler Lauf kann das Datum weitergesetzt haben)
-        p = plan_assignment(db, a, today)
+        p = plan_assignment(db, a, today, fy_start)
         if p.issue:
             result.issues.append(p.issue)
         for x in p.planned:
@@ -200,7 +219,7 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
             else:
                 db.add(_new_invoice(db, a, x, actor, origin))
                 result.created += 1
-            a.next_invoice_date = dom.following(x.period_start, a.interval, a.anchor_day, a.valid_to)
+            a.next_invoice_date = dom.following(x.period_start, a.interval, a.anchor_day, a.valid_to, p.schedule)
         if p.planned:
             db.flush()
     if result.created or result.free_periods:
@@ -241,8 +260,11 @@ def _apply_amounts(inv: Invoice, a: MemberContribution, x: Planned) -> None:
     inv.interval = a.interval
     inv.period_end = x.period_end
     inv.base_amount = x.base_amount
-    inv.additional_amount = a.additional_amount
+    inv.additional_amount = x.additional_amount
     inv.total = x.total
+    inv.share_numerator = x.share.numerator if x.share else None
+    inv.share_denominator = x.share.denominator if x.share else None
+    inv.share_unit = x.share.unit if x.share else None
     inv.payment_term_id = a.payment_term_id
     inv.text_template_id = a.text_template_id
     inv.due_date = inv.invoice_date + timedelta(days=a.payment_term.due_days) if a.payment_term else None
@@ -293,9 +315,8 @@ def recalculate(db: Session, inv: Invoice, version: int, actor: Actor) -> bool:
     base = dom.rate_at(rates_of(a.contribution_type), inv.invoice_date)
     if base is None:
         raise bad_request(f"„{a.contribution_type.name}“ hat am {inv.invoice_date:%d.%m.%Y} keinen Betrag.")
-    amount = dom.total(base, a.additional_amount)
-    assert amount is not None
-    if amount == 0:
+    x = _plan_period(a, inv.period_start, base, schedule_of(a.contribution_type, fiscal_year_start(db)))
+    if x.free:
         raise bad_request("Der Betrag wäre 0,00 €; dafür entsteht keine Rechnung (B-10). Bitte den Entwurf verwerfen.")
     tracked = (
         "recipient_contact_id",
@@ -307,11 +328,12 @@ def recalculate(db: Session, inv: Invoice, version: int, actor: Actor) -> bool:
         "text_template_id",
         "period_end",
         "interval",
+        "share_numerator",
+        "share_denominator",
+        "share_unit",
     )
     before = {c: getattr(inv, c) for c in tracked}
-    _apply_amounts(
-        inv, a, Planned(inv.period_start, dom.period_end(inv.period_start, a.interval, a.anchor_day), base, amount)
-    )
+    _apply_amounts(inv, a, x)
     changed = [c for c in tracked if getattr(inv, c) != before[c]]
     if not changed:
         return False
@@ -333,7 +355,7 @@ def approve(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
 
 
 def revoke(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
-    """Freigabe zurücknehmen (bis zur Festschreibung in 0.3.2 möglich)."""
+    """Freigabe zurücknehmen (bis zur Festschreibung in 0.3.3 möglich)."""
     _check_version(inv, version)
     if inv.status != "approved":
         raise bad_request("Die Rechnung ist nicht freigegeben.")

@@ -107,6 +107,9 @@ export function MemberContributions({ contactId, archived }: { contactId: string
                         {formatDate(a.next_invoice.period_from)} – {formatDate(a.next_invoice.period_to)}
                         {a.next_invoice.due_date && `, fällig ${formatDate(a.next_invoice.due_date)}`}
                       </div>
+                      {a.next_invoice.share_label && (
+                        <div className="small">{a.next_invoice.share_label}</div>
+                      )}
                       {a.next_invoice.base_amount === null && (
                         <div className="small error">Kein Betrag des Pooleintrags zu diesem Datum</div>
                       )}
@@ -233,7 +236,10 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
                   {formatDate(inv.invoice_date)}
                   <div className="small muted">fällig {formatDate(inv.due_date)}</div>
                 </td>
-                <td>{formatEuro(inv.total)}</td>
+                <td>
+                  {formatEuro(inv.total)}
+                  {inv.share_label && <div className="small muted">{inv.share_label}</div>}
+                </td>
                 <td>
                   <span className={`badge ${INVOICE_BADGE[inv.status]}`}>{m.statuses[inv.status]}</span>
                   {inv.discard_reason && <div className="small">Grund: {inv.discard_reason}</div>}

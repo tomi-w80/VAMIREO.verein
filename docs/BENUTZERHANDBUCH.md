@@ -10,7 +10,7 @@
 > **Stand 0.3.1:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
 > die Stammdaten für Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern) und die
 > **Rechnungsentwürfe**: Die fällige Rechnung entsteht automatisch als Entwurf zur Prüfung und Freigabe.
-> **Rechnungsnummer, PDF und Versand fehlen noch** (ab Version 0.3.2); es wird nichts verschickt. Finanzen und
+> **Rechnungsnummer, PDF und Versand fehlen noch** (ab Version 0.3.3); es wird nichts verschickt. Finanzen und
 > Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist
 > **nicht produktionsbereit**.
 
@@ -179,7 +179,7 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 
 **verein → Beiträge → Beiträge und Spenden** (Recht `contributions.read` zum Ansehen, `contributions.write` zum Ändern). Die Seite hat drei Reiter. Zugeordnet werden Beiträge in der Mitgliedsmaske (Abschnitt 8.4).
 
-> Am Datum „Nächste Rechnung“ entsteht die Rechnung automatisch als **Entwurf** (Abschnitt 8.5). Rechnungsnummer, PDF und Versand folgen mit Version 0.3.2; bis dahin wird nichts verschickt.
+> Am Datum „Nächste Rechnung“ entsteht die Rechnung automatisch als **Entwurf** (Abschnitt 8.5). Rechnungsnummer, PDF und Versand folgen mit Version 0.3.3; bis dahin wird nichts verschickt.
 
 ### 8.1 Pool: Beiträge und Spenden
 
@@ -190,6 +190,28 @@ Der Pool enthält frei benannte Einträge, z. B. „Normaltarif“, „Ermäßig
 - **Intervall** als Vorgabe für neue Zuordnungen: monatlich, vierteljährlich, halbjährlich, jährlich oder einmalig.
 - **Ausschlussgruppe** (optional): Einträge mit derselben Gruppe, z. B. „Grundbeitrag“ für Normaltarif und Ermäßigt, schließen sich bei einer Person zeitlich aus. Eine Überschneidung ist nur mit Begründung möglich.
 - **Zahlungsart** und **Textbaustein** als Vorgabe (leer: der jeweilige Standard).
+- **Abrechnungszeitraum (laut Satzung):** siehe unten.
+
+**Abrechnung individuell oder nach Geschäftsjahr** (Festlegung B-4): Weil jede Satzung den Eintritt im laufenden Jahr anders regelt, stellen Sie das je Pooleintrag ein.
+
+- **individuell ab „Nächste Rechnung“** (Voreinstellung): Jeder Zeitraum beginnt am Datum „Nächste Rechnung“ und dauert ein Intervall, z. B. 15.08.2027–14.08.2028. Es wird immer der volle Betrag berechnet.
+- **nach Geschäftsjahr:** Die Zeiträume folgen dem Geschäftsjahr, dessen Beginnmonat die Administration unter sys → Organisation pflegt (Kalenderjahr = Januar). Je nach Intervall beginnt ein Zeitraum zu Beginn des Geschäftsjahres, Halbjahres, Quartals oder Monats. Beginnt die Zuordnung unterjährig, z. B. beim Eintritt am 15.08., reicht die erste Rechnung bis zum Ende des Geschäftsjahres bzw. Rasterzeitraums, danach folgen volle Zeiträume.
+  - **Unterjähriger Beginn (z. B. Eintritt):** wie der Anteil berechnet wird. Beispiel Eintritt 15.08., jährlich, Geschäftsjahr = Kalenderjahr, Betrag 36,00 €:
+
+    | Regel | Anteil | Betrag |
+    |---|---|---|
+    | keine – voller Betrag des Zeitraums | 12/12 | 36,00 € |
+    | monatsweise – der angefangene Monat zählt voll | 5/12 (August–Dezember) | 15,00 € |
+    | monatsweise – ab dem Folgemonat | 4/12 (September–Dezember); Beginn am 1. zählt den Monat | 12,00 € |
+    | je angefangenes Quartal | 6/12 | 18,00 € |
+    | je angefangenes Halbjahr | 6/12 | 18,00 € |
+    | taggenau | 139/365 Tage | 13,71 € |
+
+  - **Beitragsfrei bei Beginn in den letzten Monaten des Geschäftsjahres:** z. B. „in den letzten 3 Monaten“ für eine Satzungsregel wie „Bei Eintritt ab 1. Oktober ist das laufende Jahr beitragsfrei“. Für diesen ersten Zeitraum entsteht keine Rechnung.
+  - **Persönlichen zzgl. Betrag ebenfalls anteilig berechnen** (Voreinstellung ja).
+  - Gerundet wird kaufmännisch auf den Cent. Einmalige Beträge werden nicht anteilig berechnet.
+- Beim **Austritt** gibt es keine Erstattung (Festlegung B-5): Bereits abgerechnete Zeiträume bleiben unverändert.
+- Eine Umstellung wirkt ab der nächsten Rechnung der Zuordnungen; bereits erzeugte Entwürfe ändern sich erst mit **Neu berechnen** (Abschnitt 8.5). Liegt die nächste Rechnung nach einer Umstellung nicht am Beginn eines Geschäftsjahres bzw. Rasterzeitraums, wird dieser erste Zeitraum anteilig berechnet.
 
 Beispiele:
 
@@ -217,20 +239,20 @@ Ein Textbaustein enthält die Texte einer Beitragsrechnung: Titel, Positionsbeze
 
 ### 8.4 Beiträge eines Mitglieds
 
-In der Mitgliedsmaske zeigt der Reiter **Beiträge & Spenden** alle laufenden und künftigen Zuordnungen, auf Wunsch auch die beendeten. Zu jeder Zuordnung steht die **nächste Rechnung**: Datum, Betrag (Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags), Abrechnungszeitraum und Fälligkeit.
+In der Mitgliedsmaske zeigt der Reiter **Beiträge & Spenden** alle laufenden und künftigen Zuordnungen, auf Wunsch auch die beendeten. Zu jeder Zuordnung steht die **nächste Rechnung**: Datum, Betrag (Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags), Abrechnungszeitraum und Fälligkeit; bei anteiliger Berechnung nach Geschäftsjahr mit dem Anteil, z. B. „anteilig 5 von 12 Monaten“.
 
 **Beitrag oder Spende zuordnen** (Recht `contributions.write`):
 
 - **Beitrag/Spende aus dem Pool** und **zzgl. Betrag** (persönlicher Betrag, Voreinstellung 0,00 €).
 - **Intervall:** leer = Vorgabe des Pooleintrags.
-- **Beginn**, **Ende** (optional) und **Nächste Rechnung**. Der Abrechnungszeitraum beginnt am Datum der nächsten Rechnung und dauert ein Intervall, z. B. 01.01.2027–31.12.2027 bei jährlich. Nach jeder Rechnung rückt das Datum um ein Intervall weiter. Leer = am Beginn. Für den 31. eines Monats gilt in kürzeren Monaten der letzte Tag des Monats.
+- **Beginn**, **Ende** (optional) und **Nächste Rechnung**. Der Abrechnungszeitraum beginnt am Datum der nächsten Rechnung und dauert ein Intervall, z. B. 01.01.2027–31.12.2027 bei jährlich. Nach jeder Rechnung rückt das Datum um ein Intervall weiter. Bei Pooleinträgen „nach Geschäftsjahr“ endet der Zeitraum am Ende des Geschäftsjahres bzw. Rasterzeitraums (Abschnitt 8.1). Leer = am Beginn. Für den 31. eines Monats gilt in kürzeren Monaten der letzte Tag des Monats.
 - **Zahlung durch:** leer = das Mitglied selbst; sonst einen anderen Kontakt suchen, z. B. ein Elternteil.
 - **Zahlungsart** und **Textbaustein:** leer = Vorgabe des Pooleintrags bzw. Standard.
 - Derselbe Pooleintrag kann einer Person nicht zweimal im selben Zeitraum zugeordnet werden. Bei Einträgen derselben Ausschlussgruppe erscheint das Feld **Begründung für die Überschneidung**.
 
 Weitere Aktionen:
 
-- **Ändern ab …:** z. B. Wechsel von Normaltarif zu Ermäßigt oder ein anderer persönlicher Betrag ab einem Datum. Die bisherige Zuordnung endet am Vortag und bleibt als früherer Stand sichtbar; die neue beginnt am Datum.
+- **Ändern ab …:** z. B. Wechsel von Normaltarif zu Ermäßigt oder ein anderer persönlicher Betrag ab einem Datum. Die bisherige Zuordnung endet am Vortag und bleibt als früherer Stand sichtbar; die neue beginnt am Datum. Ist der laufende Zeitraum schon abgerechnet, beginnt die neue Zuordnung mit der nächsten Rechnung der bisherigen. Ist er noch nicht abgerechnet, prüfen Sie die Entwürfe beider Zuordnungen vor der Freigabe auf Überschneidungen.
 - **Beenden:** letzter Tag der Zuordnung, z. B. beim Austritt. Liegt die nächste Rechnung danach, entfällt sie. Bereits abgerechnete Zeiträume bleiben; das Ende darf deshalb nicht vor dem Beginn eines schon abgerechneten Zeitraums liegen (vorher die Rechnung verwerfen).
 - **Korrigieren:** Erfassungsfehler berichtigen, ohne einen früheren Stand anzulegen. Bestehen schon Rechnungen, bleiben Pooleintrag und Intervall fest und der Beginn darf nicht nach dem ersten abgerechneten Zeitraum liegen; für solche Änderungen **Ändern ab …** verwenden. Ein geänderter zzgl. Betrag wirkt auf künftige Rechnungen; einen offenen Entwurf übernimmt **Neu berechnen** (Abschnitt 8.5).
 - **Löschen:** nur für irrtümlich angelegte Zuordnungen ohne Rechnungen (auch verworfene zählen). Eine Zuordnung mit Nachfolger bleibt erhalten.
@@ -243,7 +265,7 @@ Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im A
 
 **verein → Beiträge → Rechnungsentwürfe** (Recht `billing.prepare` zum Erzeugen, Neu berechnen und Verwerfen, `billing.approve` zum Freigeben; ansehen darf, wer eines der beiden hat). Festlegung des Vereins: Die nächste Rechnung erzeugt sich selbst, und zwar als **Entwurf zur Freigabe** (B-12).
 
-**So entstehen Entwürfe:** Jeden Morgen (gegen 05:23 Uhr) prüft die Anwendung alle Zuordnungen. Ist das Datum „Nächste Rechnung“ erreicht, entsteht für den Zeitraum ein Entwurf über den Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags, an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter; bei „einmalig“ und nach dem Ende der Zuordnung entfällt sie. Sind mehrere Zeiträume fällig (z. B. nach einer Korrektur), entsteht je Zeitraum ein Entwurf. Wer Rechnungsentwürfe sehen darf, erhält eine Benachrichtigung. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
+**So entstehen Entwürfe:** Jeden Morgen (gegen 05:23 Uhr) prüft die Anwendung alle Zuordnungen. Ist das Datum „Nächste Rechnung“ erreicht, entsteht für den Zeitraum ein Entwurf über den Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags (nach Geschäftsjahr bei unterjährigem Beginn anteilig, Abschnitt 8.1), an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter; bei „einmalig“ und nach dem Ende der Zuordnung entfällt sie. Sind mehrere Zeiträume fällig (z. B. nach einer Korrektur), entsteht je Zeitraum ein Entwurf. Wer Rechnungsentwürfe sehen darf, erhält eine Benachrichtigung. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
 
 **Beitragsfrei (z. B. Ehrenmitglieder):** Beträgt die Summe 0,00 €, entsteht **keine Rechnung** (Festlegung B-10); „Nächste Rechnung“ rückt trotzdem weiter. Die Übersicht zeigt diese Zeiträume unter „Heute fällig“ gesondert. Mit einem persönlichen zzgl. Betrag entsteht eine Rechnung über diesen Betrag. Jeder Zeitraum wird je Zuordnung nur einmal abgerechnet, auch wenn beide Läufe gleichzeitig arbeiten.
 
@@ -255,10 +277,10 @@ Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im A
 | Zu viele offene Zeiträume | Mehr als 12 Zeiträume wären nachzuholen, z. B. nach einem Import mit altem Datum | „Nächste Rechnung“ der Zuordnung prüfen und korrigieren |
 | Kontakt bzw. Zahler archiviert | Das Mitglied oder der abweichende Zahler ist archiviert | Zuordnung beenden oder Zahler ändern |
 
-**Rechnungen:** Die Liste zeigt nach Status gefiltert (Entwürfe, Freigegeben, Verworfen, Alle) Mitglied und abweichenden Zahler, Beitrag und Zeitraum, Rechnungsdatum und Fälligkeit, Betrag (bei zzgl. Betrag mit Aufteilung) und Herkunft (automatisch oder von Hand angestoßen). Suche nach Name oder Mitgliedsnummer.
+**Rechnungen:** Die Liste zeigt nach Status gefiltert (Entwürfe, Freigegeben, Verworfen, Alle) Mitglied und abweichenden Zahler, Beitrag und Zeitraum, Rechnungsdatum und Fälligkeit, Betrag (bei zzgl. Betrag mit Aufteilung, bei anteiliger Berechnung mit dem Anteil) und Herkunft (automatisch oder von Hand angestoßen). Suche nach Name oder Mitgliedsnummer.
 
 - **Freigeben:** einzeln oder mehrere ausgewählte Entwürfe auf einmal. Wurde ein ausgewählter Entwurf zwischenzeitlich geändert, wird er übersprungen und gemeldet.
-- **Freigabe zurücknehmen:** setzt eine freigegebene Rechnung wieder auf Entwurf (bis zur Festschreibung ab 0.3.2).
+- **Freigabe zurücknehmen:** setzt eine freigegebene Rechnung wieder auf Entwurf (bis zur Festschreibung ab 0.3.3).
 - **Neu berechnen:** übernimmt in einen Entwurf den aktuellen Stand von Zuordnung und Pool (z. B. nach Korrektur des zzgl. Betrags oder des Zahlers). Freigegebene Rechnungen werden nicht neu berechnet.
 - **Verwerfen** mit Grund. Mit **Zeitraum erneut abrechnen** wird „Nächste Rechnung“ auf diesen Zeitraum zurückgesetzt; nach der Korrektur der Zuordnung entsteht der Entwurf beim nächsten Lauf neu. Das geht nur bei der jeweils letzten Rechnung einer Zuordnung. Ohne dieses Häkchen bleibt der Zeitraum unberechnet. Verworfene Rechnungen bleiben mit Grund sichtbar.
 

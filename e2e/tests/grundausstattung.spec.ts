@@ -421,3 +421,42 @@ test("Rechnungsentwürfe: fällige Rechnung als Entwurf erzeugen, prüfen, freig
   await axe(page, "Mitgliedsmaske Rechnungen");
   expect(problems).toEqual([]);
 });
+
+test("Beitrag nach Geschäftsjahr: Eintritt unterjährig wird anteilig berechnet (B-4)", async ({ page }) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Beiträge und Spenden" }).click();
+  await page.getByRole("button", { name: "Neuer Eintrag" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Bezeichnung").fill("Jahresbeitrag GJ");
+  await dlg.getByLabel("Betrag in €").fill("36,00");
+  await dlg.getByLabel("Gültig ab").fill("2020-01-01");
+  await dlg.getByLabel("Abrechnung", { exact: true }).selectOption({ label: "nach Geschäftsjahr" });
+  await dlg
+    .getByLabel("Unterjähriger Beginn (z. B. Eintritt)")
+    .selectOption({ label: "monatsweise – der angefangene Monat zählt voll" });
+  await axe(page, "Pooleintrag nach Geschäftsjahr");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /Jahresbeitrag GJ/ })).toContainText("nach Geschäftsjahr");
+
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Suche").fill("Neumitglied");
+  await page.getByRole("link", { name: "Neumitglied" }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  await page.getByRole("button", { name: "Beitrag oder Spende zuordnen" }).click();
+  await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Jahresbeitrag GJ (36,00 €, Beitrag)" });
+  await dlg.getByLabel("Beginn").fill("2026-08-15");
+  await dlg.getByLabel("Nächste Rechnung").fill("2026-08-15");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+  // 36 € × 5/12 (August bis Dezember) = 15 €, Zeitraum bis zum Ende des Geschäftsjahres
+  const row = page.getByRole("row", { name: /Jahresbeitrag GJ/ });
+  await expect(row).toContainText("15,00 €");
+  await expect(row).toContainText("31.12.2026");
+  await expect(row).toContainText("anteilig 5 von 12 Monaten");
+  await axe(page, "Mitgliedsmaske anteiliger Beitrag");
+  expect(problems).toEqual([]);
+});

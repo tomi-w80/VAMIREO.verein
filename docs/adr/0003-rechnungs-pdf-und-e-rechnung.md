@@ -62,5 +62,5 @@ zu prüfen.
 - Zusätzlicher Container mit Java-Laufzeit (Größe, Sicherheitsupdates, Trivy-Scan in der CI).
 - WeasyPrint benötigt Systembibliotheken (Pango) im Backend-Image; das Image wird größer.
 - Lizenzhinweise der Bausteine kommen in die Software-Info (Drittanbieter) und in `README.md`.
-- Vor dem Einbau (0.3.3): Spike mit einer erfundenen Rechnung – Erzeugung, Prüfung mit dem Werkzeug, Vergleich
+- Vor dem Einbau (0.3.4): Spike mit einer erfundenen Rechnung – Erzeugung, Prüfung mit dem Werkzeug, Vergleich
   XML/PDF, PDF/A-Prüfung; Ergebnis in diesem ADR nachtragen.

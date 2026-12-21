@@ -14,6 +14,10 @@ export interface ContributionMeta {
   payment_methods: Record<string, string>;
   placeholders: PlaceholderMeta[];
   can_write: boolean;
+  billing_bases: Record<string, string>;
+  prorations: Record<string, string>;
+  /** Beginnmonat des Geschäftsjahres (sys → Organisation) */
+  fiscal_year_start_month: number;
 }
 
 export interface Rate {
@@ -34,6 +38,10 @@ export interface ContributionType {
   default_payment_term_id: string | null;
   default_text_template_id: string | null;
   active: boolean;
+  billing_basis: string;
+  proration: string;
+  free_last_months: number | null;
+  prorate_additional: boolean;
   version: number;
   current_amount: string | null;
   next_rate: Rate | null;
@@ -88,6 +96,8 @@ export interface NextInvoice {
   additional_amount: string;
   total: string | null;
   due_date: string | null;
+  /** z. B. „anteilig 5 von 12 Monaten“; null bei vollem Betrag */
+  share_label: string | null;
 }
 
 export type AssignmentState = "active" | "future" | "ended";

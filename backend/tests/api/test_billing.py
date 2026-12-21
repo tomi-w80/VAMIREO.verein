@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from app.core.time import berlin_today
 from app.domain.contributions import add_months
 from app.models import AuditEntry, Invoice, MemberContribution, Notification
-from app.services import billing
+from app.services import billing, organization
 from app.services.audit import SYSTEM
 from tests.conftest import login, make_role, make_user
 
@@ -50,10 +50,10 @@ def _contact(s, last_name: str = "Probe", first_name: str = "Erika"):  # noqa: A
     return r.json()
 
 
-def _type(s, name: str, amount: str, valid_from: str = "2020-01-01"):  # noqa: ANN001, ANN202
+def _type(s, name: str, amount: str, valid_from: str = "2020-01-01", **extra):  # noqa: ANN001, ANN003, ANN202
     r = s.client.post(
         f"{CONTRIB}/types",
-        json={"name": name, "amount": amount, "valid_from": valid_from, "default_interval": "yearly"},
+        json={"name": name, "amount": amount, "valid_from": valid_from, "default_interval": "yearly", **extra},
     )
     assert r.status_code == 201, r.text
     return r.json()
@@ -477,3 +477,83 @@ def test_list_search_and_paging(db, staff, fixed_today):  # noqa: ANN001
     r = staff.client.get(f"{API}/invoices", params={"page_size": 2, "page": 2}).json()
     assert r["total_count"] == 3 and len(r["items"]) == 1
     assert staff.client.get(f"{API}/invoices", params={"status": "unbekannt"}).status_code == 422
+
+
+# --------------------------------------------------------------- Geschäftsjahr, anteilige Berechnung (B-4, B-5)
+
+
+def _fiscal_year_start(db, month: int) -> None:  # noqa: ANN001
+    org = organization.get_organization(db).model_copy(update={"fiscal_year_start_month": month})
+    organization.save_organization(db, org, None)
+    db.commit()
+
+
+def test_fiscal_year_entry_is_prorated(db, staff, fixed_today):  # noqa: ANN001
+    """Eintritt am 15.08.: 5 von 12 Monaten bis Jahresende, danach volle Geschäftsjahre ab 01.01."""
+    meta = staff.client.get(f"{CONTRIB}/meta").json()
+    assert meta["fiscal_year_start_month"] == 1 and "fiscal_year" in meta["billing_bases"]
+    assert "month_started" in meta["prorations"]
+    c = _contact(staff)
+    t = _type(staff, "Jahresbeitrag", "40.00", billing_basis="fiscal_year", proration="month_started")
+    assert (t["billing_basis"], t["proration"], t["prorate_additional"]) == ("fiscal_year", "month_started", True)
+    a = _assign(
+        staff, c["id"], t["id"], valid_from="2026-08-15", next_invoice_date="2026-08-15", additional_amount="12.00"
+    )
+    nxt = a["next_invoice"]
+    assert (nxt["period_to"], nxt["share_label"]) == ("2026-12-31", "anteilig 5 von 12 Monaten")
+    assert (Decimal(nxt["base_amount"]), Decimal(nxt["additional_amount"]), Decimal(nxt["total"])) == (
+        Decimal("16.67"),
+        Decimal("5.00"),
+        Decimal("21.67"),
+    )
+
+    assert staff.client.post(f"{API}/generate").json()["created"] == 2
+    items = sorted(_drafts(staff)["items"], key=lambda i: i["period_start"])
+    first, second = items
+    assert (first["period_start"], first["period_end"], Decimal(first["total"])) == (
+        "2026-08-15",
+        "2026-12-31",
+        Decimal("21.67"),
+    )
+    assert first["share_label"] == "anteilig 5 von 12 Monaten"
+    assert (second["period_start"], second["period_end"], Decimal(second["total"])) == (
+        "2027-01-01",
+        "2027-12-31",
+        Decimal("52.00"),
+    )
+    assert second["share_label"] is None
+    assert db.get(MemberContribution, a["id"]).next_invoice_date == date(2028, 1, 1)
+
+    # Regel geändert (zzgl. Betrag voll): Neu berechnen übernimmt sie in den Entwurf
+    body = {k: t[k] for k in ("name", "kind", "default_interval", "billing_basis", "proration", "version")}
+    r = staff.client.put(f"{CONTRIB}/types/{t['id']}", json={**body, "prorate_additional": False})
+    assert r.status_code == 200, r.text
+    r = staff.client.post(f"{API}/invoices/{first['id']}/recalculate", json={"version": first["version"]})
+    assert r.status_code == 200, r.text
+    assert (Decimal(r.json()["additional_amount"]), Decimal(r.json()["total"])) == (Decimal("12.00"), Decimal("28.67"))
+
+
+def test_fiscal_year_free_last_months_and_other_start(db, staff, fixed_today):  # noqa: ANN001
+    """Geschäftsjahr ab 01.07.; Eintritt im Mai (letzte drei Monate): beitragsfrei, ab 01.07. voller Betrag."""
+    _fiscal_year_start(db, 7)
+    c = _contact(staff)
+    t = _type(
+        staff, "Beitrag GJ", "30.00", billing_basis="fiscal_year", proration="month_following", free_last_months=3
+    )
+    a = _assign(staff, c["id"], t["id"], valid_from="2026-05-10", next_invoice_date="2026-05-10")
+    assert a["next_invoice"]["total"] == "0.00"
+    r = staff.client.post(f"{API}/generate").json()
+    assert (r["created"], r["free_periods"]) == (1, 1)
+    inv = _drafts(staff)["items"][0]
+    assert (inv["period_start"], inv["period_end"], inv["total"]) == ("2026-07-01", "2027-06-30", "30.00")
+    assert db.get(MemberContribution, a["id"]).next_invoice_date == date(2027, 7, 1)
+
+
+def test_proration_requires_fiscal_year_basis(db, staff):  # noqa: ANN001
+    body = {"name": "Falsch", "amount": "10.00", "valid_from": "2027-01-01", "proration": "month_started"}
+    r = staff.client.post(f"{CONTRIB}/types", json=body)
+    assert r.status_code == 400 and "proration" in r.json()["field_errors"]
+    r = staff.client.post(f"{CONTRIB}/types", json={**body, "proration": "none", "free_last_months": 2})
+    assert r.status_code == 400 and "free_last_months" in r.json()["field_errors"]
+    r = staff.client.post(f"{CONTRIB}/types", json={**body, "billing_basis": "quartal"})
+    assert r.status_code == 400

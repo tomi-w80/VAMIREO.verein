@@ -102,7 +102,7 @@ erDiagram
 
 | Tabelle | Inhalt | Regeln |
 |---|---|---|
-| `contribution_types` | Pool: Bezeichnung, Art (Beitrag/Spende), Beschreibung, Intervall-Vorgabe, Ausschlussgruppe, Vorgaben für Zahlungsart und Textbaustein, aktiv | Name eindeutig (ohne Groß-/Kleinschreibung); zugeordnete Einträge nicht löschbar |
+| `contribution_types` | Pool: Bezeichnung, Art (Beitrag/Spende), Beschreibung, Intervall-Vorgabe, Ausschlussgruppe, Vorgaben für Zahlungsart und Textbaustein, aktiv; ab 0.3.2 (Migration 0005, B-4) Abrechnungsgrundlage `billing_basis` (`individual`/`fiscal_year`), Regel `proration` (`none`, `month_started`, `month_following`, `quarter_started`, `half_started`, `day`), `free_last_months` (1–11), `prorate_additional` | anteilige Regel und `free_last_months` nur bei `fiscal_year` (Check-Constraint); bestehende Einträge `individual`/`none`; Name eindeutig (ohne Groß-/Kleinschreibung); zugeordnete Einträge nicht löschbar |
 | `contribution_rates` | Betrag (`numeric(12,2)`) ab `valid_from` | (Eintrag, `valid_from`) eindeutig; Betrag ≥ 0; keine rückwirkenden neuen Versionen, nur künftige löschbar (Dienst) |
 | `payment_terms` | Bezeichnung, Zahlungsweise (Überweisung/bar), Zahlungsziel in Tagen, Standard, aktiv | höchstens ein Standard (Teilindex) |
 | `text_templates` | Titel, Positionsbezeichnung, Einleitung, Zahlungshinweis, Schluss; Standard, aktiv | höchstens ein Standard; nur bekannte Platzhalter (Dienst) |
@@ -118,7 +118,11 @@ Startdaten der Migration: Zahlungsart „Überweisung 30 Tage“ (Standard) und 
 
 Die Rechnung hält ihre Beträge selbst fest; spätere Änderungen an Pool oder Zuordnung wirken nur über „Neu berechnen“
 eines Entwurfs. Nummer, Festschreibung (unveränderlich), Positionen, Snapshots von Empfänger und Text sowie
-Versandstatus ergänzt 0.3.2 in derselben Tabelle bzw. in `invoice_lines` (§4).
+Versandstatus ergänzt 0.3.3 in derselben Tabelle bzw. in `invoice_lines` (§4).
+
+Ab 0.3.2 (Migration 0005): `share_numerator`, `share_denominator`, `share_unit` (`month`/`day`) halten bei anteiliger
+Berechnung nach Geschäftsjahr den angewandten Anteil fest; Betrag und zzgl. Betrag sind dann die anteiligen Werte
+(Summe = Betrag + zzgl. Betrag gilt weiter). Alle drei leer = voller Betrag; sonst 0 ≤ Zähler < Nenner.
 
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
@@ -151,7 +155,7 @@ erDiagram
 | Bereich | Tabellen | Wichtige Regeln | Phase |
 |---|---|---|---|
 | Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
-| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, §3b; ab 0.3.2 Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
+| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, §3b; ab 0.3.3 Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
 | Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
 | Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
 | Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |

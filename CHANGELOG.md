@@ -3,9 +3,34 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.2] – 2026-12-21
+
+Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
+
+### Neu
+
+- **Abrechnung je Pooleintrag** (verein → Beiträge → Beiträge und Spenden, Reiter Pool, Dialog des Eintrags: „Abrechnungszeitraum (laut Satzung)“): **individuell ab „Nächste Rechnung“** wie bisher oder **nach Geschäftsjahr**. Nach Geschäftsjahr folgen die Zeiträume dem Geschäftsjahr aus sys → Organisation (je nach Intervall Jahr, Halbjahr, Quartal oder Monat).
+- **Unterjähriger Beginn**, z. B. Eintritt am 15.08.: Die erste Rechnung reicht bis zum Ende des Geschäftsjahres bzw. Rasterzeitraums und wird anteilig berechnet. Regeln: keine, monatsweise (angefangener Monat zählt voll), monatsweise ab Folgemonat, je angefangenes Quartal, je angefangenes Halbjahr, taggenau. Dazu wahlweise **beitragsfrei bei Beginn in den letzten N Monaten** des Geschäftsjahres und ob der **zzgl. Betrag** anteilig gilt. Rundung kaufmännisch auf den Cent.
+- Der Anteil steht in der Vorschau der nächsten Rechnung, in den Rechnungsentwürfen und in der Mitgliedsmaske („anteilig 5 von 12 Monaten“); der Entwurf hält ihn fest.
+- Die Pool-Tabelle zeigt die Abrechnungsgrundlage jedes Eintrags.
+
+### Geändert
+
+- **Beim Austritt keine Erstattung** (Festlegung B-5): unverändertes Verhalten, jetzt bestätigt.
+- Zuschnitt der Phase 0.3: Festschreibung mit Nummer, PDF, Storno und Versand ist jetzt **0.3.3**, die E-Rechnung **0.3.4**.
+
+### Hinweise zum Update
+
+- Die Migration ergänzt die Pooleinträge um die Abrechnungsgrundlage und die Rechnungen um den angewandten Anteil. **Bestehende Pooleinträge bleiben „individuell“** ohne anteilige Berechnung; es ändert sich nichts, bis Sie einen Eintrag umstellen.
+- Nach einer Umstellung auf „nach Geschäftsjahr“ wird die nächste Rechnung jeder Zuordnung, die nicht am Beginn eines Geschäftsjahres bzw. Rasterzeitraums liegt, bis zu dessen Ende anteilig berechnet. Vorher bitte den Beginn des Geschäftsjahres in sys → Organisation prüfen.
+
+### Dokumentation
+
+- Festlegungen B-4, B-5 und B-7 in Entscheidungsvorlage 0.3 und OE-06; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
+
 ## [0.3.1] – 2026-12-21
 
-Zweiter Schritt der Phase 0.3 nach der Festlegung des Vereins B-12: **Die nächste Rechnung erzeugt sich selbst – als Entwurf mit Freigabe.** Rechnungsnummer, PDF und Versand folgen mit 0.3.2; **es wird nichts verschickt.** **Nicht produktionsbereit.**
+Zweiter Schritt der Phase 0.3 nach der Festlegung des Vereins B-12: **Die nächste Rechnung erzeugt sich selbst – als Entwurf mit Freigabe.** Rechnungsnummer, PDF und Versand folgen mit 0.3.3; **es wird nichts verschickt.** **Nicht produktionsbereit.**
 
 ### Neu
 

@@ -27,6 +27,8 @@ export interface Invoice {
   base_amount: string;
   additional_amount: string;
   total: string;
+  /** z. B. „anteilig 5 von 12 Monaten“ (Abrechnung nach Geschäftsjahr); null bei vollem Betrag */
+  share_label: string | null;
   status: InvoiceStatus;
   origin: string;
   created_at: string;

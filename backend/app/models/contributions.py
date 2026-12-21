@@ -34,10 +34,12 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.domain.contributions import Interval
+from app.domain.contributions import Basis, Interval, Proration
 from app.models._types import check_in, created_at, updated_at, uuid_pk
 
 INTERVALS = tuple(i.value for i in Interval)
+BASES = tuple(b.value for b in Basis)
+PRORATIONS = tuple(p.value for p in Proration)
 CONTRIBUTION_KINDS = ("contribution", "donation")
 PAYMENT_METHODS = ("transfer", "cash")  # Lastschrift folgt mit Phase 0.4
 
@@ -47,6 +49,13 @@ class ContributionType(Base):
     __table_args__ = (
         CheckConstraint(check_in("kind", CONTRIBUTION_KINDS), name="kind"),
         CheckConstraint(check_in("default_interval", INTERVALS), name="default_interval"),
+        CheckConstraint(check_in("billing_basis", BASES), name="billing_basis"),
+        CheckConstraint(check_in("proration", PRORATIONS), name="proration"),
+        CheckConstraint("free_last_months BETWEEN 1 AND 11", name="free_last_months"),
+        CheckConstraint(
+            "billing_basis = 'fiscal_year' OR (proration = 'none' AND free_last_months IS NULL)",
+            name="proration_needs_fiscal_year",
+        ),
         Index("uq_contribution_types_name", text("lower(name)"), unique=True),
     )
 
@@ -64,6 +73,18 @@ class ContributionType(Base):
         ForeignKey("text_templates.id", ondelete="RESTRICT")
     )
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    #: Abrechnungsgrundlage (B-4): individuell ab „Nächste Rechnung“ oder nach Geschäftsjahr
+    billing_basis: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=Basis.INDIVIDUAL.value, server_default=Basis.INDIVIDUAL.value
+    )
+    #: Regel für unterjährig beginnende Zeiträume (nur nach Geschäftsjahr)
+    proration: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=Proration.NONE.value, server_default=Proration.NONE.value
+    )
+    #: Beginn eines anteiligen Zeitraums in den letzten N Monaten des Geschäftsjahres: beitragsfrei
+    free_last_months: Mapped[int | None] = mapped_column(SmallInteger)
+    #: zzgl. Betrag ebenfalls anteilig berechnen
+    prorate_additional: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

@@ -35,8 +35,8 @@ from app.models import (
     PaymentTerm,
     TextTemplate,
 )
-from app.models.contributions import CONTRIBUTION_KINDS, INTERVALS, PAYMENT_METHODS
-from app.services import audit
+from app.models.contributions import BASES, CONTRIBUTION_KINDS, INTERVALS, PAYMENT_METHODS, PRORATIONS
+from app.services import audit, organization
 from app.services.audit import Actor
 
 KIND_LABELS = {"contribution": "Beitrag", "donation": "Spende"}
@@ -235,6 +235,10 @@ class ContributionTypeIn(BaseModel):
     default_payment_term_id: uuid.UUID | None = None
     default_text_template_id: uuid.UUID | None = None
     active: bool = True
+    billing_basis: str = dom.Basis.INDIVIDUAL.value
+    proration: str = dom.Proration.NONE.value
+    free_last_months: int | None = Field(default=None, ge=1, le=11)
+    prorate_additional: bool = True
 
 
 class ContributionTypeCreate(ContributionTypeIn):
@@ -265,6 +269,15 @@ def _apply_type(db: Session, t: ContributionType, body: ContributionTypeIn, acto
         errors["kind"] = "Unzulässiger Wert"
     if body.default_interval not in INTERVALS:
         errors["default_interval"] = "Unzulässiger Wert"
+    if body.billing_basis not in BASES:
+        errors["billing_basis"] = "Unzulässiger Wert"
+    if body.proration not in PRORATIONS:
+        errors["proration"] = "Unzulässiger Wert"
+    elif body.billing_basis != dom.Basis.FISCAL_YEAR:
+        if body.proration != dom.Proration.NONE:
+            errors["proration"] = "Anteilige Berechnung gibt es nur bei Abrechnung nach Geschäftsjahr"
+        if body.free_last_months is not None:
+            errors["free_last_months"] = "Nur bei Abrechnung nach Geschäftsjahr"
     if errors:
         raise bad_request("Bitte prüfen Sie die markierten Felder.", errors)
     name = body.name.strip()
@@ -275,6 +288,8 @@ def _apply_type(db: Session, t: ContributionType, body: ContributionTypeIn, acto
     t.default_interval, t.exclusive_group = body.default_interval, _clean(body.exclusive_group)
     t.default_payment_term_id, t.default_text_template_id = body.default_payment_term_id, body.default_text_template_id
     t.active, t.updated_by = body.active, actor.user_id
+    t.billing_basis, t.proration = body.billing_basis, body.proration
+    t.free_last_months, t.prorate_additional = body.free_last_months, body.prorate_additional
 
 
 def create_type(db: Session, body: ContributionTypeCreate, actor: Actor) -> ContributionType:
@@ -357,6 +372,23 @@ def delete_type(db: Session, t: ContributionType, actor: Actor) -> None:
 
 def rates_of(t: ContributionType) -> list[dom.Rate]:
     return [dom.Rate(r.valid_from, r.amount) for r in t.rates]
+
+
+def fiscal_year_start(db: Session) -> int:
+    """Beginnmonat des Geschäftsjahres aus den Organisationsdaten (sys → Organisation)."""
+    return organization.get_organization(db).fiscal_year_start_month
+
+
+def schedule_of(t: ContributionType, fiscal_year_start_month: int) -> dom.Schedule:
+    """Abrechnungsgrundlage des Pooleintrags (B-4)."""
+    if t.billing_basis != dom.Basis.FISCAL_YEAR:
+        return dom.INDIVIDUAL
+    return dom.Schedule(
+        fiscal_year_start_month=fiscal_year_start_month,
+        proration=t.proration,
+        free_last_months=t.free_last_months,
+        prorate_additional=t.prorate_additional,
+    )
 
 
 def assignment_counts(db: Session, on: date) -> dict[uuid.UUID, int]:
@@ -737,23 +769,30 @@ class NextInvoice:
     additional_amount: Decimal
     total: Decimal | None
     due_date: date | None
+    #: z. B. „anteilig 5 von 12 Monaten“; None bei vollem Betrag
+    share_label: str | None = None
 
 
-def next_invoice(a: MemberContribution) -> NextInvoice | None:
-    """Vorschau der nächsten Rechnung: Datum, Zeitraum und Betrag (Version des Pooleintrags am Rechnungsdatum)."""
+def next_invoice(a: MemberContribution, fiscal_year_start_month: int) -> NextInvoice | None:
+    """Vorschau der nächsten Rechnung: Datum, Zeitraum und Betrag (Version des Pooleintrags am Rechnungsdatum,
+    bei unterjährigem Beginn nach Geschäftsjahr anteilig)."""
     if a.next_invoice_date is None:
         return None
     start = a.next_invoice_date
+    schedule = schedule_of(a.contribution_type, fiscal_year_start_month)
     base = dom.rate_at(rates_of(a.contribution_type), start)
     due = start + timedelta(days=a.payment_term.due_days) if a.payment_term else None
+    part = dom.share(start, a.interval, schedule)
+    amounts = dom.period_amounts(base, a.additional_amount, part, schedule) if base is not None else None
     return NextInvoice(
         invoice_date=start,
         period_from=start,
-        period_to=dom.period_end(start, a.interval, a.anchor_day),
-        base_amount=base,
-        additional_amount=a.additional_amount,
-        total=dom.total(base, a.additional_amount),
+        period_to=dom.period_end(start, a.interval, a.anchor_day, schedule),
+        base_amount=amounts.base if amounts else None,
+        additional_amount=amounts.additional if amounts else a.additional_amount,
+        total=amounts.total if amounts else None,
         due_date=due,
+        share_label=part.label if part else None,
     )
 
 

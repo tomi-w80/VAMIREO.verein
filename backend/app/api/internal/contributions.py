@@ -68,10 +68,14 @@ class ContributionMeta(BaseModel):
     payment_methods: dict[str, str]
     placeholders: list[PlaceholderMeta]
     can_write: bool
+    billing_bases: dict[str, str]
+    prorations: dict[str, str]
+    #: Beginnmonat des Geschäftsjahres (sys → Organisation)
+    fiscal_year_start_month: int
 
 
 @router.get("/meta", response_model=ContributionMeta)
-def meta(principal: Principal = Depends(_read)) -> ContributionMeta:
+def meta(principal: Principal = Depends(_read), db: Session = Depends(get_db)) -> ContributionMeta:
     return ContributionMeta(
         intervals=dict(dom.INTERVAL_LABELS),
         kinds=svc.KIND_LABELS,
@@ -86,6 +90,9 @@ def meta(principal: Principal = Depends(_read)) -> ContributionMeta:
             for n, d in placeholders.PLACEHOLDERS.items()
         ],
         can_write=principal.holds(_PERM_WRITE),
+        billing_bases=dict(dom.BASIS_LABELS),
+        prorations=dict(dom.PRORATION_LABELS),
+        fiscal_year_start_month=svc.fiscal_year_start(db),
     )
 
 
@@ -264,6 +271,10 @@ class ContributionTypeOut(BaseModel):
     default_payment_term_id: uuid.UUID | None
     default_text_template_id: uuid.UUID | None
     active: bool
+    billing_basis: str
+    proration: str
+    free_last_months: int | None
+    prorate_additional: bool
     version: int
     current_amount: Decimal | None
     next_rate: RateOut | None
@@ -291,6 +302,10 @@ def _type_out(t: ContributionType, today: date, counts: dict[uuid.UUID, int]) ->
         default_payment_term_id=t.default_payment_term_id,
         default_text_template_id=t.default_text_template_id,
         active=t.active,
+        billing_basis=t.billing_basis,
+        proration=t.proration,
+        free_last_months=t.free_last_months,
+        prorate_additional=t.prorate_additional,
         version=t.version,
         current_amount=dom.rate_at(svc.rates_of(t), today),
         next_rate=future[0] if future else None,
@@ -386,6 +401,7 @@ class NextInvoiceOut(BaseModel):
     additional_amount: Decimal
     total: Decimal | None
     due_date: date | None
+    share_label: str | None
 
 
 class AssignmentOut(BaseModel):
@@ -436,7 +452,7 @@ def _contact_name(c: Contact | None) -> str | None:
 
 
 def _assignment_out(db: Session, a: MemberContribution, today: date) -> AssignmentOut:
-    nxt = svc.next_invoice(a)
+    nxt = svc.next_invoice(a, svc.fiscal_year_start(db))
     return AssignmentOut(
         id=a.id,
         contact_id=a.contact_id,

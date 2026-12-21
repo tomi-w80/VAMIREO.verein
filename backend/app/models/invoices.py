@@ -1,7 +1,7 @@
 """Rechnungen zu Beitragszuordnungen (Phase 0.3.1, V-B-04; Entscheidung B-12 vom 21.12.2026).
 
 Die nächste Rechnung einer Zuordnung entsteht automatisch als **Entwurf** und wird erst nach Freigabe
-weiterverarbeitet. Festschreibung mit Rechnungsnummer, PDF und Versand folgen mit 0.3.2; bis dahin kennt
+weiterverarbeitet. Festschreibung mit Rechnungsnummer, PDF und Versand folgen mit 0.3.3; bis dahin kennt
 die Tabelle nur die Zustände ``draft``, ``approved`` und ``discarded``.
 
 Je Zuordnung und Zeitraumbeginn gibt es höchstens eine nicht verworfene Rechnung (partieller Unique-Index,
@@ -9,6 +9,9 @@ Migration 0004) – Schutz gegen Doppelabrechnung auch bei parallelen Läufen (A
 
 Beträge ``numeric(12,2)`` (V-K-01). Die Rechnung hält ihre Beträge selbst fest; spätere Änderungen an Pool oder
 Zuordnung wirken nur nach „Neu berechnen“ eines Entwurfs.
+
+Anteilige Zeiträume (B-4, Abrechnung nach Geschäftsjahr, 0.3.2): ``share_*`` hält den angewandten Anteil fest
+(z. B. 5 von 12 Monaten); ``base_amount`` und ``additional_amount`` sind dann bereits die anteiligen Beträge.
 """
 
 import uuid
@@ -24,6 +27,7 @@ from app.models.contributions import ContributionType, MemberContribution
 
 INVOICE_STATUSES = ("draft", "approved", "discarded")
 INVOICE_ORIGINS = ("automatic", "manual")
+SHARE_UNITS = ("month", "day")
 
 
 class Invoice(Base):
@@ -34,6 +38,13 @@ class Invoice(Base):
         CheckConstraint("period_end >= period_start", name="period_range"),
         CheckConstraint("base_amount >= 0 AND additional_amount >= 0", name="amounts_not_negative"),
         CheckConstraint("total = base_amount + additional_amount", name="total_sum"),
+        CheckConstraint(
+            "(share_numerator IS NULL AND share_denominator IS NULL AND share_unit IS NULL) OR "
+            "(share_numerator >= 0 AND share_denominator > 0 AND share_numerator < share_denominator AND "
+            + check_in("share_unit", SHARE_UNITS)
+            + ")",
+            name="share",
+        ),
         CheckConstraint("status <> 'approved' OR approved_at IS NOT NULL", name="approved_has_time"),
         CheckConstraint(
             "status <> 'discarded' OR (discarded_at IS NOT NULL AND discard_reason IS NOT NULL)",
@@ -72,6 +83,10 @@ class Invoice(Base):
     base_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     additional_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    #: Angewandter Anteil bei unterjährigem Beginn (None: voller Betrag)
+    share_numerator: Mapped[int | None] = mapped_column(Integer)
+    share_denominator: Mapped[int | None] = mapped_column(Integer)
+    share_unit: Mapped[str | None] = mapped_column(String(10))
     payment_term_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("payment_terms.id", ondelete="RESTRICT"))
     text_template_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("text_templates.id", ondelete="RESTRICT"))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")

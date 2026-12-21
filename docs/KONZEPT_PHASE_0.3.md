@@ -9,19 +9,21 @@
 
 Dieses Dokument beschreibt, **wie** Phase 0.3 umgesetzt werden soll. Es legt keine fachlichen Regeln fest, die
 der Verein entscheiden muss: Wo eine Regel offen ist, steht der Verweis auf die Frage in der
-Entscheidungsvorlage (z. B. **B-4**). Umgesetzt sind Version 0.3.0 (§2.1, §3, §5) und 0.3.1 (§2.2 Rechnungsentwürfe, §3a, §4); alles Übrige ist Entwurf.
+Entscheidungsvorlage (z. B. **B-4**). Umgesetzt sind Version 0.3.0 (§2.1, §3, §5), 0.3.1 (§2.2 Rechnungsentwürfe, §3a, §4) und 0.3.2 (§3b Geschäftsjahr);
+alles Übrige ist Entwurf.
 
 ## 1. Zuschnitt in Teilversionen
 
-Phase 0.3 wird in vier überprüfbare Schritte geteilt. Jeder Schritt endet mit Tests, Handbuch, Matrix und
+Phase 0.3 wird in fünf überprüfbare Schritte geteilt. Jeder Schritt endet mit Tests, Handbuch, Matrix und
 Testreport. Die Reihenfolge folgt den Abhängigkeiten von den offenen Entscheidungen.
 
 | Version | Inhalt | Anforderungen | Abnahme | Braucht vorher |
 |---|---|---|---|---|
 | **0.3.0** (umgesetzt) | Pool der Beiträge und Spenden mit Beträgen ab Datum, Zahlungsarten, Textbausteine mit sicheren Platzhaltern und Vorschau, Zuordnung je Mitglied mit zzgl. Betrag, Intervall, nächster Rechnung und Zahler | V-B-01, V-B-02, V-B-03 | AT-02 (Teil: Betrag am Rechnungsdatum) | B-1, B-2 (entschieden 21.12.2026) |
-| **0.3.1** (umgesetzt) | Automatische Erzeugung der nächsten Rechnung als **Entwurf mit Freigabe** (B-12), Vorschau der fälligen Rechnungen und Fälle zur Prüfung, Schutz gegen Doppelabrechnung, Freigabe einzeln und gesammelt, Verwerfen mit erneuter Abrechnung | V-B-04 (Teil) | AT-02, AT-03 (Teil: ohne Nummern) | B-12 (entschieden 21.12.2026); B-4/B-5 abgeleitet, Bestätigung offen; B-11 offen |
-| **0.3.2** | Festschreibung mit Nummernkreisen, PDF im Vereinsdesign, Storno- und Korrekturdokument, Versand über die Sys-Mailwarteschlange, Statusmodell | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | Dokumenttypen und Nummernkreise (S-1 bis S-4) |
-| **0.3.3** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
+| **0.3.1** (umgesetzt) | Automatische Erzeugung der nächsten Rechnung als **Entwurf mit Freigabe** (B-12), Vorschau der fälligen Rechnungen und Fälle zur Prüfung, Schutz gegen Doppelabrechnung, Freigabe einzeln und gesammelt, Verwerfen mit erneuter Abrechnung | V-B-04 (Teil) | AT-02, AT-03 (Teil: ohne Nummern) | B-12 (entschieden 21.12.2026); B-11 offen |
+| **0.3.2** (umgesetzt) | Abrechnung **nach Geschäftsjahr** je Pooleintrag mit wählbarer anteiliger Berechnung bei unterjährigem Eintritt (B-4), Anteil in Vorschau und Entwurf sichtbar | V-B-01, V-B-02, V-B-04 (Teil) | AT-02 (anteilige Beträge) | B-4, B-5 (entschieden 21.12.2026) |
+| **0.3.3** | Festschreibung mit Nummernkreisen, PDF im Vereinsdesign, Storno- und Korrekturdokument, Versand über die Sys-Mailwarteschlange, Statusmodell | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | Dokumenttypen und Nummernkreise (S-1 bis S-4) |
+| **0.3.4** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
 
 Nicht in Phase 0.3: Zahlungseingang und Ausgleich (kommt mit den Bankumsätzen in 0.4), SEPA-Lastschrift (0.4),
 Mahnwesen V-B-07 (SOLL, Priorisierung OE-11), Kategorien und Kosten-/Erlösarten (0.5, OE-10). Die Tarife
@@ -49,7 +51,7 @@ Ein Wechsel (z. B. Normaltarif → ermäßigt) ist „Ändern ab“: Die Zuordnu
 über `previous_id` auf sie. Der Betrag des Pooleintrags wird nicht in der Zuordnung gespeichert, sondern je
 Rechnungsdatum **stichtagsgenau** aus `contribution_rates` ermittelt.
 
-### 2.2 Abrechnung und Dokumente (0.3.1 umgesetzt, 0.3.2 und 0.3.3 Entwurf)
+### 2.2 Abrechnung und Dokumente (0.3.1 umgesetzt, 0.3.3 und 0.3.4 Entwurf)
 
 Nach der Festlegung B-12 gibt es keinen gesonderten Abrechnungslauf mit eigener Tabelle: Jede Zuordnung erzeugt
 an ihrem Datum „Nächste Rechnung“ selbst einen Entwurf. Die zunächst geplanten Tabellen `billing_runs` und `claims`
@@ -58,7 +60,7 @@ entfallen; die Eindeutigkeit je Zuordnung und Zeitraum sichert `invoices` selbst
 | Tabelle | Wesentliche Spalten | Regeln |
 |---|---|---|
 | `invoices` (0.3.1) | Zuordnung, Mitglied, Empfänger, Pooleintrag, Zeitraum, Rechnungsdatum, Fälligkeit, Beträge, Zahlungsart, Textbaustein, `status` (`draft`/`approved`/`discarded`), `origin`, Freigabe und Verwerfen mit Person, Zeit und Grund | **eindeutig je Zuordnung und Zeitraumbeginn, solange nicht verworfen** (partieller Unique-Index) – Schutz gegen Doppelabrechnung auch bei parallelen Läufen und Wiederholung (AT-03) |
-| `invoices` (Ergänzung 0.3.2) | `document_type`, `number`, `number_range_id`, `status`, `issue_date`, `service_period`, `due_date`, `payment_method`, `payment_reference`, `recipient_snapshot`, `issuer_snapshot`, `text_snapshot`, `total`, `corrects_invoice_id`, `finalized_at`, `send_status` | nach Festschreibung unveränderlich (Datenbank-Trigger); Korrektur nur über Storno-/Korrekturdokument mit Verweis; Versandstatus getrennt vom Rechnungsstatus |
+| `invoices` (Ergänzung 0.3.3) | `document_type`, `number`, `number_range_id`, `status`, `issue_date`, `service_period`, `due_date`, `payment_method`, `payment_reference`, `recipient_snapshot`, `issuer_snapshot`, `text_snapshot`, `total`, `corrects_invoice_id`, `finalized_at`, `send_status` | nach Festschreibung unveränderlich (Datenbank-Trigger); Korrektur nur über Storno-/Korrekturdokument mit Verweis; Versandstatus getrennt vom Rechnungsstatus |
 | `invoice_lines` | `invoice_id`, `claim_id`, `label`, `period`, `quantity`, `unit_amount`, `amount`, `tax_rate`, `tax_category` | Summe der Positionen = `total` (Prüfung vor Festschreibung) |
 | `number_ranges` | `document_type`, `prefix`, `year`, `next_value`, `width` | **lückenlose** Vergabe unter Zeilensperre in derselben Transaktion wie die Festschreibung (keine Datenbank-Sequenz, die bei Abbruch Lücken lässt) |
 | `invoice_files` | `invoice_id`, `kind` (`pdf`/`xrechnung`/`zugferd`/`validation_report`), `sha256`, `content`, `created_at` | Originaldateien unveränderlich archiviert; Prüfbericht zur E-Rechnung gehört dazu |
@@ -66,13 +68,13 @@ entfallen; die Eindeutigkeit je Zuordnung und Zeitraum sichert `invoices` selbst
 ## 3. Perioden und Berechnung (umgesetzt in 0.3.0)
 
 - Der Abrechnungszeitraum beginnt am Datum **„Nächste Rechnung“** der Zuordnung und dauert ein Intervall
-  (monatlich, vierteljährlich, halbjährlich, jährlich; einmalig = nur dieser Tag). Es gibt keinen Kalenderbezug und
-  deshalb keine zeitanteilige Berechnung (B-2, B-7 entfällt).
+  (monatlich, vierteljährlich, halbjährlich, jährlich; einmalig = nur dieser Tag). Das ist die Grundlage
+  „individuell“ ohne Kalenderbezug und ohne zeitanteilige Berechnung (B-2); „nach Geschäftsjahr“ siehe §3b.
 - Nach jeder Rechnung rückt „Nächste Rechnung“ um ein Intervall weiter (ab 0.3.1). Der Tag im Monat bleibt über
   kurze Monate erhalten (`anchor_day`: 31.01. → 28./29.02. → 31.03.).
 - **Betrag** = Betrag des Pooleintrags am Rechnungsdatum + zzgl. Betrag der Person (`Decimal`, zwei Nachkommastellen).
   AT-02: Ein ab 01.01. gültiger neuer Betrag wirkt nur auf Rechnungen mit Datum ab 01.01.
-- Ende der Zuordnung (Austritt): Liegt „Nächste Rechnung“ danach, entfällt sie (B-5, bitte bestätigen).
+- Ende der Zuordnung (Austritt): Liegt „Nächste Rechnung“ danach, entfällt sie; keine Erstattung (B-5, entschieden).
 - Hat der Pooleintrag am Rechnungsdatum noch keinen Betrag, zeigt die Vorschau das an; abgerechnet wird ab 0.3.1
   nur mit Betrag.
 - Archivierte Kontakte erhalten keine neuen Zuordnungen. Ob für Kontakte ohne Mitgliedschaft (z. B. Spender)
@@ -95,9 +97,47 @@ das Datum um ein Intervall weiter (einmalig bzw. nach dem Ende der Zuordnung: ke
   „zur Prüfung“, wenn am Rechnungsdatum kein Betrag besteht, Mitglied oder
   Zahler archiviert sind oder mehr als 12 Zeiträume nachzuholen wären (B-15 offen, z. B. nach Import).
 - Benachrichtigung an alle mit `billing.prepare` oder `billing.approve`, wenn neue Entwürfe entstanden sind.
-- Die Erzeugung folgt den abgeleiteten Regeln B-4 (erste Rechnung über ein volles Intervall) und B-5 (keine
-  Erstattung, abgerechnete Zeiträume bleiben); da jeder Entwurf freigegeben werden muss, lassen sich abweichende
-  Einzelfälle vor der Freigabe verwerfen.
+- Die Erzeugung folgt der Abrechnungsgrundlage des Pooleintrags (B-4, §3b) und B-5 (keine Erstattung,
+  abgerechnete Zeiträume bleiben); da jeder Entwurf freigegeben werden muss, lassen sich abweichende Einzelfälle
+  vor der Freigabe verwerfen.
+
+## 3b. Abrechnung nach Geschäftsjahr, anteilige Berechnung (umgesetzt in 0.3.2)
+
+Festlegung des Vereins vom 21.12.2026 (B-4, B-5): „Ich brauche die Option Geschäftsjahr. Wenn ein Mitglied unterjährig
+eintritt, zahlt es nur einen Anteil vom Jahr. Das kann aber bei jeder Satzung variieren und muss in den Stammdaten
+definierbar sein.“ Austritt: keine Erstattung.
+
+- **Wo eingestellt:** je Pooleintrag (verein → Beiträge → Pool), Recht `contributions.write`. Der Beginnmonat des
+  Geschäftsjahres kommt aus den Organisationsdaten (sys → Organisation, `fiscal_year_start_month`). So kann ein
+  Verein z. B. den Beitrag nach Geschäftsjahr und eine Spende individuell abrechnen.
+- **Raster:** Bei „nach Geschäftsjahr“ beginnen die Zeiträume am Geschäftsjahresbeginn und je nach Intervall jedes
+  Jahr, Halbjahr, Quartal oder jeden Monat (Beispiel Geschäftsjahr ab 01.07., halbjährlich: 01.07. und 01.01.).
+  Der Ankertag gilt dann nicht. Einmalige Beträge werden weder ausgerichtet noch anteilig berechnet.
+- **Unterjähriger Beginn** (z. B. Eintritt am 15.08.): Der Zeitraum reicht vom Datum „Nächste Rechnung“ bis zum Ende
+  des Rasterzeitraums; danach beginnt jeder Zeitraum am Rasteranfang. Anteil nach Regel des Pooleintrags:
+
+  | Regel | Eintritt 15.08., jährlich, Geschäftsjahr = Kalenderjahr |
+  |---|---|
+  | keine | voller Betrag |
+  | monatsweise, angefangener Monat zählt voll | 5/12 (August–Dezember) |
+  | monatsweise ab Folgemonat (Beginn am 1. zählt den Monat) | 4/12 (September–Dezember) |
+  | je angefangenes Quartal | 6/12 (3. und 4. Quartal) |
+  | je angefangenes Halbjahr | 6/12 |
+  | taggenau | 139/365 |
+
+  Zusätzlich wählbar: **beitragsfrei bei Beginn in den letzten N Monaten des Geschäftsjahres** (z. B. N = 3:
+  Eintritt ab 01.10. → kein Betrag bis 31.12., B-10: keine Nullrechnung) und ob der **zzgl. Betrag** ebenfalls
+  anteilig berechnet wird (Vorgabe ja). Rundung kaufmännisch auf den Cent je Betrag (Pooleintrag, zzgl. Betrag).
+- **Nachvollziehbarkeit:** Der Entwurf hält den Anteil fest (`share_numerator`, `share_denominator`, `share_unit`)
+  und zeigt ihn an („anteilig 5 von 12 Monaten“); ebenso die Vorschau der nächsten Rechnung in der Mitgliedsmaske.
+- **Umstellung eines bestehenden Eintrags** auf „nach Geschäftsjahr“ wirkt ab der nächsten Rechnung: Liegt deren
+  Datum nicht am Rasteranfang, wird der Zeitraum bis zum Rasterende anteilig berechnet; danach gilt das Raster.
+  Bereits erzeugte Entwürfe bleiben, bis sie neu berechnet werden. Eine Änderung des Geschäftsjahresbeginns wirkt
+  ebenso erst ab der nächsten Rechnung.
+- **Bekannte Grenze (auch bei „individuell“):** Hat eine Zuordnung noch nicht abgerechnete Zeiträume vor einem
+  „Ändern ab“-Datum, kann sich der zuletzt erzeugte Zeitraum der alten Zuordnung mit dem ersten der neuen
+  überschneiden. Die Entwürfe sind vor der Freigabe zu prüfen; eine automatische Prüfung folgt.
+
 
 ## 4. Prüfen, Freigeben, Festschreiben, Versenden
 
@@ -110,8 +150,8 @@ das Datum um ein Intervall weiter (einmalig bzw. nach dem Ende der Zuordnung: ke
 3. **Freigeben** (`billing.approve`, umgesetzt 0.3.1): einzeln oder gesammelt mit Versionsprüfung; geänderte Entwürfe
    werden übersprungen. Freigaben lassen sich bis zur Festschreibung zurücknehmen. Vier-Augen-Prinzip derzeit über
    getrennte Rollen; eine eingebaute Sperre „nicht dieselbe Person“ ist Rückfrage B-11.
-4. **Festschreiben** (0.3.2): Nummer aus dem Nummernkreis, Snapshot von Empfänger, Verein und Texten, PDF.
-5. **Versenden** (`invoices.send`, 0.3.2): über die Sys-Mailwarteschlange mit `idempotency_key` je Dokument und
+4. **Festschreiben** (0.3.3): Nummer aus dem Nummernkreis, Snapshot von Empfänger, Verein und Texten, PDF.
+5. **Versenden** (`invoices.send`, 0.3.3): über die Sys-Mailwarteschlange mit `idempotency_key` je Dokument und
    Empfänger, damit ein wiederholter Job nichts doppelt sendet. Zustellfehler lassen sich ohne neue Rechnung
    wiederholen. Automatische Freigabe und automatischer Versand gibt es nicht (B-12).
 
@@ -140,7 +180,7 @@ freigibt (S-5).
 ## 7. Rechte und Rollen
 
 Die Rechte stehen in `ROLLEN_RECHTE.md`: `contributions.read`, `contributions.write` (0.3.0), `billing.prepare`,
-`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.send`, `invoices.cancel` (geplant 0.3.2). Neu vorgeschlagen: Vier-Augen-Prinzip für die Freigabe als
+`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.send`, `invoices.cancel` (geplant 0.3.3). Neu vorgeschlagen: Vier-Augen-Prinzip für die Freigabe als
 Einstellung (B-11). Die Systemadministration erhält keines dieser Rechte (TA-A04); die Kassenprüfung nur
 `contributions.read` und Lesezugriff auf Rechnungen. Jeder neue Endpunkt wird über `app/authz` geprüft
 (Rechteabdeckungstest).

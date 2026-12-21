@@ -176,7 +176,7 @@ Optional lässt sich in der `.env` mit `VEREIN_KERBEROS_SERVICE_PRINCIPAL=HTTP/v
 
 | Bereich | Felder | Hinweise |
 |---|---|---|
-| Verein | Name, Kurzname, Anschrift, Telefon, E-Mail, Website, Beginn des Geschäftsjahres | Der Kurzname (sonst der Name) steht in der Kopfzeile. PLZ bleibt Text (führende Null). Website nur mit `https://` bzw. `http://`. |
+| Verein | Name, Kurzname, Anschrift, Telefon, E-Mail, Website, Beginn des Geschäftsjahres | Der Kurzname (sonst der Name) steht in der Kopfzeile. PLZ bleibt Text (führende Null). Website nur mit `https://` bzw. `http://`. Der **Beginn des Geschäftsjahres** bestimmt das Raster aller Pooleinträge, die „nach Geschäftsjahr“ abgerechnet werden (Benutzerhandbuch §8.1); eine Änderung wirkt ab der jeweils nächsten Rechnung und kann dort einen anteiligen Zeitraum erzeugen. Bitte nur zusammen mit der Beitragsverwaltung ändern. |
 | Vereinsregister und Vertretung | Registergericht, Registernummer, vertretungsberechtigte Personen mit Funktion | Liste beliebig erweiterbar |
 | Steuerliche Angaben | Finanzamt, Steuernummer, USt-IdNr., Datum und Hinweis des Freistellungsbescheids | vertraulich: nur auf dieser Seite sichtbar; im Audit-Protokoll steht nur „geändert“, nicht der Wert |
 | SEPA-Lastschrift | Gläubiger-Identifikationsnummer | Prüfziffer wird geprüft (ISO 7064); Leerzeichen und Kleinbuchstaben werden vereinheitlicht. Lastschriften selbst folgen in Phase 0.4. |
@@ -311,8 +311,8 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
-- Weitere Vereinseinstellungen: Rechnungsparameter und Rechnungsnummernkreis (ab 0.3.2), Banking, Importprofile, Portal.
-- Festschreibung mit Rechnungsnummer, PDF, Storno und Versand von Rechnungen (ab 0.3.2), E-Rechnung (0.3.3). Bis dahin gibt es nur Rechnungsentwürfe und Freigaben. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Weitere Vereinseinstellungen: Rechnungsparameter und Rechnungsnummernkreis (ab 0.3.3), Banking, Importprofile, Portal.
+- Festschreibung mit Rechnungsnummer, PDF, Storno und Versand von Rechnungen (ab 0.3.3), E-Rechnung (0.3.4). Bis dahin gibt es nur Rechnungsentwürfe und Freigaben. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Eingebautes Vier-Augen-Prinzip bei der Freigabe (Entscheidung B-11).
 - Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
