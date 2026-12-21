@@ -17,7 +17,8 @@ WISO MeinVerein Desktop.
 > Platzhaltern und die Zuordnung je Mitglied mit zuzüglichem Betrag, Intervall, nächster Rechnung und Zahler.
 > Neu in 0.3.1: Die fällige Rechnung entsteht täglich automatisch als **Entwurf** zur Prüfung und Freigabe,
 > mit Schutz gegen Doppelabrechnung. Neu in 0.3.2: Abrechnung je Pooleintrag wahlweise nach Geschäftsjahr mit
-> anteiligem Beitrag bei unterjährigem Eintritt (Regel je Satzung einstellbar). **Rechnungsnummer, PDF und Versand fehlen noch** (ab 0.3.3), ebenso die
+> anteiligem Beitrag bei unterjährigem Eintritt (Regel je Satzung einstellbar) und ein einschaltbares
+> Vier-Augen-Prinzip bei der Freigabe. **Rechnungsnummer, PDF und Versand fehlen noch** (ab 0.3.3), ebenso die
 > Finanzen. Der WISO-Import ist nur mit künstlichen Dateien geprüft. Die Anwendung ist **nicht produktionsbereit**.
 
 ## Dokumentation

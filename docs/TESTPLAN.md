@@ -130,6 +130,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | „Ändern ab“ ohne Doppelung | `test_last_period_end_bills_started_period_fully`; `test_change_from_date_does_not_bill_period_twice` (Wechsel ab 01.07. bei offenem Jahr: neue Zuordnung ab 01.01. des Folgejahres, zu frühe Daten abgewiesen, Lauf erzeugt je Zeitraum genau eine Rechnung); `test_correcting_predecessor_must_not_reach_into_successor` | V-B-02, V-B-04 |
 | Prüfung der Eingaben | anteilige Regel und „beitragsfrei“ nur bei „nach Geschäftsjahr“ (Dienst und Check-Constraint), unbekannte Werte abgewiesen | V-B-01 |
 | Oberfläche | E2E mit axe: Pooleintrag „nach Geschäftsjahr“ anlegen, Zuordnung mit Beginn 15.08.2026 zeigt 15,00 € bis 31.12.2026 „anteilig 5 von 12 Monaten“ | V-B-01, TA-F01 |
+| Vier-Augen-Prinzip (B-11) | `test_four_eyes_settings_need_own_right` (Schalten nur mit `billing.settings`; Administration und Rolle „Abrechnung“ erhalten 403; Versionskonflikt 409; Audit-Eintrag); `test_four_eyes_blocks_whoever_prepared` (von Hand erzeugt: Einzelfreigabe 400 `four_eyes`, Sammelfreigabe zählt „gesperrt“, zweite Person darf); `test_four_eyes_automatic_drafts_and_recalculation` (automatischer Entwurf frei, nach Änderung der Zuordnung oder Neu berechnen gesperrt); Vitest Menüpunkt nur mit eigenem Recht; E2E mit axe: Rolle mit `billing.settings` anlegen, Schalter einschalten, eigener Entwurf ohne „Freigeben“ und ohne Auswahl | V-B-04, TA-A04, TA-F01 |
 
 ### 4.1 Prüffälle WISO-Format (Auszug)
 

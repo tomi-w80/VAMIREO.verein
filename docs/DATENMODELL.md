@@ -124,6 +124,11 @@ Ab 0.3.2 (Migration 0005): `share_numerator`, `share_denominator`, `share_unit` 
 Berechnung nach Geschäftsjahr den angewandten Anteil fest; Betrag und zzgl. Betrag sind dann die anteiligen Werte
 (Summe = Betrag + zzgl. Betrag gilt weiter). Alle drei leer = voller Betrag; sonst 0 ≤ Zähler < Nenner.
 
+Ab 0.3.2 (Migration 0006, B-11): `recalculated_by` (Person, die den Entwurf zuletzt neu berechnet hat, `SET NULL`
+beim Löschen des Kontos). Zusammen mit `created_by` (bei Herkunft „manual“) und `updated_by` der Zuordnung bestimmt
+es, wer bei eingeschaltetem Vier-Augen-Prinzip nicht freigeben darf. Die Einstellung selbst steht in `settings`,
+Schlüssel `billing` (`four_eyes`, Voreinstellung `false`).
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

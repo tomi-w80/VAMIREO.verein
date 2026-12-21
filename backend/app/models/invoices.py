@@ -100,6 +100,8 @@ class Invoice(Base):
     discarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     discarded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     discard_reason: Mapped[str | None] = mapped_column(String(500))
+    #: Wer den Entwurf zuletzt neu berechnet hat (Vier-Augen-Prinzip, B-11)
+    recalculated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = updated_at()
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

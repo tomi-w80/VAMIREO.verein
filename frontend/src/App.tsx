@@ -13,6 +13,7 @@ import { MailLogPage } from "./pages/admin/MailLogPage";
 import { OrganizationPage } from "./pages/admin/OrganizationPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { BillingPage } from "./pages/contributions/BillingPage";
+import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
@@ -121,6 +122,14 @@ export function App() {
           element={
             <Guard perm="billing.prepare|billing.approve">
               <BillingPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="abrechnung/einstellungen"
+          element={
+            <Guard perm="billing.settings">
+              <BillingSettingsPage />
             </Guard>
           }
         />

@@ -59,6 +59,11 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Rechnungsentwürfe freigeben und Freigaben zurücknehmen (vor der Festschreibung)",
     ),
     _p(
+        "billing.settings",
+        _BILLING,
+        "Abrechnungseinstellungen ändern, z. B. das Vier-Augen-Prinzip bei der Freigabe ein- und ausschalten",
+    ),
+    _p(
         "system.users.manage",
         "System",
         "Benutzer anlegen, sperren, aus dem AD übernehmen, Zwei-Faktor zurücksetzen",
@@ -142,8 +147,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "billing",
         "Abrechnung",
         "Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben; Beiträge und Mitglieder ansehen. Für "
-        "ein Vier-Augen-Prinzip lassen sich Vorbereiten und Freigeben auf getrennte Rollen verteilen.",
-        frozenset(_with_prefix("billing.") | {"contributions.read", "members.read"}),
+        "ein Vier-Augen-Prinzip lassen sich Vorbereiten und Freigeben auf getrennte Rollen verteilen. Die "
+        "Abrechnungseinstellungen (billing.settings) gehören bewusst nicht dazu.",
+        frozenset({"billing.prepare", "billing.approve", "contributions.read", "members.read"}),
     ),
 )
 

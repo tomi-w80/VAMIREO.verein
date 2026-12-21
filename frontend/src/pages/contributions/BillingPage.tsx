@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
+  FOUR_EYES_HINT,
   INVOICE_BADGE,
   type BillingIssue,
+  type BulkApproveResult,
   type BillingMeta,
   type DueInfo,
   type GenerateResult,
@@ -195,13 +197,13 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
   const actions = useInvoiceActions();
   const bulk = useAction(
     (items: Invoice[]) =>
-      api.post<{ approved: number; skipped: number }>("/billing/invoices/approve", {
+      api.post<BulkApproveResult>("/billing/invoices/approve", {
         items: items.map((i) => ({ id: i.id, version: i.version })),
       }),
     INVALIDATE,
   );
   const items = list.data?.items ?? [];
-  const selectable = meta.can_approve ? items.filter((i) => i.status === "draft") : [];
+  const selectable = meta.can_approve ? items.filter((i) => i.status === "draft" && !i.approval_blocked) : [];
   const chosen = selectable.filter((i) => selected.has(i.id));
   const pages = Math.max(1, Math.ceil((list.data?.total_count ?? 0) / PAGE_SIZE));
   const error =
@@ -260,6 +262,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                 setNotice(
                   `${r.approved} freigegeben` +
                     (r.skipped ? `, ${r.skipped} übersprungen (zwischenzeitlich geändert)` : "") +
+                    (r.blocked ? `, ${r.blocked} wegen Vier-Augen-Prinzip nicht freigegeben` : "") +
                     ".",
                 );
               }
@@ -269,6 +272,12 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
           </button>
         )}
       </div>
+      {meta.four_eyes && (
+        <p className="small muted">
+          Vier-Augen-Prinzip ist eingeschaltet: Wer einen Entwurf erzeugt, neu berechnet oder die zugrunde
+          liegende Zuordnung zuletzt geändert hat, kann ihn nicht selbst freigeben.
+        </p>
+      )}
       <ErrorAlert error={error} />
       {notice && <Alert kind="ok">{notice}</Alert>}
       {list.isLoading ? (
@@ -303,7 +312,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                 <tr key={inv.id}>
                   {selectable.length > 0 && (
                     <td>
-                      {inv.status === "draft" && (
+                      {inv.status === "draft" && !inv.approval_blocked && (
                         <input
                           type="checkbox"
                           aria-label={`Entwurf für ${inv.contact_name} auswählen`}
@@ -401,10 +410,15 @@ export function InvoiceButtons({
 }) {
   return (
     <>
-      {meta.can_approve && inv.status === "draft" && (
+      {meta.can_approve && inv.status === "draft" && !inv.approval_blocked && (
         <button className="btn small primary" type="button" onClick={() => actions.approve.mutate(inv)}>
           Freigeben
         </button>
+      )}
+      {meta.can_approve && inv.status === "draft" && inv.approval_blocked && (
+        <span className="small muted" title={FOUR_EYES_HINT}>
+          Freigabe durch andere Person
+        </span>
       )}
       {meta.can_prepare && inv.status === "draft" && (
         <button className="btn small" type="button" onClick={() => actions.recalculate.mutate(inv)}>

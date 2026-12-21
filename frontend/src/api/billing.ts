@@ -9,6 +9,22 @@ export interface BillingMeta {
   max_backlog: number;
   can_prepare: boolean;
   can_approve: boolean;
+  /** Vier-Augen-Prinzip bei der Freigabe eingeschaltet (B-11) */
+  four_eyes: boolean;
+}
+
+/** Abrechnungseinstellungen (B-11); ändern nur mit billing.settings */
+export interface BillingSettings {
+  four_eyes: boolean;
+  version: number;
+  can_manage: boolean;
+}
+
+export interface BulkApproveResult {
+  approved: number;
+  skipped: number;
+  /** wegen Vier-Augen-Prinzip nicht freigegeben (B-11) */
+  blocked: number;
 }
 
 export interface Invoice {
@@ -36,6 +52,8 @@ export interface Invoice {
   discarded_at: string | null;
   discard_reason: string | null;
   version: number;
+  /** Vier-Augen-Prinzip: die angemeldete Person hat diesen Entwurf vorbereitet und darf ihn nicht freigeben (B-11) */
+  approval_blocked: boolean;
 }
 
 export interface InvoicePage {
@@ -81,3 +99,7 @@ export const INVOICE_BADGE: Record<InvoiceStatus, string> = {
 
 /** Ansehen dürfen Personen mit billing.prepare oder billing.approve (siehe AuthContext.can mit „|“). */
 export const BILLING_VIEW = "billing.prepare|billing.approve";
+
+/** Hinweis an gesperrten Freigaben (B-11). */
+export const FOUR_EYES_HINT =
+  "Vier-Augen-Prinzip: Sie haben diesen Entwurf oder die zugrunde liegende Zuordnung bearbeitet. Die Freigabe muss eine andere Person erteilen.";

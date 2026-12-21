@@ -150,8 +150,11 @@ definierbar sein.“ Austritt: keine Erstattung.
    letzte Rechnung einer Zuordnung). Zuordnungen mit Rechnungen sind gegen Löschen, Wechsel von Pooleintrag oder
    Intervall und ein Ende vor abgerechneten Zeiträumen geschützt.
 3. **Freigeben** (`billing.approve`, umgesetzt 0.3.1): einzeln oder gesammelt mit Versionsprüfung; geänderte Entwürfe
-   werden übersprungen. Freigaben lassen sich bis zur Festschreibung zurücknehmen. Vier-Augen-Prinzip derzeit über
-   getrennte Rollen; eine eingebaute Sperre „nicht dieselbe Person“ ist Rückfrage B-11.
+   werden übersprungen. Freigaben lassen sich bis zur Festschreibung zurücknehmen. Vier-Augen-Prinzip (B-11, umgesetzt
+   0.3.2): einschaltbar, zunächst aus. Eingeschaltet darf nicht freigeben, wer die Erzeugung von Hand gestartet
+   (`created_by`), den Entwurf neu berechnet (`recalculated_by`) oder die Zuordnung zuletzt geändert hat
+   (`updated_by` der Zuordnung). Die Prüfung erfolgt serverseitig bei Einzel- und Sammelfreigabe (Fehlercode
+   `four_eyes`, in der Sammelfreigabe als „gesperrt“ gezählt). Schalten nur mit dem eigenen Recht `billing.settings`.
 4. **Festschreiben** (0.3.3): Nummer aus dem Nummernkreis, Snapshot von Empfänger, Verein und Texten, PDF.
 5. **Versenden** (`invoices.send`, 0.3.3): über die Sys-Mailwarteschlange mit `idempotency_key` je Dokument und
    Empfänger, damit ein wiederholter Job nichts doppelt sendet. Zustellfehler lassen sich ohne neue Rechnung
@@ -182,8 +185,8 @@ freigibt (S-5).
 ## 7. Rechte und Rollen
 
 Die Rechte stehen in `ROLLEN_RECHTE.md`: `contributions.read`, `contributions.write` (0.3.0), `billing.prepare`,
-`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.send`, `invoices.cancel` (geplant 0.3.3). Neu vorgeschlagen: Vier-Augen-Prinzip für die Freigabe als
-Einstellung (B-11). Die Systemadministration erhält keines dieser Rechte (TA-A04); die Kassenprüfung nur
+`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.send`, `invoices.cancel` (geplant 0.3.3). `billing.settings` (0.3.2, B-11: Vier-Augen-Prinzip
+schalten; in keiner Standardrolle). Die Systemadministration erhält keines dieser Rechte (TA-A04); die Kassenprüfung nur
 `contributions.read` und Lesezugriff auf Rechnungen. Jeder neue Endpunkt wird über `app/authz` geprüft
 (Rechteabdeckungstest).
 

@@ -14,7 +14,10 @@ Ablauf je Zuordnung mit „Nächste Rechnung“ ≤ heute (Europe/Berlin):
    gleichzeitig laufen (AT-03).
 3. **Keine Rechnung über 0,00 €** (Festlegung B-10 vom 21.12.2026): Beitragsfreie Zeiträume, z. B. bei
    Ehrenmitgliedern, werden ohne Rechnung übersprungen; „Nächste Rechnung“ rückt trotzdem weiter.
-4. Es wird **nichts stillschweigend entschieden**. Ohne Betrag am Rechnungsdatum, bei
+4. **Vier-Augen-Prinzip** (Festlegung B-11 vom 21.12.2026): einschaltbar mit dem Recht ``billing.settings``,
+   zunächst aus. Eingeschaltet darf nicht freigeben, wer den Entwurf von Hand erzeugt oder neu berechnet hat oder
+   die zugrunde liegende Zuordnung zuletzt geändert hat (``preparers``).
+5. Es wird **nichts stillschweigend entschieden**. Ohne Betrag am Rechnungsdatum, bei
    archiviertem Mitglied oder Zahler und bei mehr als ``MAX_BACKLOG`` nachzuholenden Zeiträumen (B-15 offen)
    entsteht kein Entwurf; „Nächste Rechnung“ bleibt stehen und der Fall erscheint als Hinweis.
 """
@@ -32,7 +35,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today, utcnow
 from app.domain import contributions as dom
-from app.models import Contact, Invoice, MemberContribution
+from app.models import Contact, Invoice, MemberContribution, Setting
 from app.services import audit, notifications
 from app.services.audit import Actor
 from app.services.contributions import fiscal_year_start, rates_of, schedule_of
@@ -337,7 +340,7 @@ def recalculate(db: Session, inv: Invoice, version: int, actor: Actor) -> bool:
     changed = [c for c in tracked if getattr(inv, c) != before[c]]
     if not changed:
         return False
-    inv.updated_by = actor.user_id
+    inv.updated_by = inv.recalculated_by = actor.user_id
     db.flush()
     audit.record(
         db, "invoice.recalculated", actor, object_type="invoice", object_id=inv.id, details={"fields": changed}
@@ -349,6 +352,8 @@ def approve(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
     _check_version(inv, version)
     if inv.status != "draft":
         raise bad_request("Nur Entwürfe lassen sich freigeben.")
+    if approval_blocked(db, inv, actor.user_id):
+        raise bad_request(FOUR_EYES_MESSAGE, code="four_eyes")
     inv.status, inv.approved_at, inv.approved_by, inv.updated_by = "approved", utcnow(), actor.user_id, actor.user_id
     db.flush()
     audit.record(db, "invoice.approved", actor, object_type="invoice", object_id=inv.id)
@@ -412,3 +417,62 @@ def discard(db: Session, inv: Invoice, body: DiscardIn, actor: Actor) -> None:
         object_id=inv.id,
         details={"rebill": body.rebill},
     )
+
+
+# ------------------------------------------------------------------------- Einstellungen, Vier-Augen-Prinzip (B-11)
+
+_SETTINGS_KEY = "billing"
+FOUR_EYES_MESSAGE = (
+    "Vier-Augen-Prinzip: Sie haben diesen Entwurf erzeugt oder neu berechnet oder die zugehörige Zuordnung zuletzt "
+    "geändert. Die Freigabe muss eine andere Person erteilen."
+)
+
+
+class BillingSettings(BaseModel):
+    #: Freigabe nur durch eine andere Person als die vorbereitende (B-11: einschaltbar, zunächst aus)
+    four_eyes: bool = False
+
+
+class BillingSettingsIn(BillingSettings):
+    model_config = ConfigDict(extra="forbid")
+    version: int
+
+
+def get_settings(db: Session) -> BillingSettings:
+    row = db.get(Setting, _SETTINGS_KEY)
+    data = row.value if row and isinstance(row.value, dict) else {}
+    return BillingSettings.model_validate({k: v for k, v in data.items() if k in BillingSettings.model_fields})
+
+
+def settings_version(db: Session) -> int:
+    row = db.get(Setting, _SETTINGS_KEY)
+    return row.version if row else 0
+
+
+def save_settings(db: Session, body: BillingSettingsIn, actor: Actor) -> None:
+    row = db.get(Setting, _SETTINGS_KEY)
+    if (row.version if row else 0) != body.version:
+        raise conflict()
+    old = get_settings(db)
+    new = BillingSettings(four_eyes=body.four_eyes)
+    if row is None:
+        db.add(Setting(key=_SETTINGS_KEY, value=new.model_dump(mode="json"), updated_by=actor.user_id))
+    else:
+        row.value, row.updated_by = new.model_dump(mode="json"), actor.user_id
+    db.flush()
+    if old != new:
+        audit.record(db, "billing.settings_changed", actor, details={"four_eyes": new.four_eyes})
+
+
+def preparers(inv: Invoice) -> set[uuid.UUID]:
+    """Wer an diesem Entwurf mitgewirkt hat: von Hand erzeugt, neu berechnet, Zuordnung zuletzt geändert (B-11).
+    Ein unberührter automatischer Entwurf hat keine vorbereitende Person."""
+    ids = {inv.created_by, inv.recalculated_by, inv.assignment.updated_by if inv.assignment else None}
+    return {i for i in ids if i is not None}
+
+
+def approval_blocked(db: Session, inv: Invoice, user_id: uuid.UUID | None, four_eyes: bool | None = None) -> bool:
+    """Ob ``user_id`` diesen Entwurf wegen des Vier-Augen-Prinzips nicht freigeben darf."""
+    if four_eyes is None:
+        four_eyes = get_settings(db).four_eyes
+    return four_eyes and user_id is not None and user_id in preparers(inv)

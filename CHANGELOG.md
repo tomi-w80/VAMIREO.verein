@@ -5,7 +5,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [0.3.2] – 2026-12-21
 
-Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
+Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Dazu nach B-11 ein einschaltbares **Vier-Augen-Prinzip** bei der Freigabe. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
 
 ### Neu
 
@@ -13,6 +13,8 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 - **Unterjähriger Beginn**, z. B. Eintritt am 15.08.: Die erste Rechnung reicht bis zum Ende des Geschäftsjahres bzw. Rasterzeitraums und wird anteilig berechnet. Regeln: keine, monatsweise (angefangener Monat zählt voll), monatsweise ab Folgemonat, je angefangenes Quartal, je angefangenes Halbjahr, taggenau. Dazu wahlweise **beitragsfrei bei Beginn in den letzten N Monaten** des Geschäftsjahres und ob der **zzgl. Betrag** anteilig gilt. Rundung kaufmännisch auf den Cent.
 - Der Anteil steht in der Vorschau der nächsten Rechnung, in den Rechnungsentwürfen und in der Mitgliedsmaske („anteilig 5 von 12 Monaten“); der Entwurf hält ihn fest.
 - Die Pool-Tabelle zeigt die Abrechnungsgrundlage jedes Eintrags.
+- **Vier-Augen-Prinzip bei der Freigabe** (Festlegung B-11; verein → Beiträge → Abrechnungseinstellungen): Eingeschaltet kann niemand einen Entwurf freigeben, den er selbst vorbereitet hat – also die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Zuordnung zuletzt geändert. Unbearbeitete Entwürfe aus dem täglichen Lauf darf jede Person mit Freigaberecht freigeben. Gesperrte Entwürfe zeigen „Freigabe durch andere Person“; die Sammelfreigabe nennt ihre Zahl. Die Einstellung ist zunächst **aus**.
+- Neues Recht **„Abrechnungseinstellungen ändern“** (`billing.settings`) zum Ein- und Ausschalten; die Administration erhält es nicht, jede Umstellung steht im Audit-Protokoll.
 
 ### Geändert
 
@@ -23,11 +25,12 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 ### Hinweise zum Update
 
 - Die Migration ergänzt die Pooleinträge um die Abrechnungsgrundlage und die Rechnungen um den angewandten Anteil. **Bestehende Pooleinträge bleiben „individuell“** ohne anteilige Berechnung; es ändert sich nichts, bis Sie einen Eintrag umstellen.
+- Das neue Recht `billing.settings` ist **keiner Rolle zugeordnet**, auch nicht „Abrechnung“. Wer das Vier-Augen-Prinzip schalten soll (z. B. der Vorstand), erhält eine eigene Rolle mit diesem Recht (Administrationshandbuch). Eine weitere Migration ergänzt die Rechnungen um die Person, die zuletzt neu berechnet hat.
 - Nach einer Umstellung auf „nach Geschäftsjahr“ wird die nächste Rechnung jeder Zuordnung, die nicht am Beginn eines Geschäftsjahres bzw. Rasterzeitraums liegt, bis zu dessen Ende anteilig berechnet. Vorher bitte den Beginn des Geschäftsjahres in sys → Organisation prüfen.
 
 ### Dokumentation
 
-- Festlegungen B-4, B-5 und B-7 in Entscheidungsvorlage 0.3 und OE-06; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
+- Festlegungen B-4, B-5, B-7 und B-11 in Entscheidungsvorlage 0.3 und OE-06; Rollen und Rechte; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
 
 ## [0.3.1] – 2026-12-21
 

@@ -375,7 +375,7 @@ def test_approve_revoke_and_bulk(db, staff, fixed_today):  # noqa: ANN001
         "items": [{"id": i["id"], "version": i["version"]} for i in items] + [{"id": items[0]["id"], "version": 99}]
     }
     r = staff.client.post(f"{API}/invoices/approve", json=body)
-    assert r.status_code == 200 and r.json() == {"approved": 2, "skipped": 1}
+    assert r.status_code == 200 and r.json() == {"approved": 2, "skipped": 1, "blocked": 0}
     assert _drafts(staff, "approved")["total_count"] == 2
     assert _drafts(staff)["total_count"] == 0
 
@@ -625,3 +625,88 @@ def test_correcting_predecessor_must_not_reach_into_successor(db, staff, fixed_t
     body["version"] = r.json()["version"]
     r = staff.client.put(f"{CONTRIB}/assignments/{a['id']}", json={**body, "next_invoice_date": "2026-06-30"})
     assert r.status_code == 400 and "next_invoice_date" in r.json()["field_errors"]
+
+
+# ---------------------------------------------------------------------------- Vier-Augen-Prinzip (B-11)
+
+
+def test_four_eyes_settings_need_own_right(db, client_factory, admin, staff):  # noqa: ANN001
+    """Einschaltbar, zunächst aus; schalten darf nur, wer billing.settings hat (nicht Abrechnung, nicht Admin)."""
+    r = staff.client.get(f"{API}/settings")
+    assert r.status_code == 200 and r.json() == {"four_eyes": False, "version": 0, "can_manage": False}
+    assert staff.client.get(f"{API}/meta").json()["four_eyes"] is False
+    for s in (staff, admin):
+        assert s.client.put(f"{API}/settings", json={"four_eyes": True, "version": 0}).status_code == 403
+    assert admin.client.get(f"{API}/settings").status_code == 403
+
+    make_role(db, "vorstand", ["billing.settings"])
+    make_user(db, "vorstand.test", roles=["vorstand"])
+    board = login(client_factory(), "vorstand.test")
+    assert board.client.get(f"{API}/invoices").status_code == 403  # keine Rechnungen, nur die Einstellung
+    r = board.client.put(f"{API}/settings", json={"four_eyes": True, "version": 0})
+    assert r.status_code == 200, r.text
+    assert r.json()["four_eyes"] is True and r.json()["can_manage"] is True
+    assert board.client.put(f"{API}/settings", json={"four_eyes": False, "version": 0}).status_code == 409
+    entry = db.execute(select(AuditEntry).where(AuditEntry.action == "billing.settings_changed")).scalar_one()
+    assert entry.details == {"four_eyes": True}
+
+
+def _four_eyes_on(db) -> None:  # noqa: ANN001
+    billing.save_settings(db, billing.BillingSettingsIn(four_eyes=True, version=0), SYSTEM)
+    db.commit()
+
+
+def test_four_eyes_blocks_whoever_prepared(db, client_factory, staff, fixed_today):  # noqa: ANN001
+    """Wer den Lauf von Hand startet oder die Zuordnung ändert, gibt nicht selbst frei; eine zweite Person schon."""
+    make_role(db, "freigeben", ["billing.approve", "members.read"])
+    make_user(db, "freigabe.test", roles=["freigeben"])
+    second = login(client_factory(), "freigabe.test")
+    c = _contact(staff)
+    t = _type(staff, "Normaltarif", "40.00")
+    _assign(staff, c["id"], t["id"], next_invoice_date="2027-01-01")
+    assert staff.client.post(f"{API}/generate").json()["created"] == 1
+    inv = _drafts(staff)["items"][0]
+    assert inv["approval_blocked"] is False  # ausgeschaltet: wie bisher
+
+    _four_eyes_on(db)
+    inv = _drafts(staff)["items"][0]
+    assert inv["approval_blocked"] is True
+    r = staff.client.post(f"{API}/invoices/{inv['id']}/approve", json={"version": inv["version"]})
+    assert r.status_code == 400 and r.json()["code"] == "four_eyes"
+    r = staff.client.post(f"{API}/invoices/approve", json={"items": [{"id": inv["id"], "version": inv["version"]}]})
+    assert r.json() == {"approved": 0, "skipped": 0, "blocked": 1}
+
+    assert _drafts(second)["items"][0]["approval_blocked"] is False
+    r = second.client.post(f"{API}/invoices/{inv['id']}/approve", json={"version": inv["version"]})
+    assert r.status_code == 200 and r.json()["status"] == "approved"
+
+
+def test_four_eyes_automatic_drafts_and_recalculation(db, client_factory, staff, fixed_today):  # noqa: ANN001
+    """Unberührte automatische Entwürfe darf jede freigebende Person freigeben, auch wer die Zuordnung nicht
+    angefasst hat; wer neu berechnet oder die Zuordnung ändert, ist danach gesperrt."""
+    make_user(db, "beitrag.test", roles=["contribution_management", "member_management"])
+    clerk = login(client_factory(), "beitrag.test")
+    c = _contact(clerk)
+    t = _type(clerk, "Grundbetrag", "18.00")
+    a = _assign(clerk, c["id"], t["id"], next_invoice_date="2027-01-01", additional_amount="2.00")
+    billing.generate(db, SYSTEM, origin="automatic", today=TODAY)
+    db.commit()
+    _four_eyes_on(db)
+    inv = _drafts(staff)["items"][0]
+    assert inv["approval_blocked"] is False  # automatisch erzeugt, Zuordnung von einer anderen Person
+
+    # staff ändert den zzgl. Betrag und berechnet neu: jetzt gesperrt
+    a = staff.client.get(f"{CONTRIB}/members/{c['id']}").json()["items"][0]
+    body = {
+        "contribution_type_id": t["id"],
+        "valid_from": a["valid_from"],
+        "interval": a["interval"],
+        "additional_amount": "7.00",
+        "next_invoice_date": a["next_invoice_date"],
+        "version": a["version"],
+    }
+    assert staff.client.put(f"{CONTRIB}/assignments/{a['id']}", json=body).status_code == 200
+    assert _drafts(staff)["items"][0]["approval_blocked"] is True
+    r = staff.client.post(f"{API}/invoices/{inv['id']}/recalculate", json={"version": inv["version"]})
+    assert r.status_code == 200 and r.json()["approval_blocked"] is True
+    assert db.get(Invoice, inv["id"]).recalculated_by is not None

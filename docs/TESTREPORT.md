@@ -6,21 +6,21 @@ Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tes
 ## Version 0.3.2 – 21.12.2026
 
 **Anlass:** Abrechnung nach Geschäftsjahr mit anteiliger Berechnung bei unterjährigem Eintritt (Festlegungen B-4,
-B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02.2027). Umgebung wie 0.2.0.
+B-5); danach einschaltbares Vier-Augen-Prinzip bei der Freigabe (Festlegung B-11). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02.2027). Umgebung wie 0.2.0.
 
 | Prüfung | Befehl | Ergebnis | Hinweis |
 |---|---|---|---|
-| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **285 bestanden, 0 übersprungen, 0 fehlgeschlagen** (nach der Korrektur „Ändern ab“; zuvor 282) | neu: „Ändern ab“ ohne doppelt abgerechnete Zeiträume (3 Tests); Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
-| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0005 mit Check-Constraints; Modell und Migration stimmen überein |
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **288 bestanden, 0 übersprungen, 0 fehlgeschlagen** (mit Vier-Augen-Prinzip; nach der Korrektur „Ändern ab“ 285, zuvor 282) | neu: Vier-Augen-Prinzip (3 Tests: eigenes Recht, Sperre bei Einzel- und Sammelfreigabe, automatische Entwürfe und Neu berechnen); „Ändern ab“ ohne doppelt abgerechnete Zeiträume (3 Tests); Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migrationen 0005 (Check-Constraints) und 0006 (`invoices.recalculated_by`); Modell und Migration stimmen überein |
 | Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
-| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | |
-| End-to-End mit axe | `playwright test` | **11 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pooleintrag „nach Geschäftsjahr“, anteilige Vorschau 15,00 € bis 31.12.2026 |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **41 Unit-Tests** | neu: Menüpunkt „Abrechnungseinstellungen“ nur mit `billing.settings` |
+| End-to-End mit axe | `playwright test` | **12 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pooleintrag „nach Geschäftsjahr“, anteilige Vorschau 15,00 € bis 31.12.2026; Vier-Augen-Prinzip (Rolle mit `billing.settings` anlegen und zuweisen, einschalten, eigener Entwurf ohne Freigabe) |
 
 **CI auf GitHub** ([Lauf 50838920726](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50838920726), Commit
 `d451b96`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0005) und images (Trivy)
 **bestanden**. Nach der Korrektur „Ändern ab“ lokal erneut: 285 Backend-Tests, 40 Vitest, 11 E2E bestanden;
 CI ([Lauf 50841868220](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50841868220), Commit `60bc379`): alle vier
-Jobs **bestanden**.
+Jobs **bestanden**. Vier-Augen-Prinzip: CI-Ergebnis wird nachgetragen.
 
 **Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).
 

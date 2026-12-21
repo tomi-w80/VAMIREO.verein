@@ -32,6 +32,18 @@ describe("Rechnungsentwürfe (0.3.1)", () => {
   });
 });
 
+describe("Abrechnungseinstellungen (B-11)", () => {
+  const entry = (perms: string[]) =>
+    visibleEntries(WORK_NAV, (p) => holds(new Set(perms), p))
+      .flatMap((e) => (isGroup(e) ? e.items : [e]))
+      .some((i) => i.to === "/abrechnung/einstellungen");
+  it("erscheinen nur mit eigenem Recht, nicht mit Vorbereiten oder Freigeben", () => {
+    expect(entry(["billing.settings"])).toBe(true);
+    expect(entry(["billing.prepare", "billing.approve"])).toBe(false);
+    expect(entry(["system.users.manage", "system.roles.manage"])).toBe(false);
+  });
+});
+
 describe("Navigation", () => {
   it("folgt der Pflichtgliederung des Sys-Bereichs (TA §5.1)", () => {
     expect(SYS_NAV.map((g) => g.label)).toEqual([

@@ -1,7 +1,8 @@
 """Rechnungsentwürfe (Phase 0.3.1, V-B-04): Übersicht, fällige Rechnungen erzeugen, prüfen, freigeben, verwerfen.
 
 Rechte: Ansehen mit ``billing.prepare`` oder ``billing.approve``; Erzeugen, Neu berechnen und Verwerfen mit
-``billing.prepare``; Freigeben und Freigabe zurücknehmen mit ``billing.approve``. Rechnungen enthalten
+``billing.prepare``; Freigeben und Freigabe zurücknehmen mit ``billing.approve``; Abrechnungseinstellungen
+(Vier-Augen-Prinzip, B-11) ändern mit ``billing.settings``. Rechnungen enthalten
 Mitgliederdaten; der Zugriff auf einzelne Rechnungen und Mitglieder folgt ``visible_or_404``.
 """
 
@@ -28,8 +29,10 @@ from app.services import billing as svc
 from app.services import members as members_svc
 
 router = APIRouter(prefix="/billing", tags=["Abrechnung"])
-_PREPARE, _APPROVE = "billing.prepare", "billing.approve"
+_PREPARE, _APPROVE, _SETTINGS = "billing.prepare", "billing.approve", "billing.settings"
 _view = require_any_object_permission(_PREPARE, _APPROVE)
+_settings_view = require_any_object_permission(_PREPARE, _APPROVE, _SETTINGS)
+_settings_write = require_object_permission(_SETTINGS)
 _prepare = require_object_permission(_PREPARE)
 _approve = require_object_permission(_APPROVE)
 
@@ -54,10 +57,12 @@ class BillingMeta(BaseModel):
     max_backlog: int
     can_prepare: bool
     can_approve: bool
+    #: Vier-Augen-Prinzip eingeschaltet (B-11)
+    four_eyes: bool
 
 
 @router.get("/meta", response_model=BillingMeta)
-def meta(principal: Principal = Depends(_view)) -> BillingMeta:
+def meta(principal: Principal = Depends(_view), db: Session = Depends(get_db)) -> BillingMeta:
     return BillingMeta(
         statuses=svc.STATUS_LABELS,
         origins=svc.ORIGIN_LABELS,
@@ -65,7 +70,35 @@ def meta(principal: Principal = Depends(_view)) -> BillingMeta:
         max_backlog=MAX_BACKLOG,
         can_prepare=principal.holds(_PREPARE),
         can_approve=principal.holds(_APPROVE),
+        four_eyes=svc.get_settings(db).four_eyes,
     )
+
+
+class BillingSettingsOut(svc.BillingSettings):
+    version: int
+    can_manage: bool
+
+
+def _settings_out(db: Session, principal: Principal) -> BillingSettingsOut:
+    return BillingSettingsOut(
+        **svc.get_settings(db).model_dump(),
+        version=svc.settings_version(db),
+        can_manage=principal.holds(_SETTINGS),
+    )
+
+
+@router.get("/settings", response_model=BillingSettingsOut)
+def get_settings(principal: Principal = Depends(_settings_view), db: Session = Depends(get_db)) -> BillingSettingsOut:
+    return _settings_out(db, principal)
+
+
+@router.put("/settings", response_model=BillingSettingsOut)
+def put_settings(
+    body: svc.BillingSettingsIn, principal: Principal = Depends(_settings_write), db: Session = Depends(get_db)
+) -> BillingSettingsOut:
+    svc.save_settings(db, body, principal.actor)
+    _commit(db)
+    return _settings_out(db, principal)
 
 
 # ------------------------------------------------------------------------------------------ Rechnungen
@@ -95,6 +128,8 @@ class InvoiceOut(BaseModel):
     approved_at: datetime | None
     discarded_at: datetime | None
     discard_reason: str | None
+    #: Vier-Augen-Prinzip: die angemeldete Person darf diesen Entwurf nicht freigeben (B-11)
+    approval_blocked: bool = False
     version: int
 
 
@@ -111,7 +146,7 @@ def contact_label(c: Contact) -> str:
     return f"{name} ({c.number})" if c.number else name
 
 
-def _out(inv: Invoice, member: Contact, recipient: Contact) -> InvoiceOut:
+def _out(inv: Invoice, member: Contact, recipient: Contact, *, blocked: bool = False) -> InvoiceOut:
     return InvoiceOut(
         id=inv.id,
         member_contribution_id=inv.member_contribution_id,
@@ -139,8 +174,13 @@ def _out(inv: Invoice, member: Contact, recipient: Contact) -> InvoiceOut:
         approved_at=inv.approved_at,
         discarded_at=inv.discarded_at,
         discard_reason=inv.discard_reason,
+        approval_blocked=blocked,
         version=inv.version,
     )
+
+
+def _blocked(db: Session, principal: Principal, inv: Invoice, four_eyes: bool) -> bool:
+    return inv.status == "draft" and svc.approval_blocked(db, inv, principal.actor.user_id, four_eyes)
 
 
 _Member = aliased(Contact)
@@ -155,11 +195,11 @@ def _base_query() -> Select:
     )
 
 
-def _with_names(db: Session, inv: Invoice) -> InvoiceOut:
+def _with_names(db: Session, principal: Principal, inv: Invoice) -> InvoiceOut:
     member = db.get(Contact, inv.contact_id)
     recipient = db.get(Contact, inv.recipient_contact_id)
     assert member is not None and recipient is not None
-    return _out(inv, member, recipient)
+    return _out(inv, member, recipient, blocked=_blocked(db, principal, inv, svc.get_settings(db).four_eyes))
 
 
 @router.get("/invoices", response_model=InvoicePage)
@@ -192,8 +232,9 @@ def list_invoices(
         .limit(page_size)
         .offset((page - 1) * page_size)
     ).all()
+    four_eyes = svc.get_settings(db).four_eyes
     return InvoicePage(
-        items=[_out(inv, m, r) for inv, m, r in rows],
+        items=[_out(inv, m, r, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r in rows],
         total_count=count,
         sum_total=Decimal(total),
         page=page,
@@ -213,7 +254,8 @@ def member_invoices(
         .where(or_(Invoice.contact_id == contact.id, Invoice.recipient_contact_id == contact.id))
         .order_by(Invoice.period_start.desc(), Invoice.created_at.desc())
     ).all()
-    return [_out(inv, m, r) for inv, m, r in rows]
+    four_eyes = svc.get_settings(db).four_eyes
+    return [_out(inv, m, r, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r in rows]
 
 
 def _invoice(db: Session, principal: Principal, invoice_id: uuid.UUID, perm: str) -> Invoice:
@@ -230,7 +272,7 @@ def recalculate(
     svc.recalculate(db, inv, body.version, principal.actor)
     _commit(db)
     db.refresh(inv)
-    return _with_names(db, inv)
+    return _with_names(db, principal, inv)
 
 
 @router.post("/invoices/{invoice_id}/approve", response_model=InvoiceOut)
@@ -241,7 +283,7 @@ def approve(
     svc.approve(db, inv, body.version, principal.actor)
     _commit(db)
     db.refresh(inv)
-    return _with_names(db, inv)
+    return _with_names(db, principal, inv)
 
 
 class BulkItem(BaseModel):
@@ -258,6 +300,8 @@ class BulkApproveIn(BaseModel):
 class BulkResult(BaseModel):
     approved: int
     skipped: int
+    #: wegen des Vier-Augen-Prinzips nicht freigegeben (B-11)
+    blocked: int = 0
 
 
 @router.post("/invoices/approve", response_model=BulkResult)
@@ -267,17 +311,21 @@ def approve_many(
     """Mehrere geprüfte Entwürfe freigeben. Geänderte oder nicht mehr offene Entwürfe werden übersprungen."""
     if not body.items or len(body.items) > 500:
         raise bad_request("Bitte 1 bis 500 Entwürfe auswählen.")
-    approved = skipped = 0
+    approved = skipped = blocked = 0
+    four_eyes = svc.get_settings(db).four_eyes
     for item in body.items:
         inv = db.get(Invoice, item.id)
         if inv is None or inv.status != "draft" or inv.version != item.version:
             skipped += 1
             continue
         visible_or_404(principal, _APPROVE, db.get(Contact, inv.contact_id))
+        if svc.approval_blocked(db, inv, principal.actor.user_id, four_eyes):
+            blocked += 1
+            continue
         svc.approve(db, inv, item.version, principal.actor)
         approved += 1
     _commit(db)
-    return BulkResult(approved=approved, skipped=skipped)
+    return BulkResult(approved=approved, skipped=skipped, blocked=blocked)
 
 
 @router.post("/invoices/{invoice_id}/revoke", response_model=InvoiceOut)
@@ -288,7 +336,7 @@ def revoke(
     svc.revoke(db, inv, body.version, principal.actor)
     _commit(db)
     db.refresh(inv)
-    return _with_names(db, inv)
+    return _with_names(db, principal, inv)
 
 
 @router.post("/invoices/{invoice_id}/discard", response_model=InvoiceOut)
@@ -299,7 +347,7 @@ def discard(
     svc.discard(db, inv, body, principal.actor)
     _commit(db)
     db.refresh(inv)
-    return _with_names(db, inv)
+    return _with_names(db, principal, inv)
 
 
 # ------------------------------------------------------------------------------------------ Fällige Rechnungen

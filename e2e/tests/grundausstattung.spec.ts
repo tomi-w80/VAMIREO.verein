@@ -460,3 +460,48 @@ test("Beitrag nach Geschäftsjahr: Eintritt unterjährig wird anteilig berechnet
   await axe(page, "Mitgliedsmaske anteiliger Beitrag");
   expect(problems).toEqual([]);
 });
+
+test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwürfe (B-11)", async ({ page }) => {
+  const problems = watchProblems(page);
+  // Die Administration legt eine Rolle mit dem Recht an; sie selbst erhält es nicht (Regel 5)
+  await loginWithCode(page);
+  await page.goto("/app/admin/rollen");
+  await page.getByRole("button", { name: "Neue Rolle" }).click();
+  await page.getByLabel("Name").fill("Vorstand E2E");
+  await page.getByRole("checkbox", { name: /billing\.settings/ }).check();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("heading", { name: "Vorstand E2E", level: 2 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrechnungseinstellungen" })).toHaveCount(0);
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("link", { name: /Mitgliedertest/ }).click();
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rolle zuweisen" });
+  await dialog.getByLabel("Rolle").selectOption({ label: "Vorstand E2E" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Vier-Augen, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Vorstand E2E" })).toBeVisible();
+  await page.context().clearCookies();
+
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Abrechnungseinstellungen" }).click();
+  const box = page.getByLabel("Vier-Augen-Prinzip bei der Freigabe");
+  await expect(box).not.toBeChecked(); // Voreinstellung: aus
+  await box.check();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await axe(page, "Abrechnungseinstellungen");
+
+  // Von Hand erzeugte Entwürfe darf dieselbe Person nicht freigeben
+  await work.getByRole("link", { name: "Rechnungsentwürfe" }).click();
+  await expect(page.getByText("Vier-Augen-Prinzip ist eingeschaltet")).toBeVisible();
+  await page.getByRole("button", { name: "Fällige jetzt erzeugen" }).click();
+  await expect(page.getByText(/Entw(urf|ürfe) erzeugt\./)).toBeVisible();
+  const row = page.getByRole("row", { name: /Jahresbeitrag GJ/ }).first();
+  await expect(row).toContainText("Freigabe durch andere Person");
+  await expect(row.getByRole("button", { name: "Freigeben" })).toHaveCount(0);
+  await expect(row.getByRole("checkbox")).toHaveCount(0);
+  await axe(page, "Rechnungsentwürfe mit Vier-Augen-Prinzip");
+  expect(problems).toEqual([]);
+});
