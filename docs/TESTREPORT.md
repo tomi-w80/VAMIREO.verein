@@ -23,7 +23,9 @@ CI ([Lauf 50841868220](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/5
 Jobs **bestanden**. Vier-Augen-Prinzip: Der erste CI-Lauf ([50849076334](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50849076334),
 Commit `d00a229`) schlug im neuen E2E-Test fehl: Nach dem Speichern baute das Nachladen der Einstellung das Formular
 neu auf und die Meldung „Gespeichert.“ verschwand (gespeichert war richtig). Behoben, der Test prüft zusätzlich den
-Stand nach dem Neuladen; CI-Ergebnis wird nachgetragen.
+Stand nach dem Neuladen. Lokal danach 288 Backend-Tests, 41 Vitest, 12 E2E bestanden;
+CI ([Lauf 50851186890](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50851186890), Commit `97ded8a`): alle vier
+Jobs **bestanden**.
 
 **Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).
 
