@@ -30,7 +30,9 @@ der Test prüft zusätzlich den gespeicherten Wert; lokal danach 13 E2E bestande
 ([50890904199](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50890904199), Commit `fb71001`) scheiterte im
 E2E-Test an einem Testfehler: Der Abruf der Vorschau über den separaten Anfragekontext von Playwright schickte das im
 Stack als „Secure“ gesetzte Sitzungs-Cookie über `http://127.0.0.1` nicht mit (401). Der Test ruft die Vorschau jetzt
-aus der Seite ab; lokal 13 E2E bestanden. Ergebnis des erneuten CI-Laufs: siehe Abschlussbericht an den Auftraggeber.
+aus der Seite ab; lokal 13 E2E bestanden. CI danach ([Lauf 50892706734](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50892706734),
+Commit `0c05b4f`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit ClamAV und Migration 0008) und
+images (Trivy) **bestanden**.
 
 **Nicht geprüft:** Lesen des GiroCodes mit einer echten Banking-App (geprüft sind die Eingangswerte des
 QR-Erzeugers nach EPC069-12); Druck auf Papier; Briefpapier aus gängigen Textprogrammen des Vereins (nur ein
