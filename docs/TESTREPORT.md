@@ -15,6 +15,13 @@ zum Nummernformat (OE-08). Testdaten ausschließlich künstlich. Umgebung wie 0.
 | Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
 | End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu geprüft: Tausenderpunkt voreingestellt, Familienstatus-Auswahl |
 
+**CI auf GitHub:** Der erste Lauf für Commit `42bb2d5`
+([50793902342](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50793902342)) schlug im E2E-Test
+„Vereinseinstellungen“ fehl: Die Meldung „Gespeichert.“ ging verloren, wenn die Seite den neuen Stand schneller
+nachlud, als der Test prüfte (zeitabhängiger Fehler, bestand schon vorher). Nach der Korrektur in `9de37b1`
+([50795661527](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50795661527)) **bestanden** backend,
+frontend, e2e (Docker-Compose-Stack über nginx) und images (Trivy).
+
 ## Version 0.2.1 – 21.12.2026
 
 **Anlass:** Abgleich des WISO-Imports mit den Strukturmerkmalen eines Originalexports (`MIGRATION.md` §2.1).
