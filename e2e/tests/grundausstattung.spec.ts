@@ -549,9 +549,13 @@ test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Sto
   await layout.getByRole("button", { name: "Ränder speichern" }).click();
   await expect(layout.getByText("Gespeichert.")).toBeVisible();
   await expect(layout.getByLabel("Brieftext ab (Seite 1)")).toHaveValue("100");
-  const preview = await page.request.get("/api/internal/v1/admin/letterhead/preview");
-  expect(preview.status()).toBe(200);
-  expect((await preview.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  // Im Browser abrufen: Das Sitzungs-Cookie ist im Stack „Secure“ und geht nur aus der Seite mit
+  const preview = await page.evaluate(async () => {
+    const res = await fetch("/api/internal/v1/admin/letterhead/preview");
+    const head = new TextDecoder().decode((await res.arrayBuffer()).slice(0, 5));
+    return { status: res.status, type: res.headers.get("content-type"), head };
+  });
+  expect(preview).toEqual({ status: 200, type: "application/pdf", head: "%PDF-" });
   await axe(page, "Organisation mit Briefpapier");
   // Nummernkreise unter Vereinseinstellungen
   await page.goto("/app/admin/verein");
