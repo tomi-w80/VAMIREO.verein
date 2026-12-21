@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.2 – Mitglieder und WISO-Import: umgesetzt als Version 0.2.0, ergänzt in 0.2.1 und 0.2.2** (Mitglieder und Kontakte mit Ansprechpartnern, Zusatzfeldern INDIVIDUELL1–20, abgeleitetem Status, Historie, Archivierung und Nummernkreis; Mitgliederliste mit Filtern, CSV- und WISO-Export; WISO-Importassistent mit Probelauf, ART-Zuordnung, Dublettenprüfung über DBINDEX, Bericht und verlustfreiem Rückexport; Rolle Mitgliederverwaltung; Skripte für Installation, Update, verschlüsselte Sicherung, Wiederherstellung und Deinstallation). Version 0.2.1: WISO-Schreibweise (unverdoppelte Anführungszeichen) und Windows-1252 nach Abgleich mit den Strukturmerkmalen eines Originalexports. Version 0.2.2: Festlegungen des Vereins zu ART, FAMILIENSTATUS, AKTIVVON/AKTIVBIS, INDIVIDUELL1–20 (OE-05) und Nummernformat (OE-08) umgesetzt. Getestet nur mit künstlichen Dateien; offen sind OE-12 und die Abnahme AT-01 auf dem System des Vereins. Nächste Phase: 0.3 – Beiträge und Rechnungen, nach Klärung von OE-06 und OE-09. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.0 umgesetzt** (Pool der Beiträge und Spenden mit Betrag ab Datum, Zahlungsarten, Textbausteine mit sicheren Platzhaltern und Vorschau, Zuordnung je Mitglied mit zzgl. Betrag, Intervall, nächster Rechnung, Zahler; Rolle Beitragsverwaltung) nach der Festlegung des Vereins vom 21.12.2026 (OE-06 teilweise). **Rechnungen werden noch nicht erzeugt.** Nächster Schritt: 0.3.1 – automatische Erzeugung der nächsten Rechnung und Abrechnungslauf; dafür Rückfrage B-12 (Entwurf oder sofort festschreiben und versenden) und B-4/B-5 bestätigen. Phase 0.2 (Mitglieder und WISO-Import, Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -67,8 +67,19 @@ flowchart LR
 | Oberfläche | verein → Mitglieder (Liste, Maske mit fünf Reitern, Export), WISO-Import; sys → Vereinseinstellungen (Nummernkreis, Zusatzfelder) |
 | WISO | Import mit Probelauf, ART-Zuordnung, drei Modi für vorhandene Einträge, Hinweise statt automatischer Zusammenführung, Übernahme ganz oder gar nicht, Bericht; Rückexport mit Formelschutz oder verlustfrei (byte-gleich zur künstlichen Testdatei) |
 | Betrieb | `scripts/install.sh`, `update.sh`, `backup.sh` (GnuPG AES-256), `restore.sh`, `uninstall.sh`; Sicherung und Wiederherstellung in der CI geprüft |
-| Nicht umgesetzt | getrennte Sys-Rechte (OE-12), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter (mit 0.3), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
+| Nicht umgesetzt | getrennte Sys-Rechte (OE-12), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter in der Mitgliederliste (offen, nach 0.3.0), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
 | Blocker | OE-05 für den Abgleich mit echten Exporten; OE-06 und OE-09 für Phase 0.3 |
+
+## 4a. Phase 0.3.0 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegung des Vereins vom 21.12.2026: Pool mit Betrag je Eintrag, zzgl. Betrag je Person, Intervall, „Nächste Rechnung“ (Entscheidungsvorlage 0.3, B-1 bis B-9) |
+| Datenmodell | Migration `20261221_0003`: Pool, Betragsversionen, Zahlungsarten, Textbausteine, Zuordnungen mit Exclusion-Constraint (`DATENMODELL.md` §3a) |
+| Rechte | `contributions.read/write`, Standardrolle „Beitragsverwaltung“ (mit `members.read`); Vergabe nur mit Begründung |
+| Oberfläche | verein → Beiträge → Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine mit Vorschau); Reiter „Beiträge & Spenden“ in der Mitgliedsmaske mit Vorschau der nächsten Rechnung |
+| Nicht umgesetzt | Erzeugung von Rechnungen (0.3.1), Snapshot im Dokument (0.3.2), Filter nach Beitrag in der Mitgliederliste |
+| Offen beim Verein | B-12 (Entwurf oder sofort festschreiben/versenden), B-4/B-5 bestätigen, B-10, B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
 
 ## 5. Risiken
 

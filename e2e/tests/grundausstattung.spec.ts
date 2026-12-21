@@ -184,6 +184,12 @@ test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (T
   await dialog.getByLabel("Begründung").fill("E2E-Test, fiktive Daten");
   await dialog.getByRole("button", { name: "Zuweisen" }).click();
   await expect(page.getByRole("cell", { name: "Mitgliederverwaltung" })).toBeVisible();
+  // Zweite Rolle für Phase 0.3: Beitragsverwaltung
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  await dialog.getByLabel("Rolle").selectOption({ label: "Beitragsverwaltung" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Beiträge, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Beitragsverwaltung" })).toBeVisible();
 });
 
 async function loginMember(page: Page, password = MV_PW) {
@@ -289,5 +295,72 @@ test("Mitgliederliste und Mitgliedsmaske: Suche, Reiter, Speichern, Archivieren 
   // Dunkler Modus
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
   await axe(page, "Mitgliedsmaske dunkel");
+  expect(problems).toEqual([]);
+});
+
+// ------------------------------------------------------------------------------------ Phase 0.3: Beiträge
+
+test("Beiträge: Pool mit Betrag, Zahlungsarten, Textbaustein-Vorschau, Zuordnung mit zzgl. Betrag (V-B-01–V-B-03)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Beiträge und Spenden" }).click();
+  await expect(page.getByRole("heading", { name: "Beiträge und Spenden", level: 1 })).toBeVisible();
+
+  for (const [name, amount] of [
+    ["Normaltarif", "40,00"],
+    ["Ermäßigt", "20,00"],
+  ]) {
+    await page.getByRole("button", { name: "Neuer Eintrag" }).click();
+    const dlg = page.getByRole("dialog");
+    await dlg.getByLabel("Bezeichnung").fill(name);
+    await dlg.getByLabel("Betrag in €").fill(amount);
+    await dlg.getByLabel("Gültig ab").fill("2020-01-01");
+    await dlg.getByLabel("Ausschlussgruppe").fill("Grundbeitrag");
+    if (name === "Ermäßigt") await axe(page, "Pooleintrag anlegen");
+    await dlg.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByRole("row", { name: new RegExp(`${name}.*${amount} €`) })).toBeVisible();
+  }
+  await axe(page, "Beitragspool");
+
+  await page.getByRole("button", { name: "Zahlungsarten", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Überweisung 30 Tage/ })).toBeVisible();
+  await axe(page, "Zahlungsarten");
+
+  await page.getByRole("button", { name: "Textbausteine", exact: true }).click();
+  await page.getByRole("row", { name: /Standard/ }).getByRole("button", { name: "Bearbeiten" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Vorschau" }).click();
+  await expect(page.getByText("Beispielverein e. V.")).toBeVisible();
+  await axe(page, "Textbaustein mit Vorschau");
+  await page.getByRole("dialog").getByRole("button", { name: "Abbrechen" }).click();
+
+  // Zuordnung in der Mitgliedsmaske: Normaltarif 40 € zzgl. 10 € = 50 € zur nächsten Rechnung
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Suche").fill("Neumitglied");
+  await page.getByRole("link", { name: "Neumitglied" }).click();
+  await page.getByRole("button", { name: "Beiträge & Spenden", exact: true }).click();
+  await page.getByRole("button", { name: "Beitrag oder Spende zuordnen" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Normaltarif (40,00 €, Beitrag)" });
+  await dlg.getByLabel("Zzgl. Betrag in €").fill("10,00");
+  await dlg.getByLabel("Beginn").fill("2026-01-01");
+  await dlg.getByLabel("Nächste Rechnung").fill("2027-01-01");
+  await axe(page, "Zuordnung anlegen");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  const row = page.getByRole("row", { name: /Normaltarif/ });
+  await expect(row).toContainText("50,00 €");
+  await expect(row).toContainText("Überweisung 30 Tage");
+  // Zweiter Eintrag derselben Gruppe nur mit Begründung
+  await page.getByRole("button", { name: "Beitrag oder Spende zuordnen" }).click();
+  await dlg.getByLabel("Beitrag/Spende aus dem Pool").selectOption({ label: "Ermäßigt (20,00 €, Beitrag)" });
+  await dlg.getByLabel("Beginn").fill("2026-06-01");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg.getByLabel("Begründung für die Überschneidung")).toBeVisible();
+  await dlg.getByRole("button", { name: "Abbrechen" }).click();
+  await axe(page, "Mitgliedsmaske Beiträge");
   expect(problems).toEqual([]);
 });

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
+import { useAuth } from "../../auth/AuthContext";
 import {
   HISTORY_FIELDS,
   KIND_LABELS,
@@ -26,6 +27,7 @@ import {
   TextArea,
   fieldError,
 } from "../../components/ui";
+import { MemberContributions } from "../contributions/MemberContributions";
 
 const TEXT_FIELDS = [
   "number",
@@ -81,6 +83,7 @@ const TABS = [
   ["mitgliedschaft", "Mitgliedschaft"],
   ["ansprechpartner", "Ansprechpartner"],
   ["zusatz", "Zusatzfelder"],
+  ["beitraege", "Beiträge & Spenden"],
   ["historie", "Historie"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -134,6 +137,7 @@ function MemberView({ id }: { id?: string }) {
   const isNew = !id || id === "neu";
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { can } = useAuth();
   const [tab, setTab] = useState<Tab>("stamm");
   // Ungespeicherte Eingaben; null = Stand des Servers
   const [draft, setForm] = useState<Form | null>(null);
@@ -217,7 +221,11 @@ function MemberView({ id }: { id?: string }) {
       )}
 
       <nav className="tabs" aria-label="Bereiche">
-        {TABS.filter(([k]) => !(isNew && k === "historie")).map(([k, label]) => (
+        {TABS.filter(
+          ([k]) =>
+            !(isNew && (k === "historie" || k === "beitraege")) &&
+            !(k === "beitraege" && !can("contributions.read")),
+        ).map(([k, label]) => (
           <button
             key={k}
             type="button"
@@ -232,6 +240,8 @@ function MemberView({ id }: { id?: string }) {
 
       {tab === "historie" && m ? (
         <History id={m.id} />
+      ) : tab === "beitraege" && m ? (
+        <MemberContributions contactId={m.id} archived={!!m.archived_at} />
       ) : (
         <form className="card" onSubmit={submit} noValidate>
           <ErrorAlert error={save.error} />

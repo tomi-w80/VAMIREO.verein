@@ -2,14 +2,15 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.2 (Phase 0.2 – Mitglieder und WISO-Import) |
+| Version | 0.3.0 (Phase 0.3.0 – Beiträge und Spenden) |
 | Stand | 21.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden |
 
-> **Stand 0.2.2:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung und den WISO-Import.
-> Beiträge, Finanzen und Auswertungen folgen in den nächsten Versionen und erscheinen erst dann in der
-> Navigation. Die Anwendung ist **nicht produktionsbereit**.
+> **Stand 0.3.0:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import und
+> die Stammdaten für Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern).
+> **Rechnungen werden noch nicht erzeugt** (ab Version 0.3.1). Finanzen und Auswertungen folgen später und
+> erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
 Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
@@ -129,6 +130,7 @@ Ein Klick auf den Namen öffnet die Maske, **Neu anlegen** eine leere Maske (Rec
 - **Mitgliedschaft:** Mitglied ja/nein, **Nummer**, Eintritt, Austritt, Aktiv von/bis („Aktiv bis“ darf nicht vor „Aktiv von“ liegen). Bei Einträgen aus WISO steht der Originalwert von ART dabei.
 - **Ansprechpartner:** beliebig viele, höchstens einer ist der **primäre Ansprechpartner**.
 - **Zusatzfelder:** die vom Verein eingerichteten Felder (bis zu 20, beim WISO-Export als INDIVIDUELL1–20) mit Typprüfung (Text, Datum, Zahl, Auswahl, Ja/Nein); Pflichtfelder sind gekennzeichnet. Der WISO-Import füllt sie nicht.
+- **Beiträge & Spenden:** nur mit dem Recht `contributions.read`; siehe Abschnitt 8.4.
 - **Historie:** jede Änderung an Mitgliedschaft, Nummer und Status mit Zeitpunkt, Person, vorher, nachher und Begründung.
 
 **Nummern** sind eindeutig und werden **nie wieder vergeben**, auch nicht nach dem Archivieren. Sie behalten die Schreibweise aus WISO mit Tausenderpunkt (z. B. `10.081`). Ist die automatische Vergabe eingeschaltet, setzt das Kästchen **„Nummer automatisch aus dem Nummernkreis vergeben“** die nächste Nummer oberhalb der höchsten vergebenen.
@@ -170,3 +172,66 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 - Fehlt im Import eine Nummer und ist die automatische Vergabe eingeschaltet, vergibt der Import die nächste Nummer und weist im Probelauf darauf hin.
 - Die WISO-Zusatzfelder **INDIVIDUELL1–20 werden nicht übernommen** (Festlegung des Vereins; benötigte Felder legt der Verein in der Anwendung an). Enthält die Datei dort Werte, nennt der Probelauf sie als Hinweis. Die Werte bleiben in der Importquelle erhalten und gehen beim Rohdatenexport wieder hinaus, solange in der Anwendung für dieses Feld kein eigener Wert gepflegt ist.
 - Ein unbekannter **Familienstatus** oder ein **AKTIVBIS vor AKTIVVON** wird als Warnung gemeldet und unverändert übernommen.
+
+## 8. Beiträge und Spenden
+
+**verein → Beiträge → Beiträge und Spenden** (Recht `contributions.read` zum Ansehen, `contributions.write` zum Ändern). Die Seite hat drei Reiter. Zugeordnet werden Beiträge in der Mitgliedsmaske (Abschnitt 8.4).
+
+> **Rechnungen entstehen ab Version 0.3.1.** Bis dahin zeigt die Anwendung zu jeder Zuordnung, wann die nächste Rechnung fällig wäre und über welchen Betrag. Es wird noch nichts erzeugt oder versendet.
+
+### 8.1 Pool: Beiträge und Spenden
+
+Der Pool enthält frei benannte Einträge, z. B. „Normaltarif“, „Ermäßigt“, „Familie“ oder „Spende“. Jeder Eintrag hat:
+
+- **Bezeichnung** und **Art** (Beitrag oder Spende) sowie eine Beschreibung, z. B. für wen er gilt.
+- **Betrag** ab einem Datum. Bei Spenden ohne festen Betrag tragen Sie 0,00 € ein; der Betrag der Person kommt bei der Zuordnung als „zzgl. Betrag“ hinzu.
+- **Intervall** als Vorgabe für neue Zuordnungen: monatlich, vierteljährlich, halbjährlich, jährlich oder einmalig.
+- **Ausschlussgruppe** (optional): Einträge mit derselben Gruppe, z. B. „Grundbeitrag“ für Normaltarif und Ermäßigt, schließen sich bei einer Person zeitlich aus. Eine Überschneidung ist nur mit Begründung möglich.
+- **Zahlungsart** und **Textbaustein** als Vorgabe (leer: der jeweilige Standard).
+
+Beispiele:
+
+| Verein | Einrichtung im Pool | Zuordnung |
+|---|---|---|
+| Normaltarif 40 €, ermäßigt 20 € für Rentner, Arbeitslose, Schüler und Studenten | „Normaltarif“ 40,00 € und „Ermäßigt“ 20,00 €, beide jährlich, Gruppe „Grundbeitrag“ | je Person einer der beiden Einträge |
+| 30 €, für Geringverdiener 15 € | „Jahresbeitrag“ 30,00 € und „Ermäßigt“ 15,00 €, Gruppe „Grundbeitrag“ | wie oben |
+| Grundbetrag 18 €, jede Person gibt individuell etwas dazu | „Grundbetrag“ 18,00 € | je Person „zzgl. Betrag“, z. B. 7,50 € → 25,50 € |
+
+**Betrag ändern:** Über **Betrag ändern** legen Sie einen neuen Betrag **ab einem Datum** an (frühestens heute). Rechnungen mit einem Rechnungsdatum davor behalten den alten Betrag; es gibt keine rückwirkende Änderung. Künftige Beträge lassen sich wieder löschen, bereits gültige nicht. Unter **Betragsversionen** steht der vollständige Verlauf.
+
+Einträge, die Personen zugeordnet sind, lassen sich nicht löschen, nur **deaktivieren**. Deaktivierte Einträge lassen sich nicht neu zuordnen; bestehende Zuordnungen bleiben.
+
+### 8.2 Zahlungsarten
+
+Eine Zahlungsart hat eine Bezeichnung, eine Zahlungsweise (Überweisung oder Barzahlung) und ein **Zahlungsziel in Tagen**. Die Fälligkeit ist das Rechnungsdatum plus Zahlungsziel. Vorbelegt ist „Überweisung 30 Tage“. Genau eine Zahlungsart ist **Standard**. Die Lastschrift kommt mit der SEPA-Anbindung (Phase 0.4).
+
+### 8.3 Textbausteine
+
+Ein Textbaustein enthält die Texte einer Beitragsrechnung: Titel, Positionsbezeichnung, Einleitung, Zahlungshinweis und Schluss. Vorbelegt ist der Baustein „Standard“. In den Texten stehen **Platzhalter** in geschweiften Klammern, z. B. `{name}`, `{tarif}`, `{zeitraum_von}`, `{betrag}`, `{faelligkeit}`. Die vollständige Liste zeigt der Bearbeitungsdialog unter **Verfügbare Platzhalter**.
+
+- Nur diese Namen sind erlaubt. Ein unbekannter Name oder eine einzelne Klammer verhindert das Speichern.
+- `{vereins_iban}` und `{mandatsreferenz}` haben erst ab Phase 0.4 einen Wert; sie werden mit einem Hinweis gespeichert.
+- **Vorschau** zeigt den Text mit erfundenen Beispielwerten, ohne zu speichern.
+
+### 8.4 Beiträge eines Mitglieds
+
+In der Mitgliedsmaske zeigt der Reiter **Beiträge & Spenden** alle laufenden und künftigen Zuordnungen, auf Wunsch auch die beendeten. Zu jeder Zuordnung steht die **nächste Rechnung**: Datum, Betrag (Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags), Abrechnungszeitraum und Fälligkeit.
+
+**Beitrag oder Spende zuordnen** (Recht `contributions.write`):
+
+- **Beitrag/Spende aus dem Pool** und **zzgl. Betrag** (persönlicher Betrag, Voreinstellung 0,00 €).
+- **Intervall:** leer = Vorgabe des Pooleintrags.
+- **Beginn**, **Ende** (optional) und **Nächste Rechnung**. Der Abrechnungszeitraum beginnt am Datum der nächsten Rechnung und dauert ein Intervall, z. B. 01.01.2027–31.12.2027 bei jährlich. Nach jeder Rechnung rückt das Datum um ein Intervall weiter. Leer = am Beginn. Für den 31. eines Monats gilt in kürzeren Monaten der letzte Tag des Monats.
+- **Zahlung durch:** leer = das Mitglied selbst; sonst einen anderen Kontakt suchen, z. B. ein Elternteil.
+- **Zahlungsart** und **Textbaustein:** leer = Vorgabe des Pooleintrags bzw. Standard.
+- Derselbe Pooleintrag kann einer Person nicht zweimal im selben Zeitraum zugeordnet werden. Bei Einträgen derselben Ausschlussgruppe erscheint das Feld **Begründung für die Überschneidung**.
+
+Weitere Aktionen:
+
+- **Ändern ab …:** z. B. Wechsel von Normaltarif zu Ermäßigt oder ein anderer persönlicher Betrag ab einem Datum. Die bisherige Zuordnung endet am Vortag und bleibt als früherer Stand sichtbar; die neue beginnt am Datum.
+- **Beenden:** letzter Tag der Zuordnung, z. B. beim Austritt. Liegt die nächste Rechnung danach, entfällt sie.
+- **Korrigieren:** Erfassungsfehler berichtigen, ohne einen früheren Stand anzulegen.
+- **Löschen:** nur für irrtümlich angelegte Zuordnungen. Eine Zuordnung mit Nachfolger bleibt erhalten. Ab Version 0.3.1 sind Zuordnungen mit Rechnungen geschützt.
+
+Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im Audit-Protokoll.
+

@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.2 (Phase 0.2 – Mitglieder und WISO-Import) |
+| Version | 0.3.0 (Phase 0.3.0 – Beiträge und Spenden) |
 | Stand | 21.12.2026 |
 | Umfang | Benutzer, Rollen, Organisation (Vereinsstammdaten, Logo), Verzeichnisdienst und Windows-Anmeldung, E-Mail-Versand, Versandprotokoll, E-Mail-Vorlagen, Einstellungen, Audit-Protokoll, Systeminformationen, Update-Mitteilungen. Fachliche Einstellungen (Rechnungsparameter, Banking, Importprofile, Portal) folgen mit ihren Phasen. |
 
@@ -61,6 +61,7 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 |---|---|
 | Systemadministration | Technische Verwaltung (Benutzer, Rollen, Organisation, Anbindungen, Vereinseinstellungen, Einstellungen, Vorlagen, Audit-Protokoll), keine fachlichen Rechte |
 | Mitgliederverwaltung | Mitglieder und Kontakte ansehen, anlegen, ändern, archivieren, exportieren und aus WISO importieren |
+| Beitragsverwaltung | Pool der Beiträge und Spenden, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge zuordnen; Mitglieder ansehen (ab 0.3.0) |
 
 **Fachliche Rechte (Mitglieder):**
 
@@ -72,7 +73,16 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 | `members.export` | CSV-Export und WISO-Export mit Formelschutz |
 | `members.import` | WISO-Import sowie WISO-Export als Rohdaten (verlustfrei, ohne Formelschutz) |
 
-Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rolle „Mitgliederverwaltung“ wird nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
+**Fachliche Rechte (Beiträge, ab 0.3.0):**
+
+| Recht | Erlaubt |
+|---|---|
+| `contributions.read` | Pool, Zahlungsarten, Textbausteine und den Reiter „Beiträge & Spenden“ eines Mitglieds ansehen |
+| `contributions.write` | Pool mit Beträgen, Zahlungsarten und Textbausteine pflegen; Mitgliedern Beiträge zuordnen, ändern, beenden |
+
+Für den Reiter in der Mitgliedsmaske und die Suche nach einem abweichenden Zahler braucht die Person zusätzlich `members.read`; die Standardrolle „Beitragsverwaltung“ enthält es.
+
+Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rollen „Mitgliederverwaltung“ und „Beitragsverwaltung“ werden nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
 
 Eigene Rollen lassen sich aus den Einzelrechten des Katalogs zusammenstellen. Weitere fachliche Rechte und Standardrollen (Vorstand, Schatzmeister, Kassenprüfung …) kommen mit den Phasen, in denen ihre Funktionen fertig sind. Den geplanten Katalog zeigt `ROLLEN_RECHTE.md`. Bestehende Rollen werden bei einem Update nie verändert; neue Standardrollen werden nur ergänzt.
 
@@ -289,7 +299,8 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
-- Weitere Vereinseinstellungen: Rechnungsparameter, Banking, Importprofile, Portal (ab Phase 0.3).
-- Gruppen und Funktionen von Mitgliedern, Beitragsarten, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
+- Weitere Vereinseinstellungen: Rechnungsparameter und Rechnungsnummernkreis (ab 0.3.1), Banking, Importprofile, Portal.
+- Rechnungen, Abrechnungslauf und Versand (ab 0.3.1). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

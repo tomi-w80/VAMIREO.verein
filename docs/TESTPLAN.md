@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.2.2 |
+| Stand | 21.12.2026, Version 0.3.0 |
 | Grundlagen | VAMIREO.sys Abschnitt 13 (TA-T01–T03), Pflichtenheft §14 (AT-01 bis AT-15, Definition of Done) |
 | Ergebnisse | `TESTREPORT.md` |
 
@@ -99,6 +99,17 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Oberfläche | E2E: Vereinseinstellungen (Tausenderpunkt voreingestellt), Familienstatus-Auswahl, Rollenvergabe mit Begründung, WISO-Import mit ART-Zuordnung und Wiederholimport, WISO-Export, Mitgliederliste und -maske mit axe auf allen Reitern, dunkler Modus | V-M-01, V-M-02, TA-F01 |
 | Sicherung und Wiederherstellung | CI-Schritt im Compose-Stack: Sicherung, Daten und Dokumente ändern, Wiederherstellung, Prüfsumme der Kontakte und Dokumente vergleichen, Bereitschaft prüfen; lokal zusätzlich falscher Schlüssel und Abbruch ohne Terminal | TA-B05, TA-B06, V-X-02 (Teil) |
 
+## 4b. Tests der Phase 0.3.0
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Berechnung | `tests/unit/test_contributions_domain.py`: nächstes Rechnungsdatum je Intervall mit Monatsende und Schaltjahr, Zeitraumende, einmalig, Betrag am Stichtag, Summe mit zzgl. Betrag ohne Gleitkomma, Betragsgrenzen, Platzhalterprüfung und -ersetzung ohne Auswertung | V-B-01, V-B-03, V-K-01, AT-02 (Teil) |
+| Rechte | `test_contributions.py`: ohne Recht (auch Administration und reine Mitgliederverwaltung) alles 403, Leserolle ohne Ändern, Begründungspflicht bei Vergabe, unbekannter Kontakt 404, Rechteabdeckungstest | V-R-02, TA-A04, AT-13 (Teil) |
+| Pool und Beträge | Namen eindeutig, Betrag geprüft, neue Beträge nicht rückwirkend, nur künftige löschbar, zugeordnete Einträge nur deaktivierbar | V-B-01, AT-02 (Teil) |
+| Zahlungsarten, Textbausteine | genau ein Standard, Verwendung verhindert Löschen, unbekannte Platzhalter verhindern Speichern, Vorschau mit Beispielwerten | V-B-03 |
+| Zuordnungen | Grundbetrag + zzgl. Betrag mit Zeitraum und Fälligkeit, Betrag am Rechnungsdatum, keine Überschneidung (Dienst und Exclusion-Constraint), Ausschlussgruppe nur mit Begründung, „Ändern ab“ mit Vorgänger, Beenden, Zahler, Korrektur mit Versionsprüfung, Datumsprüfung, archivierter Kontakt, Audit | V-B-02 |
+| Oberfläche | Vitest `contributions.test.ts` (Betragsanzeige und -eingabe); E2E: Pool anlegen, Zahlungsarten, Textbaustein-Vorschau, Zuordnung 40 € + 10 € = 50 €, Ausschlussgruppe verlangt Begründung, axe auf allen neuen Seiten und Dialogen | V-B-01–V-B-03, TA-F01 |
+
 ### 4.1 Prüffälle WISO-Format (Auszug)
 
 | Fall | Erwartung |
@@ -120,7 +131,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
-| 0.3 | AT-02, AT-03 (parallele Läufe, Worker-Wiederholung), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.3.1–0.3.3 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
 | 0.5 | AT-07 bis AT-11 |
 | 0.6 | AT-12, Portal-Sicherheitstests |

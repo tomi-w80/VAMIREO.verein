@@ -3,6 +3,22 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.0 – 21.12.2026
+
+**Anlass:** Beiträge und Spenden nach der Festlegung des Vereins (Pool, zzgl. Betrag, Intervall, nächste Rechnung).
+Testdaten ausschließlich erfunden; die Beispiele bilden die vom Verein genannten Modelle nach (40 €/20 €,
+Grundbetrag 18 € plus individueller Betrag). Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **234 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 19 Unit-Tests Berechnung und Platzhalter, 19 API-Tests Beiträge (Rechte, Pool, Beträge ab Datum, Zahlungsarten, Textbausteine, Zuordnungen, Exclusion-Constraint, Audit); Rechteabdeckungstest umfasst die neuen Endpunkte; LDAP gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank | bestanden | Erweiterung `btree_gist`, Startdaten, Katalogabgleich mit Rolle „Beitragsverwaltung“ |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (93 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **39 Unit-Tests** | neu: Betragsanzeige und -eingabe |
+| End-to-End mit axe | `playwright test` | **9 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pool, Zahlungsarten, Textbaustein-Vorschau, Zuordnung 40 € + 10 € = 50 €, Ausschlussgruppe; ein erster Lauf fand einen zu kleinen Abstand zwischen Kontrollkästchen und aufklappbarer Platzhalterliste (WCAG 2.2 Zielgröße), behoben |
+
+**Nicht geprüft:** Erzeugung von Rechnungen (nicht enthalten), Lauf über nginx und Compose (folgt in der CI).
+
 ## Version 0.2.2 – 21.12.2026
 
 **Anlass:** Festlegungen des Vereins zu ART, FAMILIENSTATUS, AKTIVVON/AKTIVBIS, INDIVIDUELL1–20 (OE-05) und

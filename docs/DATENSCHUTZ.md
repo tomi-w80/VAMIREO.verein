@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.2 (Phase 0.2) |
+| Version | 0.3.0 (Phase 0.3.0) |
 | Stand | 21.12.2026 |
 | Status | **Entwurf** zur Prüfung durch den Verein bzw. seine Datenschutzberatung. Rechtsgrundlagen, Verzeichnis von Verarbeitungstätigkeiten und eine etwaige Datenschutz-Folgenabschätzung verantwortet der Verein (TA-X06). |
 
@@ -30,7 +30,8 @@
 | WISO-Importe | Originaldatei, Zeilenwerte, Ergebnis je Zeile, Originalwerte der letzten Übernahme | 0.2 | `import_batches`, `import_rows`, `external_identities` |
 | Datensicherungen | vollständige Kopie von Datenbank und Dokumenten, verschlüsselt | 0.2 | Verzeichnis `backups/` bzw. `VEREIN_BACKUP_DIR` auf dem Host |
 | Bankdaten | IBAN, BIC, Kontoinhaber, SEPA-Mandate | 0.4 | geplant |
-| Beitrags- und Finanzdaten | Tarife, Rechnungen, Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.3–0.5 | geplant |
+| Beiträge und Spenden | Zuordnung je Kontakt: Pooleintrag, persönlicher zzgl. Betrag, Intervall, Zeitraum, nächste Rechnung, abweichender Zahler (Bezug zwischen zwei Personen, z. B. Elternteil), Notiz, Begründung einer Überschneidung | 0.3.0 | `member_contributions` (Pool, Zahlungsarten, Textbausteine ohne Personenbezug) |
+| Rechnungs- und Finanzdaten | Rechnungen, Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.3.1–0.5 | geplant |
 | Belege | Rechnungen, Kontoauszüge, Förderbescheide | 0.5 | geplant |
 | Portal-Anträge | Antragsdaten, Kenntnisnahmen, Einwilligungen | 0.6 | geplant |
 

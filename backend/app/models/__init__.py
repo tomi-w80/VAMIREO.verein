@@ -1,5 +1,12 @@
 from app.models.audit import AuditEntry
 from app.models.config import BrandingAsset, LdapConfig, Setting
+from app.models.contributions import (
+    ContributionRate,
+    ContributionType,
+    MemberContribution,
+    PaymentTerm,
+    TextTemplate,
+)
 from app.models.identity import (
     KerberosReplay,
     LoginAttempt,
@@ -50,4 +57,9 @@ __all__ = [
     "ImportRow",
     "MemberStatusHistory",
     "NumberHistory",
+    "ContributionRate",
+    "ContributionType",
+    "MemberContribution",
+    "PaymentTerm",
+    "TextTemplate",
 ]

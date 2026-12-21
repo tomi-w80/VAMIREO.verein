@@ -21,7 +21,7 @@ export type NavEntry = NavLeaf | NavGroup;
 export const isGroup = (e: NavEntry): e is NavGroup => "items" in e;
 
 /**
- * Fachlicher Bereich „verein“. Fachliche Menüpunkte (Beiträge, SEPA, Bank, Buchhaltung) kommen erst mit
+ * Fachlicher Bereich „verein“. Fachliche Menüpunkte (Rechnungen, SEPA, Bank, Buchhaltung) kommen erst mit
  * ihrer Umsetzung hinzu; es gibt keine Platzhalter (V-G-03).
  */
 export const WORK_NAV: NavEntry[] = [
@@ -44,6 +44,12 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) => p.startsWith("/mitglieder/import/"),
       },
     ],
+  },
+  {
+    id: "beitraege",
+    label: "Beiträge",
+    icon: "euro",
+    items: [{ to: "/beitraege", label: "Beiträge und Spenden", perm: "contributions.read" }],
   },
 ];
 

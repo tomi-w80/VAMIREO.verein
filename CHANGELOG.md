@@ -3,9 +3,25 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.3.0] – 2026-12-21
+
+Erster Schritt der Phase 0.3 nach der Festlegung des Vereins zum Beitragsmodell: flexibler Pool, zuzüglicher Betrag je Person, Intervall und „Nächste Rechnung“. **Rechnungen werden noch nicht erzeugt** (ab 0.3.1). **Nicht produktionsbereit.**
+
+### Neu
+
+- **Beiträge und Spenden** (verein → Beiträge): frei erweiterbarer Pool, z. B. „Normaltarif“ 40 € und „Ermäßigt“ 20 €. Jeder Eintrag hat einen Betrag ab einem Datum; Beträge ändern sich nur für die Zukunft, bereits gültige bleiben erhalten. Einträge derselben Ausschlussgruppe (z. B. „Grundbeitrag“) überschneiden sich bei einer Person nur mit Begründung.
+- **Zahlungsarten** mit Zahlungsziel in Tagen (vorbelegt „Überweisung 30 Tage“) und **Textbausteine** für Beitragsrechnungen mit festen Platzhaltern wie `{name}` oder `{betrag}` und einer Vorschau mit erfundenen Werten (vorbelegt „Standard“).
+- Neuer Reiter **„Beiträge & Spenden“** in der Mitgliedsmaske: Eintrag aus dem Pool zuordnen, mit **zzgl. Betrag**, Intervall, Beginn und Ende, **Nächste Rechnung**, abweichendem Zahler („Zahlung durch“), Zahlungsart und Textbaustein. Angezeigt werden Datum, Betrag, Zeitraum und Fälligkeit der nächsten Rechnung. „Ändern ab …“ hält den früheren Stand fest; „Beenden“ verhindert weitere Rechnungen.
+- Rechte `contributions.read` und `contributions.write` und die Standardrolle **„Beitragsverwaltung“**. Die Vergabe verlangt eine Begründung; bestehende Rollen erhalten die Rechte nicht automatisch.
+
+### Hinweise zum Update
+
+- Die Migration legt die PostgreSQL-Erweiterung `btree_gist` an (im mitgelieferten Datenbank-Image enthalten) und ergänzt die Startdaten „Überweisung 30 Tage“ und „Standard“.
 
 ### Dokumentation
+
+- Festlegung des Vereins zu B-1 bis B-9 in der Entscheidungsvorlage 0.3; Rückfrage B-12: Soll die automatisch erzeugte nächste Rechnung als Entwurf zur Freigabe entstehen oder sofort festgeschrieben und versendet werden?
+- Benutzerhandbuch §8 (Beiträge und Spenden), Administrationshandbuch (Rechte und Rolle), Datenmodell §3a, Feinkonzept §2.1 und §3.
 
 - Vorbereitung Phase 0.3: Feinkonzept (`docs/KONZEPT_PHASE_0.3.md`) mit Zuschnitt in vier Teilversionen, Datenmodell, Berechnungsregeln, Abrechnungslauf und Tests; Entscheidungsvorlage mit Fragen und Vorschlägen zu Beiträgen, Steuer und Nummernkreisen (`docs/ENTSCHEIDUNGSVORLAGE_0.3.md`); ADR 0003 zu Rechnungs-PDF und E-Rechnung (vorgeschlagen).
 

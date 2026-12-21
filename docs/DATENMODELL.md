@@ -87,6 +87,29 @@ erDiagram
 Mitgliedschaftsangaben und Zusatzfeldwerte in `contacts`. Das hält den WISO-Rundlauf einfach (eine Zeile je
 Kontakt) und verhindert Mitglieder ohne Kontakt. Bankverbindungen und Mandate (0.4) bekommen eigene Tabellen.
 
+## 3a. Beiträge und Spenden (umgesetzt in 0.3.0)
+
+```mermaid
+erDiagram
+  contribution_types ||--o{ contribution_rates : "Betrag ab Datum"
+  contribution_types ||--o{ member_contributions : Zuordnungen
+  contacts ||--o{ member_contributions : "Mitglied"
+  contacts ||--o{ member_contributions : "Zahler (optional)"
+  payment_terms ||--o{ member_contributions : ""
+  text_templates ||--o{ member_contributions : ""
+  member_contributions ||--o| member_contributions : "Vorgänger (Ändern ab)"
+```
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `contribution_types` | Pool: Bezeichnung, Art (Beitrag/Spende), Beschreibung, Intervall-Vorgabe, Ausschlussgruppe, Vorgaben für Zahlungsart und Textbaustein, aktiv | Name eindeutig (ohne Groß-/Kleinschreibung); zugeordnete Einträge nicht löschbar |
+| `contribution_rates` | Betrag (`numeric(12,2)`) ab `valid_from` | (Eintrag, `valid_from`) eindeutig; Betrag ≥ 0; keine rückwirkenden neuen Versionen, nur künftige löschbar (Dienst) |
+| `payment_terms` | Bezeichnung, Zahlungsweise (Überweisung/bar), Zahlungsziel in Tagen, Standard, aktiv | höchstens ein Standard (Teilindex) |
+| `text_templates` | Titel, Positionsbezeichnung, Einleitung, Zahlungshinweis, Schluss; Standard, aktiv | höchstens ein Standard; nur bekannte Platzhalter (Dienst) |
+| `member_contributions` | Kontakt, Pooleintrag, zzgl. Betrag, Intervall, gültig von/bis, nächste Rechnung, Ankertag, Zahler, Zahlungsart, Textbaustein, Notiz, Begründung einer Überschneidung, Vorgänger, `version` | Exclusion-Constraint `ex_member_contributions_no_overlap`: (Kontakt, Pooleintrag, `daterange(von, bis, '[]')`) überschneidet sich nicht (Erweiterung `btree_gist`); bis ≥ von; nächste Rechnung ≥ von; Zahler ≠ Kontakt; Ausschlussgruppen mit Begründung (Dienst, unter Zeilensperre des Kontakts) |
+
+Startdaten der Migration: Zahlungsart „Überweisung 30 Tage“ (Standard) und Textbaustein „Standard“, beide änderbar.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
@@ -94,10 +117,8 @@ Migration an und aktualisiert diesen Abschnitt. `members` steht im Diagramm für
 
 ```mermaid
 erDiagram
-  tariffs ||--o{ tariff_versions : Versionen
-  tariff_versions ||--o{ text_template_versions : Textbausteine
+  contribution_types ||--o{ member_contributions : "Pool (§3a)"
   members ||--o{ member_contributions : Zuordnungen
-  tariff_versions ||--o{ member_contributions : ""
   members ||--o{ member_bank_accounts : Bankverbindungen
   member_bank_accounts ||--o{ sepa_mandates : Mandate
   billing_runs ||--o{ invoices : erzeugt
@@ -119,7 +140,7 @@ erDiagram
 
 | Bereich | Tabellen | Wichtige Regeln | Phase |
 |---|---|---|---|
-| Beiträge | `tariffs`, `tariff_versions` (Betrag `numeric`, Rhythmus, Gültigkeit), `text_template_versions`, `member_contributions` (Mitglied + Tarifversion, individueller Betrag mit Begründung, gültig von/bis) | keine Überlappung desselben Beitragszwecks (Exclusion-Constraint auf `daterange`) | 0.3 |
+| Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
 | Abrechnung | `billing_runs`, `invoices` (Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
 | Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
 | Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |

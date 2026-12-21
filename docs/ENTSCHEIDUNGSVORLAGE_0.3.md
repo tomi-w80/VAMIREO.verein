@@ -14,6 +14,29 @@ nichts Steuerliches selbst.
 
 Spalte „nötig für“: ab welcher Teilversion die Antwort gebraucht wird (siehe Konzept §1).
 
+## Festlegung des Vereins vom 21.12.2026 (umgesetzt in 0.3.0)
+
+Der Verein hat das Beitragsmodell so festgelegt: **flexibel**, mit einem frei erweiterbaren **Pool** von Beiträgen
+und Spenden (z. B. Normaltarif, ermäßigt) mit einem Betrag je Eintrag, dazu je Person ein **„zzgl. Betrag“**; das
+**Intervall** ist hinterlegbar, und **die nächste Rechnung soll sich immer selbst erzeugen**. Daraus folgt:
+
+| Nr. | Antwort | Stand |
+|---|---|---|
+| B-1 | Pool mit frei benannten Einträgen (Beitrag oder Spende) und Betrag ab Datum; je Person ein Eintrag plus zzgl. Betrag. Beispiele: 40 €/20 € ermäßigt; 30 €/15 €; Grundbetrag 18 € plus individueller Betrag | **entschieden**, umgesetzt in 0.3.0 |
+| B-2 | Kein Kalenderbezug: Der Abrechnungszeitraum beginnt am Datum „Nächste Rechnung“ der Zuordnung und dauert ein Intervall; danach rückt das Datum um ein Intervall weiter | **entschieden** (abgeleitet aus dem WISO-Vorbild „Nächste Rechnung“), umgesetzt in 0.3.0 |
+| B-3 | Fälligkeit über die Zahlungsart: Rechnungsdatum plus Zahlungsziel in Tagen (z. B. „Überweisung 30 Tage“), je Zuordnung wählbar | **entschieden**, umgesetzt in 0.3.0 |
+| B-4 | Eintritt: Die Zuordnung beginnt am gewünschten Datum; die erste Rechnung kommt am Datum „Nächste Rechnung“ über ein volles Intervall. Keine zeitanteilige Berechnung | abgeleitet aus B-2, **bitte bestätigen** |
+| B-5 | Austritt: Die Zuordnung wird beendet; liegt „Nächste Rechnung“ danach, entfällt sie. Bereits abgerechnete Zeiträume bleiben unverändert, keine Erstattung | abgeleitet aus B-2, **bitte bestätigen** (Satzung) |
+| B-6 | Wechsel (z. B. ermäßigt ab 01.07.): „Ändern ab“ beendet die Zuordnung am Vortag und beginnt eine neue; die nächste Rechnung folgt dem neuen Stand | abgeleitet aus B-2, umgesetzt in 0.3.0 |
+| B-7 | entfällt (keine zeitanteilige Berechnung) | – |
+| B-8 | „Zahlung durch“: abweichender Zahler je Zuordnung (z. B. ein Elternteil) | **entschieden**, umgesetzt in 0.3.0 |
+| B-9 | Individueller Betrag als „zzgl. Betrag“ je Person; festlegen darf, wer das Recht `contributions.write` hat. Eine Begründung wird **nicht** verlangt (Abweichung vom Vorschlag; das Audit-Protokoll hält jede Änderung fest) | **entschieden**, umgesetzt in 0.3.0 |
+| B-10 | Beitragsfrei: Pooleintrag mit 0,00 € ist möglich. Ob dafür eine Rechnung über 0 € entsteht, wird mit 0.3.1 festgelegt (Vorschlag: keine) | offen für 0.3.1 |
+| B-12 | Die nächste Rechnung soll sich **selbst erzeugen**. **Offen:** als Entwurf zur Freigabe (Vorschlag) oder sofort festgeschrieben und versendet? | **Rückfrage**, nötig für 0.3.1 |
+
+Die übrigen Fragen (B-11, B-13 bis B-15, Teil S und C) sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
+Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
+
 ## Teil B – Beiträge (OE-06)
 
 | Nr. | Frage | Vorschlag | nötig für |
@@ -58,7 +81,6 @@ Spalte „nötig für“: ab welcher Teilversion die Antwort gebraucht wird (sie
 
 Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
 
-- B-1 und B-2 fehlen → Tarife lassen sich anlegen, aber die Seite weist auf fehlende Festlegungen hin.
 - B-4 bis B-7 fehlen → betroffene Fälle erscheinen in der Vorschau als „Regel nicht festgelegt“ und werden nicht abgerechnet.
 - S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.
 - S-5 und C-3 fehlen → keine E-Rechnungen.

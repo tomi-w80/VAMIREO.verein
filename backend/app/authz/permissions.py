@@ -22,8 +22,10 @@ def _p(key: str, category: str, description: str, kind: str = "object") -> Permi
 
 _SYS = "system"
 _MEMBERS = "Mitglieder"
+_CONTRIB = "Beiträge"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
-# sichtbar sind (TA-G09). 0.2: Mitglieder und Import. Geplanter Katalog: docs/ROLLEN_RECHTE.md §3.
+# sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden.
+# Geplanter Katalog: docs/ROLLEN_RECHTE.md §3.
 CATALOG: tuple[PermissionDef, ...] = (
     _p("members.read", _MEMBERS, "Mitglieder und Kontakte ansehen, Liste und Historie"),
     _p("members.write", _MEMBERS, "Mitglieder und Kontakte anlegen und ändern"),
@@ -33,6 +35,17 @@ CATALOG: tuple[PermissionDef, ...] = (
         "members.import",
         _MEMBERS,
         "WISO-Import (Probelauf und Übernahme) und verlustfreier Rohdatenexport (zusammen mit Export)",
+    ),
+    _p(
+        "contributions.read",
+        _CONTRIB,
+        "Beitrags- und Spendenpool, Zahlungsarten, Textbausteine und die Beiträge einzelner Mitglieder ansehen",
+    ),
+    _p(
+        "contributions.write",
+        _CONTRIB,
+        "Beitrags- und Spendenpool mit Beträgen, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge "
+        "zuordnen, ändern und beenden",
     ),
     _p(
         "system.users.manage",
@@ -64,7 +77,9 @@ SYSTEM_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "system")
 OBJECT_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "object")
 # Rechte, deren Vergabe Zugriff auf Mitglieder-, Bank- oder Förderdaten eröffnet – Vergabe erfordert eine
 # Begründung.
-PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(p.key for p in CATALOG if p.key.startswith("members."))
+PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
+    p.key for p in CATALOG if p.key.startswith(("members.", "contributions."))
+)
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
 MFA_SENSITIVE_PREFIX = "system."
 #: Administrationsrechte: nur für lokale Konten wirksam und nur mit Zwei-Faktor-Anmeldung (TA-P01, TA-P03).
@@ -104,6 +119,13 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Mitgliederverwaltung",
         "Mitglieder und Kontakte pflegen, archivieren, importieren und exportieren.",
         frozenset(_with_prefix("members.")),
+    ),
+    RoleDef(
+        "contribution_management",
+        "Beitragsverwaltung",
+        "Beitrags- und Spendenpool, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge zuordnen; "
+        "Mitglieder ansehen.",
+        frozenset(_with_prefix("contributions.") | {"members.read"}),
     ),
 )
 

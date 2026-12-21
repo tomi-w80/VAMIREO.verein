@@ -1588,3 +1588,8 @@ mark {
   font-size: 1rem;
   margin: var(--space-4) 0 var(--space-2);
 }
+
+/* Mehrzeilige Texte aus Textbausteinen */
+.pre-line {
+  white-space: pre-line;
+}

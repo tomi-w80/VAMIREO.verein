@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.2.2 |
+| Stand | 21.12.2026, Version 0.3.0 |
 | Fachliche Grundlage | `docs/PFLICHTENHEFT_VAMIREO.verein.md`, Fassung 0.1 vom 21.12.2026 |
 | Technische Grundlage | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 vom 11.12.2026 (Blob `e81d45b5`); wird referenziert, nicht kopiert |
 
@@ -59,7 +59,7 @@
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
 | V-M-01 | Mitgliederliste mit Suche, Filtern, Export | MUSS | 0.2 | Suche, Sortierung, Spaltenauswahl, Filter Status, fehlende Daten, Geburtstagsmonat, Eintrittsdatum; Massenauswahl; CSV- und WISO-Export mit Recht (`test_list_search_filter_sort_and_paging`, E2E). **Fehlen:** Filter Gruppen, Beitragsart, Zahlweise (mit 0.3/V-M-04), PDF-Export | teilweise |
-| V-M-02 | Mitgliedsmaske mit acht Reitern | MUSS | 0.2–0.5 | Reiter Stammdaten, Mitgliedschaft, Ansprechpartner, Zusatzfelder und Historie umgesetzt (`test_create_read_update_with_contact_persons_and_custom_fields`, E2E mit axe); Gruppen/Funktionen, Beiträge, Bank, Finanzen, Dokumente folgen ab 0.3 | teilweise |
+| V-M-02 | Mitgliedsmaske mit acht Reitern | MUSS | 0.2–0.5 | Reiter Stammdaten, Mitgliedschaft, Ansprechpartner, Zusatzfelder, Historie (0.2) und Beiträge & Spenden (0.3.0) umgesetzt (`test_create_read_update_with_contact_persons_and_custom_fields`, `test_contributions.py`, E2E mit axe); Gruppen/Funktionen, Bank, Finanzen, Dokumente folgen ab 0.4 | teilweise |
 | V-M-03 | Eindeutige Mitgliedsnummer, Nummernkreis, keine Wiederverwendung, Archivierung | MUSS | 0.2 | eindeutige Nummer, Nummernhistorie ohne Wiederverwendung, einstellbarer Nummernkreis, Mitglied/Kontakt, Archivieren statt Löschen (`test_member_numbers_are_unique_and_never_reused`, `test_automatic_number_range`, `test_numbers_keep_wiso_syntax_and_continue_above_highest`, `tests/unit/test_number_range.py`, `test_archive_and_restore_with_history`). Nummern in WISO-Schreibweise mit Tausenderpunkt nach Entscheidung OE-08; Anonymisierung mit Löschkonzept (OE-15) | umgesetzt, getestet |
 | V-M-04 | Gruppen, Familien, Funktionen, Minderjährige | SOLL | 0.2 / 0.7 | – | offen |
 | V-M-05 | Serienbriefe, Rundmails, Listen | SOLL | 0.7 | Maildienst `queue_mail` vorhanden (TA-M04) | offen |
@@ -68,9 +68,9 @@
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-B-01 | Beitragstarife mit Versionen | MUSS | 0.3 | – | offen |
-| V-B-02 | Tarifzuordnung mit Gültigkeit, keine Überlappung | MUSS | 0.3 | – | offen |
-| V-B-03 | Textbausteine mit sicheren Platzhaltern, Snapshot | MUSS | 0.3 | Platzhaltermechanik der Mailvorlagen als Muster | offen |
+| V-B-01 | Beitragstarife mit Versionen | MUSS | 0.3 | Nach Festlegung des Vereins als frei erweiterbarer Pool (Beitrag/Spende) mit Betrag ab Datum, keine rückwirkenden Versionen, Betrag am Rechnungsdatum (`test_pool_is_freely_extensible_and_names_unique`, `test_rates_change_only_from_a_date_and_never_retroactively`, `test_next_invoice_uses_rate_valid_on_invoice_date`, `tests/unit/test_contributions_domain.py`, E2E mit axe) | umgesetzt, getestet |
+| V-B-02 | Tarifzuordnung mit Gültigkeit, keine Überlappung | MUSS | 0.3 | Zuordnung je Kontakt mit zzgl. Betrag, Intervall, gültig von/bis, nächster Rechnung, Zahler, Zahlungsart, Textbaustein; „Ändern ab“ mit Vorgänger; keine Überschneidung desselben Eintrags (Dienst und Exclusion-Constraint), Ausschlussgruppe nur mit Begründung (`test_same_entry_must_not_overlap_and_group_needs_reason`, `test_database_rejects_overlapping_assignments_even_without_service`, `test_change_from_date_keeps_previous_state`, `test_end_assignment_stops_further_invoices`, `test_payer_and_correction`, E2E) | umgesetzt, getestet |
+| V-B-03 | Textbausteine mit sicheren Platzhaltern, Snapshot | MUSS | 0.3 | Feste Platzhalterliste ohne Template-Engine, unbekannte Platzhalter verhindern das Speichern, Vorschau mit erfundenen Werten (`test_text_templates_only_allow_known_placeholders`, `test_text_template_preview_uses_invented_sample_values`, `test_placeholders_check_and_render`, E2E). Snapshot in der Rechnung folgt mit 0.3.2 | teilweise |
 | V-B-04 | Abrechnungslauf manuell/geplant, Vorschau, Freigabe, Eindeutigkeit | MUSS | 0.3 | – | offen |
 | V-B-05 | Rechnungen, PDF, XRechnung, ZUGFeRD | MUSS | 0.3 | – | offen |
 | V-B-06 | Rechnungsstatus, offene Posten, Storno, Versand ohne Mehrfachsendung | MUSS | 0.3 / 0.4 | Idempotente Outbox (`test_queue_mail_interface_is_idempotent`) als Grundlage | offen |
@@ -169,7 +169,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-B06 | Backups sind verschlüsselt. | MUSS | GnuPG symmetrisch AES-256 mit `secrets/backup_key`, Datei `0600`; falscher Schlüssel bricht ab | CI-Lauf 50781764824 (Sicherung 2 s, Wiederherstellung 44 s); lokal: falscher Schlüssel, Abbruch ohne Terminal | umgesetzt, getestet |
 | TA-B07 | Images bauen reproduzierbar mit festen Versionen und aktualisieren beim Bau die Systempakete. | MUSS | feste Basis-Image-Versionen, Trivy in CI | Trivy ohne Befund (CI-Lauf 50767571122) | umgesetzt, getestet |
 | TA-B08 | Zugangsdaten zu Fremdsystemen (LDAP, SMTP, IMAP), die in der Oberfläche gepflegt werden, liegen verschlüsselt in der Datenbank. | MUSS | LDAP-/SMTP-Passwörter verschlüsselt (app/core/crypto.py) | test_secret_roundtrip_and_context_binding | umgesetzt, getestet |
-| TA-V01 | Versionsnummer 0.<Phase>.<Korrektur> bis zur Freigabe, danach MAJOR.MINOR.PATCH (SemVer). | MUSS | VERSION = 0.2.2 | test_real_changelog_contains_running_version | umgesetzt, getestet |
+| TA-V01 | Versionsnummer 0.<Phase>.<Korrektur> bis zur Freigabe, danach MAJOR.MINOR.PATCH (SemVer). | MUSS | VERSION = 0.3.0 | test_real_changelog_contains_running_version | umgesetzt, getestet |
 | TA-V02 | CHANGELOG.md im Format „Keep a Changelog“ (Hinzugefügt / Geändert / Behoben / Sicherheit / Dokumentation). | MUSS | CHANGELOG.md | test_changelog_sections_and_plain_text | umgesetzt, getestet |
 | TA-V03 | Arbeit auf einem Arbeitszweig, Übernahme nach main per Pull Request, Tag vX.Y.Z auf dem Merge-Commit. | MUSS | Arbeitszweig `claude/amazing-bell-2iri70` | Pull Request und Tag nach Freigabe | teilweise |
 | TA-V04 | Eine Version wird erst zur Übernahme angeboten, wenn die CI vollständig grün ist. | MUSS | .github/workflows/ci.yml | CI-Lauf 50767571122: alle Jobs grün | umgesetzt, getestet |
@@ -324,7 +324,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | ID | Anforderungen | Phase | Automatisierung | Stand |
 |---|---|---|---|---|
 | AT-01 | V-I-01–V-I-04 | 0.2 | `test_member_import.py` und E2E mit zwei künstlichen Dateien (alle 55 Felder, Umlaute, PLZ 01234, leere Werte, Anführungszeichen in RFC- und in WISO-Schreibweise, Windows-1252): Import, Fehlerbericht, Wiederholimport ohne Dubletten, byte-gleicher Rundlauf. Abnahme durch den Auftraggeber mit einem Testimport auf seinem System offen | umgesetzt, getestet (künstliche Datei) |
-| AT-02 | V-B-01, V-B-02 | 0.3 | pytest | offen |
+| AT-02 | V-B-01, V-B-02 | 0.3 | Betrag am Rechnungsdatum, keine rückwirkende Version (`test_rates_change_only_from_a_date_and_never_retroactively`, `test_next_invoice_uses_rate_valid_on_invoice_date`, `test_rate_at_uses_version_valid_on_the_day`). Nachweis an einer erzeugten Rechnung folgt mit 0.3.1 | teilweise |
 | AT-03 | V-B-04 | 0.3 | pytest mit parallelen Transaktionen | offen |
 | AT-04 | V-B-05 | 0.3 | pytest + Validator | offen |
 | AT-05 | V-F-02, V-F-04, V-F-08 | 0.4 / 0.9 | Simulation automatisiert; Echtbank manuell mit Freigabe | offen |
@@ -335,6 +335,6 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | AT-10 | V-D-03, V-D-04 | 0.5 | pytest | offen |
 | AT-11 | V-K-02, V-A-01 | 0.5 | pytest | offen |
 | AT-12 | V-P-02, V-P-03, V-R-03 | 0.6 | pytest + E2E | offen |
-| AT-13 | V-R-02 | ab 0.1 | Sys-Admin ohne Fachrechte (`test_sys_admin_role_contains_no_business_rights`, `test_admin_cannot_grant_roles_to_self`, `test_without_member_rights_everything_is_forbidden`, E2E „Admin sieht keine Mitglieder“), Leserolle ohne Ändern/Export (`test_read_only_role_cannot_change_or_export`); Kassenprüfer und Bankfreigabe folgen | teilweise |
+| AT-13 | V-R-02 | ab 0.1 | Sys-Admin ohne Fachrechte (`test_sys_admin_role_contains_no_business_rights`, `test_admin_cannot_grant_roles_to_self`, `test_without_member_rights_everything_is_forbidden`, `test_without_contribution_rights_everything_is_forbidden`, E2E „Admin sieht keine Mitglieder“), Leserollen ohne Ändern/Export (`test_read_only_role_cannot_change_or_export`, `test_read_only_role_cannot_change`); Kassenprüfer und Bankfreigabe folgen | teilweise |
 | AT-14 | V-X-02 | 0.9 | Skript + manuell | offen |
 | AT-15 | V-I-06, V-G-05 | 0.9 | manuell mit Auftraggeber | offen |
