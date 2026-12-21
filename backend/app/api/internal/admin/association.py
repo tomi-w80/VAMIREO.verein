@@ -62,7 +62,8 @@ class CustomFieldIn(BaseModel):
 
 class NumberRangeOut(svc.NumberRange):
     version: int
-    preview: str
+    preview: str  # nächste automatisch vergebene Nummer
+    highest_assigned: str | None  # höchste vergebene Nummer in dieser Schreibweise
 
 
 class NumberRangeIn(svc.NumberRange):
@@ -97,7 +98,14 @@ def _fields(db: Session) -> list[CustomFieldOut]:
 
 def _range(db: Session) -> NumberRangeOut:
     rng, version = svc.get_number_range(db)
-    return NumberRangeOut(**rng.model_dump(), version=version, preview=rng.format(rng.next))
+    highest = svc.highest_number(db, rng)
+    following = max(rng.next, highest + 1 if highest is not None else 1)
+    return NumberRangeOut(
+        **rng.model_dump(),
+        version=version,
+        preview=rng.format(following),
+        highest_assigned=rng.format(highest) if highest is not None else None,
+    )
 
 
 @router.get("", response_model=AssociationSettings)

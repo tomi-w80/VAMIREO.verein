@@ -2,12 +2,12 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.1 (Phase 0.2 – Mitglieder und WISO-Import) |
+| Version | 0.2.2 (Phase 0.2 – Mitglieder und WISO-Import) |
 | Stand | 21.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
 | Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export |
 
-> **Stand 0.2.1:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung und den WISO-Import.
+> **Stand 0.2.2:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung und den WISO-Import.
 > Beiträge, Finanzen und Auswertungen folgen in den nächsten Versionen und erscheinen erst dann in der
 > Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
@@ -117,19 +117,21 @@ VAMIREO.verein führt **Mitglieder** und **Kontakte ohne Mitgliedschaft** (z. B.
 | archiviert | aus dem laufenden Bestand genommen (siehe 6.3) |
 | Kontakt (kein Mitglied) | Kontakt ohne Mitgliedschaft |
 
-Die WISO-Felder **Aktiv von/Aktiv bis** werden übernommen und angezeigt, fließen aber noch nicht in den Status ein, bis ihre Bedeutung geklärt ist.
+Die WISO-Felder **Aktiv von/Aktiv bis** (AKTIVVON/AKTIVBIS) werden als Datum geführt, fließen aber nicht in den Status ein. Für eigene Auswertungen gibt es zwei Filter: **Aktiv von/bis (WISO)** – angegeben oder nicht angegeben – und **Aktiv laut „Aktiv von/bis“ am** (Stichtag: „Aktiv von“ leer oder bis zum Stichtag, „Aktiv bis“ leer oder ab dem Stichtag; mindestens eines der beiden Felder muss angegeben sein). Beide Felder sind außerdem als Spalten für den CSV-Export wählbar.
+
+Sortieren nach **Nummer** ordnet Nummern wie `9.950` vor `10.081`; Nummern in anderer Schreibweise folgen danach.
 
 ### 6.2 Mitgliedsmaske
 
 Ein Klick auf den Namen öffnet die Maske, **Neu anlegen** eine leere Maske (Recht `members.write`). Die Reiter:
 
-- **Stammdaten:** Art (Person/Organisation), Anrede, Titel, Name, Zusatz, Anschrift, Telefon, E-Mail, Webseite, Geburtsdatum, Debitorennummer, Notizen. Die Postleitzahl bleibt Text (führende Null).
-- **Mitgliedschaft:** Mitglied ja/nein, **Nummer**, Eintritt, Austritt, Aktiv von/bis. Bei Einträgen aus WISO steht der Originalwert von ART dabei.
+- **Stammdaten:** Art (Person/Organisation), Anrede, Titel, Name, Zusatz, Anschrift, Telefon, E-Mail, Webseite, Geburtsdatum, **Familienstatus**, Debitorennummer, Notizen. Die Postleitzahl bleibt Text (führende Null). Der Familienstatus wird wie in WISO als Schlüssel gespeichert: 0 keine Angabe, 1 ledig, 2 verheiratet, 3 geschieden, 4 verwitwet. Ein importierter Wert ohne bekannte Bedeutung erscheint als „Unbekannter Wert“ und bleibt erhalten, bis Sie einen anderen wählen.
+- **Mitgliedschaft:** Mitglied ja/nein, **Nummer**, Eintritt, Austritt, Aktiv von/bis („Aktiv bis“ darf nicht vor „Aktiv von“ liegen). Bei Einträgen aus WISO steht der Originalwert von ART dabei.
 - **Ansprechpartner:** beliebig viele, höchstens einer ist der **primäre Ansprechpartner**.
-- **Zusatzfelder:** die vom Verein eingerichteten Felder (WISO INDIVIDUELL1–20) mit Typprüfung (Text, Datum, Zahl, Auswahl, Ja/Nein); Pflichtfelder sind gekennzeichnet.
+- **Zusatzfelder:** die vom Verein eingerichteten Felder (bis zu 20, beim WISO-Export als INDIVIDUELL1–20) mit Typprüfung (Text, Datum, Zahl, Auswahl, Ja/Nein); Pflichtfelder sind gekennzeichnet. Der WISO-Import füllt sie nicht.
 - **Historie:** jede Änderung an Mitgliedschaft, Nummer und Status mit Zeitpunkt, Person, vorher, nachher und Begründung.
 
-**Nummern** sind eindeutig und werden **nie wieder vergeben**, auch nicht nach dem Archivieren. Ist ein Nummernkreis eingerichtet, setzt das Kästchen **„Nummer automatisch aus dem Nummernkreis vergeben“** die nächste freie Nummer.
+**Nummern** sind eindeutig und werden **nie wieder vergeben**, auch nicht nach dem Archivieren. Sie behalten die Schreibweise aus WISO mit Tausenderpunkt (z. B. `10.081`). Ist die automatische Vergabe eingeschaltet, setzt das Kästchen **„Nummer automatisch aus dem Nummernkreis vergeben“** die nächste Nummer oberhalb der höchsten vergebenen.
 
 Haben zwei Personen denselben Eintrag gleichzeitig bearbeitet, wird das zweite Speichern abgelehnt („geändert worden“); bitte die Seite neu laden und die Änderung wiederholen.
 
@@ -154,7 +156,7 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 
 1. **Datei hochladen:** CSV-Datei (höchstens 20 MB), **Zeichenkodierung** und **Datumsformat** wählen. WISO MeinVerein exportiert in **Windows-1252** (Voreinstellung). Beginnt die Datei mit einer UTF-8-Kennung (BOM), wird sie unabhängig von der Auswahl als UTF-8 gelesen. Die WISO-Schreibweise, in der Anführungszeichen innerhalb eines Werts nicht verdoppelt sind, wird erkannt und im Probelauf als Hinweis genannt.
 2. **Probelauf:** Die Seite zeigt Dateiname, Prüfsumme, Zeilenzahl und Hinweise zur Datei, darunter die Zählung **neu anlegen, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft**. Ein Klick auf eine Zahl zeigt die betroffenen Zeilen mit Meldungen und den geplanten Änderungen (vorher/nachher).
-3. **ART zuordnen:** Jeder in der Datei vorkommende Wert von ART wird einmal einer Bedeutung zugeordnet (Mitglied oder Kontakt, Person oder Organisation). Zeilen mit nicht zugeordnetem ART bleiben „zu prüfen“. Die Zuordnung wird für den nächsten Import vorgeschlagen.
+3. **ART zuordnen:** Jeder in der Datei vorkommende Wert von ART wird einmal einer Bedeutung zugeordnet (Mitglied oder Kontakt, Person oder Organisation). Vorbelegt ist die Festlegung des Vereins: **1 = natürliche Person, 0 = juristische Person, beide Mitglied**. Andere Werte bleiben „zu prüfen“, bis Sie sie zuordnen. Eine geänderte Zuordnung wird für den nächsten Import vorgeschlagen.
 4. **Vorhandene Einträge:** Ein Eintrag gilt als vorhanden, wenn er denselben WISO-DBINDEX hat. Für Abweichungen wählen Sie: **zur Prüfung vormerken** (Standard, nichts wird geändert), **überspringen** oder **mit Werten der Datei aktualisieren**. Nur wenn Sie es ausdrücklich ankreuzen, werden Zeilen ohne DBINDEX-Treffer über eine **gleiche Nummer** zugeordnet. Gleiche E-Mail-Adresse oder gleicher Name mit Geburtsdatum erscheinen nur als **Hinweis** und werden nie automatisch zusammengeführt.
 5. **Probelauf aktualisieren**, Ergebnis prüfen, dann **„… Einträge übernehmen“**. Die Übernahme geschieht ganz oder gar nicht. Hat sich der Bestand seit dem Probelauf geändert, wird sie abgelehnt und der Probelauf neu berechnet.
 6. **Ergebnisbericht (CSV)** bzw. **Fehlerbericht (CSV)** enthalten jede Zeile bzw. nur die problematischen Zeilen mit Meldungen.
@@ -165,4 +167,6 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 - Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen.
 - Ein erneuter Import derselben Datei erzeugt keine Dubletten, sondern meldet die Einträge als „unverändert“.
 - **Verwerfen** löscht Probelauf und hochgeladene Datei. Nach der Übernahme bleibt die Originaldatei geschützt gespeichert, bis Sie sie mit **Originaldatei löschen** entfernen; der Bericht bleibt erhalten.
-- Fehlt im Import eine Nummer und ist ein Nummernkreis eingerichtet, vergibt der Import die nächste freie Nummer und weist im Probelauf darauf hin.
+- Fehlt im Import eine Nummer und ist die automatische Vergabe eingeschaltet, vergibt der Import die nächste Nummer und weist im Probelauf darauf hin.
+- Die WISO-Zusatzfelder **INDIVIDUELL1–20 werden nicht übernommen** (Festlegung des Vereins; benötigte Felder legt der Verein in der Anwendung an). Enthält die Datei dort Werte, nennt der Probelauf sie als Hinweis. Die Werte bleiben in der Importquelle erhalten und gehen beim Rohdatenexport wieder hinaus, solange in der Anwendung für dieses Feld kein eigener Wert gepflegt ist.
+- Ein unbekannter **Familienstatus** oder ein **AKTIVBIS vor AKTIVVON** wird als Warnung gemeldet und unverändert übernommen.

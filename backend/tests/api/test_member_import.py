@@ -95,6 +95,8 @@ def test_at01_fixture_import_roundtrip_and_reimport(db, mv):  # noqa: ANN001
     assert _count(db) == 0  # Probelauf ist rein lesend
     batch = _analyze(mv, batch)
     assert batch["counts"]["create"] == 4 and batch["counts"]["error"] == 0
+    notes = [m["message"] for row in _rows(mv, batch) for m in row["messages"] if m["severity"] == "info"]
+    assert any(n.startswith("INDIVIDUELL3 wird nicht übernommen") for n in notes)
     batch = _apply(mv, batch)
     assert batch["status"] == "applied" and batch["counts"]["create"] == 4
     assert _count(db) == 4
@@ -105,10 +107,8 @@ def test_at01_fixture_import_roundtrip_and_reimport(db, mv):  # noqa: ANN001
     assert by_number["S-17"]["kind"] == "organization" and by_number["S-17"]["is_member"] is False
     assert by_number["0004"]["first_name"] == "Jörg-Søren"
     detail = mv.client.get(f"{MEMBERS}/{by_number['0002']['id']}").json()
-    assert (
-        detail["custom_values"]["3"] == "Zeile eins\r\nZeile zwei; mit Semikolon"
-        or detail["custom_values"]["3"] == "Zeile eins\nZeile zwei; mit Semikolon"
-    )
+    # INDIVIDUELL1–20 werden nicht übernommen (Vorgabe des Vereins); der Wert bleibt für den Rückexport erhalten
+    assert detail["custom_values"] == {}
     assert detail["external_ids"] == [{"source": "wiso", "external_id": "1002"}]
     firm = mv.client.get(f"{MEMBERS}/{by_number['S-17']['id']}").json()
     assert firm["contact_persons"][0]["last_name"] == "Öztürk"
@@ -133,8 +133,9 @@ def test_wiso_schreibweise_import_status_and_byte_exact_roundtrip(db, mv):  # no
     batch = _upload(mv, data, "export.csv", encoding="cp1252")
     assert batch["art_values"] == {"1": 6, "0": 4}
     assert any("WISO-Schreibweise" in i["message"] for i in batch["file_issues"])
+    # Vorgabe des Vereins: ART 1 = natürliche Person, 0 = juristische Person, alle Mitglieder (OE-05)
     mapping = {"1": {"is_member": True, "kind": "person"}, "0": {"is_member": True, "kind": "organization"}}
-    batch = _analyze(mv, batch, mapping=mapping)
+    assert batch["art_mapping"] == mapping
     assert batch["counts"]["create"] == 10 and batch["counts"]["error"] == 0
     _apply(mv, batch)
 
@@ -149,6 +150,8 @@ def test_wiso_schreibweise_import_status_and_byte_exact_roundtrip(db, mv):  # no
     assert by_number["10.014"]["status"] == season  # Saisonmitgliedschaft 2026
     firm = mv.client.get(f"{MEMBERS}/{by_number['10.011']['id']}").json()
     assert firm["contact_persons"][0]["function"] == "Geschäftsführer"
+    assert all(mv.client.get(f"{MEMBERS}/{m['id']}").json()["custom_values"] == {} for m in members)
+    assert mv.client.get(f"{MEMBERS}/{by_number['10.000']['id']}").json()["active_to"] == "2020-12-31"
 
     raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all", "encoding": "cp1252"})
     assert raw.status_code == 200 and raw.content == data
@@ -389,3 +392,69 @@ def test_roundtrip_reflects_changes_made_in_the_application(mv):  # noqa: ANN001
         )
     )
     assert raw == b"\xef\xbb\xbf" + expected
+
+
+def test_unknown_marital_status_and_reversed_active_dates_are_kept_with_warning(db, mv):  # noqa: ANN001
+    """FAMILIENSTATUS 0–4 (Angabe des Vereins); unbekannte Werte und AKTIVBIS vor AKTIVVON werden gemeldet,
+    aber unverändert übernommen (keine stillen Konvertierungen, V-I-03)."""
+    data = _csv(
+        _row(dbindex="1", art="1", nummer="10.001", nachnamefirma="Bekannt", familienstatus="4"),
+        _row(dbindex="2", art="1", nummer="10.002", nachnamefirma="Unbekannt", familienstatus="7"),
+        _row(
+            dbindex="3",
+            art="1",
+            nummer="10.003",
+            nachnamefirma="Rückwärts",
+            aktivvon="01.02.2026",
+            aktivbis="01.01.2026",
+        ),
+    )
+    batch = _upload(mv, data)
+    assert batch["counts"]["create"] == 3  # ART 0/1 sind vorbelegt
+    rows = {r["line"]: r for r in _rows(mv, batch)}
+    assert rows[2]["messages"] == []
+    assert [m["column"] for m in rows[3]["messages"]] == ["FAMILIENSTATUS"]
+    assert [m["column"] for m in rows[4]["messages"]] == ["AKTIVBIS"]
+    _apply(mv, batch)
+    statuses = dict(db.execute(select(Contact.last_name, Contact.marital_status)).all())
+    assert statuses == {"Bekannt": "4", "Unbekannt": "7", "Rückwärts": None}
+
+
+def test_saved_art_mapping_overrides_default(mv):  # noqa: ANN001
+    data = _csv(_row(dbindex="1", art="0", nachnamefirma="Förderverein"))
+    batch = _upload(mv, data)
+    custom = {"0": {"is_member": False, "kind": "organization"}}
+    _apply(mv, _analyze(mv, batch, mapping=custom))
+    again = _upload(
+        mv, _csv(_row(dbindex="2", art="0", nachnamefirma="Anderer"), _row(dbindex="3", art="1", nachnamefirma="P"))
+    )
+    assert again["art_mapping"] == custom | {"1": {"is_member": True, "kind": "person"}}
+
+
+def test_app_custom_value_wins_over_source_in_raw_export(db, mv, admin):  # noqa: ANN001
+    """Nicht übernommene INDIVIDUELL-Werte bleiben im Rückexport, bis der Verein ein eigenes Zusatzfeld pflegt."""
+    data = _csv(_row(dbindex="1", art="1", nummer="10.001", nachnamefirma="Quelle", individuell2="aus WISO"))
+    _apply(mv, _upload(mv, data))
+    raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all"})
+    assert raw.content.decode("utf-8-sig") == data.decode("utf-8")
+    r = admin.client.put(
+        "/api/internal/v1/admin/association/custom-fields/2",
+        json={
+            "version": 0,
+            "label": "Schlüssel",
+            "field_type": "text",
+            "required": False,
+            "choices": [],
+            "active": True,
+        },
+    )
+    assert r.status_code == 200, r.text
+    [m] = mv.client.get(MEMBERS, params={"scope": "all"}).json()["items"]
+    detail = mv.client.get(f"{MEMBERS}/{m['id']}").json()
+    body = {k: detail[k] for k in ("kind", "is_member", "last_name", "number", "notes")}
+    r = mv.client.put(
+        f"{MEMBERS}/{m['id']}", json=body | {"version": detail["version"], "custom_values": {"2": "Nr. 5"}}
+    )
+    assert r.status_code == 200, r.text
+    raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all"}).content.decode("utf-8-sig")
+    assert '"Nr. 5"' in raw and "aus WISO" not in raw

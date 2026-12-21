@@ -3,7 +3,7 @@
 name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}
 
 x-backend: &backend
-  image: ${VEREIN_IMAGE_BACKEND:-vamireo-verein-backend:${VEREIN_VERSION:-0.2.1}}
+  image: ${VEREIN_IMAGE_BACKEND:-vamireo-verein-backend:${VEREIN_VERSION:-0.2.2}}
   build: { context: ., dockerfile: backend/Dockerfile }
   restart: unless-stopped
   environment: &backend-env
@@ -35,7 +35,7 @@ x-backend: &backend
 
 services:
   proxy:
-    image: ${VEREIN_IMAGE_PROXY:-vamireo-verein-proxy:${VEREIN_VERSION:-0.2.1}}
+    image: ${VEREIN_IMAGE_PROXY:-vamireo-verein-proxy:${VEREIN_VERSION:-0.2.2}}
     build: { context: ., dockerfile: frontend/Dockerfile }
     restart: unless-stopped
     environment:

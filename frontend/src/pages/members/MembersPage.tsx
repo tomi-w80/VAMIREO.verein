@@ -57,7 +57,17 @@ function loadColumns(): ScreenColumn[] {
 /** Filter der Liste liegen in der Adresszeile: Ansichten lassen sich als Lesezeichen speichern. */
 function filterParams(sp: URLSearchParams): URLSearchParams {
   const p = new URLSearchParams();
-  for (const key of ["q", "scope", "status", "missing", "birthday_month", "entry_from", "entry_to"])
+  for (const key of [
+    "q",
+    "scope",
+    "status",
+    "missing",
+    "birthday_month",
+    "entry_from",
+    "entry_to",
+    "active_on",
+    "active_dates",
+  ])
     for (const v of sp.getAll(key)) if (v) p.append(key, v);
   return p;
 }
@@ -249,6 +259,27 @@ export function MembersPage() {
               type="date"
               value={sp.get("entry_to") ?? ""}
               onChange={(e) => update({ entry_to: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="m-active-dates">Aktiv von/bis (WISO)</label>
+            <select
+              id="m-active-dates"
+              value={sp.get("active_dates") ?? ""}
+              onChange={(e) => update({ active_dates: e.target.value })}
+            >
+              <option value="">–</option>
+              <option value="any">angegeben</option>
+              <option value="none">nicht angegeben</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="m-active-on">Aktiv laut „Aktiv von/bis“ am</label>
+            <input
+              id="m-active-on"
+              type="date"
+              value={sp.get("active_on") ?? ""}
+              onChange={(e) => update({ active_on: e.target.value })}
             />
           </div>
         </div>

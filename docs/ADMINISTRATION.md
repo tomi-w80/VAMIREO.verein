@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.2.1 (Phase 0.2 – Mitglieder und WISO-Import) |
+| Version | 0.2.2 (Phase 0.2 – Mitglieder und WISO-Import) |
 | Stand | 21.12.2026 |
 | Umfang | Benutzer, Rollen, Organisation (Vereinsstammdaten, Logo), Verzeichnisdienst und Windows-Anmeldung, E-Mail-Versand, Versandprotokoll, E-Mail-Vorlagen, Einstellungen, Audit-Protokoll, Systeminformationen, Update-Mitteilungen. Fachliche Einstellungen (Rechnungsparameter, Banking, Importprofile, Portal) folgen mit ihren Phasen. |
 
@@ -271,18 +271,19 @@ VAMIREO.verein informiert alle Mitarbeitenden per E-Mail, sobald eine neue Versi
 |---|---|
 | Automatische Vergabe anbieten | Zeigt in der Mitgliedsmaske „Nummer automatisch aus dem Nummernkreis vergeben“; der WISO-Import vergibt dann Nummern für Zeilen ohne Nummer. Ohne Häkchen werden Nummern nur von Hand eingetragen. |
 | Präfix | optional, Buchstaben, Ziffern, Bindestrich (z. B. `M`) |
-| Nächste Nummer | Startwert; belegte Nummern werden übersprungen |
-| Mindeststellen | mit führenden Nullen auffüllen (z. B. 4 → `M0007`) |
+| Nächste Nummer | frühester Startwert; die Vergabe setzt in jedem Fall oberhalb der höchsten vergebenen Nummer fort |
+| Mindeststellen | mit führenden Nullen auffüllen (z. B. 4 → `M0007`, nur ohne Tausenderpunkt sinnvoll) |
+| Tausenderpunkt wie in WISO | voreingestellt: Nummern in der WISO-Schreibweise `10.081` |
 
-Die Vorschau zeigt die nächste Nummer. **Einmal vergebene Nummern werden nie wiederverwendet**, auch nicht nach Archivierung oder Änderung. Der Verein hat über den Nummernkreis noch nicht entschieden (OE-08); bis dahin gilt der Vorschlag: Nummern aus WISO bleiben erhalten, neue Nummern werden manuell oder fortlaufend vergeben.
+Die Seite zeigt die **höchste vergebene Nummer** in dieser Schreibweise (auch importierte) und die **nächste Nummer**. Lücken werden nicht aufgefüllt. **Einmal vergebene Nummern werden nie wiederverwendet**, auch nicht nach Archivierung oder Änderung. Entscheidung des Vereins (OE-08): Die Nummern behalten die WISO-Schreibweise mit Tausenderpunkt; ob neue Nummern automatisch vergeben werden, legt der Verein mit dem Häkchen fest.
 
 **Zusatzfelder (WISO INDIVIDUELL1–20)**
 
-Die 20 freien Felder aus WISO werden hier beschrieben: **Beschriftung**, **Typ** (Text, Datum, Zahl, Auswahl, Ja/Nein), bei Auswahl die **Auswahlwerte** (ein Wert je Zeile), **Pflichtfeld** und **In der Mitgliedsmaske anzeigen**.
+Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO-Felder INDIVIDUELL1–20 nicht (Festlegung des Vereins); die Felder hier sind für eigene Angaben des Vereins und werden beim WISO-Export als INDIVIDUELL1–20 geschrieben. Je Feld: **Beschriftung**, **Typ** (Text, Datum, Zahl, Auswahl, Ja/Nein), bei Auswahl die **Auswahlwerte** (ein Wert je Zeile), **Pflichtfeld** und **In der Mitgliedsmaske anzeigen**.
 
 - Ausgeblendete Felder erscheinen in der Mitgliedsmaske nur noch, wenn ein Wert vorhanden ist; die Werte bleiben gespeichert und gehen beim WISO-Export mit hinaus.
 - Ein **Typwechsel** ist nur möglich, wenn alle vorhandenen Werte zum neuen Typ passen; sonst nennt die Meldung die Anzahl der abweichenden Einträge (ohne Inhalte).
-- Pflichtfelder gelten beim Speichern in der Mitgliedsmaske. Der Import übernimmt Werte, die nicht zum Typ passen, unverändert als Originalwert und weist im Probelauf darauf hin.
+- Pflichtfelder gelten beim Speichern in der Mitgliedsmaske.
 
 ## 15. Noch nicht enthalten
 

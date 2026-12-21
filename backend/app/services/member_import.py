@@ -33,13 +33,14 @@ from app.core.errors import bad_request, conflict
 from app.core.ids import uuid7
 from app.core.time import utcnow
 from app.domain import wiso_csv
-from app.models import Contact, ContactPerson, CustomFieldDef, ExternalIdentity, ImportBatch, ImportRow, Setting
+from app.models import Contact, ContactPerson, ExternalIdentity, ImportBatch, ImportRow, Setting
 from app.services import audit
 from app.services import members as svc
 from app.services.audit import Actor
 from app.services.member_export import (
     DATE_PROFILE_KEY,
     LINE_KEY,
+    NOT_IMPORTED,
     QUOTING_KEY,
     WISO_SOURCE,
     canonical,
@@ -61,6 +62,12 @@ ACTION_LABELS = {
 }
 MODE_LABELS = {"skip": "überspringen", "update": "aktualisieren", "review": "zur Prüfung vormerken"}
 KIND_FIELD = "Kontaktart"  # Pseudofeld im Vergleich: Mitglied/Kontakt und Person/Organisation
+#: Vorgabe des Vereins (OE-05, 21.12.2026): ART 1 = natürliche Person, 0 = juristische Person; alle sind
+#: Mitglieder. Gilt, solange für einen ART-Wert keine eigene Zuordnung gespeichert ist.
+DEFAULT_ART_MAPPING: dict[str, dict[str, Any]] = {
+    "1": {"is_member": True, "kind": "person"},
+    "0": {"is_member": True, "kind": "organization"},
+}
 
 
 class ArtTarget(BaseModel):
@@ -138,9 +145,19 @@ def _parse(batch: ImportBatch) -> wiso_csv.ParseResult:
         raise bad_request(str(exc)) from None
 
 
+def _slot(col: str) -> int:
+    return int(col.removeprefix("INDIVIDUELL"))
+
+
 def _desired(values: dict[str, str], profile: wiso_csv.DateProfile) -> dict[str, str]:
-    """Werte der Datei, wie sie nach der Übernahme im WISO-Format ausgegeben würden (Vergleichsbasis)."""
-    return {col: canonical(col, v, profile, profile) for col, v in values.items() if col in wiso_csv.WISO_COLUMNS}
+    """Werte der Datei, wie sie nach der Übernahme im WISO-Format ausgegeben würden (Vergleichsbasis).
+
+    Nicht übernommene Spalten zählen nicht: sie können in der Anwendung nicht abweichen."""
+    return {
+        col: canonical(col, v, profile, profile)
+        for col, v in values.items()
+        if col in wiso_csv.WISO_COLUMNS and col not in NOT_IMPORTED
+    }
 
 
 _LENGTH_CHECKS: list[tuple[str, int]] = [
@@ -178,7 +195,6 @@ def build_plan(db: Session, batch: ImportBatch, parsed: wiso_csv.ParseResult) ->
             emails.setdefault(email.strip().lower(), ref)
         if birth:
             names.setdefault(((last or "").strip().lower(), (first or "").strip().lower(), birth), ref)
-    defs = {d.slot: d for d in db.execute(select(CustomFieldDef).where(CustomFieldDef.active)).scalars()}
     rng, _ = svc.get_number_range(db)
 
     dbindex_lines: dict[str, list[int]] = defaultdict(list)
@@ -217,10 +233,26 @@ def build_plan(db: Session, batch: ImportBatch, parsed: wiso_csv.ParseResult) ->
                 p.msg("Austritt liegt vor dem Eintritt", "AUSTRITTSDATUM")
         except ValueError:
             pass  # bereits als Formatfehler gemeldet
-        for slot, d in defs.items():
-            v = r.values.get(f"INDIVIDUELL{slot}", "")
-            if (err := svc.custom_value_error(d.field_type, v, d.choices)) is not None:
-                p.msg(f"{err} – Originalwert wird unverändert übernommen", f"INDIVIDUELL{slot}", "warning")
+        try:
+            active_from = wiso_csv.parse_date(r.values.get("AKTIVVON", ""), profile)
+            active_to = wiso_csv.parse_date(r.values.get("AKTIVBIS", ""), profile)
+            if active_from and active_to and active_to < active_from:
+                p.msg("AKTIVBIS liegt vor AKTIVVON – Werte werden unverändert übernommen", "AKTIVBIS", "warning")
+        except ValueError:
+            pass
+        marital = r.values.get("FAMILIENSTATUS", "")
+        if marital and marital not in svc.MARITAL_STATUS_LABELS:
+            p.msg(
+                f"Unbekannter Familienstatus „{marital}“ – Originalwert wird unverändert übernommen",
+                "FAMILIENSTATUS",
+                "warning",
+            )
+        if filled := [col for col in sorted(NOT_IMPORTED, key=_slot) if r.values.get(col, "") != ""]:
+            p.msg(
+                f"{', '.join(filled)} wird nicht übernommen; der Originalwert bleibt für den Rückexport erhalten",
+                filled[0],
+                "info",
+            )
         if any(m["severity"] == "error" for m in p.messages):
             p.action = "error"
             continue
@@ -340,8 +372,9 @@ def _compare(
 
 
 def default_mapping(db: Session, art_values: dict[str, int]) -> dict[str, Any]:
+    """Gespeicherte Zuordnung aus früheren Importen, sonst die Vorgabe des Vereins (``DEFAULT_ART_MAPPING``)."""
     row = db.get(Setting, ART_SETTING)
-    saved = row.value if row and isinstance(row.value, dict) else {}
+    saved = DEFAULT_ART_MAPPING | (row.value if row and isinstance(row.value, dict) else {})
     return {art: saved[art] for art in art_values if art in saved}
 
 
@@ -477,15 +510,7 @@ def _apply_row(
         setattr(contact, attr, value)
     contact.is_member = target.is_member
     contact.kind = target.kind
-    custom = dict(contact.custom_values or {})
-    for i in range(1, 21):
-        col = f"INDIVIDUELL{i}"
-        if col in p.values:
-            if p.values[col] == "":
-                custom.pop(str(i), None)
-            else:
-                custom[str(i)] = p.values[col]
-    contact.custom_values = custom
+    # INDIVIDUELL1–20 werden nicht übernommen (NOT_IMPORTED); Zusatzfelder pflegt der Verein in der Anwendung.
     person_cols = [(col, attr) for col, attr in svc.PERSON_FIELDS if col in p.values]
     if person_cols:
         persons = list(contact.contact_persons)

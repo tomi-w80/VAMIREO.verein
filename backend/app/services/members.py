@@ -5,8 +5,10 @@ Grundsätze:
 * Nummern sind eindeutig und werden nie wiederverwendet (``number_history``). Eine Nummer gehört für immer
   zu dem Kontakt, dem sie zuerst gegeben wurde.
 * Der Status eines Mitglieds wird nur aus Eintritt, Austritt und Archivierung berechnet. AKTIVVON und
-  AKTIVBIS werden gespeichert und angezeigt, aber nicht ausgewertet, bis ihre WISO-Bedeutung bestätigt ist
-  (OE-05).
+  AKTIVBIS sind als Datum gespeichert, historisiert, filter- und exportierbar, damit sie später
+  ausgewertet werden können (OE-05); auf den Status wirken sie nicht.
+* FAMILIENSTATUS ist ein Schlüssel aus WISO (0–4, ``MARITAL_STATUS_LABELS``). Importierte unbekannte
+  Werte bleiben erhalten; in der Anwendung sind nur die Schlüssel wählbar.
 * Zusatzfelder (INDIVIDUELL1–20) werden als Text gehalten. Geprüft werden nur Werte, die in der Anwendung
   geändert werden; importierte Originalwerte bleiben unverändert erhalten.
 * Archivieren statt Löschen (V-M-03). Archivierte Kontakte sind schreibgeschützt.
@@ -14,7 +16,7 @@ Grundsätze:
 
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -85,6 +87,15 @@ def max_length(model: type, attr: str) -> int | None:
     return getattr(model.__table__.c[attr].type, "length", None)  # type: ignore[attr-defined]
 
 
+#: WISO FAMILIENSTATUS (Angabe des Vereins vom 21.12.2026, OE-05)
+MARITAL_STATUS_LABELS: dict[str, str] = {
+    "0": "keine Angabe",
+    "1": "ledig",
+    "2": "verheiratet",
+    "3": "geschieden",
+    "4": "verwitwet",
+}
+
 # ------------------------------------------------------------------------------------------ Status
 
 STATUSES = ("active", "future", "exited", "unknown", "archived", "contact")
@@ -129,17 +140,46 @@ def status_expr(today: date) -> ColumnElement[str]:
 NUMBER_SETTING = "member_numbers"
 
 
+def _group(digits: str) -> str:
+    """Tausenderpunkte von rechts: ``10081`` → ``10.081``."""
+    parts: list[str] = []
+    while len(digits) > 3:
+        parts.insert(0, digits[-3:])
+        digits = digits[:-3]
+    parts.insert(0, digits)
+    return ".".join(parts)
+
+
 class NumberRange(BaseModel):
-    """Mitgliedsnummernkreis (V-M-03). Vorschlag bis zur Entscheidung OE-08: manuelle Vergabe."""
+    """Mitgliedsnummernkreis (V-M-03).
+
+    Entscheidung OE-08 (21.12.2026): Die Nummern behalten die Schreibweise aus WISO mit Tausenderpunkt
+    („10.081“). Ob Nummern automatisch oder von Hand vergeben werden, legt der Verein in sys →
+    Vereinseinstellungen fest; voreingestellt ist die Vergabe von Hand.
+    """
 
     model_config = ConfigDict(extra="forbid")
     auto: bool = False
     prefix: str = Field(default="", max_length=10, pattern=r"^[A-Za-z0-9-]*$")
     next: int = Field(default=1, ge=1, le=999_999_999)
     width: int = Field(default=0, ge=0, le=12)
+    grouping: bool = True  # Tausenderpunkt wie in WISO MeinVerein
 
     def format(self, n: int) -> str:
-        return f"{self.prefix}{str(n).zfill(self.width)}"
+        digits = str(n).zfill(self.width)
+        return f"{self.prefix}{_group(digits) if self.grouping else digits}"
+
+    def parse(self, number: str) -> int | None:
+        """Zahlenwert einer Nummer in der Schreibweise dieses Nummernkreises, sonst ``None``."""
+        if not number.startswith(self.prefix):
+            return None
+        rest = number[len(self.prefix) :]
+        pattern = r"\d{1,3}(?:\.\d{3})*" if self.grouping else r"\d+"
+        return int(rest.replace(".", "")) if re.fullmatch(pattern, rest) else None
+
+    def highest(self, numbers: Iterable[str]) -> int | None:
+        values = [v for n in numbers if (v := self.parse(n)) is not None]
+        return max(values) if values else None
 
 
 def get_number_range(db: Session, *, lock: bool = False) -> tuple[NumberRange, int]:
@@ -160,12 +200,25 @@ def save_number_range(db: Session, value: NumberRange, user_id: uuid.UUID | None
     db.flush()
 
 
+def highest_number(db: Session, rng: NumberRange) -> int | None:
+    """Höchste je vergebene Nummer in der Schreibweise des Nummernkreises (auch importierte)."""
+    stmt = select(NumberHistory.number)
+    if rng.prefix:
+        stmt = stmt.where(NumberHistory.number.startswith(rng.prefix, autoescape=True))
+    return rng.highest(db.execute(stmt).scalars())
+
+
 def next_free_number(db: Session) -> str:
-    """Nächste unbenutzte Nummer aus dem Nummernkreis; sperrt die Einstellung bis zum Ende der Transaktion."""
+    """Nächste Nummer oberhalb der höchsten vergebenen Nummer (frühestens „nächste Nummer“ der Einstellung).
+
+    Lücken werden nicht aufgefüllt, Nummern nie wiederverwendet. Sperrt die Einstellung bis zum Ende der
+    Transaktion, damit gleichzeitige Vergaben nicht dieselbe Nummer erhalten.
+    """
     rng, _ = get_number_range(db, lock=True)
     if not rng.auto:
         raise bad_request("Die automatische Nummernvergabe ist nicht eingeschaltet.")
-    n = rng.next
+    highest = highest_number(db, rng)
+    n = max(rng.next, highest + 1 if highest is not None else 1)
     while db.get(NumberHistory, rng.format(n)) is not None:
         n += 1
     number = rng.format(n)
@@ -323,6 +376,8 @@ def _validate(body: ContactIn) -> dict[str, str]:
         errors["email"] = "Keine gültige E-Mail-Adresse"
     if body.entry_date and body.exit_date and body.exit_date < body.entry_date:
         errors["exit_date"] = "Austritt liegt vor dem Eintritt"
+    if body.active_from and body.active_to and body.active_to < body.active_from:
+        errors["active_to"] = "„Aktiv bis“ liegt vor „Aktiv von“"
     if body.birth_date and body.birth_date > berlin_today():
         errors["birth_date"] = "Geburtsdatum liegt in der Zukunft"
     if sum(1 for p in body.contact_persons if p.is_primary) > 1:
@@ -402,6 +457,9 @@ def _persons_key(contact: Contact) -> list[tuple]:
 def _apply(db: Session, contact: Contact, body: ContactIn, actor: Actor) -> list[str]:
     """Übernimmt die Angaben; gibt die geänderten Felder zurück (nur Namen, keine Werte)."""
     errors = _validate(body)
+    marital = _clean(body.marital_status)
+    if marital is not None and marital != contact.marital_status and marital not in MARITAL_STATUS_LABELS:
+        errors["marital_status"] = "Unzulässiger Familienstatus"
     if errors:
         raise bad_request("Bitte prüfen Sie die markierten Eingaben.", errors)
     before = {a: getattr(contact, a) for a in _COMPARED}
@@ -501,7 +559,12 @@ def restore_contact(db: Session, contact: Contact, version: int, reason: str, ac
 
 SORTS = {
     "name": (Contact.last_name, Contact.first_name),
-    "number": (Contact.number,),
+    # Reine Nummern („9.999“ vor „10.000“) vor Nummern in anderer Schreibweise
+    "number": (
+        case((Contact.number.regexp_match(r"^[0-9.]+$"), 0), else_=1),
+        func.length(Contact.number),
+        Contact.number,
+    ),
     "entry_date": (Contact.entry_date,),
     "birth_date": (Contact.birth_date,),
     "city": (Contact.city, Contact.last_name),
@@ -528,6 +591,8 @@ class ListFilter:
     entry_to: date | None = None
     include_archived: bool = False
     ids: Sequence[uuid.UUID] = ()
+    active_on: date | None = None  # AKTIVVON ≤ Stichtag ≤ AKTIVBIS (offene Grenzen gelten als erfüllt)
+    active_dates: str | None = None  # "any": AKTIVVON oder AKTIVBIS angegeben, "none": keines von beiden
 
 
 def _escape_like(value: str) -> str:
@@ -568,6 +633,14 @@ def list_conditions(f: ListFilter, today: date) -> list[ColumnElement[bool]]:
         conds.append(Contact.entry_date <= f.entry_to)
     if f.ids:
         conds.append(Contact.id.in_(list(f.ids)))
+    if f.active_on:
+        conds.append(or_(Contact.active_from.is_(None), Contact.active_from <= f.active_on))
+        conds.append(or_(Contact.active_to.is_(None), Contact.active_to >= f.active_on))
+        conds.append(or_(Contact.active_from.is_not(None), Contact.active_to.is_not(None)))
+    if f.active_dates == "any":
+        conds.append(or_(Contact.active_from.is_not(None), Contact.active_to.is_not(None)))
+    elif f.active_dates == "none":
+        conds.append(and_(Contact.active_from.is_(None), Contact.active_to.is_(None)))
     return conds
 
 

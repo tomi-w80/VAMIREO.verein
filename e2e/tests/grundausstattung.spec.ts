@@ -158,6 +158,7 @@ test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (T
   const sys = page.getByRole("navigation", { name: "Systemverwaltung" });
   await expect(sys.getByRole("link", { name: "Nummern und Zusatzfelder" })).toHaveAttribute("aria-current", "page");
   await page.getByLabel("Automatische Vergabe anbieten").check();
+  await expect(page.getByLabel("Tausenderpunkt wie in WISO (10.081)")).toBeChecked(); // OE-08
   await page.getByLabel("Nächste Nummer").fill("100");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
@@ -279,9 +280,11 @@ test("Mitgliederliste und Mitgliedsmaske: Suche, Reiter, Speichern, Archivieren 
   await page.goto("/app/mitglieder/neu");
   await page.getByLabel("Nachname").fill("Neumitglied");
   await page.getByLabel("Vorname").fill("Nora");
+  await page.getByLabel("Familienstatus").selectOption({ label: "verheiratet (2)" });
   await page.getByLabel("Nummer automatisch aus dem Nummernkreis vergeben").check();
   await page.getByRole("button", { name: "Anlegen" }).click();
   await expect(page.getByText("Nr. 100")).toBeVisible();
+  await expect(page.getByLabel("Familienstatus")).toHaveValue("2");
   await axe(page, "Mitgliedsmaske neu");
   // Dunkler Modus
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));

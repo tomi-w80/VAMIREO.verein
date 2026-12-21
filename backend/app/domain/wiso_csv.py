@@ -20,7 +20,8 @@ jeder Wert in Anführungszeichen (auch leere), Datum TT.MM.JJJJ und **Anführung
 Werts nicht verdoppelt** (``"KGV "Beispiel""``). Das ist kein gültiges CSV nach RFC 4180. Das Modul liest
 deshalb beide Schreibweisen (``Quoting``): zuerst streng nach RFC 4180; scheitert das, zeilenweise in der
 WISO-Schreibweise, in der nur die Folge ``";"`` Werte trennt. Der verlustfreie Export schreibt in der
-Schreibweise der Quelle. Zeilenende und Bedeutung von ART/AKTIVVON/AKTIVBIS sind weiter offen (OE-05).
+Schreibweise der Quelle. Die fachliche Bedeutung der Spalten regeln ``services.members`` und
+``services.member_import`` (OE-05).
 """
 
 from __future__ import annotations

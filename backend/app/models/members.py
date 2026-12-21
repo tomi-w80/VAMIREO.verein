@@ -4,7 +4,7 @@ Ein Kontakt ist eine Person oder Organisation. Mitglied ist ein Kontakt mit ``is
 Lieferanten und andere Nichtmitglieder sind Kontakte ohne dieses Kennzeichen (V-M-03). Alle aus WISO
 stammenden Textfelder werden unverändert als Zeichenkette gehalten (PLZ „01234“, Nummern), Datumsfelder
 als Datum. Die vier Mitgliedschaftsdaten bleiben getrennt; der Status wird nur aus Eintritt, Austritt und
-Archivierung abgeleitet, nicht aus AKTIVVON/AKTIVBIS (Bedeutung offen, OE-05).
+Archivierung abgeleitet, nicht aus AKTIVVON/AKTIVBIS; diese bleiben als Datum auswertbar (OE-05).
 """
 
 import uuid
@@ -73,8 +73,8 @@ class Contact(Base):
 
     entry_date: Mapped[date | None] = mapped_column(Date)
     exit_date: Mapped[date | None] = mapped_column(Date)
-    active_from: Mapped[date | None] = mapped_column(Date)  # WISO AKTIVVON, Bedeutung offen (OE-05)
-    active_to: Mapped[date | None] = mapped_column(Date)  # WISO AKTIVBIS, Bedeutung offen (OE-05)
+    active_from: Mapped[date | None] = mapped_column(Date)  # WISO AKTIVVON, auswertbar, ohne Wirkung auf Status
+    active_to: Mapped[date | None] = mapped_column(Date)  # WISO AKTIVBIS, auswertbar, ohne Wirkung auf Status
     notes: Mapped[str | None] = mapped_column(Text)
     # INDIVIDUELL1–20: Originalwerte als Text, Schlüssel "1" … "20" (V-M-02 Reiter 4)
     custom_values: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)

@@ -28,8 +28,22 @@ interface NumberRange {
   prefix: string;
   next: number;
   width: number;
+  grouping: boolean;
   version: number;
   preview: string;
+  highest_assigned: string | null;
+}
+
+/** Wie das Backend: Tausenderpunkte von rechts („10081“ → „10.081“). */
+function formatNumber(r: Pick<NumberRange, "prefix" | "width" | "grouping">, n: number): string {
+  const digits = String(n).padStart(r.width, "0");
+  return r.prefix + (r.grouping ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : digits);
+}
+function parseNumber(r: Pick<NumberRange, "prefix" | "grouping">, s: string): number | null {
+  if (!s.startsWith(r.prefix)) return null;
+  const rest = s.slice(r.prefix.length);
+  const ok = r.grouping ? /^\d{1,3}(\.\d{3})*$/.test(rest) : /^\d+$/.test(rest);
+  return ok ? Number(rest.replace(/\./g, "")) : null;
 }
 interface AssociationSettings {
   custom_fields: CustomField[];
@@ -123,6 +137,7 @@ function NumberRangeCard({ range }: { range: NumberRange }) {
         prefix: body.prefix,
         next: body.next,
         width: body.width,
+        grouping: body.grouping,
       }),
     [["association-settings"], ["member-meta"]],
   );
@@ -131,14 +146,16 @@ function NumberRangeCard({ range }: { range: NumberRange }) {
     const r = await save.mutateAsync(form).catch(() => null);
     if (r) qc.invalidateQueries({ queryKey: ["association-settings"] });
   }
-  const preview = `${form.prefix}${String(form.next).padStart(form.width, "0")}`;
+  // Neue Nummern folgen der höchsten vergebenen Nummer, frühestens „Nächste Nummer“ (wie im Backend)
+  const highest = range.highest_assigned !== null ? parseNumber(range, range.highest_assigned) : null;
+  const preview = formatNumber(form, Math.max(form.next, highest !== null ? highest + 1 : 1));
   return (
     <form className="card" onSubmit={submit}>
       <h2 className="h4">Mitgliedsnummernkreis</h2>
       <Alert kind="info">
-        Vorschlag bis zur Entscheidung des Vereins (offene Entscheidung OE-08): Nummern aus WISO bleiben
-        erhalten, neue Nummern werden manuell oder fortlaufend vergeben. Einmal vergebene Nummern werden nie
-        wiederverwendet; belegte Nummern überspringt die automatische Vergabe.
+        Nummern behalten die Schreibweise aus WISO mit Tausenderpunkt (z. B. 10.081). Die automatische Vergabe
+        setzt oberhalb der höchsten vergebenen Nummer fort; Lücken werden nicht aufgefüllt, einmal vergebene
+        Nummern nie wiederverwendet.
       </Alert>
       <ErrorAlert error={save.error} />
       {save.isSuccess && <Alert kind="ok">Gespeichert.</Alert>}
@@ -149,6 +166,14 @@ function NumberRangeCard({ range }: { range: NumberRange }) {
           onChange={(e) => setForm({ ...form, auto: e.target.checked })}
         />
         <span>Automatische Vergabe anbieten</span>
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={form.grouping}
+          onChange={(e) => setForm({ ...form, grouping: e.target.checked })}
+        />
+        <span>Tausenderpunkt wie in WISO (10.081)</span>
       </label>
       <div className="grid-3">
         <Field
@@ -179,6 +204,9 @@ function NumberRangeCard({ range }: { range: NumberRange }) {
         />
       </div>
       <p>
+        Höchste vergebene Nummer:{" "}
+        <strong className="mono">{range.highest_assigned ?? "keine in dieser Schreibweise"}</strong>
+        <br />
         Nächste Nummer: <strong className="mono">{preview}</strong>
       </p>
       <button className="btn primary" type="submit" disabled={save.isPending}>

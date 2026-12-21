@@ -3,6 +3,18 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.2.2 – 21.12.2026
+
+**Anlass:** Festlegungen des Vereins zu ART, FAMILIENSTATUS, AKTIVVON/AKTIVBIS, INDIVIDUELL1–20 (OE-05) und
+zum Nummernformat (OE-08). Testdaten ausschließlich künstlich. Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **196 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 3 Unit-Tests Nummernformat, 3 API-Tests Mitglieder (Nummern oberhalb der höchsten, Familienstatus, Aktiv von/bis), 3 API-Tests Import (Warnungen, ART-Vorbelegung, INDIVIDUELL im Rückexport); LDAP gegen Samba-Test-AD (**Simulation**) |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (88 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu geprüft: Tausenderpunkt voreingestellt, Familienstatus-Auswahl |
+
 ## Version 0.2.1 – 21.12.2026
 
 **Anlass:** Abgleich des WISO-Imports mit den Strukturmerkmalen eines Originalexports (`MIGRATION.md` §2.1).

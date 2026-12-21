@@ -155,7 +155,7 @@ def test_automatic_number_range(db, mv, admin):  # noqa: ANN001
     assert rng["auto"] is False  # Vorschlag bis zur Entscheidung OE-08
     r = admin.client.put(
         f"{ADMIN}/association/number-range",
-        json={"version": rng["version"], "auto": True, "prefix": "M", "next": 7, "width": 4},
+        json={"version": rng["version"], "auto": True, "prefix": "M", "next": 7, "width": 4, "grouping": False},
     )
     assert r.status_code == 200 and r.json()["preview"] == "M0007"
     _create(mv, number="M0007", last_name="Vorhanden")
@@ -163,6 +163,57 @@ def test_automatic_number_range(db, mv, admin):  # noqa: ANN001
     assert created["number"] == "M0008"
     again = _create(mv, assign_number=True, last_name="Nochmal")
     assert again["number"] == "M0009"
+
+
+def test_numbers_keep_wiso_syntax_and_continue_above_highest(db, mv, admin):  # noqa: ANN001
+    """OE-08: Nummern mit Tausenderpunkt wie in WISO; automatische Vergabe oberhalb der höchsten Nummer."""
+    rng = admin.client.get(f"{ADMIN}/association").json()["number_range"]
+    assert rng["grouping"] is True and rng["highest_assigned"] is None
+    _create(mv, number="10.081", last_name="Höchste")
+    _create(mv, number="9.950", last_name="Niedriger")
+    _create(mv, number="Alt-3", last_name="Andere Schreibweise")
+    rng = admin.client.get(f"{ADMIN}/association").json()["number_range"]
+    assert rng["highest_assigned"] == "10.081" and rng["preview"] == "10.082"
+    r = admin.client.put(f"{ADMIN}/association/number-range", json={"version": rng["version"], "auto": True})
+    assert r.status_code == 200
+    assert _create(mv, assign_number=True, last_name="Neu")["number"] == "10.082"
+    assert _create(mv, assign_number=True, last_name="Neu2")["number"] == "10.083"
+    items = mv.client.get(API, params={"sort": "number"}).json()["items"]
+    assert [i["number"] for i in items] == ["9.950", "10.081", "10.082", "10.083", "Alt-3"]
+
+
+def test_marital_status_codes(mv):  # noqa: ANN001
+    meta = mv.client.get(f"{API}/meta").json()
+    assert meta["marital_statuses"] == {
+        "0": "keine Angabe",
+        "1": "ledig",
+        "2": "verheiratet",
+        "3": "geschieden",
+        "4": "verwitwet",
+    }
+    c = _create(mv, marital_status="3")
+    assert c["marital_status"] == "3"
+    r = mv.client.post(API, json=_member(marital_status="verheiratet"))
+    assert r.status_code == 400 and "marital_status" in r.json()["field_errors"]
+
+
+def test_active_dates_are_validated_filterable_and_exportable(mv):  # noqa: ANN001
+    """AKTIVVON/AKTIVBIS sind auswertbar (OE-05): Prüfung, Stichtagsfilter, Listenexport."""
+    r = mv.client.post(API, json=_member(active_from="2026-02-01", active_to="2026-01-01"))
+    assert r.status_code == 400 and "active_to" in r.json()["field_errors"]
+    _create(mv, last_name="Sommer", active_from="2026-06-01", active_to="2026-08-31")
+    _create(mv, last_name="Offen", active_from="2020-01-01")
+    _create(mv, last_name="Ohne")
+    names = lambda **p: sorted(i["last_name"] for i in mv.client.get(API, params=p).json()["items"])  # noqa: E731
+    assert names(active_on="2026-07-01") == ["Offen", "Sommer"]
+    assert names(active_on="2026-12-01") == ["Offen"]
+    assert names(active_dates="any") == ["Offen", "Sommer"]
+    assert names(active_dates="none") == ["Ohne"]
+    assert mv.client.get(API, params={"active_dates": "x"}).status_code == 400
+    csv_text = mv.client.get(
+        f"{API}/export.csv", params={"columns": ["last_name", "active_from", "active_to"], "active_dates": "any"}
+    ).content.decode("utf-8-sig")
+    assert '"Sommer";"01.06.2026";"31.08.2026"' in csv_text
 
 
 def test_status_is_derived_from_entry_exit_and_archive_only(mv):  # noqa: ANN001

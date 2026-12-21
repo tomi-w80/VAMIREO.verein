@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.2.1 |
+| Stand | 21.12.2026, Version 0.2.2 |
 | Anforderungen | V-I-01 bis V-I-06, V-G-05, AT-01, AT-15 |
 
 ## 1. Grundsätze
@@ -54,23 +54,25 @@ Am 21.12.2026 lag ein Mitgliederexport aus WISO MeinVerein vor. Er enthielt echt
 gespeichert noch als Test verwendet (V-X-04). Übernommen wurden nur die folgenden Strukturmerkmale. Die Testdatei
 `backend/tests/fixtures/wiso/mitglieder_wiso_schreibweise.csv` bildet sie mit erfundenen Werten nach.
 
-| Merkmal | Beobachtung | Folge in 0.2.1 |
+| Merkmal | Beobachtung | Folge (ab 0.2.1, Bedeutungen ab 0.2.2) |
 |---|---|---|
 | Kopfzeile | genau die 55 Spalten des Pflichtenhefts in derselben Reihenfolge | unverändert |
 | Kodierung | Windows-1252 (Umlaute und „ß“ als Einzelbyte), keine BOM | Voreinstellung beim Import und beim Rohdatenexport: Windows-1252 |
 | Anführungszeichen | jeder Wert in Anführungszeichen, auch leere; **Anführungszeichen im Wert werden nicht verdoppelt** (z. B. Vereinsname mit Zusatz in Anführungszeichen) | Der Import liest diese Schreibweise; vorher wurde die ganze Datei abgelehnt. Der Rohdatenexport schreibt wieder so |
 | Datumsformat | TT.MM.JJJJ | unverändert |
 | Zeilenenden | nicht geprüft | CRLF und LF werden gelesen; Export CRLF |
-| NUMMER | fünfstellige Nummern mit Tausenderpunkt (Muster `10.000`) | bleibt Text; automatische Vergabe kann dieses Format noch nicht erzeugen (OE-08) |
-| ART | nur die Werte `0` und `1`; bei `1` Anrede und Vorname, bei `0` Firmen und Einrichtungen | vermutlich 1 = Person, 0 = Organisation; Bestätigung offen (OE-05). Die ART-Zuordnung im Import deckt das ab |
-| Mitgliedschaft | auch Organisationen haben Mitgliedsnummer und Eintrittsdatum | vermutlich alle Einträge Mitglieder (Bestätigung offen) |
-| FAMILIENSTATUS | Zahlencodes `0`, `1`, `2` | bleibt Text; Bedeutung offen |
-| AKTIVVON/AKTIVBIS | fast immer leer; AKTIVBIS vereinzelt gleich dem Austrittsdatum | wird weiter nicht ausgewertet |
+| NUMMER | fünfstellige Nummern mit Tausenderpunkt (Muster `10.000`) | bleibt Text; die automatische Vergabe erzeugt dieselbe Schreibweise und setzt oberhalb der höchsten Nummer fort (OE-08, 0.2.2) |
+| ART | nur die Werte `0` und `1`; bei `1` Anrede und Vorname, bei `0` Firmen und Einrichtungen | bestätigt: 1 = natürliche Person, 0 = juristische Person; im Import vorbelegt und änderbar (0.2.2) |
+| Mitgliedschaft | auch Organisationen haben Mitgliedsnummer und Eintrittsdatum | bestätigt: alle Einträge sind Mitglieder (0.2.2) |
+| FAMILIENSTATUS | Zahlencodes `0`, `1`, `2` | Schlüssel 0 = keine Angabe, 1 = ledig, 2 = verheiratet, 3 = geschieden, 4 = verwitwet; in der Maske als Auswahl, unbekannte Werte bleiben erhalten und werden gemeldet (0.2.2) |
+| AKTIVVON/AKTIVBIS | fast immer leer; AKTIVBIS vereinzelt gleich dem Austrittsdatum | als Datum mit Historie geführt, in der Liste filterbar (Stichtag, angegeben/nicht angegeben) und exportierbar; ohne Wirkung auf den Status (0.2.2) |
 | Reihenfolge | Datensätze nicht nach DBINDEX sortiert, DBINDEX mit Lücken | Rückexport in der Reihenfolge der Quelldatei |
 | Sonstiges | Mitglieder ohne Eintrittsdatum, Eintritt/Austritt in der Zukunft (Saison), Leerzeichen am Wertende, dieselbe Organisation mehrfach mit unterschiedlichem Zusatz und gleicher E-Mail-Adresse, Ansprechpartner bei Organisationen, Sonderzeichen wie Halbgeviertstrich | Status „ohne Eintrittsdatum“ bzw. abgeleitet; Leerzeichen bleiben erhalten (Hinweis); gleiche E-Mail innerhalb einer Datei ist kein Dublettenhinweis |
 
-**Noch offen:** Bedeutung von ART, FAMILIENSTATUS, AKTIVVON und AKTIVBIS (OE-05); Zeilenenden; Format neuer
-Mitgliedsnummern (OE-08).
+| INDIVIDUELL1–20 | alle leer | werden nicht übernommen (Vorgabe des Vereins); vorhandene Werte meldet der Probelauf als Hinweis, sie bleiben in der Importquelle und gehen in den Rückexport ein, solange in der Anwendung kein eigener Wert gepflegt ist (0.2.2) |
+
+**Noch offen:** Zeilenenden des Originalexports (beide werden gelesen); eine Regel, wie AKTIVVON/AKTIVBIS
+ausgewertet werden sollen, sobald der Verein sie braucht.
 
 ## 3. Vom Auftraggeber benötigte Exporte (OE-05)
 

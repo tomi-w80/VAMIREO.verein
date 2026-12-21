@@ -150,6 +150,7 @@ class CustomFieldMeta(BaseModel):
 
 class MemberMeta(BaseModel):
     statuses: dict[str, str]
+    marital_statuses: dict[str, str]
     custom_fields: list[CustomFieldMeta]
     number_auto: bool
     can_write: bool
@@ -212,6 +213,8 @@ def _filter(
     entry_to: date | None,
     include_archived: bool,
     ids: list[uuid.UUID] | None = None,
+    active_on: date | None = None,
+    active_dates: str | None = None,
 ) -> svc.ListFilter:
     if scope not in svc.SCOPES:
         raise bad_request("Unbekannte Auswahl", {"scope": "Unzulässiger Wert"})
@@ -219,6 +222,8 @@ def _filter(
         raise bad_request("Unbekannter Status: " + ", ".join(bad), {"status": "Unzulässiger Wert"})
     if bad := [m for m in missing if m not in svc.MISSING]:
         raise bad_request("Unbekannter Filter: " + ", ".join(bad), {"missing": "Unzulässiger Wert"})
+    if active_dates not in (None, "", "any", "none"):
+        raise bad_request("Unbekannter Filter", {"active_dates": "Unzulässiger Wert"})
     return svc.ListFilter(
         q=q,
         scope=scope,
@@ -229,6 +234,8 @@ def _filter(
         entry_to=entry_to,
         include_archived=include_archived,
         ids=ids or [],
+        active_on=active_on,
+        active_dates=active_dates or None,
     )
 
 
@@ -241,8 +248,21 @@ def list_params(
     entry_from: date | None = None,
     entry_to: date | None = None,
     include_archived: bool = False,
+    active_on: date | None = None,
+    active_dates: str | None = Query(default=None, max_length=4),
 ) -> svc.ListFilter:
-    return _filter(q, scope, status, missing, birthday_month, entry_from, entry_to, include_archived)
+    return _filter(
+        q,
+        scope,
+        status,
+        missing,
+        birthday_month,
+        entry_from,
+        entry_to,
+        include_archived,
+        active_on=active_on,
+        active_dates=active_dates,
+    )
 
 
 # ----------------------------------------------------------------------------------------- Endpunkte
@@ -254,6 +274,7 @@ def meta(principal: Principal = Depends(_read), db: Session = Depends(get_db)) -
     rng, _ = svc.get_number_range(db)
     return MemberMeta(
         statuses=svc.STATUS_LABELS,
+        marital_statuses=svc.MARITAL_STATUS_LABELS,
         custom_fields=[
             CustomFieldMeta(
                 slot=slot,

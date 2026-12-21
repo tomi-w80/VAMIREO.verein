@@ -94,6 +94,8 @@ export interface CustomFieldMeta {
 
 export interface MemberMeta {
   statuses: Record<MemberStatus, string>;
+  /** WISO FAMILIENSTATUS: Schlüssel 0–4 mit Bezeichnung */
+  marital_statuses: Record<string, string>;
   custom_fields: CustomFieldMeta[];
   number_auto: boolean;
   can_write: boolean;
@@ -163,6 +165,9 @@ export const LIST_COLUMNS: Record<string, string> = {
   birth_date: "Geburtsdatum",
   entry_date: "Eintritt",
   exit_date: "Austritt",
+  active_from: "Aktiv von (AKTIVVON)",
+  active_to: "Aktiv bis (AKTIVBIS)",
+  marital_status: "Familienstatus",
   debtor_number: "Debitorennummer",
 };
 /** In der Bildschirmliste verfügbare Spalten (Teilmenge, die die Liste liefert). */

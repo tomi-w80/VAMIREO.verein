@@ -302,7 +302,24 @@ function MemberView({ id }: { id?: string }) {
             </div>
             <div className="grid-3">
               {input("birth_date", "Geburtsdatum", { type: "date" })}
-              {input("marital_status", "Familienstatus")}
+              <SelectField
+                label="Familienstatus"
+                disabled={readOnly}
+                value={form.marital_status}
+                error={err("marital_status")}
+                onChange={(v) => setForm({ ...form, marital_status: v })}
+                options={[
+                  { value: "", label: "–" },
+                  ...Object.entries(meta.data?.marital_statuses ?? {}).map(([value, label]) => ({
+                    value,
+                    label: `${label} (${value})`,
+                  })),
+                  // Importierter Wert ohne bekannte Bedeutung bleibt sichtbar und erhalten
+                  ...(form.marital_status && !(form.marital_status in (meta.data?.marital_statuses ?? {}))
+                    ? [{ value: form.marital_status, label: `Unbekannter Wert „${form.marital_status}“` }]
+                    : []),
+                ]}
+              />
             </div>
             {m?.art_raw && <p className="muted small">ART aus WISO (Originalwert): {m.art_raw}</p>}
           </div>
@@ -320,8 +337,9 @@ function MemberView({ id }: { id?: string }) {
               {input("active_to", "Aktiv bis (WISO AKTIVBIS)", { type: "date" })}
             </div>
             <p className="muted small">
-              Der Status ergibt sich aus Eintritt, Austritt und Archivierung. „Aktiv von/bis“ wird unverändert
-              geführt, aber noch nicht ausgewertet, bis die Bedeutung in WISO geklärt ist.
+              Der Status ergibt sich aus Eintritt, Austritt und Archivierung. „Aktiv von/bis“ wird als Datum
+              mit Historie geführt und lässt sich in der Mitgliederliste filtern und exportieren; auf den
+              Status wirkt es nicht.
             </p>
             <TextArea
               label="Notizen"

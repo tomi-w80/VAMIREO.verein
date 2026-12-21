@@ -4,6 +4,8 @@ Der WISO-Rückexport schreibt für jeden Kontakt die 55 WISO-Spalten. Für Konta
 liegen die zuletzt übernommenen Originalwerte vor (``external_identities.source_values``). Ist ein Feld seit
 dem Import unverändert, wird der Originalwert geschrieben – so bleibt etwa die Schreibweise eines Datums
 erhalten und der Rundlauf ist verlustfrei. Geänderte Felder werden aus dem aktuellen Stand geschrieben.
+Nicht übernommene Spalten (``NOT_IMPORTED``) werden aus der Quelle geschrieben, solange die Anwendung dort
+keinen eigenen Wert führt.
 """
 
 import csv
@@ -26,6 +28,10 @@ DATE_PROFILE_KEY = "_date_profile"
 QUOTING_KEY = "_quoting"
 #: Reservierter Schlüssel: Zeilennummer in der Quelldatei (Reihenfolge beim Rückexport)
 LINE_KEY = "_line"
+#: Spalten, die der Import nicht übernimmt (Vorgabe des Vereins, OE-05): die WISO-Zusatzfelder
+#: INDIVIDUELL1–20. Ihre Originalwerte stehen weiter in ``source_values`` und gehen in den Rückexport ein,
+#: solange in der Anwendung kein eigener Wert gepflegt ist.
+NOT_IMPORTED: frozenset[str] = frozenset(f"INDIVIDUELL{i}" for i in range(1, CUSTOM_FIELD_SLOTS + 1))
 
 
 def format_date(value: date | None, profile: wiso_csv.DateProfile) -> str:
@@ -70,7 +76,9 @@ def with_originals(
     for col, original in source_values.items():
         if col.startswith("_") or col not in out:
             continue
-        if canonical(col, original, source_profile, profile) == current[col]:
+        if col in NOT_IMPORTED and current[col] == "":
+            out[col] = original  # nicht übernommen, in der Anwendung leer: Wert aus der Quelle bleibt erhalten
+        elif canonical(col, original, source_profile, profile) == current[col]:
             out[col] = original
     return out
 
@@ -145,6 +153,9 @@ LIST_COLUMNS: dict[str, str] = {
     "birth_date": "Geburtsdatum",
     "entry_date": "Eintritt",
     "exit_date": "Austritt",
+    "active_from": "Aktiv von (AKTIVVON)",
+    "active_to": "Aktiv bis (AKTIVBIS)",
+    "marital_status": "Familienstatus",
     "debtor_number": "Debitorennummer",
 }
 DEFAULT_LIST_COLUMNS = (
@@ -166,6 +177,8 @@ def _cell(c: Contact, col: str) -> str:
         return svc.STATUS_LABELS[svc.status_of(c)]
     if col == "kind":
         return KIND_LABELS.get(c.kind, c.kind)
+    if col == "marital_status":
+        return svc.MARITAL_STATUS_LABELS.get(c.marital_status or "", c.marital_status or "")
     value = getattr(c, col)
     if isinstance(value, date):
         return value.strftime("%d.%m.%Y")

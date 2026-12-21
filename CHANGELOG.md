@@ -5,6 +5,22 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.2.2] – 2026-12-21
+
+Festlegungen des Vereins zum WISO-Mitgliederbestand umgesetzt (offene Entscheidungen OE-05 und OE-08). **Nicht produktionsbereit.**
+
+### Neu
+
+- **Mitgliedsnummern mit Tausenderpunkt** wie in WISO (`10.081`). Die automatische Vergabe erzeugt diese Schreibweise und setzt oberhalb der höchsten vergebenen Nummer fort, auch der importierten. sys → Vereinseinstellungen zeigt die höchste vergebene und die nächste Nummer.
+- **Familienstatus** als Auswahl mit den WISO-Schlüsseln: 0 keine Angabe, 1 ledig, 2 verheiratet, 3 geschieden, 4 verwitwet. Unbekannte importierte Werte bleiben erhalten.
+- **Aktiv von/bis (AKTIVVON/AKTIVBIS) auswertbar:** Filter „angegeben/nicht angegeben“ und Stichtagsfilter in der Mitgliederliste, Spalten im CSV-Export, Prüfung „Aktiv bis“ nicht vor „Aktiv von“. Auf den Status wirken die Felder weiterhin nicht.
+
+### Geändert
+
+- **WISO-Import:** ART ist vorbelegt mit 1 = natürliche Person und 0 = juristische Person, beide als Mitglied. Eine eigene Zuordnung bleibt möglich.
+- **WISO-Import:** Die Zusatzfelder INDIVIDUELL1–20 werden nicht mehr übernommen. Vorhandene Werte nennt der Probelauf als Hinweis; sie bleiben für den verlustfreien Rückexport erhalten. Die Zusatzfelder der Anwendung stehen für eigene Angaben des Vereins zur Verfügung.
+- Sortierung nach Nummer: `9.950` vor `10.081`, Nummern in anderer Schreibweise danach.
+
 ## [0.2.1] – 2026-12-21
 
 Korrektur des WISO-Imports nach dem Abgleich mit den Strukturmerkmalen eines Originalexports. **Nicht produktionsbereit.**
