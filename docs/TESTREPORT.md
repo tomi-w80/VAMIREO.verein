@@ -18,6 +18,9 @@ unsortierte DBINDEX, mehrzeiliger Wert). Umgebung wie 0.2.0.
 | Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
 | End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; der WISO-Import im Browser lief mit der neuen Voreinstellung Windows-1252 und einer UTF-8-Datei mit BOM (Kodierung richtig erkannt) |
 
+**CI auf GitHub** ([Lauf 50785752223](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50785752223), Commit
+`82c8776`): backend, frontend, e2e (Docker-Compose-Stack über nginx) und images (Trivy) **bestanden**.
+
 **Nicht ausgeführt:** ein Testimport echter WISO-Daten (bewusst nicht, V-X-04); die Abnahme AT-01 durch den
 Auftraggeber auf seinem System steht aus.
 
