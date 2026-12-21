@@ -34,7 +34,18 @@ mit echter PostgreSQL 17 und einem einfachen Python-Container an Stelle des Back
   Sicherungsstand, verschobene und neue Dateien entfernt; Anwendungsrolle hat wieder Zugriff; **Dauer 15 s**.
 
 Der vollständige Test mit den echten Images läuft als CI-Schritt „Sicherung und Wiederherstellung“ im
-Compose-Stack nach den Browser-Tests. Sein Ergebnis wird nach dem CI-Lauf hier nachgetragen.
+Compose-Stack nach den Browser-Tests (Ergebnis unten).
+
+### CI auf GitHub
+
+Lauf [50781764824](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50781764824) zum Commit `41eeff5` am 21.12.2026: **alle vier Jobs erfolgreich.**
+
+| Job | Ergebnis |
+|---|---|
+| backend | ruff, mypy, pytest mit echter PostgreSQL, ClamAV und Test-AD (**Simulation**), pip-audit – bestanden |
+| frontend | Lint, Typen, Vitest, Build, npm audit – bestanden |
+| e2e | Compose-Stack mit nginx, Test-AD und Mailpit (**Simulation**): Playwright **8 bestanden** über den Proxy; **Sicherung und Wiederherstellung bestanden** (Sicherung 104 KB in 2 s, Wiederherstellung **44 s** einschließlich Neustart; Kontakte und Dokument danach im Sicherungsstand, Bereitschaftsprüfung ok); Parallelbetrieb bestanden |
+| images | Images gebaut, Trivy (kritisch/hoch) ohne Befund |
 
 **Korrekturen während der Tests:** Der Mitglieder-Export im WISO-Format war nur über die Schnittstelle erreichbar;
 er hat jetzt einen Dialog in der Mitgliederliste (mit E2E-Test). Der Menüpunkt „Vereinseinstellungen“ stand in der
