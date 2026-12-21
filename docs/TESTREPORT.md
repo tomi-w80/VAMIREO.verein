@@ -17,7 +17,9 @@ Testtag abhängen. Umgebung wie 0.2.0.
 | Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | neu: Menüpunkt „Rechnungsentwürfe“ nur mit `billing.prepare` oder `billing.approve` |
 | End-to-End mit axe | `playwright test` | **10 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: „Nächste Rechnung“ auf heute korrigieren, Fällige jetzt erzeugen (50,00 €), Freigabe über Auswahl, Dialog Verwerfen, Rechnungen im Mitgliederreiter; axe auf der neuen Seite und den Dialogen |
 
-**CI auf GitHub:** Ergebnis wird nach dem Lauf nachgetragen.
+**CI auf GitHub** ([Lauf 50827566844](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50827566844), Commit
+`cf9907d`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0004) und images (Trivy)
+**bestanden**.
 
 **Nicht geprüft:** Der tägliche Zeitplan im laufenden Celery-beat-Dienst (geprüft ist die Aufgabe selbst, direkt
 aufgerufen); Festschreibung, Nummern, PDF und Versand (nicht enthalten).
