@@ -20,7 +20,8 @@ Testtag abhängen. Umgebung wie 0.2.0.
 **CI auf GitHub** ([Lauf 50827566844](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50827566844), Commit
 `cf9907d`, vor der Festlegung B-10): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0004)
 und images (Trivy) **bestanden**. Nach B-10 (keine Rechnung über 0,00 €) lokal erneut: 255 Backend-Tests,
-40 Vitest, 10 E2E bestanden; CI-Ergebnis zum Nachtrag wird ergänzt.
+40 Vitest, 10 E2E bestanden; CI ([Lauf 50830238966](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50830238966),
+Commit `8fe1ecc`): alle vier Jobs **bestanden**.
 
 **Nicht geprüft:** Der tägliche Zeitplan im laufenden Celery-beat-Dienst (geprüft ist die Aufgabe selbst, direkt
 aufgerufen); Festschreibung, Nummern, PDF und Versand (nicht enthalten).
