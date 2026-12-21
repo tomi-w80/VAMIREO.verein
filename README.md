@@ -10,7 +10,7 @@ WISO MeinVerein Desktop.
 > Warteschlange, Vorlagen und Versandprotokoll, Benachrichtigungen, Einstellungen mit Links zu den übrigen
 > VAMIREO-Anwendungen, Audit-Protokoll, Software-Info und Handbuch, Installation als App. Dazu das Lese- und
 > Schreibmodul für das WISO-Mitgliederformat (noch ohne Oberfläche) und die Architekturentscheidung zur
-> Bankanbindung (Vorschlag, Freigabe offen).
+> Bankanbindung (freigegeben am 21.12.2026; Umsetzung ab Phase 0.4).
 > **Fachliche Funktionen (Mitglieder, Beiträge, Finanzen) sind noch nicht enthalten.**
 > Die Anwendung ist **nicht produktionsbereit**.
 

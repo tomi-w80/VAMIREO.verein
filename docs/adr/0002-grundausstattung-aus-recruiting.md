@@ -31,7 +31,7 @@ Angepasst bzw. ergänzt:
 | VAMIREO-Anwendungen | freie Liste (Name, Adresse, Reihenfolge) statt drei fester Felder; Links unten in der Navigation, neuer Tab | TA-Q01–Q04 (in der Vorlage noch offen) |
 | E-Mail | Schnittstelle `queue_mail(template_key, recipient, context, related_object)`; Versandprotokoll als eigene Seite mit erneutem Senden | TA-M04, TA-M06 |
 | Benachrichtigungen | allgemeines Modell (Art, Text, Verweis, gelesen am), Seite „Alle Benachrichtigungen“, Löschfrist einstellbar | TA-BN01–BN03 |
-| Navigationsfarbe | dunkles Violett (Vorschlag aus V-UI-01), Kontrast automatisch geprüft | TA-F01–F04 |
+| Navigationsfarbe | dunkles Violett (V-UI-01, freigegeben 21.12.2026), Kontrast automatisch geprüft | TA-F01–F04 |
 | Datenbank | neue Erst-Migration statt der Migrationskette der Vorlage | eigenständige Anwendung ohne Altbestand |
 
 ## Folgen

@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.1 – Grundausstattung und Planung: umgesetzt als Version 0.1.0** (Grundausstattung nach VAMIREO.sys 1.3 aus VAMIREO.recruiting 0.5.6 übernommen, Vereinsstammdaten unter sys → Organisation, Linkliste zu anderen VAMIREO-Anwendungen, Versandprotokoll, Benachrichtigungsseite, eigene Navigationsfarbe; Lese-/Schreibmodul für das WISO-Mitgliederformat ohne Oberfläche; Architekturentscheidung Bankanbindung als Vorschlag). Automatisierte Tests lokal bestanden; AD und E-Mail nur als Simulation geprüft (siehe `TESTREPORT.md`). Fachliche Funktionen fehlen noch. Nächste Phase: 0.2 – Mitglieder und WISO-Import, nach Klärung von OE-05 und OE-08. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.1 – Grundausstattung und Planung: umgesetzt als Version 0.1.0** (Grundausstattung nach VAMIREO.sys 1.3 aus VAMIREO.recruiting 0.5.6 übernommen, Vereinsstammdaten unter sys → Organisation, Linkliste zu anderen VAMIREO-Anwendungen, Versandprotokoll, Benachrichtigungsseite, eigene Navigationsfarbe; Lese-/Schreibmodul für das WISO-Mitgliederformat ohne Oberfläche; Architekturentscheidung Bankanbindung, freigegeben am 21.12.2026). Automatisierte Tests lokal bestanden; AD und E-Mail nur als Simulation geprüft (siehe `TESTREPORT.md`). Fachliche Funktionen fehlen noch. Nächste Phase: 0.2 – Mitglieder und WISO-Import, nach Klärung von OE-05 und OE-08. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -34,10 +34,10 @@ flowchart LR
 
 | Version | Inhalt | Voraussetzungen (Entscheidungen) | Gate |
 |---|---|---|---|
-| **0.1.x** | Grundausstattung, Vereinsstammdaten, ADR Banking, Datenmodell, Rollen, WISO-Formatmodul, Planungsunterlagen, Exportanforderung an den Auftraggeber | – | **erreicht mit 0.1.0** (Freigaben OE-02, OE-03 offen) |
+| **0.1.x** | Grundausstattung, Vereinsstammdaten, ADR Banking, Datenmodell, Rollen, WISO-Formatmodul, Planungsunterlagen, Exportanforderung an den Auftraggeber | – | **erreicht mit 0.1.0** (Navigationsfarbe und ADR 0001 freigegeben am 21.12.2026) |
 | **0.2.x** | Mitglieder und Kontakte, Ansprechpartner, Zusatzfelder (INDIVIDUELL1–20), Statusgeschichte, Mitgliederliste, Importassistent „WISO – Mitgliederstammdaten“ mit Vorschau, Mapping, Probelauf, Dublettenprüfung (Quelle + DBINDEX), Rückexport; fachliche Rechte Mitglieder; getrennte Sys-Rechte Sehen/Ändern; Skripte Installation/Update/Backup/Restore | OE-05 (Exportbeispiele, Semantik ART/AKTIVVON/AKTIVBIS), OE-08 (Nummernkreis), OE-12 | AT-01, AT-13 (Teil Mitglieder) |
 | **0.3.x** | Beitragstarife mit Versionen, Zuordnungen, Textbausteine, Abrechnungslauf mit Vorschau und Freigabe, Rechnungen (PDF), XRechnung/ZUGFeRD, Versand über Outbox | OE-06 (Tarife, unterjährige Regeln), OE-09 (steuerliche Einordnung, Nummernkreise) | AT-02, AT-03, AT-04 |
-| **0.4.x** | Vereinskonten, Kasse, Dateiimport CAMT/MT940/CSV, Bankadapter (Simulation, danach FinTS), TAN-Workflow, SEPA-Mandate, Lastschriftstapel pain.008, offene Posten, Zahlungsausgleich | OE-03 (ADR 0001), OE-04 (Bankdaten, Produktregistrierung) | AT-05 (Simulation), AT-06 |
+| **0.4.x** | Vereinskonten, Kasse, Dateiimport CAMT/MT940/CSV, Bankadapter (Simulation, danach FinTS), TAN-Workflow, SEPA-Mandate, Lastschriftstapel pain.008, offene Posten, Zahlungsausgleich | OE-04 (Bankdaten, Produktregistrierung); ADR 0001 freigegeben | AT-05 (Simulation), AT-06 |
 | **0.5.x** | Klassifikation (Kategorie → Kosten-/Erlösart → Verwendung), Buchungssplits, Belege mit Virenprüfung, Kontoauszüge, interne Umsatzübersicht, Förderprojekte und Nachweispakete, Auswertungen, Dashboard, Periodenabschluss | OE-10 (Kategorienbaum, Projekte) | AT-07 bis AT-11 |
 | **0.6.x** | Mitgliederportal (Antrag, Beitragsänderung) nach Fachfreigabe; Sicherheitsabnahme | OE-07 (Portaldefinition), Freigabemeilenstein V-P-04 | AT-12 |
 | **0.7.x** | Weitere WISO-Formate, Mahnwesen, Spenden, allgemeine Rechnungen, Serienbriefe, Kassenprüfungsexport | OE-11 (SOLL-Prioritäten) | – |
@@ -52,11 +52,11 @@ flowchart LR
 | Stand des Zielprojekts prüfen | Repository enthielt nur Lizenz; Grundausstattung aus VAMIREO.recruiting 0.5.6 übernommen (ADR 0002) |
 | Pflichtenheft ablegen | `docs/PFLICHTENHEFT_VAMIREO.verein.md` (Fassung 0.1, unverändert) |
 | Vereinsstammdaten | sys → Organisation mit Register, Vertretung, Steuer, Freistellung, Gläubiger-ID, Geschäftsjahr |
-| Navigationsfarbe | dunkles Violett mit Kontrasttest; Freigabe OE-02 |
-| Bank-Spike | ADR 0001: Vergleich hbci4java / Hibiscus Server / python-fints inkl. Lizenzen; Vorschlag python-fints hinter Adapter, hbci4java als Rückfall |
+| Navigationsfarbe | dunkles Violett mit Kontrasttest; freigegeben 21.12.2026 (OE-02) |
+| Bank-Spike | ADR 0001: Vergleich hbci4java / Hibiscus Server / python-fints inkl. Lizenzen; python-fints hinter Adapter, hbci4java als Rückfall; freigegeben 21.12.2026 (OE-03) |
 | WISO-Format | `app/domain/wiso_csv.py` mit 21 Tests auf fiktiven Daten |
 | Planungsunterlagen | Datenmodell, Rollenmatrix, Anforderungsmatrix, offene Entscheidungen, Migrationsplan |
-| Blocker | siehe `OFFENE_ENTSCHEIDUNGEN.md`: OE-05 (WISO-Exporte) blockiert den Abschluss von 0.2; OE-03/OE-04 blockieren 0.4 |
+| Blocker | siehe `OFFENE_ENTSCHEIDUNGEN.md`: OE-05 (WISO-Exporte) blockiert den Abschluss von 0.2; OE-04 blockiert den echten Bankabruf in 0.4 |
 
 ## 4. Risiken
 

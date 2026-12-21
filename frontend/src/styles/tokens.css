@@ -43,7 +43,7 @@
 
   /*
    * Schale (TA-F01–F03): dunkle, neutrale Kopfzeile und Navigationsfarbe „dunkles Violett“
-   * (V-UI-01, Freigabe offen: OFFENE_ENTSCHEIDUNGEN). Kontraste prüft src/styles/contrast.test.ts.
+   * (V-UI-01, freigegeben 21.12.2026, OE-02). Kontraste prüft src/styles/contrast.test.ts.
    */
   --shell-head: #1e252e;
   --shell-line: #6b3fa0;

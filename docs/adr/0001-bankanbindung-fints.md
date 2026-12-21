@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Vorschlag – Freigabe durch den Auftraggeber erforderlich** (V-G-04, V-F-03) |
+| Status | **Angenommen** – vom Auftraggeber freigegeben am 21.12.2026 (OE-03; V-G-04, V-F-03) |
 | Datum | 21.12.2026 |
 | Anforderungen | V-F-02, V-F-03, V-F-04, V-F-06, V-F-08, V-G-04, TA-G11, TA-G02 |
-| Umsetzung | frühestens 0.4.x; vorher **keine** Verbindung zu Banken und keine Bankbibliothek im Code |
+| Umsetzung | frühestens 0.4.x; vorher **keine** Verbindung zu Banken und keine Bankbibliothek im Code. Die Freigabe gilt der Architektur; Bankadressen, TAN-Verfahren und Produktregistrierung klärt OE-04, echte Abrufe brauchen eine gesonderte Freigabe (V-F-08) |
 
 ## Kontext
 
@@ -40,7 +40,7 @@ veröffentlichte POM/Paketmetadaten). Nicht geprüft werden konnten offene Fehle
 
 Keine Rechtsberatung; die Lizenzeinordnung beruht auf den Lizenztexten der genannten Releases.
 
-## Entscheidungsvorschlag
+## Entscheidung
 
 1. **Eigene Schnittstelle `BankingAdapter` im Backend**, unabhängig von der Bibliothek: Konten, TAN-Verfahren
    und -Medien, Saldo, Umsätze (CAMT/MT940 roh), Lastschrift-Einreichung, TAN-Aufforderung, Fortsetzung,

@@ -29,14 +29,14 @@
 | V-G-01 | Sys-Vorgabe lesen, referenzieren, nicht kopieren | MUSS | 0.1 | Fassung 1.3 gelesen; Verweis in `CLAUDE.md`, `README.md`, dieser Matrix | umgesetzt |
 | V-G-02 | Eigenes Repository, Verweis auf VAMIREO.sys, Vorlage übernehmen, keine zweite Grundausstattung ohne ADR | MUSS | 0.1 | Repository `tomi-w80/VAMIREO.verein`; Grundausstattung aus recruiting 0.5.6 (ADR 0002) | umgesetzt |
 | V-G-03 | Getestete Zwischenstände, keine Platzhalter, kein fingiertes Banking, keine Datenverlustmigration, Doku fortführen, keine Änderung anderer Repositories | MUSS | alle | Navigationstest TA-N06; keine fachlichen Menüpunkte in 0.1; VAMIREO.sys und recruiting nur gelesen | umgesetzt (laufend) |
-| V-G-04 | Selbst gehostet; Banking-Abweichungen vorab dokumentieren und freigeben | MUSS | 0.1 / 0.4 | ADR 0001 (Vorschlag); Freigabe OE-03 offen | teilweise |
+| V-G-04 | Selbst gehostet; Banking-Abweichungen vorab dokumentieren und freigeben | MUSS | 0.1 / 0.4 | ADR 0001 freigegeben 21.12.2026 (OE-03); Umsetzung ab 0.4 | teilweise |
 | V-G-05 | Altsoftware erst nach Übernahme, Saldenabstimmung, Testläufen und Bankabnahme ablösen | MUSS | 0.9 | Entwicklungsplan Phase 0.9 | offen |
 
 ### 1.2 Oberfläche, Organisation und Rollen (§2)
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-UI-01 | VAMIREO-Schale mit Reitern verein/sys, Vereinslogo, Benachrichtigungen, Profil, PWA, Hell/Dunkel, eigene Navigationsfarbe | MUSS | 0.1 | Schale aus Vorlage; Farbe dunkles Violett mit Kontrasttest (`contrast.test.ts`); E2E | umgesetzt, getestet (Farbfreigabe OE-02 offen) |
+| V-UI-01 | VAMIREO-Schale mit Reitern verein/sys, Vereinslogo, Benachrichtigungen, Profil, PWA, Hell/Dunkel, eigene Navigationsfarbe | MUSS | 0.1 | Schale aus Vorlage; Farbe dunkles Violett mit Kontrasttest (`contrast.test.ts`); E2E | umgesetzt, getestet (Farbe freigegeben 21.12.2026, OE-02) |
 | V-UI-02 | Navigation Übersicht, Mitglieder, Beiträge, Finanzen, Auswertungen, Stammdaten; Sys mit Gruppe „Vereinseinstellungen“ | MUSS | 0.2–0.6 | 0.1 nur Übersicht und Sys-Pflichtgliederung; weitere Punkte erscheinen erst mit ihrer Funktion (V-G-03) | teilweise |
 | V-UI-03 | Dashboard mit Kennzahlen und Sprung in gefilterte Listen | SOLL | 0.5 | Übersicht zeigt in 0.1 nur Rollen und Verwaltungslinks | offen |
 | V-R-01 | Organisationsstammdaten erweitert (Register, Vertretung, Steuer, Gläubiger-ID, Geschäftsjahr …) | MUSS | 0.1 / 0.3 / 0.4 | 0.1: Register, Vertretungsberechtigte, Steuernummer, USt-IdNr., Freistellung, Gläubiger-ID mit Prüfziffer, Geschäftsjahresbeginn (`test_organization_master_data`, E2E). Brief-/Rechnungskopf und Nummernkreis mit 0.3, Vereinskonto mit 0.4 | teilweise |
@@ -82,7 +82,7 @@
 |---|---|---|---|---|---|
 | V-F-01 | Mehrere Vereinskonten, getrennte Bankzugänge, Kasse | MUSS | 0.4 | – | offen |
 | V-F-02 | FinTS für Harzer Volksbank und Harzsparkasse | MUSS | 0.4 | Bankdaten zu bestätigen (OE-04) | offen |
-| V-F-03 | Architektur-Spike, Lizenzprüfung, ADR | MUSS | 0.1 | ADR 0001 (Vergleich hbci4java, Hibiscus Server, python-fints; Lizenzen geprüft) – Vorschlag, Freigabe offen (OE-03) | teilweise |
+| V-F-03 | Architektur-Spike, Lizenzprüfung, ADR | MUSS | 0.1 | ADR 0001 (Vergleich hbci4java, Hibiscus Server, python-fints; Lizenzen geprüft), freigegeben 21.12.2026 (OE-03) | umgesetzt |
 | V-F-04 | Bankabruf als Zustandsmaschine, keine TAN-Speicherung | MUSS | 0.4 | Entwurf in ADR 0001 | offen |
 | V-F-05 | Dateiimport CAMT/MT940/CSV | MUSS | 0.4 | – | offen |
 | V-F-06 | SEPA-Basislastschrift, pain.008 | MUSS | 0.4 | Gläubiger-ID- und IBAN-Prüfung (`app/domain/sepa.py`, `test_sepa.py`) als Baustein | offen |
@@ -186,7 +186,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-N04 | Die Navigation lässt sich auf eine Symbolleiste einklappen. | MUSS | Sidebar einklappbar, Schublade mobil | Review; Gerätetest ausstehend | umgesetzt |
 | TA-N05 | Vollständig per Tastatur bedienbar; die aktuelle Seite ist mit aria-current ausgezeichnet. | MUSS | Tastaturbedienung, aria-current | axe im E2E | umgesetzt |
 | TA-N06 | Die Navigation wird aus einer Konfigurationsdatei erzeugt (Pfad, Bezeichnung, Symbol, benötigtes Recht). | SOLL | nav.ts als Konfiguration | nav.test.ts (Route und Recht je Punkt) | umgesetzt, getestet |
-| TA-F01 | Jede Anwendung hat eine eigene Grundfarbe für die linke Navigation. | MUSS | Vorschlag dunkles Violett `#3a1d5c` | Freigabe offen (OE-02) | teilweise |
+| TA-F01 | Jede Anwendung hat eine eigene Grundfarbe für die linke Navigation. | MUSS | dunkles Violett `#3a1d5c` | freigegeben 21.12.2026 (OE-02) | umgesetzt |
 | TA-F02 | Lesbarkeit: Schrift auf der Navigationsfarbe mit mindestens 4,5 : 1 Kontrast, Symbole, Fokusrahmen und Markierung der aktiven … | MUSS | Kontrastwerte ≥ 4,5:1 bzw. ≥ 3:1 | src/styles/contrast.test.ts (23 Prüfungen) | umgesetzt, getestet |
 | TA-F03 | Alle Farben stehen als benannte CSS-Variablen an einer Stelle, je eine Palette für hell und dunkel. | MUSS | alle Schalenfarben in tokens.css, hell und dunkel | contrast.test.ts liest tokens.css | umgesetzt, getestet |
 | TA-F04 | Die gewählte Farbe und ihre Kontrastwerte werden in der Architektur-Dokumentation der Anwendung festgehalten. | SOLL | ARCHITEKTUR.md §6 | Review | umgesetzt |
@@ -307,7 +307,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-T03 | Nicht ausgeführte Tests werden nie als bestanden ausgewiesen; Simulationen (Test-AD, Mailpit, Test-IMAP) werden gekennzeichnet. | MUSS | Testreport kennzeichnet Simulationen und nicht Ausgeführtes | TESTREPORT.md | umgesetzt, getestet |
 | TA-Z01 | Die Grundausstattung (Schale, Sys-Pflichtseiten, Anmeldung, E-Mail, Info, PWA) wird nicht neu geschrieben, sondern aus der … | SOLL | aus VAMIREO.recruiting 0.5.6 übernommen | ADR 0002 | umgesetzt, getestet |
 
-**Zusammenfassung Abschnitt 2:** 61 umgesetzt und getestet, 23 umgesetzt und nur gegen Testsysteme geprüft (Simulation), 30 umgesetzt ohne eigenen Test, 15 teilweise, 16 offen, 11 nicht zutreffend.
+**Zusammenfassung Abschnitt 2:** 61 umgesetzt und getestet, 23 umgesetzt und nur gegen Testsysteme geprüft (Simulation), 31 umgesetzt ohne eigenen Test, 14 teilweise, 16 offen, 11 nicht zutreffend.
 
 **Wesentliche Lücken der Grundausstattung** (auch in der Vorlage VAMIREO.recruiting nicht vorhanden; Vorschlag für die Vorlage, siehe ADR 0002):
 

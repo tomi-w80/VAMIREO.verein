@@ -18,7 +18,7 @@ Erste Fassung von VAMIREO.verein: Grundausstattung nach der VAMIREO-Systemvorgab
 - **Benachrichtigungen:** Glocke in der Kopfzeile und Seite „Benachrichtigungen“; Aufbewahrungsdauer in den Einstellungen.
 - **Links zu anderen VAMIREO-Anwendungen:** Frei pflegbare Liste in sys → Einstellungen (bis zu 20 Einträge, nur HTTPS); die Links stehen unten in der Navigation und öffnen sich in einem neuen Tab.
 - **Navigation nach VAMIREO-Vorgabe:** Gruppen Benutzer und Rechte, Organisation, Anbindungen, System und Info; Benutzer mit ausschließlich Administrationsrechten landen direkt in der Systemverwaltung.
-- **Farbgebung:** Eigene Navigationsfarbe (dunkles Violett) mit geprüften Kontrasten in hellem und dunklem Modus. Die Farbe ist ein Vorschlag; Ihre Freigabe ist offen (OE-02).
+- **Farbgebung:** Eigene Navigationsfarbe (dunkles Violett) mit geprüften Kontrasten in hellem und dunklem Modus. Die Farbe ist freigegeben (21.12.2026).
 - **Software-Info und Handbuch** in der Anwendung, Installation als App, Audit-Protokoll, Einstellungen zu Sitzungen und Anmeldeschutz.
 
 ### Technik
@@ -26,7 +26,7 @@ Erste Fassung von VAMIREO.verein: Grundausstattung nach der VAMIREO-Systemvorgab
 - Grundausstattung aus VAMIREO.recruiting 0.5.6 übernommen und auf eine Installation je Verein vereinfacht (ADR 0002). Fachcode des Bewerbermanagements, Karriereportal und Organisationseinheiten entfernt.
 - **WISO-Mitgliederformat:** Lese- und Schreibmodul für den WISO-Mitgliederexport (55 Spalten, Semikolon, UTF-8/Windows-1252/ISO-8859-1, BOM, CRLF/LF, mehrzeilige Felder). Alle Werte bleiben unverändert als Text erhalten; Fehler werden mit Zeile und Spalte gemeldet. Zwei Exportarten: verlustfrei (Rückweg nach WISO) und gegen Formel-Einschleusung geschützt (Tabellenkalkulation). Noch ohne Oberfläche.
 - Prüfung von Gläubiger-ID und IBAN nach ISO 7064 (MOD 97-10).
-- Architekturentscheidung zur Bankanbindung als **Vorschlag** (ADR 0001: FinTS über python-fints hinter einer Adapter-Schnittstelle, Simulation für Tests). Es gibt noch keine Bankverbindung.
+- Architekturentscheidung zur Bankanbindung, freigegeben am 21.12.2026 (ADR 0001: FinTS über python-fints hinter einer Adapter-Schnittstelle, Simulation für Tests; Umsetzung ab Phase 0.4). Es gibt noch keine Bankverbindung.
 - Planungsunterlagen: Anforderungsmatrix mit allen `V-` und `TA-` Kennungen, Datenmodell, Rollenmatrix, Entwicklungsplan, offene Entscheidungen, Migrationsplan.
 - Standardport 8490.
 

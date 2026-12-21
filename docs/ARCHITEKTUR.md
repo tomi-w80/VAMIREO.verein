@@ -4,7 +4,7 @@
 |---|---|
 | Stand | 21.12.2026, Version 0.1.0 |
 | Verbindliche Vorgabe | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 |
-| Entscheidungen | `docs/adr/` (0001 Bankanbindung – Vorschlag, 0002 Übernahme der Grundausstattung) |
+| Entscheidungen | `docs/adr/` (0001 Bankanbindung – angenommen, 0002 Übernahme der Grundausstattung) |
 
 Dieses Dokument beschreibt nur den Aufbau von VAMIREO.verein und die **Abweichungen** von der Systemvorgabe.
 Was dort steht, wird hier nicht wiederholt.
@@ -30,7 +30,7 @@ Was dort steht, wird hier nicht wiederholt.
 | Virenprüfung | ClamAV (`clamd`, INSTREAM über das interne Netz) |
 | Anmeldung | lokal (Argon2id, TOTP), LDAP/AD (LDAPS/StartTLS), Windows-Anmeldung (Kerberos/SPNEGO) |
 | Tests | pytest (echte PostgreSQL), Vitest, Playwright mit axe |
-| Bankanbindung (geplant) | nach ADR 0001: `BankingAdapter`-Schnittstelle, Simulation für Tests, python-fints für FinTS 3.0; Freigabe offen (OE-03) |
+| Bankanbindung (geplant) | nach ADR 0001: `BankingAdapter`-Schnittstelle, Simulation für Tests, python-fints für FinTS 3.0; freigegeben 21.12.2026 (OE-03) |
 
 ## 3. Container und Netze
 
@@ -105,7 +105,7 @@ frontend/src/
 
 ## 6. Navigationsfarbe (TA-F01–F04)
 
-**Vorschlag: dunkles Violett.** Die Freigabe durch den Auftraggeber steht aus (OE-02). Die Farbe unterscheidet
+**Dunkles Violett** – vom Auftraggeber freigegeben am 21.12.2026 (OE-02). Die Farbe unterscheidet
 sich deutlich von recruiting (Petrol) und dem VAMIREO-Gesamtsystem (Blau `#0069B4`) und passt zum violetten
 Anteil des VAMIREO.verein-Logos.
 
@@ -146,7 +146,7 @@ Manifest und `theme-color` verwenden `#3a1d5c`.
 | Gemeinsame Anmeldung (TA-SSO01–10) | nicht vorhanden | Anmeldedienst existiert noch nicht (OE-14) |
 | Skripte install/update/backup/restore/uninstall (TA-B05) | fehlen | Phase 0.2 |
 | Linkliste zu VAMIREO-Anwendungen | freie Liste (bis 20) statt drei fester Felder | erfüllt TA-Q02; Verbesserung für die Vorlage |
-| Banking | zusätzliche externe Verbindung zu Banken | ausdrücklich gewollt (V-G-04); ADR 0001, Freigabe offen |
+| Banking | zusätzliche externe Verbindung zu Banken | ausdrücklich gewollt (V-G-04); ADR 0001, freigegeben 21.12.2026 |
 
 Verbesserungsvorschläge für die Vorlage (VAMIREO.recruiting / VAMIREO.sys) sind in ADR 0002 gesammelt; an
 anderen Repositories wurde nichts geändert (V-G-03).
