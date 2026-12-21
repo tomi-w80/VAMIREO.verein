@@ -5,7 +5,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [0.3.2] – 2026-12-21
 
-Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Dazu nach B-11 ein einschaltbares **Vier-Augen-Prinzip** bei der Freigabe. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
+Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Dazu nach B-11 ein einschaltbares **Vier-Augen-Prinzip** bei der Freigabe und nach B-15 ein **Abrechnungsbeginn** (Stichtag) für den Übergang aus WISO. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
 
 ### Neu
 
@@ -14,6 +14,7 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 - Der Anteil steht in der Vorschau der nächsten Rechnung, in den Rechnungsentwürfen und in der Mitgliedsmaske („anteilig 5 von 12 Monaten“); der Entwurf hält ihn fest.
 - Die Pool-Tabelle zeigt die Abrechnungsgrundlage jedes Eintrags.
 - **Vier-Augen-Prinzip bei der Freigabe** (Festlegung B-11; verein → Beiträge → Abrechnungseinstellungen): Eingeschaltet kann niemand einen Entwurf freigeben, den er selbst vorbereitet hat – also die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Zuordnung zuletzt geändert. Unbearbeitete Entwürfe aus dem täglichen Lauf darf jede Person mit Freigaberecht freigeben. Gesperrte Entwürfe zeigen „Freigabe durch andere Person“; die Sammelfreigabe nennt ihre Zahl. Die Einstellung ist zunächst **aus**.
+- **Abrechnungsbeginn (Stichtag)** (Festlegung B-15, ebenfalls unter Abrechnungseinstellungen): Zeiträume, die vor dem Stichtag beginnen, gehören zum Altbestand aus WISO. Für sie entsteht keine Rechnung, „Nächste Rechnung“ rückt über sie hinweg; Übersicht und Ergebnis des Laufs nennen ihre Zahl. Sie zählen nicht zur Grenze von 12 nachzuholenden Zeiträumen. Leer = kein Stichtag (wie bisher).
 - Neues Recht **„Abrechnungseinstellungen ändern“** (`billing.settings`) zum Ein- und Ausschalten; die Administration erhält es nicht, jede Umstellung steht im Audit-Protokoll.
 
 ### Geändert
@@ -25,12 +26,13 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 ### Hinweise zum Update
 
 - Die Migration ergänzt die Pooleinträge um die Abrechnungsgrundlage und die Rechnungen um den angewandten Anteil. **Bestehende Pooleinträge bleiben „individuell“** ohne anteilige Berechnung; es ändert sich nichts, bis Sie einen Eintrag umstellen.
+- **Vor dem ersten echten Abrechnungslauf den Abrechnungsbeginn setzen.** Einmal übersprungene Zeiträume werden nach einer späteren Änderung des Stichtags nicht nachgeholt.
 - Das neue Recht `billing.settings` ist **keiner Rolle zugeordnet**, auch nicht „Abrechnung“. Wer das Vier-Augen-Prinzip schalten soll (z. B. der Vorstand), erhält eine eigene Rolle mit diesem Recht (Administrationshandbuch). Eine weitere Migration ergänzt die Rechnungen um die Person, die zuletzt neu berechnet hat.
 - Nach einer Umstellung auf „nach Geschäftsjahr“ wird die nächste Rechnung jeder Zuordnung, die nicht am Beginn eines Geschäftsjahres bzw. Rasterzeitraums liegt, bis zu dessen Ende anteilig berechnet. Vorher bitte den Beginn des Geschäftsjahres in sys → Organisation prüfen.
 
 ### Dokumentation
 
-- Festlegungen B-4, B-5, B-7 und B-11 in Entscheidungsvorlage 0.3 und OE-06; Rollen und Rechte; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
+- Festlegungen B-4, B-5, B-7, B-11 und B-15 sowie B-13/B-14 (Versand per E-Mail oder Druckliste, Überweisung mit GiroCode – Umsetzung 0.3.3) in Entscheidungsvorlage 0.3 und OE-06; Migrationsplan; Rollen und Rechte; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
 
 ## [0.3.1] – 2026-12-21
 

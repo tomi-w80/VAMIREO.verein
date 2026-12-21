@@ -16,6 +16,8 @@ export interface BillingMeta {
 /** Abrechnungseinstellungen (B-11); ändern nur mit billing.settings */
 export interface BillingSettings {
   four_eyes: boolean;
+  /** Abrechnungsbeginn (Stichtag, B-15); früher beginnende Zeiträume bleiben bei WISO */
+  billing_start: string | null;
   version: number;
   can_manage: boolean;
 }
@@ -80,6 +82,9 @@ export interface DueInfo {
   due_sum: string;
   /** beitragsfreie Zeiträume, die ohne Rechnung übersprungen werden (B-10) */
   free_count: number;
+  /** Zeiträume vor dem Abrechnungsbeginn, die ohne Rechnung übersprungen werden (B-15) */
+  before_start_count: number;
+  billing_start: string | null;
   issues: BillingIssue[];
 }
 
@@ -88,6 +93,7 @@ export interface GenerateResult {
   already_billed: number;
   skipped_locked: number;
   free_periods: number;
+  before_start: number;
   issues: BillingIssue[];
 }
 

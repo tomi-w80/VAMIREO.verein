@@ -369,6 +369,9 @@ class DueOut(BaseModel):
     due_sum: Decimal
     #: beitragsfreie Zeiträume, die ohne Rechnung übersprungen werden (B-10)
     free_count: int
+    #: Zeiträume vor dem Abrechnungsbeginn, die ohne Rechnung übersprungen werden (B-15)
+    before_start_count: int
+    billing_start: date | None
     issues: list[IssueOut]
 
 
@@ -401,6 +404,8 @@ def due(principal: Principal = Depends(_view), db: Session = Depends(get_db)) ->
         due_count=len(billable),
         due_sum=sum((x.total for x in billable), Decimal("0.00")),
         free_count=len(p.planned) - len(billable),
+        before_start_count=p.before_start,
+        billing_start=svc.get_settings(db).billing_start,
         issues=_issues_out(db, p.issues),
     )
 
@@ -410,6 +415,7 @@ class GenerateOut(BaseModel):
     already_billed: int
     skipped_locked: int
     free_periods: int
+    before_start: int
     issues: list[IssueOut]
 
 
@@ -424,5 +430,6 @@ def generate(principal: Principal = Depends(_prepare), db: Session = Depends(get
         already_billed=result.already_billed,
         skipped_locked=result.skipped_locked,
         free_periods=result.free_periods,
+        before_start=result.before_start,
         issues=issues,
     )

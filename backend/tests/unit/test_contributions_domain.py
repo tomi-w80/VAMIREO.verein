@@ -104,6 +104,23 @@ def test_due_periods_backlog_limit():
     assert over.starts == () and over.backlog_exceeded
 
 
+def test_due_periods_before_billing_start():
+    """B-15: Zeiträume, die vor dem Abrechnungsbeginn beginnen, stehen getrennt und zählen nicht zur Grenze."""
+    from app.domain.contributions import due_periods
+
+    d = due_periods(date(2020, 1, 1), "monthly", 1, None, date(2027, 2, 1), not_before=date(2027, 1, 1))
+    assert len(d.before_start) == 84 and d.before_start[-1] == date(2026, 12, 1)
+    assert d.starts == (date(2027, 1, 1), date(2027, 2, 1)) and not d.backlog_exceeded
+    # Stichtag mitten im Zeitraum: der begonnene Zeitraum gehört zum Altbestand
+    d = due_periods(date(2026, 1, 1), "yearly", 1, None, date(2027, 2, 1), not_before=date(2026, 7, 1))
+    assert d.before_start == (date(2026, 1, 1),) and d.starts == (date(2027, 1, 1),)
+    # Ende der Zuordnung vor dem Stichtag: alles Altbestand
+    d = due_periods(date(2025, 1, 1), "yearly", 1, date(2026, 6, 30), date(2027, 2, 1), not_before=date(2027, 1, 1))
+    assert d.before_start == (date(2025, 1, 1), date(2026, 1, 1)) and d.starts == ()
+    # ohne Stichtag unverändert
+    assert due_periods(date(2026, 1, 1), "yearly", 1, None, date(2027, 2, 1)).before_start == ()
+
+
 # ------------------------------------------------------------------ Geschäftsjahr und anteilige Berechnung (B-4)
 
 

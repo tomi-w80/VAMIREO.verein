@@ -17,9 +17,12 @@ Ablauf je Zuordnung mit „Nächste Rechnung“ ≤ heute (Europe/Berlin):
 4. **Vier-Augen-Prinzip** (Festlegung B-11 vom 21.12.2026): einschaltbar mit dem Recht ``billing.settings``,
    zunächst aus. Eingeschaltet darf nicht freigeben, wer den Entwurf von Hand erzeugt oder neu berechnet hat oder
    die zugrunde liegende Zuordnung zuletzt geändert hat (``preparers``).
-5. Es wird **nichts stillschweigend entschieden**. Ohne Betrag am Rechnungsdatum, bei
-   archiviertem Mitglied oder Zahler und bei mehr als ``MAX_BACKLOG`` nachzuholenden Zeiträumen (B-15 offen)
-   entsteht kein Entwurf; „Nächste Rechnung“ bleibt stehen und der Fall erscheint als Hinweis.
+5. **Abrechnungsbeginn** (Festlegung B-15 vom 21.12.2026: Neubeginn ab Stichtag): Zeiträume, die vor dem
+   eingestellten Stichtag beginnen, gehören zum Altbestand aus WISO. Sie werden nicht abgerechnet; „Nächste
+   Rechnung“ rückt über sie hinweg, und der Lauf zählt sie. Ohne Stichtag gilt das nicht.
+6. Es wird **nichts stillschweigend entschieden**. Ohne Betrag am Rechnungsdatum, bei
+   archiviertem Mitglied oder Zahler und bei mehr als ``MAX_BACKLOG`` nachzuholenden Zeiträumen ab dem
+   Abrechnungsbeginn entsteht kein Entwurf; „Nächste Rechnung“ bleibt stehen und der Fall erscheint als Hinweis.
 """
 
 import uuid
@@ -81,6 +84,8 @@ class Plan:
     planned: list[Planned] = field(default_factory=list)
     issue: Issue | None = None
     schedule: dom.Schedule = dom.INDIVIDUAL
+    #: Zeiträume vor dem Abrechnungsbeginn: nicht abrechnen, nur überspringen (B-15)
+    before_start: list[date] = field(default_factory=list)
 
 
 def _issue(a: MemberContribution, start: date, code: str, message: str) -> Issue:
@@ -100,32 +105,41 @@ def _plan_period(a: MemberContribution, start: date, base: Decimal, schedule: do
     )
 
 
-def plan_assignment(db: Session, a: MemberContribution, today: date, fy_start: int | None = None) -> Plan:
-    """Fällige Zeiträume einer Zuordnung mit Beträgen; ändert nichts."""
+def plan_assignment(
+    db: Session,
+    a: MemberContribution,
+    today: date,
+    fy_start: int | None = None,
+    billing_start: date | None = None,
+) -> Plan:
+    """Fällige Zeiträume einer Zuordnung mit Beträgen; ändert nichts. ``billing_start``: Abrechnungsbeginn (B-15)."""
     if a.next_invoice_date is None:
         return Plan()
     schedule = schedule_of(a.contribution_type, fiscal_year_start(db) if fy_start is None else fy_start)
-    due = dom.due_periods(a.next_invoice_date, a.interval, a.anchor_day, a.valid_to, today, schedule=schedule)
+    due = dom.due_periods(
+        a.next_invoice_date, a.interval, a.anchor_day, a.valid_to, today, schedule=schedule, not_before=billing_start
+    )
+    result = Plan(schedule=schedule, before_start=list(due.before_start))
     if due.backlog_exceeded:
-        return Plan(
-            issue=_issue(
-                a,
-                a.next_invoice_date,
-                "backlog",
-                f"Mehr als {dom.MAX_BACKLOG} Zeiträume wären nachzuholen. Bitte „Nächste Rechnung“ der Zuordnung "
-                "prüfen; es wurde nichts erzeugt.",
-            )
+        result.issue = _issue(
+            a,
+            due.before_start[-1] if due.before_start else a.next_invoice_date,
+            "backlog",
+            f"Mehr als {dom.MAX_BACKLOG} Zeiträume wären nachzuholen. Bitte „Nächste Rechnung“ der Zuordnung "
+            "oder den Abrechnungsbeginn prüfen; es wurde nichts erzeugt.",
         )
+        return result
     if not due.starts:
-        return Plan()
+        return result
     contact = db.get(Contact, a.contact_id)
     if contact is None or contact.archived_at is not None:
-        return Plan(issue=_issue(a, due.starts[0], "archived", "Das Mitglied ist archiviert."))
+        result.issue = _issue(a, due.starts[0], "archived", "Das Mitglied ist archiviert.")
+        return result
     if a.payer_contact_id is not None:
         payer = db.get(Contact, a.payer_contact_id)
         if payer is None or payer.archived_at is not None:
-            return Plan(issue=_issue(a, due.starts[0], "payer_archived", "Der abweichende Zahler ist archiviert."))
-    result = Plan(schedule=schedule)
+            result.issue = _issue(a, due.starts[0], "payer_archived", "Der abweichende Zahler ist archiviert.")
+            return result
     rates = rates_of(a.contribution_type)
     for start in due.starts:
         base = dom.rate_at(rates, start)
@@ -150,6 +164,8 @@ def _due_query(today: date) -> Select[Any]:
 class Preview:
     planned: list[tuple[MemberContribution, Planned]]
     issues: list[Issue]
+    #: Zeiträume vor dem Abrechnungsbeginn, die der Lauf überspringt (B-15)
+    before_start: int = 0
 
 
 def preview(db: Session, today: date | None = None) -> Preview:
@@ -157,9 +173,11 @@ def preview(db: Session, today: date | None = None) -> Preview:
     today = today or berlin_today()
     out = Preview([], [])
     fy_start = fiscal_year_start(db)
+    billing_start = get_settings(db).billing_start
     for a in db.execute(_due_query(today)).unique().scalars():
-        p = plan_assignment(db, a, today, fy_start)
+        p = plan_assignment(db, a, today, fy_start, billing_start)
         out.planned.extend((a, x) for x in p.planned)
+        out.before_start += len(p.before_start)
         if p.issue:
             out.issues.append(p.issue)
     return out
@@ -173,6 +191,8 @@ class GenerationResult:
     skipped_locked: int = 0
     #: beitragsfreie Zeiträume, für die keine Rechnung entstand (B-10)
     free_periods: int = 0
+    #: Zeiträume vor dem Abrechnungsbeginn, ohne Rechnung übersprungen (B-15)
+    before_start: int = 0
 
 
 def _exists_for_period(db: Session, assignment_id: uuid.UUID, start: date) -> bool:
@@ -194,6 +214,7 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
     today = today or berlin_today()
     result = GenerationResult()
     fy_start = fiscal_year_start(db)
+    billing_start = get_settings(db).billing_start
     candidates = db.execute(_due_query(today).with_only_columns(MemberContribution.id)).scalars().all()
     for assignment_id in candidates:
         # Einzeln sperren: Was ein paralleler Lauf gerade bearbeitet, wird übersprungen statt doppelt abgerechnet.
@@ -211,9 +232,12 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
             result.skipped_locked += 1
             continue
         # populate_existing: Stand nach der Sperre (ein paralleler Lauf kann das Datum weitergesetzt haben)
-        p = plan_assignment(db, a, today, fy_start)
+        p = plan_assignment(db, a, today, fy_start, billing_start)
         if p.issue:
             result.issues.append(p.issue)
+        for start in p.before_start:  # Altbestand (B-15): nicht abrechnen, nur weiterrücken
+            result.before_start += 1
+            a.next_invoice_date = dom.following(start, a.interval, a.anchor_day, a.valid_to, p.schedule)
         for x in p.planned:
             if x.free:
                 result.free_periods += 1
@@ -223,9 +247,9 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
                 db.add(_new_invoice(db, a, x, actor, origin))
                 result.created += 1
             a.next_invoice_date = dom.following(x.period_start, a.interval, a.anchor_day, a.valid_to, p.schedule)
-        if p.planned:
+        if p.planned or p.before_start:
             db.flush()
-    if result.created or result.free_periods:
+    if result.created or result.free_periods or result.before_start:
         audit.record(
             db,
             "billing.drafts_generated",
@@ -233,6 +257,7 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
             details={
                 "created": result.created,
                 "free_periods": result.free_periods,
+                "before_start": result.before_start,
                 "origin": origin,
                 "issues": len(result.issues),
             },
@@ -431,6 +456,8 @@ FOUR_EYES_MESSAGE = (
 class BillingSettings(BaseModel):
     #: Freigabe nur durch eine andere Person als die vorbereitende (B-11: einschaltbar, zunächst aus)
     four_eyes: bool = False
+    #: Abrechnungsbeginn (B-15: Neubeginn ab Stichtag); früher beginnende Zeiträume bleiben bei WISO
+    billing_start: date | None = None
 
 
 class BillingSettingsIn(BillingSettings):
@@ -454,14 +481,22 @@ def save_settings(db: Session, body: BillingSettingsIn, actor: Actor) -> None:
     if (row.version if row else 0) != body.version:
         raise conflict()
     old = get_settings(db)
-    new = BillingSettings(four_eyes=body.four_eyes)
+    new = BillingSettings(four_eyes=body.four_eyes, billing_start=body.billing_start)
     if row is None:
         db.add(Setting(key=_SETTINGS_KEY, value=new.model_dump(mode="json"), updated_by=actor.user_id))
     else:
         row.value, row.updated_by = new.model_dump(mode="json"), actor.user_id
     db.flush()
     if old != new:
-        audit.record(db, "billing.settings_changed", actor, details={"four_eyes": new.four_eyes})
+        audit.record(
+            db,
+            "billing.settings_changed",
+            actor,
+            details={
+                "four_eyes": new.four_eyes,
+                "billing_start": new.billing_start.isoformat() if new.billing_start else None,
+            },
+        )
 
 
 def preparers(inv: Invoice) -> set[uuid.UUID]:

@@ -127,7 +127,7 @@ Berechnung nach Geschäftsjahr den angewandten Anteil fest; Betrag und zzgl. Bet
 Ab 0.3.2 (Migration 0006, B-11): `recalculated_by` (Person, die den Entwurf zuletzt neu berechnet hat, `SET NULL`
 beim Löschen des Kontos). Zusammen mit `created_by` (bei Herkunft „manual“) und `updated_by` der Zuordnung bestimmt
 es, wer bei eingeschaltetem Vier-Augen-Prinzip nicht freigeben darf. Die Einstellung selbst steht in `settings`,
-Schlüssel `billing` (`four_eyes`, Voreinstellung `false`).
+Schlüssel `billing` (`four_eyes`, Voreinstellung `false`; `billing_start`, Abrechnungsbeginn nach B-15, Voreinstellung leer).
 
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 

@@ -95,7 +95,10 @@ das Datum um ein Intervall weiter (einmalig bzw. nach dem Ende der Zuordnung: ke
   übersprungen; „Nächste Rechnung“ rückt weiter, das Audit-Protokoll zählt sie.
 - Nichts wird stillschweigend entschieden. Kein Entwurf, „Nächste Rechnung“ bleibt stehen und der Fall erscheint
   „zur Prüfung“, wenn am Rechnungsdatum kein Betrag besteht, Mitglied oder
-  Zahler archiviert sind oder mehr als 12 Zeiträume nachzuholen wären (B-15 offen, z. B. nach Import).
+  Zahler archiviert sind oder mehr als 12 Zeiträume ab dem Abrechnungsbeginn nachzuholen wären (z. B. nach Import).
+- Abrechnungsbeginn (B-15, umgesetzt 0.3.2): Zeiträume, die vor dem Stichtag beginnen, werden nicht abgerechnet
+  (Altbestand aus WISO); „Nächste Rechnung“ rückt über sie hinweg, sie zählen nicht zur Grenze von 12 Zeiträumen,
+  Vorschau, Ergebnis und Audit-Protokoll nennen ihre Zahl. Ohne Stichtag gilt das nicht.
 - Benachrichtigung an alle mit `billing.prepare` oder `billing.approve`, wenn neue Entwürfe entstanden sind.
 - Die Erzeugung folgt der Abrechnungsgrundlage des Pooleintrags (B-4, §3b) und B-5 (keine Erstattung,
   abgerechnete Zeiträume bleiben); da jeder Entwurf freigegeben werden muss, lassen sich abweichende Einzelfälle
@@ -158,7 +161,11 @@ definierbar sein.“ Austritt: keine Erstattung.
 4. **Festschreiben** (0.3.3): Nummer aus dem Nummernkreis, Snapshot von Empfänger, Verein und Texten, PDF.
 5. **Versenden** (`invoices.send`, 0.3.3): über die Sys-Mailwarteschlange mit `idempotency_key` je Dokument und
    Empfänger, damit ein wiederholter Job nichts doppelt sendet. Zustellfehler lassen sich ohne neue Rechnung
-   wiederholen. Automatische Freigabe und automatischer Versand gibt es nicht (B-12).
+   wiederholen. Automatische Freigabe und automatischer Versand gibt es nicht (B-12). Versandweg nach B-13: E-Mail
+   mit PDF an Empfänger mit E-Mail-Adresse, für alle übrigen eine Druckliste mit Sammel-PDF für den Postversand.
+   Zahlungsweg nach B-14: Überweisung; die Rechnung trägt Bankverbindung, Verwendungszweck „Rechnungsnummer,
+   Mitgliedsnummer“ und einen GiroCode (EPC-QR-Code), lokal erzeugt ohne externen Dienst. Die QR-Bibliothek wird
+   vor der Aufnahme auf Lizenz (GPL-3.0-verträglich) und Pflege geprüft und in ADR 0003 ergänzt.
 
 Die Bankfreigabe einer Lastschrift ist ein eigener Schritt in 0.4 (V-B-04: „getrennte Freigabe des Bankauftrags“).
 

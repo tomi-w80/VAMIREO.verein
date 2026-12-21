@@ -102,3 +102,6 @@ Anschriften, IBAN oder Beträge bitte nicht senden.
 5. Abstimmung: Anzahl aktiver/inaktiver Mitglieder, Stichprobe aller Felder, gültige Mandate, offene Beiträge, Salden gegen WISO und Kontoauszug.
 6. Protokoll der Übernahmelücken; Bestätigung durch den Auftraggeber (AT-15).
 7. Parallelbetrieb; Sperre gegen Doppelabrechnung (keine Abrechnung in beiden Systemen für dieselbe Periode).
+   Umgesetzt nach B-15 (Neubeginn ab Stichtag, ab 0.3.2): Unter verein → Beiträge → Abrechnungseinstellungen wird
+   der Abrechnungsbeginn gesetzt. Zeiträume, die davor beginnen, rechnet VAMIREO nicht ab; offene Posten bleiben
+   in WISO und werden dort zu Ende geführt. Den Stichtag vor dem ersten echten Lauf setzen.

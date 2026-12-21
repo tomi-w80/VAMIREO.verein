@@ -488,6 +488,7 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   await work.getByRole("link", { name: "Abrechnungseinstellungen" }).click();
   const box = page.getByLabel("Vier-Augen-Prinzip bei der Freigabe");
   await expect(box).not.toBeChecked(); // Voreinstellung: aus
+  await expect(page.getByLabel("Abrechnungsbeginn (Stichtag)")).toHaveValue(""); // B-15: Voreinstellung leer
   await box.check();
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();

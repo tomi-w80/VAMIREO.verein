@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.2 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.3 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Offen beim Verein außerdem B-13–B-15. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.2 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.3 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Teil B der Entscheidungsvorlage ist vollständig beantwortet (B-13 Versand und B-14 GiroCode fließen in 0.3.3 ein). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -104,7 +104,8 @@ flowchart LR
 | Zuschnitt | Festschreibung mit Nummer, PDF, Storno, Versand wird 0.3.3, E-Rechnung 0.3.4 |
 | Korrektur | „Ändern ab“ rechnet keinen Zeitraum doppelt ab: neue Zuordnung erst nach dem letzten von der bisherigen abgedeckten Tag, Prüfung auch beim Korrigieren (`KONZEPT_PHASE_0.3.md` §3b) |
 | Vier-Augen (B-11) | Einstellung „Vier-Augen-Prinzip bei der Freigabe“ (zunächst aus) mit eigenem Recht `billing.settings`; Sperre für alle, die den Entwurf vorbereitet oder die Zuordnung zuletzt geändert haben; Migration `20261221_0006` (`invoices.recalculated_by`) |
-| Offen beim Verein | B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+| Abrechnungsbeginn (B-15) | Stichtag in den Abrechnungseinstellungen; früher beginnende Zeiträume ohne Rechnung übersprungen und gezählt, nicht zur Grenze von 12 Zeiträumen gerechnet |
+| Offen beim Verein | Teil S (Steuerberatung), C-1–C-3; B-13/B-14 entschieden, Umsetzung 0.3.3 |
 
 ## 5. Risiken
 

@@ -33,9 +33,12 @@ und Spenden (z. B. Normaltarif, ermäßigt) mit einem Betrag je Eintrag, dazu je
 | B-9 | Individueller Betrag als „zzgl. Betrag“ je Person; festlegen darf, wer das Recht `contributions.write` hat. Eine Begründung wird **nicht** verlangt (Abweichung vom Vorschlag; das Audit-Protokoll hält jede Änderung fest) | **entschieden**, umgesetzt in 0.3.0 |
 | B-10 | Beitragsfrei (z. B. Ehrenmitglieder): Pooleintrag mit 0,00 €. **Keine Rechnung über 0,00 €**: Der Zeitraum wird ohne Rechnung übersprungen, „Nächste Rechnung“ rückt weiter. Mit einem persönlichen zzgl. Betrag entsteht eine Rechnung über diesen Betrag | **entschieden** (21.12.2026), umgesetzt in 0.3.1 |
 | B-11 | **Vier-Augen-Prinzip einschaltbar, zunächst aus.** Gesperrt ist, wer die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die Zuordnung zuletzt geändert hat; unbearbeitete automatische Entwürfe darf jede Person mit Freigaberecht freigeben. Schalten darf nur, wer das eigene Recht `billing.settings` hat (z. B. Vorstand), nicht die Administration | **entschieden** (21.12.2026), umgesetzt in 0.3.2 |
+| B-13 | **Versand per E-Mail mit PDF; für Mitglieder ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF** für den Postversand | **entschieden** (21.12.2026), Umsetzung 0.3.3 |
+| B-14 | **Überweisung mit GiroCode (EPC-QR-Code)** auf der Rechnung, bis die Lastschrift mit 0.4 kommt. Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ (Vorschlag, nicht abgewählt). Der QR-Code wird lokal erzeugt, ohne externen Dienst; er setzt die Bankverbindung des Vereins in den Stammdaten voraus | **entschieden** (21.12.2026), Umsetzung 0.3.3 |
+| B-15 | **Neubeginn ab Stichtag:** einstellbarer Abrechnungsbeginn (verein → Beiträge → Abrechnungseinstellungen, Recht `billing.settings`). Zeiträume, die vor dem Stichtag beginnen, gehören zum Altbestand aus WISO: keine Rechnung, „Nächste Rechnung“ rückt über sie hinweg, der Lauf zählt sie; ein vor dem Stichtag begonnenes Geschäftsjahr gehört ganz zu WISO. Offene Posten bleiben in WISO und werden dort zu Ende geführt; ein Abgleich mit E-05/E-06 bleibt möglich | **entschieden** (21.12.2026), umgesetzt in 0.3.2 |
 | B-12 | Die nächste Rechnung soll sich **selbst erzeugen**, und zwar als **Entwurf mit Freigabe**: täglicher Lauf, Entwurf je fälligem Zeitraum, Prüfung und Freigabe von Hand; keine automatische Festschreibung und kein automatischer Versand | **entschieden** (21.12.2026), umgesetzt in 0.3.1 |
 
-Die übrigen Fragen (B-13 bis B-15, Teil S und C) sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
+Teil B ist damit vollständig beantwortet. Teil S und C sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
 Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 
 ## Teil B – Beiträge (OE-06)
@@ -83,6 +86,6 @@ Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
 
 - B-4, B-5 und B-7 sind entschieden. Bestehende Pooleinträge bleiben „individuell“ ohne anteilige Berechnung, bis der Verein die Abrechnung des Eintrags auf „nach Geschäftsjahr“ umstellt.
-- B-15 fehlt → Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
+- Ohne eingestellten Abrechnungsbeginn (B-15) gilt kein Stichtag: Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
 - S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.
 - S-5 und C-3 fehlen → keine E-Rechnungen.

@@ -3,7 +3,8 @@ import { useState, type FormEvent } from "react";
 import type { BillingSettings } from "../../api/billing";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
-import { Alert, ErrorAlert, Loading } from "../../components/ui";
+import { formatDate } from "../../components/format";
+import { Alert, ErrorAlert, Field, Loading, fieldError } from "../../components/ui";
 
 /**
  * verein → Beiträge → Abrechnungseinstellungen (B-11).
@@ -32,8 +33,14 @@ function SettingsForm({
   onSaved: (saved: boolean) => void;
 }) {
   const [fourEyes, setFourEyes] = useState(settings.four_eyes);
+  const [billingStart, setBillingStart] = useState(settings.billing_start ?? "");
   const save = useAction(
-    () => api.put<BillingSettings>("/billing/settings", { four_eyes: fourEyes, version: settings.version }),
+    () =>
+      api.put<BillingSettings>("/billing/settings", {
+        four_eyes: fourEyes,
+        billing_start: billingStart || null,
+        version: settings.version,
+      }),
     [["billing-settings"], ["billing-meta"], ["billing-invoices"], ["member-invoices"]],
   );
 
@@ -47,10 +54,40 @@ function SettingsForm({
       <div className="page-head">
         <div>
           <h1>Abrechnungseinstellungen</h1>
-          <p className="muted">Regeln für die Freigabe von Rechnungsentwürfen.</p>
+          <p className="muted">Abrechnungsbeginn und Regeln für die Freigabe von Rechnungsentwürfen.</p>
         </div>
       </div>
       <form className="card" onSubmit={submit}>
+        <ErrorAlert error={save.error} />
+        {saved && !save.isPending && <Alert kind="ok">Gespeichert.</Alert>}
+        <h2 className="h4">Abrechnungsbeginn (Übergang aus WISO)</h2>
+        <p>
+          VAMIREO rechnet erst ab diesem Stichtag ab. Zeiträume, die davor beginnen, gehören zum Altbestand:
+          Sie wurden in WISO abgerechnet, offene Posten werden dort zu Ende geführt. Für sie entsteht keine
+          Rechnung; „Nächste Rechnung“ rückt über sie hinweg. Ein vor dem Stichtag begonnenes Geschäftsjahr
+          gehört ganz zum Altbestand.
+        </p>
+        <Alert kind="info">
+          Bitte vor dem ersten echten Lauf festlegen, z. B. den Beginn des Geschäftsjahres nach der
+          Umstellung. Übersprungene Zeiträume werden nach einer späteren Änderung des Stichtags nicht
+          nachgeholt.
+        </Alert>
+        <Field
+          label="Abrechnungsbeginn (Stichtag)"
+          type="date"
+          value={billingStart}
+          disabled={!settings.can_manage}
+          hint={
+            settings.billing_start
+              ? `Gespeichert: ${formatDate(settings.billing_start)}. Leer = kein Stichtag.`
+              : "Leer = kein Stichtag, alle fälligen Zeiträume werden abgerechnet."
+          }
+          error={fieldError(save.error, "billing_start")}
+          onChange={(e) => {
+            setBillingStart(e.target.value);
+            setSaved(false);
+          }}
+        />
         <h2 className="h4">Vier-Augen-Prinzip</h2>
         <p>
           Ist das Vier-Augen-Prinzip eingeschaltet, kann niemand einen Entwurf freigeben, den er selbst
@@ -66,8 +103,6 @@ function SettingsForm({
           Freigaberecht freigeben. Schalten Sie die Regel erst ein, wenn mindestens zwei Personen
           Rechnungsentwürfe freigeben dürfen.
         </p>
-        <ErrorAlert error={save.error} />
-        {saved && !save.isPending && <Alert kind="ok">Gespeichert.</Alert>}
         <label className="check">
           <input
             type="checkbox"
