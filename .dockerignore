@@ -1,0 +1,12 @@
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/dist
+secrets
+backups
+deploy/test-ad/certs
+.git
+e2e/test-results
+e2e/playwright-report
+.env

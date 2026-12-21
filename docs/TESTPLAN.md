@@ -1,0 +1,117 @@
+# Testplan – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 21.12.2026, Version 0.1.0 |
+| Grundlagen | VAMIREO.sys Abschnitt 13 (TA-T01–T03), Pflichtenheft §14 (AT-01 bis AT-15, Definition of Done) |
+| Ergebnisse | `TESTREPORT.md` |
+
+## 1. Grundsätze
+
+- Ausschließlich **fiktive Daten** (V-X-04): Namen wie „Erika Mustermann“, Adressen unter `example.invalid`, Beispiel-IBAN und -Gläubiger-ID aus öffentlichen Dokumentationen, künstliche CSV-Dateien.
+- Tests gegen Test-AD (Samba), lokalen SMTP-Testserver, Mailpit und künftig den Bank-Simulationsadapter heißen **Simulation** und werden im Testreport so gekennzeichnet (TA-T03, V-F-08).
+- Nicht ausgeführte Tests gelten nie als bestanden; übersprungene Tests werden mit Grund aufgeführt.
+- Echte Banktests (AT-05) nur nach ausdrücklicher Freigabe, nur lesend, isoliert und ohne Protokollierung von PIN/TAN; keine echten Zahlungen in automatisierten Tests.
+
+## 2. Testebenen und Werkzeuge
+
+| Ebene | Werkzeug | Ort | Umgebung |
+|---|---|---|---|
+| Unit | pytest | `backend/tests/unit` | ohne Dienste bzw. mit Test-DB |
+| API | pytest + FastAPI-TestClient | `backend/tests/api` | PostgreSQL 17, eigene Datenbank je Lauf, eingeschränkte Anwendungsrolle |
+| Integration LDAP/Kerberos | pytest + ldap3 / gssapi | `backend/tests/ldap` | Samba-AD-Testcontainer mit Test-CA und KDC (**Simulation**) |
+| E-Mail | pytest | `backend/tests/api/test_mail.py`, `test_release_notes.py` | lokaler SMTP-Testserver (aiosmtpd) mit Test-CA (**Simulation**) |
+| Frontend-Unit | Vitest | `frontend/src/**/*.test.ts` | jsdom |
+| Kontrast | Vitest | `frontend/src/styles/contrast.test.ts` | liest `tokens.css` |
+| End-to-End und Barrierefreiheit | Playwright (Chromium) mit axe (WCAG 2.2 A/AA) | `e2e/tests` | vollständiger Stack (CI: Compose mit Test-AD und Mailpit) |
+| Parallelbetrieb | `scripts/check-parallel.sh` | CI-Job `e2e` | Compose-Stack plus Fremdprojekt |
+| Statische Prüfung | ruff, mypy, ESLint, tsc | – | – |
+| Abhängigkeiten / Images | pip-audit, npm audit, Trivy | CI | – |
+| Schwachstellenscan | OWASP ZAP | vor Freigabe (TA-X07) | laufender Stack |
+
+**Rechteabdeckungstest** (`tests/api/test_policy_coverage.py`): Jeder interne Endpunkt muss eine Prüfung aus
+`app/authz` tragen; Verwaltungsendpunkte verlangen Systemrechte. Ein neuer Endpunkt ohne Prüfung lässt den Test
+fehlschlagen. **Navigationstest** (`nav.test.ts`): jede Route der Navigation existiert mit demselben Recht (TA-N06).
+
+## 3. Testumgebung
+
+### 3.1 Backend
+
+```bash
+docker compose -f compose.dev.yaml up -d db test-ad
+```
+
+```bash
+cd backend && pip install -e ".[dev]" && pytest -q -rs
+```
+
+- `VEREIN_TEST_DB_ADMIN_URL` zeigt auf einen PostgreSQL-Superuser (Standard `postgresql+psycopg://postgres:postgres@127.0.0.1:15432/postgres`).
+- `VEREIN_TEST_REQUIRE_LDAP=1` lässt LDAP-Tests fehlschlagen statt sie zu überspringen (CI).
+- Für die Kerberos-Tests muss die Keytab des Test-AD unter `deploy/test-ad/certs/http.keytab` liegen (wird vom Testcontainer erzeugt; nicht versioniert).
+- Fiktive AD-Konten: `erika.musterfrau`, `lena.beispiel`, `ohne.gruppe`, `gesperrt.konto`, `verschachtelt.konto`.
+
+### 3.2 End-to-End
+
+```bash
+docker compose -f compose.yaml -f compose.test.yaml up -d --wait
+```
+
+```bash
+docker compose -f compose.yaml -f compose.test.yaml exec -T backend verein-cli create-admin --username admin --first-name Test --last-name Administrator --password-stdin
+```
+
+```bash
+cd e2e && npm ci && E2E_ADMIN_PASSWORD='<Passwort>' npx playwright test --trace off
+```
+
+- Die Suite braucht einen **leeren** Stack und einen Administrator ohne eingerichtete Zwei-Faktor-Anmeldung; sie richtet diese selbst ein.
+- `E2E_BASE_URL` (Standard `http://127.0.0.1:8490`).
+
+### 3.3 Parallelbetrieb
+
+```bash
+scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
+```
+
+## 4. Tests der Phase 0.1
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Rechte und Administration | `test_authorization.py`, `test_admin.py`, `test_policy_coverage.py` | TA-A03, TA-A04, TA-P01, TA-R03, V-R-02 |
+| Lokale Anmeldung und 2FA | `test_auth_local.py`, `test_smoke.py` | TA-P02, TA-P03, TA-P06, TA-R01, TA-R02 |
+| LDAP und Windows-Anmeldung | `tests/ldap/*` (Simulation) | TA-L01–L09, TA-SSO19–26 |
+| E-Mail, Versandprotokoll, Update-Mitteilung | `test_mail.py`, `test_release_notes.py` (Simulation) | TA-M01–M07 |
+| Organisation und Logo | `test_organization_master_data`, `test_custom_logo`, E2E | V-R-01, TA-O01–O05 |
+| Einstellungen und App-Links | `test_settings_partial_update_and_app_links`, E2E | TA-Q01–Q04 |
+| Audit | `test_audit_chain_and_immutability`, `test_audit_tampering_detected` | TA-X04, TA-S03 |
+| SEPA-Prüfziffern | `tests/unit/test_sepa.py` | V-R-01, Vorbereitung V-F-06 |
+| WISO-Format | `tests/unit/test_wiso_csv.py` mit `tests/fixtures/wiso/mitglieder_fiktiv.csv` | V-I-01, V-I-03, V-I-06, Teil von AT-01 |
+| Navigation, Info, Kontrast | `nav.test.ts`, `info.test.ts`, `contrast.test.ts`, `format.test.ts` | TA-N03, TA-N06, TA-S01, TA-SI01, TA-H04, TA-F02 |
+| Oberfläche Ende-zu-Ende | `e2e/tests/grundausstattung.spec.ts` (5 Tests mit axe) | TA-G08, TA-K01, TA-P03, TA-O02, TA-Q01–Q04, TA-M06, TA-BN01, TA-D01 |
+
+### 4.1 Prüffälle WISO-Format (Auszug)
+
+| Fall | Erwartung |
+|---|---|
+| Kopfzeile exakt 55 Spalten | erkannt, keine Meldung |
+| Fehlende / unbekannte / vertauschte Spalten | Hinweis mit Spaltenname; doppelte Spalten: Fehler |
+| UTF-8 mit BOM, Windows-1252, ISO-8859-1 | Umlaute (ä, ö, ü, ß) korrekt; falsche Kodierung: Fehler mit Zeile |
+| CRLF, LF, gemischt | erkannt und gemeldet |
+| Feld mit Semikolon, Anführungszeichen, Zeilenumbruch | unverändert gelesen und geschrieben |
+| PLZ `01234` | bleibt `01234` |
+| Leere Werte | bleiben leer |
+| Ungültiges Datum | Fehler mit Zeile und Spalte, Originaltext bleibt |
+| Falsche Feldanzahl, offenes Anführungszeichen | Fehler mit Zeile |
+| Wert `=SUMME(1;2)` | verlustfreier Export unverändert; Export „Tabellenkalkulation“ mit `'` |
+| Zufällige Werte (Seed 4711), alle Kodierungen und Zeilenenden | Rundlauf verlustfrei |
+
+## 5. Geplante Tests späterer Phasen
+
+| Phase | Tests |
+|---|---|
+| 0.2 | AT-01 vollständig (Import, Wiederholimport ohne Dubletten, Fehlerbericht, Rückexport aus der Datenbank), Rechte Mitglieder, Backup/Restore-Skript |
+| 0.3 | AT-02, AT-03 (parallele Läufe, Worker-Wiederholung), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
+| 0.5 | AT-07 bis AT-11 |
+| 0.6 | AT-12, Portal-Sicherheitstests |
+| 0.9 | AT-05 real (Freigabe), AT-14, AT-15, ZAP, Gerätetests (TA-W04) |

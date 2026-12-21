@@ -1,0 +1,157 @@
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext";
+import { Layout } from "./components/Layout";
+import { Loading } from "./components/ui";
+import { AccountPage } from "./pages/AccountPage";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage, MfaSetupPage, MfaVerifyPage, PasswordChangePage } from "./pages/LoginPage";
+import { AuditPage } from "./pages/admin/AuditPage";
+import { LdapPage } from "./pages/admin/LdapPage";
+import { MailLogPage } from "./pages/admin/MailLogPage";
+import { OrganizationPage } from "./pages/admin/OrganizationPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { RolesPage } from "./pages/admin/RolesPage";
+import { SettingsPage } from "./pages/admin/SettingsPage";
+import { SystemPage } from "./pages/admin/SystemPage";
+import { UserDetailPage } from "./pages/admin/UserDetailPage";
+import { UsersPage } from "./pages/admin/UsersPage";
+import { SmtpPage } from "./pages/admin/SmtpPage";
+import { TemplatesPage } from "./pages/admin/TemplatesPage";
+
+// Software-Info und Handbuch enthalten umfangreiche Texte und werden erst bei Bedarf geladen.
+const SoftwareInfoPage = lazy(() => import("./pages/info/SoftwareInfoPage"));
+const HandbookPage = lazy(() => import("./pages/info/HandbookPage"));
+
+function Guard({ perm, children }: { perm: string; children: React.ReactElement }) {
+  const { can } = useAuth();
+  return can(perm) ? children : <Navigate to="/" replace />;
+}
+
+export function App() {
+  const { me, loading } = useAuth();
+  if (loading)
+    return (
+      <div className="auth-page">
+        <Loading />
+      </div>
+    );
+  if (!me) return <LoginPage />;
+  if (me.session_stage === "password_change_required") return <PasswordChangePage />;
+  if (me.session_stage === "mfa_setup_required") return <MfaSetupPage />;
+  if (me.session_stage === "mfa_required") return <MfaVerifyPage />;
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="konto" element={<AccountPage />} />
+        <Route path="benachrichtigungen" element={<NotificationsPage />} />
+        <Route
+          path="admin/software-info"
+          element={
+            <Suspense fallback={<Loading />}>
+              <SoftwareInfoPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="admin/handbuch/:book?"
+          element={
+            <Suspense fallback={<Loading />}>
+              <HandbookPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="admin/benutzer"
+          element={
+            <Guard perm="system.users.manage">
+              <UsersPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/benutzer/:id"
+          element={
+            <Guard perm="system.users.manage">
+              <UserDetailPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/rollen"
+          element={
+            <Guard perm="system.roles.manage">
+              <RolesPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/organisation"
+          element={
+            <Guard perm="system.org.manage">
+              <OrganizationPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/ldap"
+          element={
+            <Guard perm="system.ldap.manage">
+              <LdapPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/einstellungen"
+          element={
+            <Guard perm="system.settings.manage">
+              <SettingsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/protokoll"
+          element={
+            <Guard perm="audit.read">
+              <AuditPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/system"
+          element={
+            <Guard perm="system.info.read">
+              <SystemPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/e-mail"
+          element={
+            <Guard perm="system.smtp.manage">
+              <SmtpPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/e-mail/protokoll"
+          element={
+            <Guard perm="system.smtp.manage">
+              <MailLogPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/vorlagen"
+          element={
+            <Guard perm="config.templates.manage">
+              <TemplatesPage />
+            </Guard>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

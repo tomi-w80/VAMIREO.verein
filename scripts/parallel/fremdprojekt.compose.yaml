@@ -1,0 +1,18 @@
+# Simuliertes Fremdprojekt für den Parallelbetriebstest (AT-35). Absichtlich mit denselben
+# Dienstnamen (db, redis) wie VAMIREO.verein, eigenem Netz, eigenem Volume und eigenem Port.
+name: vr-fremdprojekt
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: fremd-nur-test  # Wegwerf-Container, kein Geheimnis
+    volumes: [daten:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 3s, timeout: 3s, retries: 30 }
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:${FREMD_PORT:-18379}:6379"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, timeout: 3s, retries: 30 }
+
+volumes:
+  daten:

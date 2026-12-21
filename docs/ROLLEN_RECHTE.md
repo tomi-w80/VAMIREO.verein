@@ -1,0 +1,124 @@
+# Rollen und Rechte – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 21.12.2026, Version 0.1.0 |
+| Quelle der Wahrheit | `backend/app/authz/permissions.py` (Katalog und Standardrollen) |
+| Anforderungen | V-R-02, V-R-03, TA-A03, TA-A04, TA-P01, TA-R03, TA-S02 |
+
+## 1. Grundsätze
+
+1. Jede Aktion wird auf dem Server geprüft: Recht und – bei fachlichen Objekten – Sichtbarkeit des Objekts. Fremde Objekte liefern „nicht gefunden“ (keine Auskunft über ihre Existenz).
+2. **Neue Konten haben keine Rechte** (TA-A03). Rollen werden nur in der Anwendung vergeben, nie aus AD-Gruppen.
+3. **Systemadministration hat keine fachlichen Rechte** und kann sich keine Rollen geben (TA-A04, V-R-02).
+4. **Systemrechte (`system.*`) nur für lokale Konten** mit Zwei-Faktor-Anmeldung (TA-P01, TA-P03).
+5. Fachliche Benutzer sind auch ohne AD möglich (lokale Konten).
+6. **Export, Bankzugriff, Storno, Abschluss und Freigaben sind eigene Rechte** (V-R-02) und nicht in „Bearbeiten“ enthalten.
+7. **Vier-Augen-Prinzip** für Zahlungs- und Bankfreigaben: Wer einen Lastschriftstapel erstellt, darf ihn nicht selbst freigeben (geplant, Phase 0.4; OE-06/OE-04).
+8. **Geltungsbereich:** eine Installation je Verein, daher gilt jede Zuweisung für den gesamten Verein. Zuweisungen sind historisiert (wer, wann, warum, bis wann).
+9. Rechte erscheinen erst im Katalog, wenn die zugehörige Funktion umgesetzt ist (TA-G09).
+
+## 2. Katalog in Version 0.1.0
+
+| Recht | Bereich | Bedeutung | Nur lokal + 2FA |
+|---|---|---|---|
+| `system.users.manage` | System | Benutzer anlegen, sperren, aus dem AD übernehmen, Zwei-Faktor zurücksetzen | ja |
+| `system.roles.manage` | System | Rollen und Einzelrechte pflegen, Rollen zuweisen und entziehen | ja |
+| `system.org.manage` | System | Vereinsstammdaten und Logo (sys → Organisation) | ja |
+| `system.ldap.manage` | System | Verzeichnisdienst und Windows-Anmeldung | ja |
+| `system.smtp.manage` | System | E-Mail-Versand und Versandprotokoll | ja |
+| `system.settings.manage` | System | Einstellungen, Sitzungen, VAMIREO-Anwendungen | ja |
+| `system.info.read` | System | Systeminformationen | ja |
+| `system.logs.read` | System | technische Protokolle (ohne Personendaten) | ja |
+| `system.api_docs.read` | System | interne API-Beschreibung (wenn eingeschaltet) | ja |
+| `config.templates.manage` | Konfiguration | E-Mail-Vorlagen | nein |
+| `audit.read` | Protokoll | Audit-Protokoll lesen | nein |
+| `audit.export` | Protokoll | Audit-Protokoll exportieren | nein |
+
+**Standardrolle:** „Systemadministration“ = alle `system.*`-Rechte + `config.templates.manage` + `audit.read`.
+
+**Abweichung TA-S02:** Je Sys-Seite gibt es ein Recht für Ansehen und Ändern. Die Trennung in `…read` und
+`…manage` ist für Phase 0.2 geplant (OE-12).
+
+## 3. Geplante fachliche Rechte (Einführung je Phase)
+
+| Recht (vorläufig) | Bedeutung | Phase |
+|---|---|---|
+| `members.read` | Mitglieder und Kontakte ansehen | 0.2 |
+| `members.write` | Mitglieder und Kontakte anlegen und ändern | 0.2 |
+| `members.archive` | Mitglieder archivieren, Anonymisierung auslösen | 0.2 |
+| `members.export` | Mitgliederlisten exportieren (CSV/PDF) | 0.2 |
+| `members.import` | Importassistent (Probelauf und Übernahme) | 0.2 |
+| `members.bank.read` | Bankverbindungen und Mandate der Mitglieder ansehen | 0.4 |
+| `members.bank.write` | Bankverbindungen und Mandate pflegen | 0.4 |
+| `contributions.read` / `contributions.write` | Tarife, Zuordnungen, Textbausteine | 0.3 |
+| `billing.prepare` | Abrechnungslauf vorbereiten, Vorschau | 0.3 |
+| `billing.approve` | Abrechnung festschreiben (Rechnungen stellen) | 0.3 |
+| `invoices.send` | Rechnungen versenden | 0.3 |
+| `invoices.cancel` | Rechnungen stornieren / korrigieren | 0.3 |
+| `receivables.manage` | offene Posten, manueller Ausgleich, Stundung, Erlass | 0.4 |
+| `finance.read` | Konten, Umsätze, Buchungen ansehen | 0.4 |
+| `finance.book` | Buchungen zuordnen und aufteilen | 0.5 |
+| `finance.lock` | Buchungen festschreiben, Periodenabschluss | 0.5 |
+| `finance.reopen` | Periode begründet wieder öffnen | 0.5 |
+| `bank.fetch` | Bankabruf mit eigenem Bankzugang ausführen | 0.4 |
+| `bank.connections.manage` | eigene Bankzugänge einrichten | 0.4 |
+| `payments.prepare` | Lastschriftstapel erstellen | 0.4 |
+| `payments.approve` | Lastschriftstapel freigeben / einreichen (nicht selbst erstellte) | 0.4 |
+| `documents.read` / `documents.write` | Belege und Kontoauszüge | 0.5 |
+| `funding.manage` | Förderprojekte, Nachweispakete | 0.5 |
+| `reports.read` / `reports.export` | Auswertungen ansehen / exportieren | 0.5 |
+| `masterdata.manage` | Kategorien, Kosten-/Erlösarten, Verwendungen | 0.5 |
+| `portal.applications.review` | Portal-Anträge prüfen | 0.6 |
+| `portal.applications.decide` | Anträge annehmen / ablehnen | 0.6 |
+| `association.settings.manage` | sys → Vereinseinstellungen (Rechnungsparameter, Banking, Importprofile, Portal) – Systemrecht | 0.2–0.6 |
+
+## 4. Rollenmatrix (Vorschlag, Bestätigung mit den jeweiligen Phasen)
+
+Legende: ● Recht enthalten, ○ nur lesend, – kein Zugriff.
+
+| Bereich | Mitgliederverwaltung | Vorstand | Schatzmeister | Buchungsbearbeitung | Bankzugang/Abruf | Zahlungsfreigabe | Kassenprüfung | Portal-Antragsbearbeitung | Systemadministration |
+|---|---|---|---|---|---|---|---|---|---|
+| Mitglieder ansehen | ● | ● | ● | ○ | – | – | ○ | ○ | – |
+| Mitglieder bearbeiten, archivieren | ● | – | – | – | – | – | – | – | – |
+| Mitglieder importieren | ● | – | – | – | – | – | – | – | – |
+| Mitglieder exportieren | ● | ● | ● | – | – | – | ○ (Prüfexport) | – | – |
+| Bankverbindungen/Mandate | ● | – | ● | – | – | – | ○ | – | – |
+| Tarife und Zuordnungen | ○ | ○ | ● | – | – | – | ○ | – | – |
+| Abrechnung vorbereiten | – | – | ● | – | – | – | – | – | – |
+| Abrechnung festschreiben, versenden | – | ● | ● | – | – | – | – | – | – |
+| Storno/Korrektur | – | – | ● | – | – | – | – | – | – |
+| Offene Posten | ○ | ○ | ● | ● | – | – | ○ | – | – |
+| Bankabruf (eigener Zugang) | – | – | ● | – | ● | – | – | – | – |
+| Lastschriftstapel erstellen | – | – | ● | – | – | – | – | – | – |
+| Lastschriftstapel freigeben (vier Augen) | – | ● | – | – | – | ● | – | – | – |
+| Buchungen zuordnen/aufteilen | – | – | ● | ● | – | – | ○ | – | – |
+| Festschreiben, Periodenabschluss | – | – | ● | – | – | – | – | – | – |
+| Periode wieder öffnen (begründet) | – | ● | – | – | – | – | – | – | – |
+| Belege, Kontoauszüge | – | ○ | ● | ● | – | – | ○ (inkl. Nachweise) | – | – |
+| Förderprojekte, Nachweispakete | – | ○ | ● | ● | – | – | ○ | – | – |
+| Auswertungen | ○ | ● | ● | ○ | – | – | ○ | – | – |
+| Portal-Anträge prüfen/entscheiden | ● (prüfen) | ● (entscheiden) | – | – | – | – | – | ● (prüfen) | – |
+| Klassifikations-Stammdaten | – | – | ● | – | – | – | ○ | – | – |
+| Vereinseinstellungen (sys) | – | – | – | – | – | – | – | – | ● |
+| Benutzer, Rollen, Anbindungen (sys) | – | – | – | – | – | – | – | – | ● |
+| Audit-Protokoll | – | – | – | – | – | – | ○ | – | ● |
+
+Hinweise:
+
+- **Kassenprüfung** erhält ausschließlich Leserechte, einschließlich Belege und Nachweise (AT-13).
+- **Bankzugang:** Jede Person verwendet ihren eigenen Bankzugang (V-F-01). PIN und TAN gibt nur diese Person ein; die Anwendung speichert keine TAN.
+- **Systemadministration** sieht keine Mitglieder-, Beitrags- oder Finanzdaten. Soll dieselbe Person fachlich arbeiten, braucht sie ein zweites, fachliches Konto bzw. eine fachliche Rolle auf einem anderen Konto.
+- Die Matrix ist ein Vorschlag nach Pflichtenheft V-R-02; die endgültige Zuordnung wird vor der jeweiligen Phase mit dem Auftraggeber bestätigt.
+
+## 5. Tests
+
+| Regel | Test |
+|---|---|
+| Jeder Endpunkt mit Rechteprüfung | `tests/api/test_policy_coverage.py::test_every_internal_endpoint_is_authorized` |
+| Verwaltungsendpunkte nur mit Systemrecht | `test_admin_endpoints_require_system_permissions` |
+| Neue Konten ohne Rechte | `test_new_user_has_no_rights`, `test_new_local_user_has_no_rights_and_must_change_password` |
+| Admin ohne Fachrechte, keine Selbstvergabe | `test_sys_admin_role_contains_no_business_rights`, `test_admin_cannot_grant_roles_to_self`, `test_admin_cannot_edit_role_they_hold` |
+| Systemrechte nur lokal | `test_admin_role_only_for_local_accounts` |
+| AD-Abgleich lässt Rollen unberührt | `tests/ldap/test_ldap.py::test_attribute_sync_keeps_internal_roles` (Test-AD, Simulation) |
+| Navigation entspricht den Rechten | `frontend/src/components/shell/nav.test.ts` |

@@ -1,0 +1,106 @@
+# Datenmodell – VAMIREO.verein
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 21.12.2026, Version 0.1.0 |
+| Schema | Alembic-Migration `20261221_0001` (Grundausstattung) |
+| Grundlage | Pflichtenheft §12 (fachlicher Mindestentwurf), VAMIREO.sys |
+
+## 1. Regeln für alle Tabellen
+
+- **Technische IDs** sind UUIDv7 (zeitlich sortierbar, nicht erratbar) und unabhängig von Mitglieds-, Rechnungs- oder Belegnummern (V-R-03, §12).
+- **Zeitpunkte** als `timestamptz` in UTC; **Fachdaten** (Eintritt, Beitragszeitraum, Buchungstag) als `date` in Europe/Berlin (TA-G06).
+- **Geldbeträge** als `numeric(14,2)` bzw. `Decimal`; nie `float` (V-K-01).
+- **Fremdschlüssel ohne unkontrollierte Kaskadenlöschung.** Verbuchte oder abgerechnete Daten werden archiviert oder storniert, nicht gelöscht.
+- **Optimistische Sperre** über eine Spalte `version` bei allen bearbeitbaren Stammdaten (Konflikt → HTTP 409).
+- **Eindeutigkeit in der Datenbank** statt nur im Code: Nummernkreise, Abrechnungsperiode je Zuordnung, Bankreferenz je Konto, Import-Quelle + externe ID.
+- **Originalwerte unverändert** (Importzeilen, Bankumsätze, Belegdateien); fachliche Zuordnung in eigenen Tabellen.
+- Kein zweiter, unabgestimmter Saldo: Salden werden aus Umsätzen berechnet bzw. gegen Bankauszüge abgestimmt.
+
+## 2. Tabellen der Grundausstattung (umgesetzt in 0.1.0)
+
+```mermaid
+erDiagram
+  users ||--o{ user_role_assignments : erhält
+  roles ||--o{ user_role_assignments : "wird vergeben"
+  roles ||--o{ role_permissions : enthält
+  permissions ||--o{ role_permissions : ""
+  users ||--o{ sessions : hat
+  users ||--o| user_avatars : hat
+  users ||--o{ notifications : erhält
+  email_templates ||--o{ email_messages : "Vorlage für"
+  users ||--o{ email_messages : "Empfänger (optional)"
+```
+
+| Tabelle | Inhalt | Hinweise |
+|---|---|---|
+| `users` | lokale und AD-Konten | `account_type` lokal/ldap; AD-Zuordnung über `directory_id` (objectGUID); Passwort nur als Argon2id-Hash; TOTP-Geheimnis verschlüsselt; Wiederherstellungscodes gehasht |
+| `roles`, `permissions`, `role_permissions` | Rollen und Rechtekatalog | Katalog aus `app/authz/permissions.py`, bei jeder Migration abgeglichen |
+| `user_role_assignments` | Rollenzuweisung | `scope_type` nur `global` (ein Verein je Installation); Begründung, Ablaufdatum, Entzug mit Zeitpunkt (historisiert, nicht gelöscht) |
+| `sessions` | Sitzungen | nur Hash des Tokens; Inaktivitäts- und Höchstdauer; Nachprüfung bei AD-Konten |
+| `login_attempts` | Anmeldeversuche | Benutzername und IP nur als Hash |
+| `kerberos_replay` | Schutz vor Wiedereinspielen von Kerberos-Tickets | nur Hash, wird bereinigt |
+| `user_avatars` | Profilbilder | PNG/JPEG/WebP, ≤ 1 MB |
+| `settings` | versionierte Einstellungen als JSON je Schlüssel | u. a. `system` (Sitzungen, Anmeldeschutz, App-Links, Aufbewahrung), `organization` (Vereinsstammdaten V-R-01) |
+| `branding_assets` | Vereinslogo | ohne Eintrag gilt das VAMIREO-Logo |
+| `ldap_config` | Verzeichnisdienst | Bind-Passwort verschlüsselt, nie in API-Antworten |
+| `smtp_config` | E-Mail-Versand | Passwort verschlüsselt |
+| `email_templates` | Vorlagen | Version je Änderung, Pflichtplatzhalter |
+| `email_messages` | Outbox und Versandprotokoll | `idempotency_key` eindeutig; Status ausstehend → wird gesendet → an SMTP übergeben / fehlgeschlagen / abgebrochen; `related_type`/`related_id` verweisen auf den fachlichen Vorgang |
+| `notifications` | Benachrichtigungen | je Person; `dedup_key`; gelesene werden nach Frist gelöscht |
+| `audit_log` | Audit-Protokoll | nur anfügen (Datenbankrechte), Hash-Kette (`prev_hash`, `hash`), keine Geheimnisse |
+
+**Vereinsstammdaten** (`settings`, Schlüssel `organization`): Name, Kurzname, Anschrift, Land, Telefon, E-Mail,
+Website, Registergericht, Registernummer, vertretungsberechtigte Personen (Name, Funktion), Finanzamt,
+Steuernummer, USt-IdNr., Freistellungsbescheid (Datum, Hinweis), Gläubiger-ID (normalisiert, Prüfziffer geprüft),
+Beginn des Geschäftsjahres (Monat). Brief-/Rechnungskopf, bevorzugtes Vereinskonto und Rechnungsnummernkreis
+kommen mit 0.3/0.4 als eigene Felder bzw. Tabellen hinzu.
+
+## 3. Fachliches Modell (Entwurf, umgesetzt ab 0.2)
+
+Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
+Migration an und aktualisiert diesen Abschnitt.
+
+```mermaid
+erDiagram
+  contacts ||--o| members : "ist Mitglied"
+  contacts ||--o{ contact_persons : Ansprechpartner
+  members ||--o{ member_status_history : Statusgeschichte
+  contacts ||--o{ external_identities : "Quelle + externe ID"
+  import_batches ||--o{ import_rows : Zeilen
+  import_rows }o--o| contacts : "erzeugt/aktualisiert"
+  tariffs ||--o{ tariff_versions : Versionen
+  tariff_versions ||--o{ text_template_versions : Textbausteine
+  members ||--o{ member_contributions : Zuordnungen
+  tariff_versions ||--o{ member_contributions : ""
+  members ||--o{ member_bank_accounts : Bankverbindungen
+  member_bank_accounts ||--o{ sepa_mandates : Mandate
+  billing_runs ||--o{ invoices : erzeugt
+  invoices ||--o{ invoice_lines : Positionen
+  member_contributions ||--o{ invoice_lines : "Periode (eindeutig)"
+  bank_accounts ||--o{ bank_transactions : "Originalumsätze"
+  banking_connections ||--o{ bank_sync_runs : Abrufe
+  bank_transactions ||--o| bookings : Zuordnung
+  bookings ||--o{ booking_splits : Teilbeträge
+  booking_splits }o--|| purposes : Verwendung
+  purposes }o--|| cost_revenue_types : ""
+  cost_revenue_types }o--|| categories : ""
+  booking_splits }o--o| funding_projects : Projekt
+  documents ||--o{ document_links : Verknüpfungen
+  invoices ||--o{ payment_allocations : ""
+  bank_transactions ||--o{ payment_allocations : ""
+  direct_debit_batches ||--o{ direct_debit_items : ""
+```
+
+| Bereich | Tabellen | Wichtige Regeln | Phase |
+|---|---|---|---|
+| Kontakte und Mitglieder | `contacts` (Person/Organisation, alle Stammdatenfelder aus V-I-02 als Text), `members` (Mitgliedsnummer, Eintritt, Austritt, AKTIVVON/AKTIVBIS getrennt), `member_status_history`, `contact_persons` (zehn Ansprechpartnerfelder, mehrere je Kontakt, ein primärer), `custom_field_defs` / `custom_field_values` (INDIVIDUELL1–20 mit Originalwert) | Mitgliedsnummer eindeutig und nie wiederverwendet (`member_number_history`); PLZ als Text; Status erst nach bestätigter WISO-Semantik ableiten | 0.2 |
+| Import | `import_batches` (Profil, Datei-Hash, Kodierung, Ergebnis), `import_rows` (Originalzeile unverändert, Ergebnis je Zeile), `external_identities` (Quelle + externe ID, eindeutig) | Wiederholter Import ohne Dubletten; Original geschützt aufbewahrt | 0.2 |
+| Beiträge | `tariffs`, `tariff_versions` (Betrag `numeric`, Rhythmus, Gültigkeit), `text_template_versions`, `member_contributions` (Mitglied + Tarifversion, individueller Betrag mit Begründung, gültig von/bis) | keine Überlappung desselben Beitragszwecks (Exclusion-Constraint auf `daterange`) | 0.3 |
+| Abrechnung | `billing_runs`, `invoices` (Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
+| Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
+| Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
+| Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |
+| Portal | `portal_identities` (getrennt von `users`), `membership_applications`, `contribution_change_requests` | keine Verbindung zu internen Konten oder Sys | 0.6 |
+
+Fachliche Historie (V-X-03) über `audit_log` plus fachliche Statusgeschichten in den jeweiligen Tabellen.

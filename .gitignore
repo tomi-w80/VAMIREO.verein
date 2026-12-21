@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+frontend/dist/
+e2e/test-results/
+e2e/playwright-report/
+
+# Lokale Konfiguration und Geheimnisse – niemals committen
+.env
+secrets/
+deploy/test-ad/certs/
+backups/
+
+# Editor
+.idea/
+.vscode/
+*.swp
+
+# E2E: Zustand zwischen Testdateien (TOTP-Geheimnis des Wegwerf-Admins)
+e2e/.state/

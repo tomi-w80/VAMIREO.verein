@@ -1,0 +1,78 @@
+[project]
+name = "vamireo-verein"
+version = "0.1.0"
+description = "VAMIREO.verein – Vereinsverwaltung (Backend)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.166.0",
+  "uvicorn[standard]==0.56.0",
+  "sqlalchemy==2.1.10",
+  "psycopg[binary]==3.3.10",
+  "alembic==1.20.1",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "email-validator==2.4.0",
+  "argon2-cffi==25.1.0",
+  "pyotp==2.12.4",
+  "segno==1.6.6",
+  "cryptography==51.0.1",
+  "ldap3==2.9.1",
+  "gssapi==1.12.0",
+  "celery[redis]==5.7.0",
+  "packaging==26.3",
+  "redis==8.2.0",
+  "python-multipart==0.0.34",
+  "nh3==0.3.8",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "httpx==0.29.0",
+  "ruff==0.17.6",
+  "mypy==2.4.1",
+  "aiosmtpd==1.4.6",
+]
+
+[project.scripts]
+verein-cli = "app.cli:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "BLE"]
+ignore = ["S101", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "S311"]
+"migrations/**" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "ldap: Integrationstests gegen das Test-AD (Simulation)",
+  "at(id): Zuordnung zu einem Abnahmetest",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["ldap3.*", "celery.*", "kombu.*", "gssapi.*"]
+ignore_missing_imports = true
