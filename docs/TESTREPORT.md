@@ -26,7 +26,9 @@ Commit `d00a229`) schlug im neuen E2E-Test fehl: Nach dem Speichern baute das Na
 neu auf und die Meldung „Gespeichert.“ verschwand (gespeichert war richtig). Behoben, der Test prüft zusätzlich den
 Stand nach dem Neuladen. Lokal danach 288 Backend-Tests, 41 Vitest, 12 E2E bestanden;
 CI ([Lauf 50851186890](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50851186890), Commit `97ded8a`): alle vier
-Jobs **bestanden**. Abrechnungsbeginn (B-15): CI-Ergebnis wird nachgetragen.
+Jobs **bestanden**. Abrechnungsbeginn (B-15): lokal 293 Backend-Tests, 41 Vitest, 12 E2E bestanden;
+CI ([Lauf 50864843843](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50864843843), Commit `e886f5c`): alle vier
+Jobs **bestanden**.
 
 **Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).
 
