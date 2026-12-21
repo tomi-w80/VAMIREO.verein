@@ -17,7 +17,11 @@ Grundbetrag 18 € plus individueller Betrag). Umgebung wie 0.2.0.
 | Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **39 Unit-Tests** | neu: Betragsanzeige und -eingabe |
 | End-to-End mit axe | `playwright test` | **9 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pool, Zahlungsarten, Textbaustein-Vorschau, Zuordnung 40 € + 10 € = 50 €, Ausschlussgruppe; ein erster Lauf fand einen zu kleinen Abstand zwischen Kontrollkästchen und aufklappbarer Platzhalterliste (WCAG 2.2 Zielgröße), behoben |
 
-**Nicht geprüft:** Erzeugung von Rechnungen (nicht enthalten), Lauf über nginx und Compose (folgt in der CI).
+**CI auf GitHub** ([Lauf 50820467700](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50820467700), Commit
+`1a15739`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0003 und `btree_gist` im
+Datenbank-Image) und images (Trivy) **bestanden**.
+
+**Nicht geprüft:** Erzeugung von Rechnungen (nicht enthalten).
 
 ## Version 0.2.2 – 21.12.2026
 
