@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.1.0 |
+| Stand | 21.12.2026, Version 0.2.0 |
 | Quelle der Wahrheit | `backend/app/authz/permissions.py` (Katalog und Standardrollen) |
 | Anforderungen | V-R-02, V-R-03, TA-A03, TA-A04, TA-P01, TA-R03, TA-S02 |
 
@@ -18,7 +18,7 @@
 8. **Geltungsbereich:** eine Installation je Verein, daher gilt jede Zuweisung für den gesamten Verein. Zuweisungen sind historisiert (wer, wann, warum, bis wann).
 9. Rechte erscheinen erst im Katalog, wenn die zugehörige Funktion umgesetzt ist (TA-G09).
 
-## 2. Katalog in Version 0.1.0
+## 2. Katalog in Version 0.2.0
 
 | Recht | Bereich | Bedeutung | Nur lokal + 2FA |
 |---|---|---|---|
@@ -31,24 +31,32 @@
 | `system.info.read` | System | Systeminformationen | ja |
 | `system.logs.read` | System | technische Protokolle (ohne Personendaten) | ja |
 | `system.api_docs.read` | System | interne API-Beschreibung (wenn eingeschaltet) | ja |
+| `system.association.manage` | System | sys → Vereinseinstellungen: Mitgliedsnummernkreis, Zusatzfelder (keine Mitgliederdaten) | ja |
 | `config.templates.manage` | Konfiguration | E-Mail-Vorlagen | nein |
 | `audit.read` | Protokoll | Audit-Protokoll lesen | nein |
 | `audit.export` | Protokoll | Audit-Protokoll exportieren | nein |
+| `members.read` | Mitglieder | Liste und Mitgliedsmaske ansehen | nein |
+| `members.write` | Mitglieder | Mitglieder und Kontakte anlegen und ändern | nein |
+| `members.archive` | Mitglieder | archivieren und wiederherstellen | nein |
+| `members.export` | Mitglieder | CSV-Export, WISO-Export mit Formelschutz | nein |
+| `members.import` | Mitglieder | WISO-Import (Probelauf, Übernahme, Bericht), WISO-Rohdatenexport | nein |
 
-**Standardrolle:** „Systemadministration“ = alle `system.*`-Rechte + `config.templates.manage` + `audit.read`.
+**Standardrollen:**
+
+- „Systemadministration“ = alle `system.*`-Rechte + `config.templates.manage` + `audit.read`, keine fachlichen Rechte.
+- „Mitgliederverwaltung“ = alle `members.*`-Rechte.
+
+Alle `members.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert.
 
 **Abweichung TA-S02:** Je Sys-Seite gibt es ein Recht für Ansehen und Ändern. Die Trennung in `…read` und
-`…manage` ist für Phase 0.2 geplant (OE-12).
+`…manage` ist noch nicht umgesetzt und wartet auf die Entscheidung OE-12.
 
 ## 3. Geplante fachliche Rechte (Einführung je Phase)
 
+Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung und PDF-Export folgen später unter denselben Rechten.
+
 | Recht (vorläufig) | Bedeutung | Phase |
 |---|---|---|
-| `members.read` | Mitglieder und Kontakte ansehen | 0.2 |
-| `members.write` | Mitglieder und Kontakte anlegen und ändern | 0.2 |
-| `members.archive` | Mitglieder archivieren, Anonymisierung auslösen | 0.2 |
-| `members.export` | Mitgliederlisten exportieren (CSV/PDF) | 0.2 |
-| `members.import` | Importassistent (Probelauf und Übernahme) | 0.2 |
 | `members.bank.read` | Bankverbindungen und Mandate der Mitglieder ansehen | 0.4 |
 | `members.bank.write` | Bankverbindungen und Mandate pflegen | 0.4 |
 | `contributions.read` / `contributions.write` | Tarife, Zuordnungen, Textbausteine | 0.3 |
@@ -71,7 +79,7 @@
 | `masterdata.manage` | Kategorien, Kosten-/Erlösarten, Verwendungen | 0.5 |
 | `portal.applications.review` | Portal-Anträge prüfen | 0.6 |
 | `portal.applications.decide` | Anträge annehmen / ablehnen | 0.6 |
-| `association.settings.manage` | sys → Vereinseinstellungen (Rechnungsparameter, Banking, Importprofile, Portal) – Systemrecht | 0.2–0.6 |
+| `system.association.manage` (vorhanden) | weitere Vereinseinstellungen (Rechnungsparameter, Banking, Importprofile, Portal) – Systemrecht | 0.3–0.6 |
 
 ## 4. Rollenmatrix (Vorschlag, Bestätigung mit den jeweiligen Phasen)
 
@@ -122,3 +130,8 @@ Hinweise:
 | Systemrechte nur lokal | `test_admin_role_only_for_local_accounts` |
 | AD-Abgleich lässt Rollen unberührt | `tests/ldap/test_ldap.py::test_attribute_sync_keeps_internal_roles` (Test-AD, Simulation) |
 | Navigation entspricht den Rechten | `frontend/src/components/shell/nav.test.ts` |
+| Mitglieder: ohne Recht alles 403, Leserolle ohne Ändern/Export, Admin ohne Zugriff | `tests/api/test_members.py::test_without_member_rights_everything_is_forbidden`, `test_read_only_role_cannot_change_or_export` |
+| Mitgliederrechte nur mit Begründung vergeben | `test_granting_member_rights_requires_reason` |
+| Rohdatenexport nur mit Importrecht | `test_raw_wiso_export_needs_import_right` |
+| Import nur mit Importrecht | `tests/api/test_member_import.py::test_import_requires_import_right` |
+| Vereinseinstellungen nur mit Systemrecht | `test_association_settings_require_system_right` |

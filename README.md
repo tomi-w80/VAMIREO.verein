@@ -4,15 +4,17 @@ Eigenständige, selbst gehostete Vereinsverwaltung der VAMIREO-Familie: Mitglied
 Vereinsfinanzen mit Bankabruf und nachvollziehbare Mittelverwendung bei Förderprojekten. Nachfolger von
 WISO MeinVerein Desktop.
 
-> **Version 0.1.0 – Phase 0.1 (Grundausstattung, Planung).**
+> **Version 0.2.0 – Phase 0.2 (Mitglieder und WISO-Import).**
 > Umgesetzt ist die Grundausstattung nach der VAMIREO-Systemvorgabe: Anmeldung (lokal mit Zwei-Faktor, AD/LDAP,
 > Windows-Anmeldung), Benutzer, Rollen und Rechte, Sys → Organisation mit Vereinsstammdaten, E-Mail-Versand mit
 > Warteschlange, Vorlagen und Versandprotokoll, Benachrichtigungen, Einstellungen mit Links zu den übrigen
-> VAMIREO-Anwendungen, Audit-Protokoll, Software-Info und Handbuch, Installation als App. Dazu das Lese- und
-> Schreibmodul für das WISO-Mitgliederformat (noch ohne Oberfläche) und die Architekturentscheidung zur
-> Bankanbindung (freigegeben am 21.12.2026; Umsetzung ab Phase 0.4).
-> **Fachliche Funktionen (Mitglieder, Beiträge, Finanzen) sind noch nicht enthalten.**
-> Die Anwendung ist **nicht produktionsbereit**.
+> VAMIREO-Anwendungen, Audit-Protokoll, Software-Info und Handbuch, Installation als App. Dazu kommen
+> Mitglieder und Kontakte (Liste, Maske, Archivierung, Nummernkreis, Zusatzfelder, Export), der WISO-Import mit
+> Probelauf und verlustfreiem Rückexport sowie Skripte für Installation, Update, verschlüsselte Sicherung,
+> Wiederherstellung und Deinstallation. Die Architekturentscheidung zur Bankanbindung ist freigegeben
+> (21.12.2026; Umsetzung ab Phase 0.4).
+> **Beiträge, Rechnungen und Finanzen sind noch nicht enthalten.** Der WISO-Import ist nur mit künstlichen
+> Dateien geprüft. Die Anwendung ist **nicht produktionsbereit**.
 
 ## Dokumentation
 
@@ -41,7 +43,7 @@ TypeScript + Vite · nginx · ClamAV · Docker Compose · pytest · Vitest · Pl
 ## Schnellstart (Test-/Entwicklungsumgebung)
 
 ```bash
-cp .env.example .env && scripts/generate-secrets.sh && docker compose up -d --build
+scripts/install.sh
 ```
 
 ```bash
@@ -49,7 +51,8 @@ docker compose exec backend verein-cli create-admin --username admin --first-nam
 ```
 
 Danach unter `http://127.0.0.1:8490/app/` anmelden (Zwei-Faktor-Einrichtung beim ersten Anmelden). Für den
-Betrieb hinter einem Reverse-Proxy mit HTTPS siehe [Installation](docs/INSTALLATION.md).
+Betrieb hinter einem Reverse-Proxy mit HTTPS, Sicherung, Wiederherstellung und Update siehe
+[Installation](docs/INSTALLATION.md).
 
 ## Versionierung und Lizenz
 

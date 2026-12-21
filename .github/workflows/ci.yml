@@ -112,6 +112,24 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test --trace off
+      - name: Sicherung und Wiederherstellung (TA-B05, TA-B06)
+        env:
+          VEREIN_COMPOSE_FILES: -f compose.yaml -f compose.test.yaml
+        run: |
+          C="docker compose $VEREIN_COMPOSE_FILES"
+          q() { $C exec -T db psql -U verein_owner -d verein -tAc "$1"; }
+          SUM="SELECT md5(coalesce(string_agg(c::text, '|' ORDER BY c.id), '')) FROM contacts c"
+          $C exec -T backend sh -c 'echo fiktiv > /data/documents/ci-probe.txt'
+          before=$(q "$SUM"); test "$(q 'SELECT count(*) FROM contacts')" -gt 0
+          scripts/backup.sh
+          F=$(ls -t backups/*.tar.gpg | head -1)
+          q "UPDATE contacts SET city = 'GEAENDERT'" >/dev/null
+          $C exec -T backend sh -c 'mv /data/documents/ci-probe.txt /data/documents/verschoben.txt'
+          test "$(q "$SUM")" != "$before"
+          scripts/restore.sh --yes "$F"
+          test "$(q "$SUM")" = "$before"
+          $C exec -T backend sh -c 'test "$(cat /data/documents/ci-probe.txt)" = fiktiv && test ! -e /data/documents/verschoben.txt'
+          curl -fsS http://127.0.0.1:8490/api/health/ready >/dev/null
       - name: Parallelbetrieb (TA-G04)
         run: scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
       - name: Protokolle bei Fehler

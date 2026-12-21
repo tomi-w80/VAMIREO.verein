@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.1.0 |
+| Stand | 21.12.2026, Version 0.2.0 |
 | Fachliche Grundlage | `docs/PFLICHTENHEFT_VAMIREO.verein.md`, Fassung 0.1 vom 21.12.2026 |
 | Technische Grundlage | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 vom 11.12.2026 (Blob `e81d45b5`); wird referenziert, nicht kopiert |
 
@@ -37,30 +37,30 @@
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
 | V-UI-01 | VAMIREO-Schale mit Reitern verein/sys, Vereinslogo, Benachrichtigungen, Profil, PWA, Hell/Dunkel, eigene Navigationsfarbe | MUSS | 0.1 | Schale aus Vorlage; Farbe dunkles Violett mit Kontrasttest (`contrast.test.ts`); E2E | umgesetzt, getestet (Farbe freigegeben 21.12.2026, OE-02) |
-| V-UI-02 | Navigation Übersicht, Mitglieder, Beiträge, Finanzen, Auswertungen, Stammdaten; Sys mit Gruppe „Vereinseinstellungen“ | MUSS | 0.2–0.6 | 0.1 nur Übersicht und Sys-Pflichtgliederung; weitere Punkte erscheinen erst mit ihrer Funktion (V-G-03) | teilweise |
+| V-UI-02 | Navigation Übersicht, Mitglieder, Beiträge, Finanzen, Auswertungen, Stammdaten; Sys mit Gruppe „Vereinseinstellungen“ | MUSS | 0.2–0.6 | Übersicht, Mitglieder (0.2) und Sys-Gruppe „Vereinseinstellungen“ zwischen Anbindungen und System (`nav.test.ts`); Beiträge, Finanzen, Auswertungen, Stammdaten erscheinen erst mit ihrer Funktion (V-G-03) | teilweise |
 | V-UI-03 | Dashboard mit Kennzahlen und Sprung in gefilterte Listen | SOLL | 0.5 | Übersicht zeigt in 0.1 nur Rollen und Verwaltungslinks | offen |
 | V-R-01 | Organisationsstammdaten erweitert (Register, Vertretung, Steuer, Gläubiger-ID, Geschäftsjahr …) | MUSS | 0.1 / 0.3 / 0.4 | 0.1: Register, Vertretungsberechtigte, Steuernummer, USt-IdNr., Freistellung, Gläubiger-ID mit Prüfziffer, Geschäftsjahresbeginn (`test_organization_master_data`, E2E). Brief-/Rechnungskopf und Nummernkreis mit 0.3, Vereinskonto mit 0.4 | teilweise |
-| V-R-02 | Granulare Rollen; Admin ohne Fachrechte; keine AD-Rechte; Export, Bank, Storno, Abschluss, Freigaben als eigene Rechte | MUSS | 0.1 / laufend | Rechtesystem und Admin-Trennung getestet (`test_authorization.py`); fachlicher Katalog geplant in `ROLLEN_RECHTE.md` §4, wird je Phase eingeführt | teilweise |
+| V-R-02 | Granulare Rollen; Admin ohne Fachrechte; keine AD-Rechte; Export, Bank, Storno, Abschluss, Freigaben als eigene Rechte | MUSS | 0.1 / laufend | Rechtesystem und Admin-Trennung getestet (`test_authorization.py`); Mitgliederrechte einzeln (lesen, ändern, archivieren, exportieren, importieren) mit Begründungspflicht (`test_members.py`); weitere Fachrechte je Phase (`ROLLEN_RECHTE.md` §3) | teilweise |
 | V-R-03 | Portalidentitäten getrennt; keine erratbaren IDs; objektbezogene Prüfung | MUSS | 0.6 | UUIDs, `visible_or_404` in `app/authz/policy.py`; Portal folgt | teilweise |
 
 ### 1.3 Migration von WISO MeinVerein Desktop (§3)
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-I-01 | Importprofil „WISO … Mitgliederstammdaten“ mit exakter Kopfzeile; Rückexport | MUSS | 0.2 | Lese-/Schreibmodul `app/domain/wiso_csv.py` mit den 55 Spalten; `test_wiso_csv.py` (Kopfzeile, byte-gleicher Rundlauf). Importassistent fehlt | vorbereitet |
-| V-I-02 | Feldzuordnung und Validierung | MUSS | 0.2 | Validierung (Pflichtfeld, Datum, E-Mail-Hinweis, DBINDEX) im Modul; Zielfelder folgen mit dem Mitgliedermodell | vorbereitet |
-| V-I-03 | Kodierungen, BOM, CRLF/LF, Mehrzeiligkeit, Datumsprofile, Vorschau, Mapping, zeilenbezogene Fehler, keine stillen Konvertierungen, Probelauf | MUSS | 0.2 | Kodierungen, BOM, Zeilenenden, Mehrzeiligkeit, Datumsprofile, zeilen-/spaltenbezogene Meldungen getestet (21 Tests); Vorschau, Mapping und Probelauf in der Oberfläche fehlen | vorbereitet |
-| V-I-04 | Deduplizierung über Quelle + DBINDEX, Modi, atomar, Bericht, keine Dubletten bei Wiederholung | MUSS | 0.2 | – | offen |
+| V-I-01 | Importprofil „WISO … Mitgliederstammdaten“ mit exakter Kopfzeile; Rückexport | MUSS | 0.2 | Importassistent und Rückexport aus der Datenbank; `test_member_import.py::test_at01_fixture_import_roundtrip_and_reimport` (byte-gleich), E2E WISO-Import und WISO-Export. Nur mit künstlicher Datei geprüft; Abgleich mit echtem Export offen (OE-05) | umgesetzt, getestet |
+| V-I-02 | Feldzuordnung und Validierung | MUSS | 0.2 | alle 55 Spalten auf Kontakt, Ansprechpartner, Zusatzfelder und Originalwerte abgebildet; Längen, Datumswerte, Austritt vor Eintritt, Zusatzfeldtypen geprüft (`test_row_errors_and_warnings_are_reported`); ART je Import zugeordnet | umgesetzt, getestet |
+| V-I-03 | Kodierungen, BOM, CRLF/LF, Mehrzeiligkeit, Datumsprofile, Vorschau, Mapping, zeilenbezogene Fehler, keine stillen Konvertierungen, Probelauf | MUSS | 0.2 | Kodierungen, BOM, Zeilenenden, Mehrzeiligkeit, Datumsprofile, zeilen-/spaltenbezogene Meldungen, Warnung bei fehlenden/unbekannten Spalten, rein lesender Probelauf mit Vorschau vorher/nachher (`test_wiso_csv.py`, `test_member_import.py`, E2E). **Freies Spaltenmapping fehlt** (festes Profil); Dezimalkomma erst bei Finanzimporten (0.4) | teilweise |
+| V-I-04 | Deduplizierung über Quelle + DBINDEX, Modi, atomar, Bericht, keine Dubletten bei Wiederholung | MUSS | 0.2 | Quelle `wiso` + DBINDEX eindeutig; Modi prüfen/überspringen/aktualisieren; Übernahme in einer Transaktion mit Prüfsumme des Probelaufs; CSV-Bericht; Wiederholimport „unverändert“ (`test_modes_for_existing_records`, `test_apply_refuses_when_data_changed_since_dry_run`, `test_number_match_requires_confirmation_and_hints_never_merge`, E2E) | umgesetzt, getestet |
 | V-I-05 | Weitere CSV-Profile; Originalexporte anfordern | MUSS | 0.2–0.7 | Anforderungsliste in `MIGRATION.md`, OE-05 | offen (Exporte angefordert) |
-| V-I-06 | Stichtagsmigration, Abstimmung, Formelschutz im Export, Rohdatenexport | MUSS | 0.2 / 0.9 | Formelschutz (`ExportMode.SAFE`, getestet) und verlustfreier Export (`ExportMode.RAW`) im Modul; Stichtagsverfahren folgt | vorbereitet |
+| V-I-06 | Stichtagsmigration, Abstimmung, Formelschutz im Export, Rohdatenexport | MUSS | 0.2 / 0.9 | Formelschutz im CSV- und WISO-Export, Rohdatenexport nur mit Importrecht (`test_raw_wiso_export_needs_import_right`, `test_list_csv_export_guards_formulas_and_is_audited`); Stichtagsverfahren und Abstimmung folgen (0.9) | teilweise |
 
 ### 1.4 Mitgliederverwaltung (§4)
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-M-01 | Mitgliederliste mit Suche, Filtern, Export | MUSS | 0.2 | – | offen |
-| V-M-02 | Mitgliedsmaske mit acht Reitern | MUSS | 0.2–0.5 | – | offen |
-| V-M-03 | Eindeutige Mitgliedsnummer, Nummernkreis, keine Wiederverwendung, Archivierung | MUSS | 0.2 | Nummernkreis offen (OE-08) | offen |
+| V-M-01 | Mitgliederliste mit Suche, Filtern, Export | MUSS | 0.2 | Suche, Sortierung, Spaltenauswahl, Filter Status, fehlende Daten, Geburtstagsmonat, Eintrittsdatum; Massenauswahl; CSV- und WISO-Export mit Recht (`test_list_search_filter_sort_and_paging`, E2E). **Fehlen:** Filter Gruppen, Beitragsart, Zahlweise (mit 0.3/V-M-04), PDF-Export | teilweise |
+| V-M-02 | Mitgliedsmaske mit acht Reitern | MUSS | 0.2–0.5 | Reiter Stammdaten, Mitgliedschaft, Ansprechpartner, Zusatzfelder und Historie umgesetzt (`test_create_read_update_with_contact_persons_and_custom_fields`, E2E mit axe); Gruppen/Funktionen, Beiträge, Bank, Finanzen, Dokumente folgen ab 0.3 | teilweise |
+| V-M-03 | Eindeutige Mitgliedsnummer, Nummernkreis, keine Wiederverwendung, Archivierung | MUSS | 0.2 | eindeutige Nummer, Nummernhistorie ohne Wiederverwendung, einstellbarer Nummernkreis, Mitglied/Kontakt, Archivieren statt Löschen (`test_member_numbers_are_unique_and_never_reused`, `test_automatic_number_range`, `test_archive_and_restore_with_history`). Nummernkreis nach Vorschlag, Entscheidung OE-08 offen; Anonymisierung mit Löschkonzept (OE-15) | umgesetzt, getestet |
 | V-M-04 | Gruppen, Familien, Funktionen, Minderjährige | SOLL | 0.2 / 0.7 | – | offen |
 | V-M-05 | Serienbriefe, Rundmails, Listen | SOLL | 0.7 | Maildienst `queue_mail` vorhanden (TA-M04) | offen |
 
@@ -140,8 +140,8 @@
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
 | V-X-01 | Alle Sys-Vorgaben; Daten rollenbezogen; keine PIN/TAN in Logs | MUSS | alle | siehe Abschnitt 2 | teilweise |
-| V-X-02 | Verschlüsselte Backups, getestete Wiederherstellung | MUSS | 0.2 / 0.9 | – (TA-B05, TA-B06) | offen |
-| V-X-03 | Append-only fachliche Historie | MUSS | ab 0.2 | Audit-Protokoll mit Hash-Kette (`test_audit_chain_and_immutability`) als Grundlage | teilweise |
+| V-X-02 | Verschlüsselte Backups, getestete Wiederherstellung | MUSS | 0.2 / 0.9 | `scripts/backup.sh` / `restore.sh`: Datenbank und Dokumente, GnuPG AES-256, Schlüssel getrennt; Wiederherstellung im CI-Stack geprüft. Restore nach Bankimport und Beitragslauf (AT-14) folgt mit diesen Funktionen | teilweise |
+| V-X-03 | Append-only fachliche Historie | MUSS | ab 0.2 | Audit-Protokoll mit Hash-Kette; fachliche Historie der Mitgliedschaft (`member_status_history`, `test_archive_and_restore_with_history`); weitere Bereiche je Phase | teilweise |
 | V-X-04 | Nur fiktive Testdaten | MUSS | alle | Fixture `backend/tests/fixtures/wiso/mitglieder_fiktiv.csv`, Regel in `CLAUDE.md` | umgesetzt |
 
 ## 2. Technische Anforderungen (VAMIREO.sys, Fassung 1.3)
@@ -165,11 +165,11 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-B02 | Dateien liegen in einem Volume außerhalb des Webverzeichnisses; Abruf nur über die API mit Rechteprüfung. | MUSS | Logo im Daten-Volume, Abruf über API | test_custom_logo | umgesetzt |
 | TA-B03 | Konfiguration über eine .env-Datei mit Vorlage .env.example. | MUSS | .env.example, scripts/generate-secrets.sh | Review | umgesetzt |
 | TA-B04 | Gesundheitsprüfungen (/api/health) für alle Container; Start in der richtigen Reihenfolge. | MUSS | /api/health/live und /ready, Compose-Healthchecks | test_health_live; Compose-Lauf ausstehend | teilweise |
-| TA-B05 | Skripte für Installation, Update (mit Migration), Backup, Wiederherstellung und Deinstallation; dokumentiert in … | MUSS | nur generate-secrets.sh und create-admin; install/update/backup/restore/uninstall fehlen | – (Phase 0.2) | teilweise |
-| TA-B06 | Backups sind verschlüsselt. | MUSS | verschlüsseltes Backup und getestete Wiederherstellung | – (Phase 0.2, spätestens vor Testmigration) | offen |
+| TA-B05 | Skripte für Installation, Update (mit Migration), Backup, Wiederherstellung und Deinstallation; dokumentiert in … | MUSS | `scripts/install.sh`, `update.sh`, `backup.sh`, `restore.sh`, `uninstall.sh`; `INSTALLATION.md` §3.3, §5 | Backup und Wiederherstellung automatisiert (CI-Schritt „Sicherung und Wiederherstellung“); Installation, Update, Deinstallation nur Review und shellcheck | umgesetzt |
+| TA-B06 | Backups sind verschlüsselt. | MUSS | GnuPG symmetrisch AES-256 mit `secrets/backup_key`, Datei `0600`; falscher Schlüssel bricht ab | CI-Schritt „Sicherung und Wiederherstellung“; lokal: falscher Schlüssel, Abbruch ohne Terminal, Wiederherstellung | umgesetzt, getestet |
 | TA-B07 | Images bauen reproduzierbar mit festen Versionen und aktualisieren beim Bau die Systempakete. | MUSS | feste Basis-Image-Versionen, Trivy in CI | Trivy ohne Befund (CI-Lauf 50767571122) | umgesetzt, getestet |
 | TA-B08 | Zugangsdaten zu Fremdsystemen (LDAP, SMTP, IMAP), die in der Oberfläche gepflegt werden, liegen verschlüsselt in der Datenbank. | MUSS | LDAP-/SMTP-Passwörter verschlüsselt (app/core/crypto.py) | test_secret_roundtrip_and_context_binding | umgesetzt, getestet |
-| TA-V01 | Versionsnummer 0.<Phase>.<Korrektur> bis zur Freigabe, danach MAJOR.MINOR.PATCH (SemVer). | MUSS | VERSION = 0.1.0 | test_real_changelog_contains_running_version | umgesetzt, getestet |
+| TA-V01 | Versionsnummer 0.<Phase>.<Korrektur> bis zur Freigabe, danach MAJOR.MINOR.PATCH (SemVer). | MUSS | VERSION = 0.2.0 | test_real_changelog_contains_running_version | umgesetzt, getestet |
 | TA-V02 | CHANGELOG.md im Format „Keep a Changelog“ (Hinzugefügt / Geändert / Behoben / Sicherheit / Dokumentation). | MUSS | CHANGELOG.md | test_changelog_sections_and_plain_text | umgesetzt, getestet |
 | TA-V03 | Arbeit auf einem Arbeitszweig, Übernahme nach main per Pull Request, Tag vX.Y.Z auf dem Merge-Commit. | MUSS | Arbeitszweig `claude/amazing-bell-2iri70` | Pull Request und Tag nach Freigabe | teilweise |
 | TA-V04 | Eine Version wird erst zur Übernahme angeboten, wenn die CI vollständig grün ist. | MUSS | .github/workflows/ci.yml | CI-Lauf 50767571122: alle Jobs grün | umgesetzt, getestet |
@@ -307,16 +307,15 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-T03 | Nicht ausgeführte Tests werden nie als bestanden ausgewiesen; Simulationen (Test-AD, Mailpit, Test-IMAP) werden gekennzeichnet. | MUSS | Testreport kennzeichnet Simulationen und nicht Ausgeführtes | TESTREPORT.md | umgesetzt, getestet |
 | TA-Z01 | Die Grundausstattung (Schale, Sys-Pflichtseiten, Anmeldung, E-Mail, Info, PWA) wird nicht neu geschrieben, sondern aus der … | SOLL | aus VAMIREO.recruiting 0.5.6 übernommen | ADR 0002 | umgesetzt, getestet |
 
-**Zusammenfassung Abschnitt 2:** 61 umgesetzt und getestet, 23 umgesetzt und nur gegen Testsysteme geprüft (Simulation), 31 umgesetzt ohne eigenen Test, 14 teilweise, 16 offen, 11 nicht zutreffend.
+**Zusammenfassung Abschnitt 2:** 62 umgesetzt und getestet, 23 umgesetzt und nur gegen Testsysteme geprüft (Simulation), 32 umgesetzt ohne eigenen Test, 13 teilweise, 15 offen, 11 nicht zutreffend.
 
 **Wesentliche Lücken der Grundausstattung** (auch in der Vorlage VAMIREO.recruiting nicht vorhanden; Vorschlag für die Vorlage, siehe ADR 0002):
 
 | Kennung | Lücke | Geplant |
 |---|---|---|
-| TA-S02 | Getrennte Rechte „Sehen“ und „Ändern“ je Sys-Seite | OE-12, Phase 0.2 |
-| TA-M08, TA-K04 | E-Mail je Benachrichtigungsart abschaltbar | Phase 0.2 |
+| TA-S02 | Getrennte Rechte „Sehen“ und „Ändern“ je Sys-Seite | nach Entscheidung OE-12 |
+| TA-M08, TA-K04 | E-Mail je Benachrichtigungsart abschaltbar | mit den ersten fachlichen Benachrichtigungen (ab 0.3) |
 | TA-SSO01–SSO10 | Gemeinsame Anmeldung über OpenID Connect | sobald der VAMIREO-Anmeldedienst existiert (OE-14) |
-| TA-B05, TA-B06 | Skripte für Installation, Update, Backup, Wiederherstellung, Deinstallation; verschlüsselte Backups | Phase 0.2 |
 | TA-C01 | Eigener Info-Punkt „Changelog“ | OE-13 |
 | TA-X07, TA-W04 | ZAP-Scan, Gerätetests | vor Freigabe |
 
@@ -324,7 +323,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 
 | ID | Anforderungen | Phase | Automatisierung | Stand |
 |---|---|---|---|---|
-| AT-01 | V-I-01–V-I-04 | 0.2 | Teil „Format und Rundlauf“ bereits automatisiert (`test_wiso_csv.py`: alle 55 Felder, Umlaute, PLZ 01234, leere Werte, Anführungszeichen, byte-gleicher Rundlauf); Wiederholimport ohne Dubletten folgt | teilweise |
+| AT-01 | V-I-01–V-I-04 | 0.2 | `test_member_import.py` und E2E mit künstlicher Datei (alle 55 Felder, Umlaute, PLZ 01234, leere Werte, Anführungszeichen): Import, Fehlerbericht, Wiederholimport ohne Dubletten, byte-gleicher Rundlauf. Abnahme mit echter Exportstruktur offen (OE-05) | umgesetzt, getestet (künstliche Datei) |
 | AT-02 | V-B-01, V-B-02 | 0.3 | pytest | offen |
 | AT-03 | V-B-04 | 0.3 | pytest mit parallelen Transaktionen | offen |
 | AT-04 | V-B-05 | 0.3 | pytest + Validator | offen |
@@ -336,6 +335,6 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | AT-10 | V-D-03, V-D-04 | 0.5 | pytest | offen |
 | AT-11 | V-K-02, V-A-01 | 0.5 | pytest | offen |
 | AT-12 | V-P-02, V-P-03, V-R-03 | 0.6 | pytest + E2E | offen |
-| AT-13 | V-R-02 | ab 0.1 | Teil „Sys-Admin ohne Fachrechte“ automatisiert (`test_sys_admin_role_contains_no_business_rights`, `test_admin_cannot_grant_roles_to_self`); Kassenprüfer und Bankfreigabe folgen | teilweise |
+| AT-13 | V-R-02 | ab 0.1 | Sys-Admin ohne Fachrechte (`test_sys_admin_role_contains_no_business_rights`, `test_admin_cannot_grant_roles_to_self`, `test_without_member_rights_everything_is_forbidden`, E2E „Admin sieht keine Mitglieder“), Leserolle ohne Ändern/Export (`test_read_only_role_cannot_change_or_export`); Kassenprüfer und Bankfreigabe folgen | teilweise |
 | AT-14 | V-X-02 | 0.9 | Skript + manuell | offen |
 | AT-15 | V-I-06, V-G-05 | 0.9 | manuell mit Auftraggeber | offen |

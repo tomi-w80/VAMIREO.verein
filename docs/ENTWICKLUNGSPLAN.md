@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.1 – Grundausstattung und Planung: umgesetzt als Version 0.1.0** (Grundausstattung nach VAMIREO.sys 1.3 aus VAMIREO.recruiting 0.5.6 übernommen, Vereinsstammdaten unter sys → Organisation, Linkliste zu anderen VAMIREO-Anwendungen, Versandprotokoll, Benachrichtigungsseite, eigene Navigationsfarbe; Lese-/Schreibmodul für das WISO-Mitgliederformat ohne Oberfläche; Architekturentscheidung Bankanbindung, freigegeben am 21.12.2026). Automatisierte Tests lokal bestanden; AD und E-Mail nur als Simulation geprüft (siehe `TESTREPORT.md`). Fachliche Funktionen fehlen noch. Nächste Phase: 0.2 – Mitglieder und WISO-Import, nach Klärung von OE-05 und OE-08. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.2 – Mitglieder und WISO-Import: umgesetzt als Version 0.2.0** (Mitglieder und Kontakte mit Ansprechpartnern, Zusatzfeldern INDIVIDUELL1–20, abgeleitetem Status, Historie, Archivierung und Nummernkreis; Mitgliederliste mit Filtern, CSV- und WISO-Export; WISO-Importassistent mit Probelauf, ART-Zuordnung, Dublettenprüfung über DBINDEX, Bericht und verlustfreiem Rückexport; Rolle Mitgliederverwaltung; Skripte für Installation, Update, verschlüsselte Sicherung, Wiederherstellung und Deinstallation). Getestet nur mit künstlichen Dateien; der Abgleich mit echten WISO-Exporten (OE-05) und die Entscheidungen OE-08 und OE-12 stehen aus. Nächste Phase: 0.3 – Beiträge und Rechnungen, nach Klärung von OE-06 und OE-09. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -35,7 +35,7 @@ flowchart LR
 | Version | Inhalt | Voraussetzungen (Entscheidungen) | Gate |
 |---|---|---|---|
 | **0.1.x** | Grundausstattung, Vereinsstammdaten, ADR Banking, Datenmodell, Rollen, WISO-Formatmodul, Planungsunterlagen, Exportanforderung an den Auftraggeber | – | **erreicht mit 0.1.0** (Navigationsfarbe und ADR 0001 freigegeben am 21.12.2026) |
-| **0.2.x** | Mitglieder und Kontakte, Ansprechpartner, Zusatzfelder (INDIVIDUELL1–20), Statusgeschichte, Mitgliederliste, Importassistent „WISO – Mitgliederstammdaten“ mit Vorschau, Mapping, Probelauf, Dublettenprüfung (Quelle + DBINDEX), Rückexport; fachliche Rechte Mitglieder; getrennte Sys-Rechte Sehen/Ändern; Skripte Installation/Update/Backup/Restore | OE-05 (Exportbeispiele, Semantik ART/AKTIVVON/AKTIVBIS), OE-08 (Nummernkreis), OE-12 | AT-01, AT-13 (Teil Mitglieder) |
+| **0.2.x** | Mitglieder und Kontakte, Ansprechpartner, Zusatzfelder (INDIVIDUELL1–20), Statusgeschichte, Mitgliederliste, Importassistent „WISO – Mitgliederstammdaten“ mit Vorschau, Mapping, Probelauf, Dublettenprüfung (Quelle + DBINDEX), Rückexport; fachliche Rechte Mitglieder; getrennte Sys-Rechte Sehen/Ändern; Skripte Installation/Update/Backup/Restore | OE-05 (Exportbeispiele, Semantik ART/AKTIVVON/AKTIVBIS), OE-08 (Nummernkreis), OE-12 | **0.2.0 umgesetzt** außer getrennten Sys-Rechten (OE-12), PDF-Liste, Gruppen/Funktionen, Anonymisierung; AT-01 mit künstlicher Datei bestanden, mit echter Struktur offen (OE-05) |
 | **0.3.x** | Beitragstarife mit Versionen, Zuordnungen, Textbausteine, Abrechnungslauf mit Vorschau und Freigabe, Rechnungen (PDF), XRechnung/ZUGFeRD, Versand über Outbox | OE-06 (Tarife, unterjährige Regeln), OE-09 (steuerliche Einordnung, Nummernkreise) | AT-02, AT-03, AT-04 |
 | **0.4.x** | Vereinskonten, Kasse, Dateiimport CAMT/MT940/CSV, Bankadapter (Simulation, danach FinTS), TAN-Workflow, SEPA-Mandate, Lastschriftstapel pain.008, offene Posten, Zahlungsausgleich | OE-04 (Bankdaten, Produktregistrierung); ADR 0001 freigegeben | AT-05 (Simulation), AT-06 |
 | **0.5.x** | Klassifikation (Kategorie → Kosten-/Erlösart → Verwendung), Buchungssplits, Belege mit Virenprüfung, Kontoauszüge, interne Umsatzübersicht, Förderprojekte und Nachweispakete, Auswertungen, Dashboard, Periodenabschluss | OE-10 (Kategorienbaum, Projekte) | AT-07 bis AT-11 |
@@ -58,7 +58,19 @@ flowchart LR
 | Planungsunterlagen | Datenmodell, Rollenmatrix, Anforderungsmatrix, offene Entscheidungen, Migrationsplan |
 | Blocker | siehe `OFFENE_ENTSCHEIDUNGEN.md`: OE-05 (WISO-Exporte) blockiert den Abschluss von 0.2; OE-04 blockiert den echten Bankabruf in 0.4 |
 
-## 4. Risiken
+## 4. Phase 0.2 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Datenmodell | Migration `20261221_0002`: Kontakte, Ansprechpartner, Nummernhistorie, Statusgeschichte, Zusatzfelddefinitionen, externe Identitäten, Importläufe und -zeilen (`DATENMODELL.md` §3) |
+| Rechte | `members.read/write/archive/export/import`, Rolle „Mitgliederverwaltung“, Systemrecht `system.association.manage`; Vergabe der Mitgliederrechte nur mit Begründung |
+| Oberfläche | verein → Mitglieder (Liste, Maske mit fünf Reitern, Export), WISO-Import; sys → Vereinseinstellungen (Nummernkreis, Zusatzfelder) |
+| WISO | Import mit Probelauf, ART-Zuordnung, drei Modi für vorhandene Einträge, Hinweise statt automatischer Zusammenführung, Übernahme ganz oder gar nicht, Bericht; Rückexport mit Formelschutz oder verlustfrei (byte-gleich zur künstlichen Testdatei) |
+| Betrieb | `scripts/install.sh`, `update.sh`, `backup.sh` (GnuPG AES-256), `restore.sh`, `uninstall.sh`; Sicherung und Wiederherstellung in der CI geprüft |
+| Nicht umgesetzt | getrennte Sys-Rechte (OE-12), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter (mit 0.3), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
+| Blocker | OE-05 für den Abgleich mit echten Exporten; OE-06 und OE-09 für Phase 0.3 |
+
+## 5. Risiken
 
 | Risiko | Auswirkung | Gegenmaßnahme |
 |---|---|---|

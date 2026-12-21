@@ -2,14 +2,14 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.1.0 (Phase 0.1 – Grundausstattung) |
+| Version | 0.2.0 (Phase 0.2 – Mitglieder und WISO-Import) |
 | Stand | 21.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export |
 
-> **Stand 0.1.0:** Diese Version enthält die Grundausstattung. Mitglieder, Beiträge, Finanzen und Auswertungen
-> folgen in den nächsten Versionen und erscheinen erst dann in der Navigation. Die Anwendung ist **nicht
-> produktionsbereit**.
+> **Stand 0.2.0:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung und den WISO-Import.
+> Beiträge, Finanzen und Auswertungen folgen in den nächsten Versionen und erscheinen erst dann in der
+> Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
 Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
@@ -89,3 +89,80 @@ VAMIREO.verein lässt sich wie eine App auf Computer, Smartphone oder Tablet ins
 - Zugriff haben nur Personen mit der passenden Rolle; jede Anfrage wird auf dem Server geprüft.
 - Geben Sie Bank-PIN, TAN und Passwörter niemals weiter – auch nicht an die Administration, per E-Mail oder in Notizfeldern. VAMIREO.verein fragt die TAN nur während eines laufenden Bankabrufs ab (ab Phase 0.4) und speichert sie nie.
 - Exporte und Ausdrucke mit Mitgliederdaten nur so lange aufbewahren wie nötig.
+- Testimporte nur mit erfundenen Daten. Echte WISO-Exporte gehören nur in die eigene Installation des Vereins, nicht in E-Mails, Tickets oder andere Dienste.
+
+## 6. Mitglieder und Kontakte
+
+**verein → Mitglieder → Mitglieder und Kontakte** (Recht `members.read`). Die Rolle **Mitgliederverwaltung** enthält alle Mitgliederrechte; Ändern, Archivieren, Exportieren und Importieren sind einzeln vergebbar (siehe Administrationshandbuch §3).
+
+VAMIREO.verein führt **Mitglieder** und **Kontakte ohne Mitgliedschaft** (z. B. Spender, Lieferanten, Partnervereine) in einem gemeinsamen Bestand. Jeder Eintrag ist eine **Person** oder eine **Organisation**.
+
+### 6.1 Liste
+
+- Oben wählen Sie **Mitglieder**, **Kontakte** oder **Alle**.
+- **Suche** findet Name, Vorname, „Vorname Nachname“, Nummer, Debitorennummer, Ort und E-Mail-Adresse; Groß- und Kleinschreibung spielen keine Rolle.
+- **Filter:** Status (mehrfach wählbar; ohne Auswahl „Alle außer archiviert“), **Fehlende Angaben** (E-Mail-Adresse, Anschrift, Geburtsdatum, Eintrittsdatum, Nummer), **Geburtstag im Monat**, **Eintritt ab/bis**. Die Filter stehen in der Adresszeile; ein Lesezeichen merkt sich also die Auswahl.
+- Ein Klick auf eine Spaltenüberschrift sortiert, ein zweiter Klick kehrt die Reihenfolge um. Je Seite erscheinen 50 Einträge.
+- **Spalten** legt fest, welche Spalten Liste und CSV-Export zeigen (gespeichert in diesem Browser).
+- Über die Kästchen links wählen Sie einzelne Einträge oder alle Einträge der Seite aus.
+
+**Status** wird aus den Daten abgeleitet und nicht von Hand gesetzt:
+
+| Status | Bedeutung |
+|---|---|
+| aktiv | Eintrittsdatum erreicht, kein Austritt oder Austritt noch nicht vorbei |
+| zukünftig | Eintrittsdatum liegt in der Zukunft |
+| ausgetreten | Austrittsdatum liegt in der Vergangenheit (das Austrittsdatum ist der letzte Tag der Mitgliedschaft) |
+| ohne Eintrittsdatum | Mitglied ohne Eintrittsdatum, z. B. nach einem Import – bitte nachtragen |
+| archiviert | aus dem laufenden Bestand genommen (siehe 6.3) |
+| Kontakt (kein Mitglied) | Kontakt ohne Mitgliedschaft |
+
+Die WISO-Felder **Aktiv von/Aktiv bis** werden übernommen und angezeigt, fließen aber noch nicht in den Status ein, bis ihre Bedeutung geklärt ist.
+
+### 6.2 Mitgliedsmaske
+
+Ein Klick auf den Namen öffnet die Maske, **Neu anlegen** eine leere Maske (Recht `members.write`). Die Reiter:
+
+- **Stammdaten:** Art (Person/Organisation), Anrede, Titel, Name, Zusatz, Anschrift, Telefon, E-Mail, Webseite, Geburtsdatum, Debitorennummer, Notizen. Die Postleitzahl bleibt Text (führende Null).
+- **Mitgliedschaft:** Mitglied ja/nein, **Nummer**, Eintritt, Austritt, Aktiv von/bis. Bei Einträgen aus WISO steht der Originalwert von ART dabei.
+- **Ansprechpartner:** beliebig viele, höchstens einer ist der **primäre Ansprechpartner**.
+- **Zusatzfelder:** die vom Verein eingerichteten Felder (WISO INDIVIDUELL1–20) mit Typprüfung (Text, Datum, Zahl, Auswahl, Ja/Nein); Pflichtfelder sind gekennzeichnet.
+- **Historie:** jede Änderung an Mitgliedschaft, Nummer und Status mit Zeitpunkt, Person, vorher, nachher und Begründung.
+
+**Nummern** sind eindeutig und werden **nie wieder vergeben**, auch nicht nach dem Archivieren. Ist ein Nummernkreis eingerichtet, setzt das Kästchen **„Nummer automatisch aus dem Nummernkreis vergeben“** die nächste freie Nummer.
+
+Haben zwei Personen denselben Eintrag gleichzeitig bearbeitet, wird das zweite Speichern abgelehnt („geändert worden“); bitte die Seite neu laden und die Änderung wiederholen.
+
+### 6.3 Archivieren statt Löschen
+
+Einträge werden nicht gelöscht, sondern **archiviert** (Recht `members.archive`, Begründung erforderlich). Archivierte Einträge sind schreibgeschützt, erscheinen nur mit dem Statusfilter „archiviert“ und lassen sich mit **Wiederherstellen** zurückholen. Das endgültige Löschen nach Ablauf der Aufbewahrungsfristen folgt mit dem Löschkonzept (siehe Datenschutzhinweise der Administration).
+
+### 6.4 Export
+
+Recht `members.export`; jeder Export wird im Audit-Protokoll vermerkt (ohne Inhalte).
+
+- **Liste als CSV** bzw. **Auswahl als CSV:** die gewählten Spalten, UTF-8, Semikolon getrennt, für Excel und LibreOffice. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, erhalten ein vorangestelltes Hochkomma, damit ein Tabellenprogramm sie nicht als Formel ausführt.
+- **WISO-Export:** Datei im Spaltenaufbau des WISO-Mitgliederexports, wahlweise für die gefilterte Liste oder die Auswahl, mit Zeichenkodierung und Datumsformat nach Wahl. Werte, die seit dem Import nicht geändert wurden, werden genau so ausgegeben, wie sie importiert wurden.
+  - **Mit Formelschutz:** zum Weiterbearbeiten in Tabellenprogrammen.
+  - **Rohdaten, verlustfrei:** ohne Formelschutz zum Einlesen in WISO; nur mit dem zusätzlichen Recht `members.import`. Diese Datei nicht in einem Tabellenprogramm öffnen.
+
+Ein PDF-Export der Liste ist noch nicht enthalten.
+
+## 7. WISO-Import
+
+**verein → Mitglieder → WISO-Import** (Recht `members.import`). Der Import liest den Mitgliederexport aus WISO Mein Verein (CSV mit den WISO-Spaltennamen). Er ändert nichts, bevor Sie ausdrücklich übernehmen.
+
+1. **Datei hochladen:** CSV-Datei (höchstens 20 MB), **Zeichenkodierung** (UTF-8, Windows-1252 oder ISO-8859-1; im Zweifel Windows-1252 für ältere WISO-Exporte) und **Datumsformat** wählen.
+2. **Probelauf:** Die Seite zeigt Dateiname, Prüfsumme, Zeilenzahl und Hinweise zur Datei, darunter die Zählung **neu anlegen, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft**. Ein Klick auf eine Zahl zeigt die betroffenen Zeilen mit Meldungen und den geplanten Änderungen (vorher/nachher).
+3. **ART zuordnen:** Jeder in der Datei vorkommende Wert von ART wird einmal einer Bedeutung zugeordnet (Mitglied oder Kontakt, Person oder Organisation). Zeilen mit nicht zugeordnetem ART bleiben „zu prüfen“. Die Zuordnung wird für den nächsten Import vorgeschlagen.
+4. **Vorhandene Einträge:** Ein Eintrag gilt als vorhanden, wenn er denselben WISO-DBINDEX hat. Für Abweichungen wählen Sie: **zur Prüfung vormerken** (Standard, nichts wird geändert), **überspringen** oder **mit Werten der Datei aktualisieren**. Nur wenn Sie es ausdrücklich ankreuzen, werden Zeilen ohne DBINDEX-Treffer über eine **gleiche Nummer** zugeordnet. Gleiche E-Mail-Adresse oder gleicher Name mit Geburtsdatum erscheinen nur als **Hinweis** und werden nie automatisch zusammengeführt.
+5. **Probelauf aktualisieren**, Ergebnis prüfen, dann **„… Einträge übernehmen“**. Die Übernahme geschieht ganz oder gar nicht. Hat sich der Bestand seit dem Probelauf geändert, wird sie abgelehnt und der Probelauf neu berechnet.
+6. **Ergebnisbericht (CSV)** bzw. **Fehlerbericht (CSV)** enthalten jede Zeile bzw. nur die problematischen Zeilen mit Meldungen.
+
+**Gut zu wissen:**
+
+- Fehlerhafte Zeilen (z. B. Austritt vor Eintritt, zu lange Werte, doppelte Nummer oder doppelter DBINDEX in der Datei, nicht lesbare Zeichen) werden nicht übernommen; alle anderen schon.
+- Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen.
+- Ein erneuter Import derselben Datei erzeugt keine Dubletten, sondern meldet die Einträge als „unverändert“.
+- **Verwerfen** löscht Probelauf und hochgeladene Datei. Nach der Übernahme bleibt die Originaldatei geschützt gespeichert, bis Sie sie mit **Originaldatei löschen** entfernen; der Bericht bleibt erhalten.
+- Fehlt im Import eine Nummer und ist ein Nummernkreis eingerichtet, vergibt der Import die nächste freie Nummer und weist im Probelauf darauf hin.

@@ -80,11 +80,15 @@ In `.env` anpassen:
 scripts/generate-secrets.sh
 ```
 
-Das Skript erzeugt `master_key`, `db_owner_password`, `db_app_password` und `redis_password` mit Zufallswerten sowie die leere Datei `kerberos.keytab` (für die Windows-Anmeldung, Administrationshandbuch §5.1; ohne Einrichtung bleibt sie leer). Vorhandene Dateien überschreibt es nie. Das Verzeichnis erhält die Rechte `0700`. Die Dateien sind `0644`, damit die Container-Benutzer sie lesen können.
+Das Skript erzeugt `master_key`, `db_owner_password`, `db_app_password`, `redis_password` und `backup_key` (Schlüssel der Datensicherungen, §5.1) mit Zufallswerten sowie die leere Datei `kerberos.keytab` (für die Windows-Anmeldung, Administrationshandbuch §5.1; ohne Einrichtung bleibt sie leer). Vorhandene Dateien überschreibt es nie. Das Verzeichnis erhält die Rechte `0700`. Die Dateien sind `0644`, damit die Container-Benutzer sie lesen können.
 
 > **Master-Key sichern.** Mit dem Master-Key sind das LDAP-Bind-Passwort, das SMTP-Passwort und die MFA-Geheimnisse verschlüsselt. Geht er verloren, müssen diese neu eingerichtet werden. Den Schlüssel getrennt von den Datensicherungen aufbewahren.
 
+> **Sicherungsschlüssel sichern.** `secrets/backup_key` (Rechte `0600`) verschlüsselt jede Datensicherung. Ohne ihn lässt sich keine Sicherung wiederherstellen. Eine Kopie gehört an einen getrennten, geschützten Ort (z. B. Tresor oder Passwortverwaltung des Vereins), nicht neben die Sicherungsdateien.
+
 ### 3.3 Images bauen und starten
+
+Kurzweg: `scripts/install.sh` legt `.env` aus `.env.example` an (falls nicht vorhanden), erzeugt fehlende Secrets, baut die Images, startet den Stack und wartet, bis alle Dienste betriebsbereit sind. Vorhandene Daten und Secrets bleiben unverändert. Einzeln geht es so:
 
 ```bash
 docker compose build
@@ -99,11 +103,11 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.1.0 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.2.0 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.1.0 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.2.0 .
 ```
 
 Kontrolle:
@@ -172,8 +176,59 @@ Unverschlüsselte Verbindungen und das Abschalten der Zertifikatsprüfung sind n
 | Starten | `docker compose start` |
 | Integrität des Audit-Protokolls prüfen | `docker compose exec backend verein-cli verify-audit` |
 | Alte Audit-Einträge entfernen (Vorschau, dann ausführen) | `docker compose run --rm migrate verein-cli purge-audit-log --dry-run` bzw. ohne `--dry-run` |
+| Datensicherung | `scripts/backup.sh` (§5.1) |
+| Wiederherstellung | `scripts/restore.sh DATEI` (§5.2) |
+| Update | `scripts/update.sh` (§5.3) |
+| Deinstallation | `scripts/uninstall.sh` (§5.4) |
 
 Technische Protokolle enthalten keine Mitgliederdaten und keine Passwörter.
+
+Alle Skripte lesen `.env` und berücksichtigen `COMPOSE_PROJECT_NAME`, `VEREIN_SECRETS_DIR` und `VEREIN_BACKUP_DIR`. Weitere Compose-Dateien (z. B. für eigene Anpassungen) werden über `VEREIN_COMPOSE_FILES` übergeben, etwa `VEREIN_COMPOSE_FILES="-f compose.yaml -f compose.override.yaml"`.
+
+### 5.1 Datensicherung
+
+```bash
+scripts/backup.sh
+```
+
+Die Sicherung läuft bei laufendem Betrieb. Sie enthält die Datenbank (`pg_dump`, Custom-Format) und die Dokumentablage (Volume `documents`) sowie ein Manifest mit Version, Migrationsstand, Zeitpunkt (UTC) und Prüfsummen. Das Ganze wird mit `secrets/backup_key` symmetrisch verschlüsselt (GnuPG, AES-256) und als `backups/verein-<Zeitpunkt>-v<Version>.tar.gpg` mit den Rechten `0600` abgelegt (anderer Ort: `VEREIN_BACKUP_DIR`). Die Skripte brauchen auf dem Host `docker`, `gpg`, `tar` und `sha256sum`.
+
+- **Nicht enthalten** sind die Secrets (Master-Key, Datenbank-Passwörter, Sicherungsschlüssel). Sie werden getrennt gesichert (§3.2).
+- Die Sicherungen bitte regelmäßig (z. B. täglich per Zeitplan des Hosts) erstellen und an einen getrennten Ort kopieren. Alte Sicherungen löscht das Skript nicht; Aufbewahrungsfristen legt der Verein fest (`DATENSCHUTZ.md`).
+- Wiederherstellung regelmäßig auf einem Testsystem üben (TA-B06).
+
+### 5.2 Wiederherstellung
+
+```bash
+scripts/restore.sh backups/verein-20261221T101801Z-v0.2.0.tar.gpg
+```
+
+Ablauf:
+
+1. Die Sicherung wird entschlüsselt und anhand der Prüfsummen geprüft. Bei falschem Schlüssel oder beschädigter Datei bricht das Skript ab, ohne etwas zu verändern.
+2. Eine Sicherung aus einer **neueren** Version wird abgelehnt; zuerst diese Version bereitstellen.
+3. Nach Eingabe von `WIEDERHERSTELLEN` werden die laufenden Anwendungsdienste gestoppt, die Datenbank neu angelegt und eingespielt und die Dokumentablage ersetzt. **Alle seit der Sicherung erfassten Daten gehen dabei verloren.**
+4. Die zuvor laufenden Dienste starten wieder; der Dienst `migrate` bringt eine ältere Sicherung auf den aktuellen Datenbankstand. Das Skript zeigt die Dauer an.
+
+Ohne Terminal (z. B. in Skripten) ist `--yes` nötig: `scripts/restore.sh --yes DATEI`. Gemessene Dauer im automatisierten Test: siehe `TESTREPORT.md`.
+
+### 5.3 Update
+
+Zuerst die neue Version bereitstellen (z. B. `git pull` oder neues Release-Archiv entpacken), dann:
+
+```bash
+scripts/update.sh
+```
+
+Das Skript ergänzt fehlende Secrets einer neuen Version (vorhandene bleiben unverändert), erstellt eine Sicherung (§5.1; nur mit `--no-backup` entfällt sie), baut die Images neu und startet den Stack. Die Datenbankmigrationen laufen automatisch, sind vorwärtsgerichtet und verlustfrei. Rückweg bei Problemen: vorherige Version bereitstellen und `scripts/restore.sh` mit der eben erstellten Sicherung ausführen.
+
+### 5.4 Deinstallation
+
+```bash
+scripts/uninstall.sh
+```
+
+Entfernt Container und Netze; Datenbank und Dokumente (Volumes) bleiben erhalten. Erst `scripts/uninstall.sh --purge-data` löscht nach Eingabe von `ENDGUELTIG-LOESCHEN` auch die Volumes – endgültig. Vorher ist eine aktuelle Sicherung Pflicht, und die Löschung des Datenbestands bedarf der Freigabe des Vereins. Secrets und Sicherungen löscht das Skript nie; es nennt ihre Ablageorte.
 
 ## 6. Nur für Test- und Entwicklungsumgebungen
 
@@ -186,6 +241,5 @@ Das Test-AD ist ein Samba-Container mit fiktiven Konten und einer eigenen Test-C
 
 ## 7. Noch nicht enthalten (folgt laut Entwicklungsplan)
 
-- Skripte für Update, Backup, Wiederherstellung und Deinstallation (Phase 0.2, TA-B05). Bis dahin: Datenbank **und** Volume `documents` gemeinsam sichern; den Master-Key getrennt aufbewahren.
-- Fachliche Funktionen (Mitglieder ab 0.2, Beiträge ab 0.3, Banken ab 0.4).
-- Keine Verbindung zu Banken: Die Bankanbindung wird erst nach Freigabe von ADR 0001 umgesetzt.
+- Fachliche Funktionen ab Phase 0.3 (Beiträge und Rechnungen) bzw. 0.4 (Banken).
+- Keine Verbindung zu Banken: Die Architektur nach ADR 0001 ist freigegeben; die Anbindung folgt in Phase 0.4, Echtbanktests nur nach gesonderter Freigabe.

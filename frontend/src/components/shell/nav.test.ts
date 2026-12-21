@@ -24,6 +24,7 @@ describe("Navigation", () => {
       "Benutzer und Rechte",
       "Organisation",
       "Anbindungen",
+      "Vereinseinstellungen",
       "System",
       "Info",
     ]);

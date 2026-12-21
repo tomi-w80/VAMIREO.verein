@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.1.0 (Phase 0.1 – Grundausstattung) |
+| Version | 0.2.0 (Phase 0.2 – Mitglieder und WISO-Import) |
 | Stand | 21.12.2026 |
 | Umfang | Benutzer, Rollen, Organisation (Vereinsstammdaten, Logo), Verzeichnisdienst und Windows-Anmeldung, E-Mail-Versand, Versandprotokoll, E-Mail-Vorlagen, Einstellungen, Audit-Protokoll, Systeminformationen, Update-Mitteilungen. Fachliche Einstellungen (Rechnungsparameter, Banking, Importprofile, Portal) folgen mit ihren Phasen. |
 
@@ -17,14 +17,15 @@ Oben in der Seitennavigation wechseln Sie zwischen **verein** (Vereinsarbeit) un
 | Benutzer und Rechte | Benutzer, Rollen und Rechte |
 | Organisation | Organisation |
 | Anbindungen | Verzeichnisdienst (LDAP), E-Mail-Versand, Versandprotokoll, E-Mail-Vorlagen |
+| Vereinseinstellungen | Nummern und Zusatzfelder |
 | System | Einstellungen, Audit-Protokoll, Systeminformationen |
 | Info | Software-Info, Handbuch |
 
-Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht nur, wer mindestens eine Verwaltungsseite öffnen darf. Wer ausschließlich Verwaltungsrechte hat, landet nach der Anmeldung direkt in sys. Ab Phase 0.2 kommt zwischen „Anbindungen“ und „System“ die Gruppe **Vereinseinstellungen** hinzu.
+Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht nur, wer mindestens eine Verwaltungsseite öffnen darf. Wer ausschließlich Verwaltungsrechte hat, landet nach der Anmeldung direkt in sys. Die Gruppe **Vereinseinstellungen** enthält die vereinsspezifischen Verwaltungsseiten; sie steht nach der Systemvorgabe zwischen „Anbindungen“ und „System“. Weitere Seiten (Rechnungsparameter, Banking, Portal) folgen mit ihren Phasen.
 
 ## 1. Grundsätze
 
-- **Administration hat keine fachlichen Rechte.** Die Rolle „Systemadministration“ erlaubt die technische Verwaltung, aber keinen Zugriff auf Mitglieder-, Beitrags- oder Finanzdaten. Wer diese bearbeiten soll, braucht eine fachliche Rolle (ab Phase 0.2).
+- **Administration hat keine fachlichen Rechte.** Die Rolle „Systemadministration“ erlaubt die technische Verwaltung, aber keinen Zugriff auf Mitglieder-, Beitrags- oder Finanzdaten. Wer diese bearbeiten soll, braucht eine fachliche Rolle, z. B. „Mitgliederverwaltung“. Die Vereinseinstellungen (Nummernkreis, Zusatzfelder) enthalten keine Mitgliederdaten und gehören deshalb zur Administration.
 - **Neue Benutzer haben keine Rechte** – lokal angelegte Konten ebenso wie Konten, die bei der ersten AD-Anmeldung entstehen.
 - **Keine Selbstvergabe.** Niemand kann sich selbst Rollen zuweisen oder eine Rolle ändern, die er selbst innehat.
 - **Administration nur mit lokalen Konten.** Rollen mit Systemrechten lassen sich nur lokalen Konten zuweisen; so bleibt die Verwaltung auch bei einem AD-Ausfall möglich. Fachliche Rollen dürfen AD-Konten erhalten.
@@ -58,9 +59,22 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 
 | Rolle | Zweck |
 |---|---|
-| Systemadministration | Technische Verwaltung (Benutzer, Rollen, Organisation, Anbindungen, Einstellungen, Vorlagen, Audit-Protokoll), keine fachlichen Rechte |
+| Systemadministration | Technische Verwaltung (Benutzer, Rollen, Organisation, Anbindungen, Vereinseinstellungen, Einstellungen, Vorlagen, Audit-Protokoll), keine fachlichen Rechte |
+| Mitgliederverwaltung | Mitglieder und Kontakte ansehen, anlegen, ändern, archivieren, exportieren und aus WISO importieren |
 
-Eigene Rollen lassen sich aus den Einzelrechten des Katalogs zusammenstellen. Version 0.1.0 enthält nur Verwaltungsrechte; die fachlichen Rechte und Standardrollen (Mitgliederverwaltung, Vorstand, Schatzmeister, Kassenprüfung …) kommen mit den Phasen, in denen ihre Funktionen fertig sind. Den geplanten Katalog zeigt `ROLLEN_RECHTE.md`.
+**Fachliche Rechte (Mitglieder):**
+
+| Recht | Erlaubt |
+|---|---|
+| `members.read` | Liste und Mitgliedsmaske ansehen |
+| `members.write` | anlegen und ändern |
+| `members.archive` | archivieren und wiederherstellen |
+| `members.export` | CSV-Export und WISO-Export mit Formelschutz |
+| `members.import` | WISO-Import sowie WISO-Export als Rohdaten (verlustfrei, ohne Formelschutz) |
+
+Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rolle „Mitgliederverwaltung“ wird nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
+
+Eigene Rollen lassen sich aus den Einzelrechten des Katalogs zusammenstellen. Weitere fachliche Rechte und Standardrollen (Vorstand, Schatzmeister, Kassenprüfung …) kommen mit den Phasen, in denen ihre Funktionen fertig sind. Den geplanten Katalog zeigt `ROLLEN_RECHTE.md`. Bestehende Rollen werden bei einem Update nie verändert; neue Standardrollen werden nur ergänzt.
 
 **Geltungsbereich:** Jede Zuweisung gilt für den **gesamten Verein** (eine Installation je Verein). Optional kann ein Ablaufdatum gesetzt werden. Vergabe und Entzug wirken bei der nächsten Anfrage der betroffenen Person, ohne neue Anmeldung.
 
@@ -247,9 +261,34 @@ VAMIREO.verein informiert alle Mitarbeitenden per E-Mail, sobald eine neue Versi
 - **Software-Info:** Version, Projektstatus und die Änderungen je Version. Quelle sind `VERSION`, `docs/ENTWICKLUNGSPLAN.md` und `CHANGELOG.md`; sie werden beim Bau übernommen und passen immer zur installierten Version.
 - **Handbuch:** Benutzerhandbuch und Administrationshandbuch (nur mit Verwaltungsrechten) mit Inhaltsverzeichnis, **Suche** über beide Handbücher und **Druckansicht**. Die Suche läuft im Browser; Suchbegriffe werden nicht an den Server gesendet.
 
-## 14. Noch nicht enthalten
+## 14. Vereinseinstellungen: Nummern und Zusatzfelder
 
-- Skripte für Update, Backup, Wiederherstellung und Deinstallation (Phase 0.2). Bis dahin Datenbank und Volume `documents` gemeinsam sichern, den Master-Key getrennt.
+**sys → Vereinseinstellungen → Nummern und Zusatzfelder** (Recht `system.association.manage`, in der Rolle „Systemadministration“ enthalten). Die Seite enthält keine Mitgliederdaten.
+
+**Mitgliedsnummernkreis**
+
+| Feld | Bedeutung |
+|---|---|
+| Automatische Vergabe anbieten | Zeigt in der Mitgliedsmaske „Nummer automatisch aus dem Nummernkreis vergeben“; der WISO-Import vergibt dann Nummern für Zeilen ohne Nummer. Ohne Häkchen werden Nummern nur von Hand eingetragen. |
+| Präfix | optional, Buchstaben, Ziffern, Bindestrich (z. B. `M`) |
+| Nächste Nummer | Startwert; belegte Nummern werden übersprungen |
+| Mindeststellen | mit führenden Nullen auffüllen (z. B. 4 → `M0007`) |
+
+Die Vorschau zeigt die nächste Nummer. **Einmal vergebene Nummern werden nie wiederverwendet**, auch nicht nach Archivierung oder Änderung. Der Verein hat über den Nummernkreis noch nicht entschieden (OE-08); bis dahin gilt der Vorschlag: Nummern aus WISO bleiben erhalten, neue Nummern werden manuell oder fortlaufend vergeben.
+
+**Zusatzfelder (WISO INDIVIDUELL1–20)**
+
+Die 20 freien Felder aus WISO werden hier beschrieben: **Beschriftung**, **Typ** (Text, Datum, Zahl, Auswahl, Ja/Nein), bei Auswahl die **Auswahlwerte** (ein Wert je Zeile), **Pflichtfeld** und **In der Mitgliedsmaske anzeigen**.
+
+- Ausgeblendete Felder erscheinen in der Mitgliedsmaske nur noch, wenn ein Wert vorhanden ist; die Werte bleiben gespeichert und gehen beim WISO-Export mit hinaus.
+- Ein **Typwechsel** ist nur möglich, wenn alle vorhandenen Werte zum neuen Typ passen; sonst nennt die Meldung die Anzahl der abweichenden Einträge (ohne Inhalte).
+- Pflichtfelder gelten beim Speichern in der Mitgliedsmaske. Der Import übernimmt Werte, die nicht zum Typ passen, unverändert als Originalwert und weist im Probelauf darauf hin.
+
+## 15. Noch nicht enthalten
+
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
-- Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (Phase 0.2).
-- Fachliche Verwaltungsseiten (Vereinseinstellungen: Rechnungsparameter, Banking, Importprofile, Portal).
+- Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
+- Weitere Vereinseinstellungen: Rechnungsparameter, Banking, Importprofile, Portal (ab Phase 0.3).
+- Gruppen und Funktionen von Mitgliedern, Beitragsarten, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
+
+Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

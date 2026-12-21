@@ -6,11 +6,15 @@ import { Loading } from "./components/ui";
 import { AccountPage } from "./pages/AccountPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage, MfaSetupPage, MfaVerifyPage, PasswordChangePage } from "./pages/LoginPage";
+import { AssociationPage } from "./pages/admin/AssociationPage";
 import { AuditPage } from "./pages/admin/AuditPage";
 import { LdapPage } from "./pages/admin/LdapPage";
 import { MailLogPage } from "./pages/admin/MailLogPage";
 import { OrganizationPage } from "./pages/admin/OrganizationPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
+import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
+import { MemberPage } from "./pages/members/MemberPage";
+import { MembersPage } from "./pages/members/MembersPage";
 import { RolesPage } from "./pages/admin/RolesPage";
 import { SettingsPage } from "./pages/admin/SettingsPage";
 import { SystemPage } from "./pages/admin/SystemPage";
@@ -60,6 +64,54 @@ export function App() {
             <Suspense fallback={<Loading />}>
               <HandbookPage />
             </Suspense>
+          }
+        />
+        <Route
+          path="mitglieder"
+          element={
+            <Guard perm="members.read">
+              <MembersPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/neu"
+          element={
+            <Guard perm="members.write">
+              <MemberPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/import"
+          element={
+            <Guard perm="members.import">
+              <ImportListPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/import/:id"
+          element={
+            <Guard perm="members.import">
+              <ImportBatchPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/:id"
+          element={
+            <Guard perm="members.read">
+              <MemberPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/verein"
+          element={
+            <Guard perm="system.association.manage">
+              <AssociationPage />
+            </Guard>
           }
         />
         <Route

@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.1.0 |
+| Stand | 21.12.2026, Version 0.2.0 |
 | Grundlagen | VAMIREO.sys Abschnitt 13 (TA-T01–T03), Pflichtenheft §14 (AT-01 bis AT-15, Definition of Done) |
 | Ergebnisse | `TESTREPORT.md` |
 
@@ -89,6 +89,16 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Navigation, Info, Kontrast | `nav.test.ts`, `info.test.ts`, `contrast.test.ts`, `format.test.ts` | TA-N03, TA-N06, TA-S01, TA-SI01, TA-H04, TA-F02 |
 | Oberfläche Ende-zu-Ende | `e2e/tests/grundausstattung.spec.ts` (5 Tests mit axe) | TA-G08, TA-K01, TA-P03, TA-O02, TA-Q01–Q04, TA-M06, TA-BN01, TA-D01 |
 
+## 4a. Tests der Phase 0.2
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Mitgliederrechte | `test_members.py`: ohne Recht alles 403, Leserolle, Begründungspflicht, Rohdatenexport nur mit Importrecht, Vereinseinstellungen nur mit Systemrecht | V-R-02, TA-A04, AT-13 (Teil) |
+| Mitglieder | `test_members.py`: Anlegen/Ändern mit Ansprechpartnern und Zusatzfeldern, Feldfehler, Nummern eindeutig und nie wiederverwendet, Nummernkreis, Status, Archiv/Wiederherstellen mit Historie, Audit ohne Personendaten, Zusatzfeldtypen, Liste, CSV-Formelschutz | V-M-01–V-M-03, V-X-03, TA-G07 |
+| WISO-Import | `test_member_import.py` (13 Tests): AT-01 mit künstlicher Datei byte-gleich, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
+| Oberfläche | E2E: Vereinseinstellungen, Rollenvergabe mit Begründung, WISO-Import mit ART-Zuordnung und Wiederholimport, WISO-Export, Mitgliederliste und -maske mit axe auf allen Reitern, dunkler Modus | V-M-01, V-M-02, TA-F01 |
+| Sicherung und Wiederherstellung | CI-Schritt im Compose-Stack: Sicherung, Daten und Dokumente ändern, Wiederherstellung, Prüfsumme der Kontakte und Dokumente vergleichen, Bereitschaft prüfen; lokal zusätzlich falscher Schlüssel und Abbruch ohne Terminal | TA-B05, TA-B06, V-X-02 (Teil) |
+
 ### 4.1 Prüffälle WISO-Format (Auszug)
 
 | Fall | Erwartung |
@@ -109,7 +119,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 
 | Phase | Tests |
 |---|---|
-| 0.2 | AT-01 vollständig (Import, Wiederholimport ohne Dubletten, Fehlerbericht, Rückexport aus der Datenbank), Rechte Mitglieder, Backup/Restore-Skript |
+| 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
 | 0.3 | AT-02, AT-03 (parallele Läufe, Worker-Wiederholung), AT-04 (XRechnung/ZUGFeRD mit Validator) |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
 | 0.5 | AT-07 bis AT-11 |

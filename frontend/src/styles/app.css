@@ -1082,6 +1082,15 @@ div.subform {
 a.stat:hover {
   border-color: var(--brand);
 }
+button.stat {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.stat[aria-pressed="true"] {
+  outline: 3px solid var(--brand);
+  outline-offset: -1px;
+}
 .stat.warn {
   background: var(--warn-bg);
 }
@@ -1295,6 +1304,23 @@ input.num {
   text-decoration: none;
   border-bottom: 3px solid transparent;
   margin-bottom: -1px;
+}
+.tabs button {
+  font: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  padding: 8px 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+.tabs button.active {
+  border-bottom-color: var(--brand);
+  font-weight: 600;
+}
+.tabs button:hover {
+  background: var(--surface-2);
 }
 .tabs a.active {
   border-bottom-color: var(--brand);

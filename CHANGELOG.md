@@ -5,6 +5,44 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-12-21
+
+Phase 0.2: Mitglieder und Kontakte, WISO-Import und Betriebsskripte. **Nicht produktionsbereit.** Der WISO-Import ist nur mit einer künstlichen Datei geprüft; der Abgleich mit echten WISO-Exporten steht aus (offene Entscheidung OE-05).
+
+### Hinzugefügt
+
+- **Mitglieder und Kontakte** (verein → Mitglieder): Mitglieder und Kontakte ohne Mitgliedschaft (z. B. Spender, Lieferanten), jeweils als Person oder Organisation. Liste mit Suche, Sortierung, wählbaren Spalten und Filtern für Status, fehlende Angaben, Geburtstagsmonat und Eintrittsdatum; Auswahl mehrerer Einträge.
+- **Mitgliedsmaske** mit den Reitern Stammdaten, Mitgliedschaft, Ansprechpartner (mehrere, einer primär), Zusatzfelder und Historie. Der Status (aktiv, zukünftig, ausgetreten, ohne Eintrittsdatum, archiviert) ergibt sich aus Eintritt, Austritt und Archivierung.
+- **Mitgliedsnummern** sind eindeutig und werden nie wiederverwendet. Optional automatische Vergabe aus einem Nummernkreis.
+- **Archivieren statt Löschen** mit Begründung und Wiederherstellen.
+- **Export:** Liste oder Auswahl als CSV (mit Schutz vor Formeln in Tabellenprogrammen) und WISO-Export. Als verlustfreie Rohdaten nur mit dem Importrecht.
+- **WISO-Import** (verein → Mitglieder → WISO-Import):
+  - Hochladen, rein lesender Probelauf mit Vorschau vorher/nachher und Zuordnung der ART-Werte.
+  - Wahl, wie mit vorhandenen Einträgen verfahren wird.
+  - Übernahme ganz oder gar nicht, Ergebnis- und Fehlerbericht als CSV.
+  - Ein erneuter Import erzeugt keine Dubletten. Unveränderte Werte gehen beim WISO-Export genau so hinaus, wie sie kamen.
+- **sys → Vereinseinstellungen → Nummern und Zusatzfelder:** Mitgliedsnummernkreis sowie Beschriftung, Typ und Pflichtstatus der Zusatzfelder INDIVIDUELL1–20.
+- **Rolle „Mitgliederverwaltung“** und einzelne Rechte zum Ansehen, Ändern, Archivieren, Exportieren und Importieren. Die Vergabe verlangt eine Begründung. Die Administration hat weiterhin keinen Zugriff auf Mitgliederdaten.
+- **Betriebsskripte:**
+  - `scripts/install.sh`, `scripts/update.sh` (mit Sicherung vorab) und `scripts/uninstall.sh` (Daten bleiben ohne ausdrückliche Bestätigung erhalten).
+  - `scripts/backup.sh`: verschlüsselte Sicherung von Datenbank und Dokumenten.
+  - `scripts/restore.sh`: Wiederherstellung mit Prüfung der Prüfsummen.
+
+### Geändert
+
+- `scripts/generate-secrets.sh` erzeugt zusätzlich den Sicherungsschlüssel `secrets/backup_key`.
+- Die Sys-Navigation hat die neue Gruppe „Vereinseinstellungen“ zwischen „Anbindungen“ und „System“.
+
+### Technik
+
+- Datenbankmigration `20261221_0002`: Kontakte, Ansprechpartner, Nummernhistorie, Statusgeschichte, Zusatzfelddefinitionen, externe Kennungen (Quelle + DBINDEX), Importläufe und Importzeilen. Die bestehende Rolle „Systemadministration“ erhält das neue Recht für die Vereinseinstellungen; andere Rollen bleiben unverändert.
+- Die CI prüft Sicherung und Wiederherstellung im vollständigen Compose-Stack.
+
+### Hinweise zum Update
+
+- Update mit `scripts/update.sh`. Das Skript legt den neuen Sicherungsschlüssel `secrets/backup_key` an, falls er fehlt, und sichert vor dem Update. **Den Schlüssel getrennt aufbewahren**; ohne ihn lassen sich Sicherungen nicht wiederherstellen.
+- Die Migration ergänzt nur Tabellen; vorhandene Daten bleiben unverändert.
+
 ## [0.1.0] – 2026-12-21
 
 Erste Fassung von VAMIREO.verein: Grundausstattung nach der VAMIREO-Systemvorgabe (Fassung 1.3), Planungsunterlagen und Vorarbeiten für die Mitgliederübernahme. **Nicht produktionsbereit.** Mitglieder, Beiträge und Finanzen sind noch nicht enthalten. Active Directory und E-Mail-Versand sind nur gegen Testsysteme geprüft (Simulation).

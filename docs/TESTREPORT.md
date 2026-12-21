@@ -3,6 +3,67 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.2.0 – 21.12.2026
+
+**Umgebung:** wie 0.1.0 (Entwicklungscontainer, Python 3.12, Node 22, PostgreSQL 17 und Redis als Container,
+Samba-Test-AD, Playwright mit Chromium). Lauf am 21.12.2026, 10:15–10:35 UTC. Testdaten ausschließlich künstlich
+(`backend/tests/fixtures/wiso/mitglieder_fiktiv.csv` und in den Tests erzeugte Werte).
+
+### Ergebnisse
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend Unit | `pytest tests/unit` | **59 bestanden** | |
+| Backend API | `pytest tests/api` | **91 bestanden** | davon neu: 16 Mitglieder, 13 WISO-Import; echte PostgreSQL 17; E-Mail gegen lokalen SMTP-Testserver (**Simulation**) |
+| LDAP und Windows-Anmeldung | `pytest tests/ldap` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **33 bestanden** | gegen Samba-Test-AD (**Simulation**) |
+| Backend gesamt | `pytest -q -rs` | **183 bestanden, 0 übersprungen, 0 fehlgeschlagen** | |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (88 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b --noEmit`, `vitest run`, `vite build` | bestanden; **37 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **8 bestanden** | gegen uvicorn und `vite preview`, **nicht** über nginx (in der CI über nginx) |
+| Shell-Skripte | `shellcheck scripts/*.sh` | neue Skripte ohne Befund | drei ältere Hinweise in `check-parallel.sh` unverändert |
+| Sicherung und Wiederherstellung (lokal) | `scripts/backup.sh`, `scripts/restore.sh` | bestanden | siehe unten |
+
+**Sicherung und Wiederherstellung lokal:** Weil die Debian-Paketquellen in dieser Umgebung nicht erreichbar sind,
+ließen sich die Anwendungs-Images nicht bauen. Geprüft wurde deshalb gegen einen Ersatz-Stack aus `compose.yaml`
+mit echter PostgreSQL 17 und einem einfachen Python-Container an Stelle des Backends (nur für Dateizugriff):
+
+- Sicherung erstellt, Datei verschlüsselt mit Rechten `0600` (24 KB, 1 s).
+- Falscher Schlüssel: Abbruch „lässt sich nicht entschlüsseln“, nichts verändert.
+- Ohne `--yes` und ohne Terminal: Abbruch vor jeder Änderung.
+- Wiederherstellung nach Änderung von Datenbank und Dokumenten: Datenbank und Dokumentablage wieder im
+  Sicherungsstand, verschobene und neue Dateien entfernt; Anwendungsrolle hat wieder Zugriff; **Dauer 15 s**.
+
+Der vollständige Test mit den echten Images läuft als CI-Schritt „Sicherung und Wiederherstellung“ im
+Compose-Stack nach den Browser-Tests. Sein Ergebnis wird nach dem CI-Lauf hier nachgetragen.
+
+**Korrekturen während der Tests:** Der Mitglieder-Export im WISO-Format war nur über die Schnittstelle erreichbar;
+er hat jetzt einen Dialog in der Mitgliederliste (mit E2E-Test). Der Menüpunkt „Vereinseinstellungen“ stand in der
+Gruppe „Organisation“; nach TA §5.1 gehören anwendungseigene Seiten in eine eigene Gruppe zwischen „Anbindungen“
+und „System“ – verschoben, Navigationstests angepasst.
+
+### E2E-Tests im Einzelnen (neu in 0.2.0)
+
+| Test | Prüft |
+|---|---|
+| Vereinseinstellungen und fachliches Konto | Nummernkreis und Zusatzfeld speichern, axe; Admin sieht keine Mitglieder; lokales Konto anlegen, Rolle „Mitgliederverwaltung“ mit Begründung zuweisen |
+| WISO-Import | Upload der künstlichen Datei, ART-Zuordnung, Probelauf, Übernahme von 4 Einträgen, Wiederholimport „4 unverändert“, axe |
+| Mitgliederliste und -maske | WISO-Export-Dialog mit Download (DBINDEX, Umlaute), Suche, Ort ändern, alle Reiter mit axe, Archivieren mit Begründung, neues Mitglied mit Nummer 100 aus dem Nummernkreis, dunkler Modus |
+
+### Nicht ausgeführt
+
+| Prüfung | Grund | Wann |
+|---|---|---|
+| Import echter WISO-Exporte | Beispieldateien stehen aus (OE-05); echte Mitgliederdaten werden nicht verwendet | nach OE-05 |
+| Installation, Update und Deinstallation per Skript | Images in dieser Umgebung nicht baubar; nur Review und shellcheck | CI bzw. Testsystem des Vereins |
+| Restore nach Bankimport und Beitragslauf (AT-14) | Funktionen fehlen noch | 0.9 |
+| Eigener Test der Sicherheits-Header | noch kein Test | offen |
+| OWASP ZAP, Gerätetests, AD und Mailserver des Vereins | wie 0.1.0 | wie 0.1.0 |
+
+### Bewertung
+
+Mitglieder, WISO-Import und Betriebsskripte sind automatisiert geprüft, der Import jedoch nur mit künstlichen
+Daten. Die Anwendung ist **nicht produktionsbereit**.
+
 ## Version 0.1.0 – 21.12.2026
 
 **Umgebung:** Entwicklungscontainer (Linux), Python 3.12.3, Node 22, PostgreSQL 17.12 (Container), Redis
@@ -66,7 +127,7 @@ Damit liefen die Browser-Tests in der CI auch über nginx. Die Sicherheits-Heade
 | Gerätetests der App-Installation (TA-W04) | keine Geräte in dieser Umgebung | 0.9 |
 | AD des Vereins, Terminalserver mit Windows-Anmeldung | Zugang beim Auftraggeber | Testumgebung des Auftraggebers |
 | Mailserver des Vereins | Zugang beim Auftraggeber | Testumgebung des Auftraggebers |
-| Backup und Wiederherstellung (TA-B06, AT-14) | Skripte fehlen noch | Phase 0.2 |
+| Backup und Wiederherstellung (TA-B06, AT-14) | Skripte fehlen noch | Phase 0.2 (umgesetzt in 0.2.0) |
 | Bankanbindung (AT-05) | noch nicht umgesetzt; keine Verbindung zu Banken | ab 0.4 (Simulation), real nur nach Freigabe |
 
 ### Bewertung

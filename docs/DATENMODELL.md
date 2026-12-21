@@ -2,8 +2,8 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.1.0 |
-| Schema | Alembic-Migration `20261221_0001` (Grundausstattung) |
+| Stand | 21.12.2026, Version 0.2.0 |
+| Schema | Alembic-Migrationen `20261221_0001` (Grundausstattung), `20261221_0002` (Mitglieder und Import) |
 | Grundlage | Pflichtenheft §12 (fachlicher Mindestentwurf), VAMIREO.sys |
 
 ## 1. Regeln für alle Tabellen
@@ -56,19 +56,44 @@ Steuernummer, USt-IdNr., Freistellungsbescheid (Datum, Hinweis), Gläubiger-ID (
 Beginn des Geschäftsjahres (Monat). Brief-/Rechnungskopf, bevorzugtes Vereinskonto und Rechnungsnummernkreis
 kommen mit 0.3/0.4 als eigene Felder bzw. Tabellen hinzu.
 
-## 3. Fachliches Modell (Entwurf, umgesetzt ab 0.2)
-
-Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
-Migration an und aktualisiert diesen Abschnitt.
+## 3. Mitglieder und Import (umgesetzt in 0.2.0)
 
 ```mermaid
 erDiagram
-  contacts ||--o| members : "ist Mitglied"
   contacts ||--o{ contact_persons : Ansprechpartner
-  members ||--o{ member_status_history : Statusgeschichte
+  contacts ||--o{ member_status_history : Historie
+  contacts ||--o{ number_history : "vergebene Nummern"
   contacts ||--o{ external_identities : "Quelle + externe ID"
   import_batches ||--o{ import_rows : Zeilen
   import_rows }o--o| contacts : "erzeugt/aktualisiert"
+  custom_field_defs ||--o{ contacts : "beschreibt INDIVIDUELL1–20"
+```
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `contacts` | Mitglieder und Kontakte ohne Mitgliedschaft in einer Tabelle: `kind` (Person/Organisation), `is_member`, `number`, Debitorennummer, Anrede bis Webseite als Text, Geburts-, Eintritts-, Austritts-, AKTIVVON-/AKTIVBIS-Datum, Notizen, `art_raw` (ART-Originalwert), `custom_values` (JSON, Schlüssel `"1"`–`"20"`), Archivierung (Zeitpunkt, Person, Begründung), `version` | Nummer eindeutig (Teilindex, nur wenn gesetzt); Austritt nicht vor Eintritt (Check); PLZ als Text; Status wird abgeleitet, nicht gespeichert; kein Löschen, nur Archivieren |
+| `contact_persons` | Ansprechpartner (die zehn WISO-Felder, zusätzlich Funktion, Reihenfolge) | höchstens ein primärer je Kontakt (Teilindex) |
+| `number_history` | jede je vergebene Nummer mit Kontakt und Herkunft (manuell, automatisch, Import) | Primärschlüssel ist die Nummer: eine Nummer gehört für immer zu genau einem Kontakt, wird nie wiederverwendet |
+| `member_status_history` | Änderungen an Mitgliedschaft, Nummer, Eintritt, Austritt, Aktiv von/bis, Archivierung | Zeitpunkt (UTC), Person, vorher, nachher, Begründung, ggf. Importlauf |
+| `custom_field_defs` | Beschreibung der Zusatzfelder 1–20: Beschriftung, Typ, Pflicht, Auswahlwerte, aktiv | Typwechsel nur, wenn alle Werte passen; Originalwerte bleiben in `contacts.custom_values` |
+| `external_identities` | Herkunft eines Kontakts: Quelle (`wiso`) + externe ID (DBINDEX), Originalwerte der letzten Übernahme (`source_values`) | (Quelle, externe ID) eindeutig; Grundlage für Wiederholimport ohne Dubletten und verlustfreien Rückexport |
+| `import_batches` | ein Importlauf: Profil, Dateiname, SHA-256, Größe, Originaldatei (bis zur Löschung), erkannte Kodierung, BOM, Zeilenende, Datumsformat, Modus, ART-Zuordnung, Zählung, Prüfsumme des Probelaufs, Status (Probelauf/übernommen/verworfen) | Übernahme nur, wenn der Probelauf noch zum Datenbestand passt; Originaldatei löschbar nach Übernahme |
+| `import_rows` | Ergebnis je Zeile: Zeilennummer, externe ID, Werte, Aktion, Meldungen, geplante Änderungen, Kontakt | (Lauf, Zeile) eindeutig |
+
+**Einstellungen** (`settings`): `member_numbers` (Nummernkreis: automatisch, Präfix, nächste Nummer, Stellen),
+`wiso_art_mapping` (zuletzt verwendete ART-Zuordnung).
+
+**Abweichung vom Entwurf:** Statt getrennter Tabellen `contacts`/`members` und `custom_field_values` stehen
+Mitgliedschaftsangaben und Zusatzfeldwerte in `contacts`. Das hält den WISO-Rundlauf einfach (eine Zeile je
+Kontakt) und verhindert Mitglieder ohne Kontakt. Bankverbindungen und Mandate (0.4) bekommen eigene Tabellen.
+
+## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
+
+Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
+Migration an und aktualisiert diesen Abschnitt. `members` steht im Diagramm für `contacts` mit `is_member`.
+
+```mermaid
+erDiagram
   tariffs ||--o{ tariff_versions : Versionen
   tariff_versions ||--o{ text_template_versions : Textbausteine
   members ||--o{ member_contributions : Zuordnungen
@@ -94,8 +119,6 @@ erDiagram
 
 | Bereich | Tabellen | Wichtige Regeln | Phase |
 |---|---|---|---|
-| Kontakte und Mitglieder | `contacts` (Person/Organisation, alle Stammdatenfelder aus V-I-02 als Text), `members` (Mitgliedsnummer, Eintritt, Austritt, AKTIVVON/AKTIVBIS getrennt), `member_status_history`, `contact_persons` (zehn Ansprechpartnerfelder, mehrere je Kontakt, ein primärer), `custom_field_defs` / `custom_field_values` (INDIVIDUELL1–20 mit Originalwert) | Mitgliedsnummer eindeutig und nie wiederverwendet (`member_number_history`); PLZ als Text; Status erst nach bestätigter WISO-Semantik ableiten | 0.2 |
-| Import | `import_batches` (Profil, Datei-Hash, Kodierung, Ergebnis), `import_rows` (Originalzeile unverändert, Ergebnis je Zeile), `external_identities` (Quelle + externe ID, eindeutig) | Wiederholter Import ohne Dubletten; Original geschützt aufbewahrt | 0.2 |
 | Beiträge | `tariffs`, `tariff_versions` (Betrag `numeric`, Rhythmus, Gültigkeit), `text_template_versions`, `member_contributions` (Mitglied + Tarifversion, individueller Betrag mit Begründung, gültig von/bis) | keine Überlappung desselben Beitragszwecks (Exclusion-Constraint auf `daterange`) | 0.3 |
 | Abrechnung | `billing_runs`, `invoices` (Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
 | Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |

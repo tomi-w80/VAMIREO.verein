@@ -1,0 +1,293 @@
+// Typen und Hilfen für Mitglieder, Kontakte und den WISO-Import (Phase 0.2).
+
+export type MemberStatus = "active" | "future" | "exited" | "unknown" | "archived" | "contact";
+export type Kind = "person" | "organization";
+
+export interface MemberListItem {
+  id: string;
+  kind: Kind;
+  is_member: boolean;
+  number: string | null;
+  salutation: string | null;
+  title: string | null;
+  last_name: string;
+  first_name: string | null;
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+  email: string | null;
+  phone1: string | null;
+  mobile: string | null;
+  birth_date: string | null;
+  entry_date: string | null;
+  exit_date: string | null;
+  status: MemberStatus;
+}
+
+export interface MemberList {
+  total: number;
+  items: MemberListItem[];
+}
+
+export interface ContactPerson {
+  is_primary: boolean;
+  salutation: string | null;
+  title: string | null;
+  last_name: string | null;
+  first_name: string | null;
+  function: string | null;
+  phone1: string | null;
+  phone2: string | null;
+  fax: string | null;
+  mobile: string | null;
+  email: string | null;
+}
+
+export interface MemberDetail {
+  id: string;
+  version: number;
+  kind: Kind;
+  is_member: boolean;
+  status: MemberStatus;
+  number: string | null;
+  debtor_number: string | null;
+  art_raw: string | null;
+  salutation: string | null;
+  title: string | null;
+  last_name: string;
+  first_name: string | null;
+  name_addition: string | null;
+  street: string | null;
+  country: string | null;
+  postal_code: string | null;
+  city: string | null;
+  phone1: string | null;
+  phone2: string | null;
+  fax: string | null;
+  mobile: string | null;
+  email: string | null;
+  website: string | null;
+  birth_date: string | null;
+  marital_status: string | null;
+  entry_date: string | null;
+  exit_date: string | null;
+  active_from: string | null;
+  active_to: string | null;
+  notes: string | null;
+  custom_values: Record<string, string>;
+  contact_persons: ContactPerson[];
+  external_ids: { source: string; external_id: string }[];
+  archived_at: string | null;
+  archive_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CustomFieldMeta {
+  slot: number;
+  label: string;
+  field_type: "text" | "date" | "number" | "choice" | "bool";
+  required: boolean;
+  choices: string[];
+  active: boolean;
+}
+
+export interface MemberMeta {
+  statuses: Record<MemberStatus, string>;
+  custom_fields: CustomFieldMeta[];
+  number_auto: boolean;
+  can_write: boolean;
+  can_archive: boolean;
+  can_export: boolean;
+  can_import: boolean;
+}
+
+export interface HistoryEntry {
+  changed_at: string;
+  changed_by: string | null;
+  field: string;
+  old_value: string | null;
+  new_value: string | null;
+  reason: string | null;
+  from_import: boolean;
+}
+
+export const STATUS_BADGE: Record<MemberStatus, string> = {
+  active: "ok",
+  future: "",
+  exited: "warn",
+  unknown: "warn",
+  archived: "err",
+  contact: "",
+};
+
+export const KIND_LABELS: Record<Kind, string> = { person: "Person", organization: "Organisation" };
+
+export const HISTORY_FIELDS: Record<string, string> = {
+  is_member: "Mitglied",
+  kind: "Art",
+  number: "Nummer",
+  entry_date: "Eintritt",
+  exit_date: "Austritt",
+  active_from: "Aktiv von",
+  active_to: "Aktiv bis",
+  archived: "Archiviert",
+};
+
+export const MISSING_LABELS: Record<string, string> = {
+  email: "E-Mail-Adresse",
+  address: "Anschrift",
+  birth_date: "Geburtsdatum",
+  entry_date: "Eintrittsdatum",
+  number: "Nummer",
+};
+
+/** Spalten der Liste und des CSV-Exports (Schlüssel wie im Backend). */
+export const LIST_COLUMNS: Record<string, string> = {
+  number: "Nummer",
+  status: "Status",
+  kind: "Art",
+  salutation: "Anrede",
+  title: "Titel",
+  last_name: "Nachname/Firma",
+  first_name: "Vorname",
+  name_addition: "Zusatz",
+  street: "Straße",
+  postal_code: "PLZ",
+  city: "Ort",
+  country: "Land",
+  email: "E-Mail",
+  phone1: "Telefon 1",
+  phone2: "Telefon 2",
+  mobile: "Mobiltelefon",
+  birth_date: "Geburtsdatum",
+  entry_date: "Eintritt",
+  exit_date: "Austritt",
+  debtor_number: "Debitorennummer",
+};
+/** In der Bildschirmliste verfügbare Spalten (Teilmenge, die die Liste liefert). */
+export const SCREEN_COLUMNS = [
+  "number",
+  "status",
+  "kind",
+  "last_name",
+  "first_name",
+  "street",
+  "postal_code",
+  "city",
+  "email",
+  "phone1",
+  "mobile",
+  "birth_date",
+  "entry_date",
+  "exit_date",
+] as const;
+export type ScreenColumn = (typeof SCREEN_COLUMNS)[number];
+export const DEFAULT_SCREEN_COLUMNS: ScreenColumn[] = [
+  "number",
+  "last_name",
+  "first_name",
+  "postal_code",
+  "city",
+  "entry_date",
+  "status",
+];
+
+// ------------------------------------------------------------------------------------------- Import
+
+export type RowAction = "create" | "update" | "unchanged" | "skip" | "review" | "error";
+export const ACTION_LABELS: Record<RowAction, string> = {
+  create: "neu anlegen",
+  update: "aktualisieren",
+  unchanged: "unverändert",
+  skip: "übersprungen",
+  review: "zu prüfen",
+  error: "fehlerhaft",
+};
+export const ACTION_BADGE: Record<RowAction, string> = {
+  create: "ok",
+  update: "ok",
+  unchanged: "",
+  skip: "",
+  review: "warn",
+  error: "err",
+};
+
+export interface ArtTarget {
+  is_member: boolean;
+  kind: Kind;
+}
+
+export interface ImportMessage {
+  severity: "error" | "warning" | "review" | "info";
+  column: string | null;
+  message: string;
+}
+
+export interface ImportBatch {
+  id: string;
+  version: number;
+  profile: string;
+  profile_name: string;
+  file_name: string;
+  file_sha256: string;
+  file_size: number;
+  source_available: boolean;
+  encoding: string;
+  date_profile: string;
+  had_bom: boolean;
+  line_ending: string;
+  status: "analyzed" | "applied" | "discarded";
+  mode: "skip" | "update" | "review";
+  confirm_number_matches: boolean;
+  art_mapping: Record<string, ArtTarget>;
+  art_values: Record<string, number>;
+  file_issues: ImportMessage[];
+  counts: Partial<Record<RowAction | "rows", number>>;
+  analysis_hash: string | null;
+  created_at: string;
+  created_by: string | null;
+  analyzed_at: string | null;
+  applied_at: string | null;
+  applied_by: string | null;
+}
+
+export interface ImportBatchListItem {
+  id: string;
+  file_name: string;
+  status: ImportBatch["status"];
+  created_at: string;
+  created_by: string | null;
+  applied_at: string | null;
+  counts: ImportBatch["counts"];
+}
+
+export interface ImportRow {
+  line: number;
+  external_id: string | null;
+  values: Record<string, string>;
+  action: RowAction;
+  messages: ImportMessage[];
+  changes: string[];
+  contact_id: string | null;
+}
+
+export const BATCH_STATUS: Record<ImportBatch["status"], { label: string; kind: string }> = {
+  analyzed: { label: "Probelauf", kind: "warn" },
+  applied: { label: "übernommen", kind: "ok" },
+  discarded: { label: "verworfen", kind: "" },
+};
+
+/** Datei-Download über einen versteckten Link (Sitzungs-Cookie wird mitgesendet). */
+export function downloadUrl(path: string, params?: URLSearchParams) {
+  const a = document.createElement("a");
+  a.href = `/api/internal/v1${path}${params && params.toString() ? `?${params}` : ""}`;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export function fullName(m: { last_name: string; first_name: string | null }) {
+  return m.first_name ? `${m.last_name}, ${m.first_name}` : m.last_name;
+}

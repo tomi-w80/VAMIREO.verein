@@ -318,6 +318,7 @@ def export_list(
 @router.get("/export/wiso")
 def export_wiso(
     f: svc.ListFilter = Depends(list_params),
+    ids: list[uuid.UUID] = Query(default=[]),
     mode: wiso_csv.ExportMode = wiso_csv.ExportMode.SAFE,
     encoding: wiso_csv.Encoding = wiso_csv.Encoding.UTF8,
     date_profile: wiso_csv.DateProfile = wiso_csv.DateProfile.DE,
@@ -328,6 +329,7 @@ def export_wiso(
     das Importrecht (V-I-06: gesondert berechtigter Rohdatenaustausch)."""
     if mode == wiso_csv.ExportMode.RAW and not principal.holds("members.import"):
         raise forbidden("Der Rohdatenexport ist nur mit dem Recht für den Mitgliederimport möglich.")
+    f.ids = ids
     contacts, total = svc.list_contacts(db, f, sort="number", limit=None)
     try:
         result = member_export.wiso_export(db, contacts, mode=mode, encoding=encoding, date_profile=date_profile)

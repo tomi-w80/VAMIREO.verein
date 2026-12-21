@@ -83,7 +83,7 @@ test("Administrator: Zwei-Faktor-Pflicht, danach direkt sys in der Pflichtgliede
   await expect(page.getByRole("heading", { name: "Benutzer", exact: true })).toBeVisible();
   const sys = page.getByRole("navigation", { name: "Systemverwaltung" });
   const groups = await sys.locator("button.nav-group .nav-label").allInnerTexts();
-  expect(groups).toEqual(["Benutzer und Rechte", "Organisation", "Anbindungen", "System", "Info"]);
+  expect(groups).toEqual(["Benutzer und Rechte", "Organisation", "Anbindungen", "Vereinseinstellungen", "System", "Info"]);
   await axe(page, "Benutzer");
   // Kein fachlicher Menüpunkt ohne fachliche Rechte
   await page.getByRole("navigation", { name: "Anwendungen" }).getByRole("link", { name: "verein" }).click();
@@ -140,4 +140,151 @@ test("Versandprotokoll, Benachrichtigungen und Info sind erreichbar und barriere
   // Dunkler Modus: gleiche Prüfung (TA-F02, TA-D01)
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
   await axe(page, "Software-Info dunkel");
+});
+
+// ------------------------------------------------------------------------------------ Phase 0.2: Mitglieder
+
+const MV_USER = "mv.e2e";
+const MV_START = "Start-Passwort-E2E-2026";
+const MV_PW = "Mitglieder-Passwort-E2E-2026";
+const WISO_FIXTURE = new URL("../../backend/tests/fixtures/wiso/mitglieder_fiktiv.csv", import.meta.url);
+
+test("Vereinseinstellungen und fachliches Konto: Admin sieht keine Mitglieder (TA-A04, V-M-02, V-M-03)", async ({
+  page,
+}) => {
+  await loginWithCode(page);
+  await page.goto("/app/admin/verein");
+  await expect(page.getByRole("heading", { name: "Vereinseinstellungen" })).toBeVisible();
+  const sys = page.getByRole("navigation", { name: "Systemverwaltung" });
+  await expect(sys.getByRole("link", { name: "Nummern und Zusatzfelder" })).toHaveAttribute("aria-current", "page");
+  await page.getByLabel("Automatische Vergabe anbieten").check();
+  await page.getByLabel("Nächste Nummer").fill("100");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.getByRole("row", { name: /INDIVIDUELL1\b/ }).getByRole("button", { name: "Bearbeiten" }).click();
+  await page.getByLabel("Beschriftung").fill("Funktion im Verein");
+  await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /Funktion im Verein/ })).toBeVisible();
+  await axe(page, "Vereinseinstellungen");
+  // Die Systemadministration hat keine fachlichen Rechte: kein Menüpunkt, Seite leitet um
+  await expect(page.getByRole("link", { name: "Mitglieder und Kontakte" })).toHaveCount(0);
+
+  // Fachliches Konto anlegen und Rolle Mitgliederverwaltung mit Begründung zuweisen
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("button", { name: "Lokales Konto anlegen" }).click();
+  await page.getByLabel("Benutzername").fill(MV_USER);
+  await page.getByLabel("Vorname").fill("Mia");
+  await page.getByLabel("Nachname").fill("Mitgliedertest");
+  await page.getByLabel("Startpasswort").fill(MV_START);
+  await page.getByRole("dialog").getByRole("button", { name: "Anlegen" }).click();
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rolle zuweisen" });
+  await dialog.getByLabel("Rolle").selectOption({ label: "Mitgliederverwaltung" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Mitgliederverwaltung" })).toBeVisible();
+});
+
+async function loginMember(page: Page, password = MV_PW) {
+  await page.goto("/app/");
+  await page.getByRole("button", { name: "Lokales Konto" }).click();
+  await page.getByLabel("Benutzername").fill(MV_USER);
+  await page.getByLabel("Passwort", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+}
+
+test("WISO-Import: Probelauf, ART-Zuordnung, Übernahme, Wiederholimport ohne Dubletten (AT-01, V-I-01–V-I-04)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page, MV_START);
+  await page.getByLabel("Aktuelles Passwort").fill(MV_START);
+  await page.getByLabel("Neues Passwort", { exact: true }).fill(MV_PW);
+  await page.getByLabel("Neues Passwort wiederholen").fill(MV_PW);
+  await page.getByRole("button", { name: "Passwort ändern" }).click();
+
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "WISO-Import" }).click();
+  await expect(page.getByRole("heading", { name: "WISO-Import" })).toBeVisible();
+  await axe(page, "Import-Übersicht");
+  await page.getByLabel("CSV-Datei").setInputFiles({
+    name: "mitglieder_fiktiv.csv",
+    mimeType: "text/csv",
+    buffer: readFileSync(WISO_FIXTURE),
+  });
+  await page.getByRole("button", { name: "Hochladen und prüfen" }).click();
+  await expect(page.getByRole("heading", { name: "mitglieder_fiktiv.csv" })).toBeVisible();
+  // Noch keine Zuordnung: alle Zeilen „zu prüfen“, Übernahme nicht möglich
+  await expect(page.getByRole("button", { name: "0 Einträge übernehmen" })).toBeDisabled();
+  await page.getByLabel(/ART „Mitglied“/).selectOption({ label: "Mitglied, Person" });
+  await page.getByLabel(/ART „Firma“/).selectOption({ label: "Kontakt ohne Mitgliedschaft, Organisation" });
+  await page.getByRole("button", { name: "Probelauf aktualisieren" }).click();
+  await expect(page.getByRole("button", { name: "4 Einträge übernehmen" })).toBeEnabled();
+  await axe(page, "Import-Probelauf");
+  await page.getByRole("button", { name: "4 Einträge übernehmen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.getByText(/Übernommen am/)).toBeVisible();
+
+  // Wiederholimport derselben Datei: alles unverändert
+  await work.getByRole("link", { name: "WISO-Import" }).click();
+  await page.getByLabel("CSV-Datei").setInputFiles({
+    name: "mitglieder_fiktiv.csv",
+    mimeType: "text/csv",
+    buffer: readFileSync(WISO_FIXTURE),
+  });
+  await page.getByRole("button", { name: "Hochladen und prüfen" }).click();
+  await expect(page.getByRole("button", { name: /4\s+unverändert/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "0 Einträge übernehmen" })).toBeDisabled();
+  expect(problems).toEqual([]);
+});
+
+test("Mitgliederliste und Mitgliedsmaske: Suche, Reiter, Speichern, Archivieren (V-M-01–V-M-03)", async ({ page }) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await expect(page.getByRole("heading", { name: "Mitglieder und Kontakte" })).toBeVisible();
+  await expect(page.getByText("3 Einträge")).toBeVisible();
+  await axe(page, "Mitgliederliste");
+  // WISO-Rückexport (V-I-06): Dialog barrierefrei, Datei im WISO-Spaltenaufbau
+  await page.getByRole("button", { name: "WISO-Export" }).click();
+  await axe(page, "WISO-Export");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("dialog").getByRole("button", { name: "Exportieren" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^wiso-mitglieder-export-/);
+  const exported = readFileSync((await download.path())!, "utf-8");
+  expect(exported).toContain("DBINDEX");
+  expect(exported).toContain("Ängström");
+  await page.getByLabel("Suche").fill("Ängström");
+  await expect(page.getByText("1 Eintrag")).toBeVisible();
+  await page.getByRole("link", { name: "Ängström" }).click();
+  await expect(page.getByRole("heading", { name: "Ängström, Jörg-Søren" })).toBeVisible();
+  await page.getByLabel("Ort").fill("Graz");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  for (const tab of ["Mitgliedschaft", "Ansprechpartner", "Zusatzfelder", "Historie"]) {
+    await page.getByRole("button", { name: tab, exact: true }).click();
+    await axe(page, `Mitgliedsmaske ${tab}`);
+  }
+  await page.getByRole("button", { name: "Archivieren" }).click();
+  await page.getByRole("dialog").getByLabel("Begründung").fill("E2E-Test");
+  await page.getByRole("dialog").getByRole("button", { name: "Archivieren" }).click();
+  await expect(page.getByText(/Archiviert am/)).toBeVisible();
+
+  // Neues Mitglied mit Nummer aus dem Nummernkreis
+  await page.goto("/app/mitglieder/neu");
+  await page.getByLabel("Nachname").fill("Neumitglied");
+  await page.getByLabel("Vorname").fill("Nora");
+  await page.getByLabel("Nummer automatisch aus dem Nummernkreis vergeben").check();
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByText("Nr. 100")).toBeVisible();
+  await axe(page, "Mitgliedsmaske neu");
+  // Dunkler Modus
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await axe(page, "Mitgliedsmaske dunkel");
+  expect(problems).toEqual([]);
 });

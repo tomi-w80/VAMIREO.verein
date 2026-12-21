@@ -21,10 +21,31 @@ export type NavEntry = NavLeaf | NavGroup;
 export const isGroup = (e: NavEntry): e is NavGroup => "items" in e;
 
 /**
- * Fachlicher Bereich „verein“. Fachliche Menüpunkte (Mitglieder, Beiträge, SEPA, Bank, Buchhaltung)
- * kommen erst mit ihrer Umsetzung hinzu; es gibt keine Platzhalter (V-G-03).
+ * Fachlicher Bereich „verein“. Fachliche Menüpunkte (Beiträge, SEPA, Bank, Buchhaltung) kommen erst mit
+ * ihrer Umsetzung hinzu; es gibt keine Platzhalter (V-G-03).
  */
-export const WORK_NAV: NavEntry[] = [{ to: "/", label: "Übersicht", icon: "home" }];
+export const WORK_NAV: NavEntry[] = [
+  { to: "/", label: "Übersicht", icon: "home" },
+  {
+    id: "mitglieder",
+    label: "Mitglieder",
+    icon: "users",
+    items: [
+      {
+        to: "/mitglieder",
+        label: "Mitglieder und Kontakte",
+        perm: "members.read",
+        match: (p) => p.startsWith("/mitglieder/") && !p.startsWith("/mitglieder/import"),
+      },
+      {
+        to: "/mitglieder/import",
+        label: "WISO-Import",
+        perm: "members.import",
+        match: (p) => p.startsWith("/mitglieder/import/"),
+      },
+    ],
+  },
+];
 
 /**
  * Systembereich „sys“ in der Pflichtgliederung der VAMIREO-Vorgabe (TA §5.1).
@@ -61,6 +82,13 @@ export const SYS_NAV: NavGroup[] = [
       { to: "/admin/e-mail/protokoll", label: "Versandprotokoll", perm: "system.smtp.manage" },
       { to: "/admin/vorlagen", label: "E-Mail-Vorlagen", perm: "config.templates.manage" },
     ],
+  },
+  {
+    // Anwendungseigene Verwaltungsseiten zwischen „Anbindungen“ und „System“ (TA §5.1)
+    id: "vereinseinstellungen",
+    label: "Vereinseinstellungen",
+    icon: "verein",
+    items: [{ to: "/admin/verein", label: "Nummern und Zusatzfelder", perm: "system.association.manage" }],
   },
   {
     id: "system",

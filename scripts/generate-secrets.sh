@@ -15,6 +15,8 @@ gen master_key 32
 gen db_owner_password 24
 gen db_app_password 24
 gen redis_password 24
+# Schlüssel der verschlüsselten Datensicherung (scripts/backup.sh); nur auf dem Host, nicht im Container.
+gen backup_key 48
 # Keytab der Windows-Anmeldung (Kerberos): wird von der IT erzeugt und hier abgelegt; leer = nicht eingerichtet.
 if [ ! -e "$DIR/kerberos.keytab" ]; then : > "$DIR/kerberos.keytab"; echo "erzeugt:   kerberos.keytab (leer)"; fi
 # Schutz über das Verzeichnis (0700): Auf dem Host kann nur der Eigentümer hineinsehen.
@@ -25,4 +27,5 @@ chmod 644 "$DIR"/master_key "$DIR"/db_owner_password "$DIR"/db_app_password "$DI
   "$DIR"/kerberos.keytab
 echo
 echo "Secrets liegen in $DIR (Verzeichnis nur für den Eigentümer zugänglich)."
-echo "Bitte den Master-Key zusätzlich sicher und getrennt vom Backup aufbewahren."
+chmod 600 "$DIR"/backup_key
+echo "Bitte Master-Key und Backup-Schlüssel zusätzlich sicher und getrennt von den Sicherungen aufbewahren."

@@ -317,6 +317,9 @@ def test_raw_wiso_export_needs_import_right(db, client_factory, mv):  # noqa: AN
     assert raw.status_code == 200
     body = raw.content.decode("utf-8-sig")
     assert '"=1+1"' in body and "1990-12-24" in body
+    other = _create(mv, last_name="Auswahlprobe", number="2")
+    only = mv.client.get(f"{API}/export/wiso", params={"ids": [other["id"]]}).content.decode("utf-8-sig")
+    assert "Auswahlprobe" in only and "=1+1" not in only and len(only.splitlines()) == 2
 
 
 def test_birth_date_in_future_rejected(mv):  # noqa: ANN001

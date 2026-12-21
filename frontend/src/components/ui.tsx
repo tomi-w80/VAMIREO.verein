@@ -67,6 +67,7 @@ export function SelectField({
   hint,
   error,
   required,
+  disabled,
 }: {
   label: string;
   value: string;
@@ -75,6 +76,7 @@ export function SelectField({
   hint?: string;
   error?: string;
   required?: boolean;
+  disabled?: boolean;
 }) {
   const id = useId();
   return (
@@ -84,6 +86,7 @@ export function SelectField({
         id={id}
         value={value}
         required={required}
+        disabled={disabled}
         aria-invalid={error ? true : undefined}
         onChange={(e) => onChange(e.target.value)}
       >

@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.1.0 (Phase 0.1) |
+| Version | 0.2.0 (Phase 0.2) |
 | Stand | 21.12.2026 |
 | Status | **Entwurf** zur Prüfung durch den Verein bzw. seine Datenschutzberatung. Rechtsgrundlagen, Verzeichnis von Verarbeitungstätigkeiten und eine etwaige Datenschutz-Folgenabschätzung verantwortet der Verein (TA-X06). |
 
@@ -26,7 +26,9 @@
 | E-Mail-Versand | Empfängeradresse, Betreff, Text, Status | 0.1 | `email_messages` |
 | Benachrichtigungen | kurzer Text mit Link, gelesen am | 0.1 | `notifications` |
 | Audit-Protokoll | wer, wann, was, Objektverweis | 0.1 | `audit_log` |
-| Mitglieder und Kontakte | Stammdaten, Geburtsdatum, Familienstatus, Ein-/Austritt, Zusatzfelder, Ansprechpartner | 0.2 | geplant |
+| Mitglieder und Kontakte | Stammdaten, Geburtsdatum, Familienstatus, Ein-/Austritt, Zusatzfelder, Ansprechpartner, Notizen, Historie | 0.2 | `contacts`, `contact_persons`, `member_status_history`, `number_history` |
+| WISO-Importe | Originaldatei, Zeilenwerte, Ergebnis je Zeile, Originalwerte der letzten Übernahme | 0.2 | `import_batches`, `import_rows`, `external_identities` |
+| Datensicherungen | vollständige Kopie von Datenbank und Dokumenten, verschlüsselt | 0.2 | Verzeichnis `backups/` bzw. `VEREIN_BACKUP_DIR` auf dem Host |
 | Bankdaten | IBAN, BIC, Kontoinhaber, SEPA-Mandate | 0.4 | geplant |
 | Beitrags- und Finanzdaten | Tarife, Rechnungen, Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.3–0.5 | geplant |
 | Belege | Rechnungen, Kontoauszüge, Förderbescheide | 0.5 | geplant |
@@ -45,7 +47,8 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Speicherung | Geheimnisse verschlüsselt (Master-Key getrennt), Datenbank ohne veröffentlichten Port |
 | Integrität | Audit-Protokoll nur anfügbar mit Hash-Kette |
 | Uploads | Typprüfung nach Inhalt, Größenbegrenzung, Virenprüfung (ab Belegen, Phase 0.5) |
-| Verfügbarkeit | verschlüsselte Backups mit getesteter Wiederherstellung – **noch offen** (Phase 0.2) |
+| Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); Zeitplan und Aufbewahrung legt der Verein fest (OE-18) |
+| Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
 
 ## 4. Aufbewahrung und Löschung (Entwurf)
 
@@ -57,13 +60,17 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Ausgetretene Mitglieder ohne offene Vorgänge | Archivierung, Anonymisierung nach Frist | offen – OE-15 |
 | Rechnungen, Buchungen, Belege | steuer- und handelsrechtliche Aufbewahrungsfristen | offen – OE-09, OE-15 |
 | SEPA-Mandate | nach letzter Nutzung entsprechend den Vorgaben des Lastschriftverfahrens | offen – OE-15 |
-| Importquelldateien | geschützt, Frist nach Löschkonzept | offen – OE-15 |
+| Importquelldateien | geschützt in der Datenbank; Löschung von Hand nach Abstimmung, Vorschlag spätestens nach 90 Tagen | manuelle Löschung umgesetzt, Frist offen – OE-17 |
+| Datensicherungen | Vorschlag 30 Tage, Kopie getrennt | offen – OE-18 |
 
 Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nach bestätigtem Löschkonzept (V-X-03).
 Altbestände werden nicht ohne Freigabe gelöscht.
 
 ## 5. Betroffenenrechte
 
-Auskunft, Berichtigung, Einschränkung und Löschung werden mit dem Mitgliedermodul (Phase 0.2) technisch
-unterstützt (Export der Daten einer Person, Archivierung, Anonymisierung). Bis dahin verarbeitet die Anwendung
-nur Daten der Benutzerkonten und des Vereins.
+Stand 0.2.0:
+
+- **Auskunft:** Auswahl der Person in der Mitgliederliste → „Auswahl als CSV“ mit allen Spalten bzw. Mitgliedsmaske mit Historie. Ein eigenes Auskunftsdokument (PDF) fehlt noch.
+- **Berichtigung:** in der Mitgliedsmaske; jede Änderung an Mitgliedschaftsangaben steht in der Historie.
+- **Einschränkung:** Archivieren (schreibgeschützt, aus dem laufenden Bestand genommen).
+- **Löschung/Anonymisierung:** noch nicht umgesetzt; folgt mit dem Löschkonzept (OE-15). Bis dahin werden keine Mitgliederdaten gelöscht.

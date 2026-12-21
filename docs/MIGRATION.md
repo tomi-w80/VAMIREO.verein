@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 21.12.2026, Version 0.1.0 (Planung) |
+| Stand | 21.12.2026, Version 0.2.0 |
 | Anforderungen | V-I-01 bis V-I-06, V-G-05, AT-01, AT-15 |
 
 ## 1. Grundsätze
@@ -33,8 +33,23 @@ Das Modul `backend/app/domain/wiso_csv.py` liest und schreibt das im Pflichtenhe
 | Export „Tabellenkalkulation“ | Werte, die mit `=`, `+`, `-`, `@`, Tab oder Wagenrücklauf beginnen, erhalten ein vorangestelltes `'` (Schutz vor Formel-Einschleusung, V-I-06); Anzahl geschützter Zellen wird gemeldet |
 | Grenzen | höchstens 200 000 Zeilen, 20 000 Zeichen je Feld |
 
-**Noch nicht umgesetzt (Phase 0.2):** Importassistent mit Vorschau und Spaltenmapping, Speicherung in Mitglieder-
-tabellen, Dublettenprüfung, Importprotokoll, Fehlerbericht als Datei, Rückexport aus der Datenbank.
+**Umgesetzt in 0.2.0 – Importassistent** (Bedienung: `BENUTZERHANDBUCH.md` §7):
+
+| Schritt | Umsetzung |
+|---|---|
+| Hochladen | Datei bis 20 MB; SHA-256, Größe, Kodierung, BOM, Zeilenenden und Datumsformat werden am Importlauf gespeichert; Originaldatei geschützt in der Datenbank bis zur Löschung (OE-17) |
+| Probelauf | rein lesend; je Zeile Aktion (neu, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft), Meldungen mit Spalte und geplante Änderungen vorher/nachher |
+| ART | jeder vorkommende Wert wird je Import einer Bedeutung zugeordnet (Mitglied/Kontakt, Person/Organisation); der Originalwert bleibt am Kontakt (`art_raw`) |
+| Zuordnung vorhandener Einträge | 1. Quelle `wiso` + DBINDEX; 2. gleiche Nummer nur nach ausdrücklicher Bestätigung; E-Mail und Name + Geburtsdatum nur als Hinweis, nie automatisch |
+| Fehler je Zeile | doppelter DBINDEX oder doppelte Nummer in der Datei, Nummer eines anderen WISO-Kontakts, zwei Zeilen mit demselben Ziel, Austritt vor Eintritt, Wert länger als das Feld, nicht lesbare Zeichen |
+| Übernahme | in einer Transaktion unter Sperre; abgelehnt, wenn sich der Datenbestand seit dem Probelauf geändert hat (Prüfsumme des Probelaufs) |
+| Bericht | CSV mit allen bzw. nur den problematischen Zeilen; Audit-Eintrag mit Zählung, ohne Inhalte |
+| Rückexport | aus der Datenbank; unveränderte Felder werden mit ihrem Originaltext ausgegeben (`external_identities.source_values`), geänderte im gewählten Datumsformat; Reihenfolge nach DBINDEX. Die künstliche Testdatei kommt nach Import und Export byte-gleich zurück (AT-01) |
+
+Ein freies Spaltenmapping gibt es nicht: Das Profil „WISO – Mitgliederstammdaten“ erwartet die feste Spaltenliste.
+Weitere Profile (andere WISO-Exporte) folgen mit Phase 0.7 bzw. nach Eingang der Beispieldateien (OE-05).
+**Noch offen:** Abgleich mit echten Exporten (Kodierung, Datumsformat, Zeilenenden, Bedeutung von ART, AKTIVVON,
+AKTIVBIS).
 
 ## 3. Vom Auftraggeber benötigte Exporte (OE-05)
 
