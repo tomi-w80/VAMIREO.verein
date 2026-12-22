@@ -16,7 +16,8 @@ Anschriften, Steuernummer `000/000/00000`, USt-IdNr. `DE000000000`, Beispiel-IBA
 | Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **49 Unit-Tests** | neu: Vorschau der Berechnung in ganzen Cent |
 | End-to-End mit axe | `playwright test` | **14 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Erlöse anlegen, Rechnung von Hand mit Vorschau, bearbeiten, Vier-Augen-Hinweis, verwerfen |
 
-CI auf GitHub: wird nach dem Lauf nachgetragen.
+CI auf GitHub ([Lauf 51009179487](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51009179487), Commit `4bde156`):
+**alle vier Jobs bestanden** (backend, frontend, e2e mit Docker-Compose-Stack über nginx und Migration 0010, images mit Trivy).
 
 **Nicht geprüft:** Festschreiben und Versenden einer Rechnung über Erlöse im Browser (im E2E-Stack ist das
 Vier-Augen-Prinzip aus einem vorigen Test eingeschaltet; Festschreiben, PDF und Storno prüfen die API-Tests);
