@@ -2,17 +2,17 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.3.7 (Phase 0.3.7 – Funktionen, Bankverbindungen, Import Mitgliederliste) |
+| Version | 0.4.0 (Phase 0.4.0 – Konten, Kassenbuch, offene Posten) |
 | Stand | 22.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte mit Funktionen und Bankverbindungen, Import (WISO und Mitgliederliste) und WISO-Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte mit Funktionen und Bankverbindungen, Import (WISO und Mitgliederliste) und WISO-Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse, E-Rechnung, Finanzen (Konten, Kassenbuch, offene Posten) |
 
-> **Stand 0.3.8:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung mit **Funktionen** und
+> **Stand 0.4.0:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung mit **Funktionen** und
 > **Bankverbindungen**, den Import aus WISO und aus einer **Mitgliederliste (CSV)**,
 > Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern), die automatisch erzeugten
 > **Rechnungsentwürfe** mit Freigabe, Festschreibung, PDF, Storno und Versand sowie die **Erlöse** mit
-> **Rechnungen über Erlöse** (Abschnitt 8.7) mit **E-Rechnung** (Abschnitt 8.8). Finanzen und Auswertungen folgen später und
-> erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
+> **Rechnungen über Erlöse** (Abschnitt 8.7) mit **E-Rechnung** (Abschnitt 8.8) sowie **Finanzen** mit Konten, Kassenbuch und
+> offenen Posten (Abschnitt 9). Kontoauszug-Import, Lastschrift und Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
 Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
@@ -476,3 +476,51 @@ Rechnungen über Erlöse an Unternehmen oder Behörden können zusätzlich als *
 **Storno:** Zu einer Rechnung mit E-Rechnung entsteht beim Stornieren eine **Gutschrift** als E-Rechnung (Art 381 mit Bezug auf die ursprüngliche Nummer), ebenfalls geprüft und archiviert; Links wie oben hinter dem Storno. Lehnt das Prüfwerkzeug die Gutschrift ab oder ist es nicht erreichbar, wird nicht storniert.
 
 **Grenzen:** Eingehende E-Rechnungen kann die Anwendung noch nicht annehmen. Das ZUGFeRD-PDF liegt auf Ihrem Briefpapier und wird **nicht als PDF/A-3 bescheinigt**; geprüft ist die eingebettete XML-Datei. Verlangt ein Empfänger ein geprüftes PDF/A-3, wählen Sie XRechnung (siehe OE-21).
+
+## 9. Finanzen (ab 0.4.0)
+
+Der Bereich **verein → Finanzen** zeigt die Konten des Vereins und den Zahlungsstand der Rechnungen. Er ist nur mit der Rolle **„Finanzen“** sichtbar (oder einer eigenen Rolle mit den Rechten `finance.*` bzw. `receivables.*`); die Administration vergibt sie. **Es besteht keine Verbindung zu einer Bank.** Bankumsätze kommen ab Version 0.4.1 über den Import von Kontoauszügen, Lastschriften ab 0.4.2.
+
+### 9.1 Konten und Kassen
+
+Unter **Finanzen → Konten und Kassen** legen Sie mit „Neues Konto“ die Konten des Vereins an:
+
+- **Bankkonto:** Bezeichnung und IBAN (Pflicht, wird per Prüfziffer geprüft), optional BIC, Bank und Kontoinhaber. Jede IBAN gibt es nur einmal.
+- **Kasse:** z. B. „Barkasse Vereinsheim“, ohne Bankverbindung.
+- Bei beiden: **Anfangssaldo** und **Anfangsdatum**, also der Stand, mit dem die Anwendung beginnt (z. B. der Kontostand am 01.01.).
+
+Die Liste zeigt den **Kontostand** aus Anfangssaldo und erfassten Buchungen. Bei Bankkonten ist das bis zum Kontoauszug-Import nur der Anfangssaldo, also **nicht** der Stand bei der Bank. Ein Konto mit Buchungen lässt sich nicht mehr zwischen Bank und Kasse umstellen, und sein Anfangsdatum darf nicht nach der ersten Buchung liegen. Nicht mehr genutzte Konten deaktivieren Sie über „Bearbeiten“.
+
+### 9.2 Kassenbuch
+
+Ein Klick auf eine Kasse öffnet das **Kassenbuch** mit allen Buchungen, ältestes Datum zuerst, und dem laufenden Kontostand. Mit „Von“ und „Bis“ schränken Sie den Zeitraum ein; die Summenzeile zeigt Einnahmen und Ausgaben im Zeitraum.
+
+- **Buchung erfassen:** Einnahme oder Ausgabe, Datum (nicht vor dem Anfangsdatum, nicht in der Zukunft), Betrag, Verwendungszweck und auf Wunsch „Von / an“.
+- **Buchungen lassen sich nicht ändern oder löschen** (Festlegung K-2). Einen Fehler korrigieren Sie mit **„Stornieren“** und einem Grund: Es entsteht eine Gegenbuchung mit heutigem Datum, beide Buchungen bleiben sichtbar. Eine Buchung, die einer Rechnung zugeordnet ist, lösen Sie vorher unter „Offene Posten“.
+- Buchungen von Hand gibt es **nur bei Kassen** (K-1). Bankumsätze erfasst niemand von Hand; sie kommen aus dem Kontoauszug.
+
+### 9.3 Offene Posten
+
+Unter **Finanzen → Offene Posten** stehen alle **festgeschriebenen** Rechnungen (Beitragsrechnungen und Rechnungen über Erlöse) mit Betrag, bezahltem bzw. ausgeglichenem Betrag, offenem Betrag und Status:
+
+| Status | Bedeutung |
+|---|---|
+| offen | noch nichts bezahlt |
+| teilweise bezahlt | ein Teil ist zugeordnet oder ausgeglichen |
+| ausgeglichen | nichts mehr offen |
+| …, überfällig | offen und das Fälligkeitsdatum ist überschritten; dazu „seit … Tagen“ |
+
+Oben steht die **Altersstruktur** aller offenen Beträge: nicht fällig, 1–30, 31–60, 61–90 und über 90 Tage nach Fälligkeit (K-7). Die Reiter filtern nach Offen, Überfällig, Teilweise bezahlt, Ausgeglichen oder Alle; die Suche findet Rechnungsnummer, Name und Mitgliedsnummer. Den Zahlungsstand sehen Sie außerdem in der Rechnungsliste (Beiträge → Rechnungen) und im Reiter „Beiträge & Spenden“ der Mitgliedsmaske.
+
+Mit **„Zahlungen“** öffnen Sie den Verlauf einer Rechnung. Wer das Recht „Zahlungen zuordnen“ hat, kann dort:
+
+- **Zahlungseingang zuordnen:** einen Zahlungseingang mit noch freiem Betrag auswählen (Suche nach Verwendungszweck oder Name) und den Betrag bestätigen. Vorgeschlagen ist der kleinere Betrag aus freiem Rest und offenem Betrag. Teilzahlungen sind möglich; mehrere Zahlungen können eine Rechnung begleichen. **Eine Rechnung wird nie über ihren Betrag hinaus ausgeglichen**: Zahlt jemand mehr, bleibt der Rest am Umsatz und lässt sich einer anderen Rechnung zuordnen (K-6). Bis zum Kontoauszug-Import sind das die Einnahmen aus dem Kassenbuch.
+- **Ohne Umsatz ausgleichen** (K-3, K-4), immer mit Datum und **Begründung**:
+  - **Zahlung ohne erfassten Umsatz**, z. B. eine Überweisung, die vor dem ersten Kontoauszug-Import eingegangen ist; als Begründung z. B. den Kontoauszug nennen;
+  - **Erlass**, z. B. nach einem Vorstandsbeschluss;
+  - **Ausbuchung**, wenn die Forderung uneinbringlich ist.
+- **Zuordnung lösen** und **Ausgleich zurücknehmen**, jeweils mit Grund. Nichts wird gelöscht; der Verlauf zeigt, wer was wann zurückgenommen hat.
+
+**Storno:** Eine Rechnung mit zugeordneten Zahlungen oder einem Ausgleich lässt sich erst stornieren, wenn diese gelöst bzw. zurückgenommen sind (K-5). Die Meldung beim Stornieren weist darauf hin.
+
+**Noch nicht enthalten:** Mahnungen, Import von Kontoauszügen (0.4.1), SEPA-Lastschriften (0.4.2), Vorschläge für die Zuordnung (0.4.3) und der Abruf bei der Bank (0.4.4).

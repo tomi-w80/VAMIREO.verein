@@ -3,6 +3,39 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.4.0] – 2026-12-22
+
+**Finanzen: Konten, Kassenbuch und offene Posten** (Phase 0.4.0, `docs/KONZEPT_PHASE_0.4.md`). Es besteht **keine
+Verbindung zu einer Bank**; Kontoauszug-Import, SEPA-Lastschrift und Bankabruf folgen mit 0.4.1 bis 0.4.4.
+**Nicht produktionsbereit.**
+
+### Neu
+
+- **Konten und Kassen** (verein → Finanzen): Bankkonten mit geprüfter IBAN und Kassen, jeweils mit Anfangssaldo und
+  Kontostand.
+- **Kassenbuch:** Einnahmen und Ausgaben erfassen; Buchungen sind unveränderlich, Korrektur per Storno mit Grund
+  (Gegenbuchung). Buchungen von Hand gibt es nur bei Kassen.
+- **Offene Posten:** alle festgeschriebenen Rechnungen mit Zahlungsstand (offen, teilweise bezahlt, ausgeglichen,
+  überfällig), Altersstruktur, Filtern und Suche.
+- **Zahlungen zuordnen** (auch Teilzahlungen; Überzahlungen bleiben am Umsatz) und **ohne Umsatz ausgleichen**
+  (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung), jeweils mit Begründung und rücknehmbar.
+- **Zahlungsstand** auch in der Rechnungsliste und im Reiter „Beiträge & Spenden“ der Mitgliedsmaske.
+- Neue Rechte `finance.read`, `finance.accounts.manage`, `finance.cash.write`, `receivables.read`,
+  `receivables.manage` und neue Standardrolle **„Finanzen“**.
+
+### Geändert
+
+- Eine Rechnung mit zugeordneten Zahlungen oder einem Ausgleich lässt sich erst stornieren, wenn diese gelöst bzw.
+  zurückgenommen sind.
+
+### Beim Update
+
+- Die Rolle „Finanzen“ wird automatisch angelegt, aber **niemandem zugewiesen**: unter sys → Benutzer der
+  Kassenführung zuweisen (Begründung erforderlich). Die Administration selbst erhält keine Finanzrechte.
+- Datenbankänderung (Migration 0014): vier neue Tabellen mit Schutz gegen Ändern und Löschen; bestehende Daten
+  bleiben unverändert.
+- Festlegungen K-1 bis K-8 und Fragen F-1 bis F-8 zur Bestätigung: `OFFENE_ENTSCHEIDUNGEN.md` (OE-23).
+
 ## [0.3.9] – 2026-12-22
 
 **ZUGFeRD als Voreinstellung** für Rechnungen über Erlöse (Entscheidung OE-22). **Nicht produktionsbereit.**

@@ -65,6 +65,7 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 | Mitgliederverwaltung | Mitglieder und Kontakte ansehen, anlegen, ändern, archivieren, exportieren und aus WISO importieren |
 | Beitragsverwaltung | Pool der Beiträge und Spenden, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge zuordnen; Mitglieder ansehen (ab 0.3.0) |
 | Abrechnung | Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben (ab 0.3.1), Rechnungen festschreiben und stornieren (ab 0.3.3), versenden (ab 0.3.4), Erlöse pflegen und Rechnungen über Erlöse anlegen (ab 0.3.5); Beiträge und Mitglieder ansehen |
+| Finanzen | Konten und Kassen pflegen, Kassenbuch führen, offene Posten ansehen, Zahlungen zuordnen und Rechnungen ohne Umsatz ausgleichen (ab 0.4.0); Mitglieder ansehen |
 
 **Fachliche Rechte (Mitglieder):**
 
@@ -106,7 +107,19 @@ Für den Reiter in der Mitgliedsmaske und die Suche nach einem abweichenden Zahl
 
 Die Standardrolle „Abrechnung“ enthält diese fünf Rechte sowie `contributions.read` und `members.read` (für den Reiter in der Mitgliedsmaske). **Bei einem Update** einer bestehenden Installation erhält die Rolle „Abrechnung“ neue Rechte wie `invoices.cancel` (0.3.3), `invoices.send` (0.3.4) und `revenues.write` (0.3.5) nicht automatisch, weil bestehende Rollen bei Updates nie verändert werden: Die Administration ergänzt sie in der Rolle oder legt eigene Rollen an, z. B. eine Rolle „Versand“ nur mit `invoices.send`. Für ein **Vier-Augen-Prinzip** zwei eigene Rollen anlegen, eine mit `billing.prepare`, eine mit `billing.approve` (jeweils mit `members.read`), und verschiedenen Personen zuweisen. Zusätzlich gibt es ab 0.3.2 eine eingebaute **Vier-Augen-Sperre** (Entscheidung B-11): Ist sie eingeschaltet, kann niemand einen Entwurf freigeben, den er selbst vorbereitet hat. Als vorbereitet gilt ein Entwurf für die Person, die die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Beitragszuordnung zuletzt geändert hat. Entwürfe aus dem täglichen automatischen Lauf, die niemand bearbeitet hat, darf jede Person mit Freigaberecht freigeben. Die Sperre ist zunächst **aus**. Ein- und ausschalten darf nur, wer das eigene Recht `billing.settings` hat (verein → Beiträge → Abrechnungseinstellungen). Dieses Recht steckt in keiner Standardrolle, auch nicht in „Abrechnung“ und nicht in „Systemadministration“: Für den Vorstand eine eigene Rolle mit `billing.settings` anlegen und zuweisen (Begründung erforderlich). Jede Umstellung steht im Audit-Protokoll (`billing.settings_changed`). Erst einschalten, wenn mindestens zwei Personen `billing.approve` haben. Auf derselben Seite legt diese Rolle den **Abrechnungsbeginn** (Stichtag, B-15) für den Übergang aus WISO fest; bitte vor dem ersten echten Abrechnungslauf setzen (Benutzerhandbuch §8.5, `MIGRATION.md` §4).
 
-Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rollen „Mitgliederverwaltung“, „Beitragsverwaltung“ und „Abrechnung“ werden nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
+**Fachliche Rechte (Finanzen, ab 0.4.0):**
+
+| Recht | Erlaubt |
+|---|---|
+| `finance.read` | Konten und Kassen mit Kontostand und Buchungen ansehen |
+| `finance.accounts.manage` | Konten und Kassen anlegen, ändern und deaktivieren |
+| `finance.cash.write` | Kassenbuch führen: Einnahmen und Ausgaben erfassen, Buchungen stornieren |
+| `receivables.read` | offene Posten mit Zahlungsstand, Altersstruktur und Verlauf ansehen |
+| `receivables.manage` | Zahlungseingänge zuordnen und lösen, Rechnungen ohne Umsatz ausgleichen (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Ausgleiche zurücknehmen; schließt das Ansehen der offenen Posten ein |
+
+Die Standardrolle **„Finanzen“** enthält diese fünf Rechte und `members.read`. **Bei einem Update auf 0.4.0** wird sie automatisch angelegt (neue Standardrollen werden ergänzt), aber **niemandem zugewiesen**: Die Administration weist sie der Kassenführung zu (sys → Benutzer → Rolle zuweisen, Begründung erforderlich). Für eine **Kassenprüfung**, die nur ansehen darf, eine eigene Rolle mit `finance.read` und `receivables.read` anlegen. Wer stornieren darf (`invoices.cancel`), braucht für Rechnungen mit Zahlungen zusätzlich jemanden mit `receivables.manage`, der die Zuordnungen vorher löst (K-5). Zuordnungen, Ausgleiche, Kassenbuchungen und Stornos stehen im Audit-Protokoll (`finance.*`, `receivables.*`).
+
+Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rollen „Mitgliederverwaltung“, „Beitragsverwaltung“, „Abrechnung“ und „Finanzen“ werden nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
 
 Eigene Rollen lassen sich aus den Einzelrechten des Katalogs zusammenstellen. Weitere fachliche Rechte und Standardrollen (Vorstand, Schatzmeister, Kassenprüfung …) kommen mit den Phasen, in denen ihre Funktionen fertig sind. Den geplanten Katalog zeigt `ROLLEN_RECHTE.md`. Bestehende Rollen werden bei einem Update nie verändert; neue Standardrollen werden nur ergänzt.
 
@@ -365,6 +378,7 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
 - Eingang von E-Rechnungen; PDF/A-3 für das ZUGFeRD-PDF (OE-21). Erlöse und Rechnungen mit Umsatzsteuer sind ab 0.3.5 enthalten, die E-Rechnung ab 0.3.8 (§5.3). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
-- Gruppen und Familien von Mitgliedern (Funktionen sind ab 0.3.7 enthalten), SEPA-Mandate (0.4), Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
+- Kontoauszug-Import (0.4.1), SEPA-Mandate und Lastschriften (0.4.2) und Abruf bei der Bank (0.4.4); Konten, Kassenbuch und offene Posten sind ab 0.4.0 enthalten (Benutzerhandbuch §9).
+- Gruppen und Familien von Mitgliedern (Funktionen sind ab 0.3.7 enthalten), Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

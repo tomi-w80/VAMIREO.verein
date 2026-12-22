@@ -7,6 +7,7 @@ from app.models.contributions import (
     PaymentTerm,
     TextTemplate,
 )
+from app.models.finance import AccountTransaction, FinanceAccount, PaymentAllocation, ReceivableSettlement
 from app.models.identity import (
     KerberosReplay,
     LoginAttempt,
@@ -65,6 +66,10 @@ __all__ = [
     "SmtpConfig",
     "Notification",
     "RevenueItem",
+    "FinanceAccount",
+    "AccountTransaction",
+    "PaymentAllocation",
+    "ReceivableSettlement",
     "InvoiceLine",
     "Contact",
     "ContactFunction",

@@ -49,7 +49,7 @@ from app.models import (
     TextTemplate,
 )
 from app.models.invoices import INACTIVE_STATUSES
-from app.services import audit, delivery, einvoice, notifications, revenues
+from app.services import audit, delivery, einvoice, finance, notifications, revenues
 from app.services.audit import Actor
 from app.services.contributions import (
     TEMPLATE_TEXT_FIELDS,
@@ -679,6 +679,12 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
         raise bad_request("Die Rechnung ist bereits storniert.")
     if inv.status != "finalized":
         raise bad_request("Nur festgeschriebene Rechnungen lassen sich stornieren; Entwürfe werden verworfen.")
+    # K-5 (0.4.0): erst Zahlungszuordnungen lösen bzw. Ausgleiche zurücknehmen
+    if finance.has_payments(db, inv.id):
+        raise bad_request(
+            "Der Rechnung sind Zahlungen oder Ausgleiche zugeordnet. Bitte diese unter Finanzen → Offene Posten "
+            "zuerst lösen bzw. zurücknehmen."
+        )
     if body.rebill and not inv.is_revenue:
         _reset_for_rebill(db, inv, actor)
     today = berlin_today()

@@ -222,6 +222,16 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Rechte | Einstellung nur mit „Abrechnungseinstellungen ändern“; ungültiges Format abgelehnt (422) | `backend/tests/api/test_einvoice.py` |
 | Oberfläche | Standardformat in den Abrechnungseinstellungen voreingestellt ZUGFeRD; neuer Kontakt mit „Vorgabe des Vereins“ vorausgewählt und gespeichert; axe | `e2e/tests/grundausstattung.spec.ts` |
 
+## 4l. Tests der Version 0.4.0 (Konten, Kassenbuch, offene Posten; K-1 bis K-8)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Rechte | Administration und Abrechnung ohne Zugriff auf Konten und offene Posten; Rolle „Finanzen“ mit allen fünf Rechten; Leserolle (Kassenprüfung) sieht offene Posten, darf weder ausgleichen noch Konten anlegen; Rechteabdeckungstest für alle neuen Endpunkte | `backend/tests/api/test_finance.py`, `test_policy_coverage.py` |
+| Konten | IBAN-Prüfziffer und Pflicht bei Bankkonten, keine Bankverbindung bei Kassen, IBAN und Bezeichnung eindeutig, BIC-Normalisierung, Versionsprüfung beim Ändern | `backend/tests/api/test_finance.py` |
+| Kassenbuch (K-1, K-2) | keine Buchung von Hand auf Bankkonten; Datum nicht vor Anfangsdatum und nicht in der Zukunft; Betrag ≠ 0 und höchstens zwei Nachkommastellen; laufender Kontostand und Summen; Storno nur mit Grund, genau einmal, nicht für Storno-Buchungen; Trigger verhindert Ändern und Löschen; Audit-Einträge | `backend/tests/api/test_finance.py` |
+| Offene Posten (K-3 bis K-7) | Status offen/teilweise/ausgeglichen/überfällig mit Tagen; Zuordnung nur von Zahlungseingängen, höchstens freier Rest bzw. offener Betrag; Überzahlung bleibt am Umsatz; Zahlungsstatus in der Rechnungsliste; Storno-Sperre bei Zahlungen (K-5) und kein Storno eines zugeordneten Umsatzes; Lösen mit Grund, nur einmal, Trigger verhindert Löschen; Ausgleich (Zahlung ohne Umsatz, Erlass) mit Begründung, nicht über den offenen Betrag, nicht in der Zukunft; Rücknahme öffnet die Forderung; Filter, Suche, offene Summe und Altersstruktur; stornierte Rechnungen nehmen keine Zahlungen an | `backend/tests/api/test_finance.py` |
+| Oberfläche | Rolle zuweisen; Konto mit ungültiger IBAN abgelehnt; Kasse mit Anfangssaldo; Einnahme und Ausgabe buchen, Kontostand; Storno mit Grund; Seite Offene Posten mit Altersstruktur; axe auf allen Dialogen und Seiten; Hilfsfunktionen (Vorzeichen, kleinerer Betrag ohne Gleitkommazahl, Statusanzeige) | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/finance.test.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |

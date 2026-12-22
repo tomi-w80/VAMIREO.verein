@@ -1,0 +1,86 @@
+# Feinkonzept Phase 0.4 – Vereinskonten, offene Posten, Bankumsätze und SEPA
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 22.12.2026; §1 Zuschnitt, §2 und §3 für Version 0.4.0 umgesetzt; übrige Abschnitte Entwurf |
+| Grundlage | Pflichtenheft §6 (V-F-01 bis V-F-08), V-B-06 (offene Posten), §12, §14 (AT-05, AT-06); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
+| Entscheidungen | OE-04 (Bankdaten, Produktregistrierung) – blockiert nur den echten Bankabruf (0.4.4); Fragen für spätere Schritte in `ENTSCHEIDUNGSVORLAGE_0.4.md` |
+| Technische Grundsatzentscheidung | ADR 0001 (Bankanbindung), angenommen 21.12.2026 (OE-03) |
+
+Dieses Dokument beschreibt, **wie** Phase 0.4 umgesetzt wird. Wo eine fachliche Regel offen ist, steht der Verweis
+auf die Frage in der Entscheidungsvorlage (z. B. **F-3**). Festlegungen, die die Entwicklung für 0.4.0 selbst
+getroffen hat, stehen als **K-1** bis **K-8** in §4 und sind dort zur Bestätigung markiert.
+
+## 1. Zuschnitt in Teilversionen
+
+| Version | Inhalt | Anforderungen | Abnahme | Braucht vorher |
+|---|---|---|---|---|
+| **0.4.0** (umgesetzt) | **Vereinskonten** (Bank und Kasse) mit Anfangssaldo, **Kassenbuch** mit Erfassung und Storno, **offene Posten** mit Zahlungsstatus, Fälligkeit und Altersstruktur, **Zahlungszuordnung** (viele-zu-viele) und **Ausgleich ohne Umsatz** mit Begründung, Storno einer Rechnung nur ohne Zuordnung | V-F-01 (ohne Bankzugänge), V-B-06 (offene Posten) | – | keine |
+| **0.4.1** | **Dateiimport** von Kontoauszügen: CAMT.053 (XML, sicher geparst), MT940, CSV mit Profil und Spaltenvorschau; Original mit Prüfsumme, Dublettenprüfung über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt; Umsätze zuordnen wie in 0.4.0 | V-F-05 | – | Beispieldateien der Banken (erfunden, E-07) hilfreich, nicht zwingend |
+| **0.4.2** | **SEPA-Mandate** je Bankverbindung (Mandatsreferenz, Erteilung, Nachweis, Status, Widerruf, letzte Nutzung), **Lastschriftstapel** aus offenen Posten mit Vorschau, Vier-Augen-Freigabe, **pain.008**-Datei mit Prüfsumme, Statusfolge; **Rücklastschrift** öffnet die Forderung wieder | V-F-06 | AT-06 | F-1 bis F-6 |
+| **0.4.3** | **Zuordnungsvorschläge** aus Verwendungszweck (Rechnungsnummer, Mitgliedsnummer, Mandatsreferenz, Ende-zu-Ende-ID), Betrag und IBAN; nie automatisch bei Mehrdeutigkeit; interne Umbuchungen zwischen Vereinskonten | V-F-07 (SOLL, vorgezogen) | – | F-7 |
+| **0.4.4** | **Bankabruf** als Zustandsmaschine über einen internen Adapter (ADR 0001): zuerst **Simulation** (sichtbar gekennzeichnet, CI), danach FinTS für Harzer Volksbank und Harzsparkasse; Bankzugang je Person, keine TAN-Speicherung | V-F-02, V-F-04, V-F-08 | AT-05 | OE-04, Freigabe für Echttests |
+
+Nicht in Phase 0.4: Buchung, Aufteilung und Klassifikation der Umsätze (0.5), Belege (0.5), Mahnwesen V-B-07 (0.7).
+
+## 2. Datenmodell 0.4.0
+
+Alle Beträge `numeric(12,2)` (V-K-01), Fachdaten als `date` in Europe/Berlin, Zeitpunkte UTC, IDs UUIDv7.
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `finance_accounts` | Art (`bank`, `cash`), Bezeichnung, bei Bank: IBAN, BIC, Bank, Kontoinhaber; Währung (nur EUR), Anfangssaldo und -datum, aktiv, `version` | IBAN je Konto eindeutig, Prüfziffer geprüft; Kasse ohne IBAN; Konten mit Bewegungen werden nur deaktiviert, nie gelöscht |
+| `account_transactions` | Konto, Buchungstag, Wertstellung, Betrag (Vorzeichen: + Eingang, − Ausgang), Gegenpartei (Name, IBAN), Verwendungszweck, Herkunft (`manual` in 0.4.0, `import`/`bank` ab 0.4.1), Storno-Verweis, Ersteller | **unveränderlich** (Datenbank-Trigger); Korrektur nur durch Gegenbuchung („Storno“) mit Begründung; manuelle Buchungen nur auf Kassen (Pflichtenheft: Kasse nicht als fiktiver Bankumsatz) |
+| `payment_allocations` | Umsatz, Rechnung, Betrag, Ersteller; gelöst am/von/Grund | Betrag > 0; Summe der aktiven Zuordnungen je Umsatz ≤ Eingangsbetrag und je Rechnung ≤ Rechnungsbetrag (Prüfung unter Zeilensperre); Lösen statt Löschen |
+| `receivable_settlements` | Ausgleich ohne Umsatz: Rechnung, Art (`external_payment` Zahlung ohne erfassten Umsatz, `waiver` Erlass, `write_off` Ausbuchung), Betrag, Datum, Begründung, Ersteller; zurückgenommen am/von/Grund | Begründung Pflicht; Rücknahme statt Löschen |
+
+**Offener Betrag** einer festgeschriebenen Rechnung = Rechnungsbetrag − aktive Zuordnungen − aktive Ausgleiche.
+Daraus der **Zahlungsstatus**: `open` (nichts bezahlt), `partial` (teilweise), `paid` (ausgeglichen); zusätzlich
+**überfällig**, wenn offen und das Fälligkeitsdatum vor heute liegt. Der Zahlungsstatus wird berechnet, nicht
+gespeichert; so kann er nie vom Ausgleich abweichen. Eine **Überzahlung** bleibt am Umsatz als nicht zugeordneter
+Rest sichtbar (nicht an der Rechnung).
+
+**Kontostand** = Anfangssaldo + Summe der Umsätze ab Anfangsdatum. Bei Bankkonten ist das bis 0.4.1/0.4.4 nur der
+Stand aus erfassten Umsätzen und wird so beschriftet; der Bankstand mit Abrufzeitpunkt folgt mit dem Abruf.
+
+## 3. Rechte und Rollen 0.4.0
+
+| Recht | Bedeutung |
+|---|---|
+| `finance.read` | Vereinskonten, Kontostände, Umsätze und Kassenbuch ansehen |
+| `finance.accounts.manage` | Vereinskonten und Kassen anlegen, ändern, deaktivieren |
+| `finance.cash.write` | Kassenbuchungen erfassen und stornieren |
+| `receivables.read` | offene Posten mit Zahlungsstatus, Zuordnungen und Ausgleichen ansehen |
+| `receivables.manage` | Zahlungen zuordnen und Zuordnungen lösen, Ausgleich ohne Umsatz erfassen und zurücknehmen (mit Begründung) |
+
+Neue Standardrolle **„Finanzen“** (Schatzmeister) mit allen fünf Rechten, nur bei Neuinstallation angelegt; bei
+einem Update ergänzt die Administration sie über sys → Rollen (bestehende Rollen werden nie verändert). Die
+Vergabe erfordert eine Begründung (Finanz- und Personendaten). Die **Kassenprüfung** bekommt später nur
+`finance.read` und `receivables.read` (Rollenmatrix `ROLLEN_RECHTE.md` §4). Die Administration erhält keines
+dieser Rechte (Regel 5).
+
+## 4. Festlegungen der Entwicklung für 0.4.0 (bitte bestätigen)
+
+| Nr. | Festlegung | Begründung |
+|---|---|---|
+| K-1 | Manuelle Buchungen nur auf **Kassen**; Bankumsätze entstehen erst durch Import (0.4.1) oder Abruf (0.4.4) | Pflichtenheft V-F-01: Kasse nicht als fiktiver Bankumsatz |
+| K-2 | Buchungen sind **unveränderlich**; Korrektur nur als Storno-Gegenbuchung mit Begründung; eine Buchung mit Zuordnung muss vor dem Storno gelöst werden | Nachvollziehbarkeit des Kassenbuchs |
+| K-3 | Bis zum Import der Kontoauszüge lassen sich Überweisungen als **„Zahlung ohne erfassten Umsatz“** mit Begründung ausgleichen | sonst blieben alle Rechnungen bis 0.4.1 offen |
+| K-4 | **Erlass** und **Ausbuchung** als eigene Ausgleichsarten, jeweils mit Begründung, rücknehmbar | V-B-06 „manueller Ausgleich mit Begründung“ |
+| K-5 | Eine Rechnung mit Zahlungen oder Ausgleichen lässt sich erst **stornieren**, wenn diese gelöst bzw. zurückgenommen sind | sonst hinge eine Zahlung an einer stornierten Forderung |
+| K-6 | **Überzahlungen** bleiben als nicht zugeordneter Rest am Umsatz; eine Rechnung wird nie über ihren Betrag hinaus ausgeglichen | Erstattung oder Verrechnung entscheidet der Verein im Einzelfall |
+| K-7 | **Altersstruktur** der offenen Posten nach Tagen seit Fälligkeit: nicht fällig, 1–30, 31–60, 61–90, über 90 | üblich, ohne Mahnwesen (V-B-07 kommt in 0.7) |
+| K-8 | Nur **EUR** | Vereinskonten in Deutschland; andere Währungen bei Bedarf später |
+
+## 5. Ausblick 0.4.1 bis 0.4.4 (Entwurf)
+
+- **Import (0.4.1):** CAMT.053 mit `defusedxml`-Parser ohne DTD und externe Entitäten, Größen- und Mengengrenzen;
+  MT940 mit eigenem Parser; CSV-Profile je Bank mit Spaltenzuordnung und Vorschau. Original im Dateispeicher mit
+  SHA-256, Import-Protokoll. Dubletten über Bankreferenz (AcctSvcrRef/EndToEndId) je Konto, sonst Fingerabdruck
+  (Buchungstag, Betrag, Gegen-IBAN, normalisierter Zweck, laufende Nummer bei Gleichheit) mit Rückfrage.
+- **SEPA (0.4.2):** Mandate an `member_bank_accounts`; Stapel nur aus offenen Posten mit gültigem Mandat und
+  eingehaltener Vorabinformation (F-3); pain.008.001.08 (bzw. nach Bankvorgabe, F-6) mit Schemaprüfung; Status
+  vorbereitet → freigegeben → exportiert → ausgeführt bzw. zurückgegeben; kein erneuter Export bei unklarem Status.
+- **Bankabruf (0.4.4):** Adapter nach ADR 0001 als interner Dienst; Zustände eingerichtet → synchronisiert → Konto
+  gewählt → Zeitraum → TAN-Anforderung → Freigabe → abgeschlossen/Fehler; PIN nur für die Sitzung; keine TAN
+  in Datenbank, Log oder E-Mail.

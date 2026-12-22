@@ -59,6 +59,11 @@
 | `invoices.send` | Abrechnung | Rechnungen ansehen, festgeschriebene Rechnungen und Stornos versenden (E-Mail mit PDF, sonst Druckliste), erneut versenden, Druckliste bearbeiten (ab 0.3.4, B-13) | nein |
 | `revenues.write` | Abrechnung | Erlöse (z. B. Vermietung, Kurse, Sponsoring) mit Einzelpreis netto und steuerlicher Behandlung pflegen (ab 0.3.5, S-2); ansehen auch mit `billing.prepare` oder `billing.approve` | nein |
 | `billing.settings` | Abrechnung | Abrechnungseinstellungen ändern, z. B. das Vier-Augen-Prinzip bei der Freigabe ein- und ausschalten (ab 0.3.2, B-11); in keiner Standardrolle | nein |
+| `finance.read` | Finanzen | Konten und Kassen mit Kontostand und Buchungen ansehen (ab 0.4.0) | nein |
+| `finance.accounts.manage` | Finanzen | Konten und Kassen anlegen, ändern, deaktivieren (ab 0.4.0) | nein |
+| `finance.cash.write` | Finanzen | Kassenbuch: Einnahmen und Ausgaben erfassen, Buchungen stornieren (ab 0.4.0, K-1, K-2) | nein |
+| `receivables.read` | Finanzen | offene Posten, Zahlungsstand und Verlauf ansehen (ab 0.4.0) | nein |
+| `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
 
 **Standardrollen:**
 
@@ -67,7 +72,9 @@
 - „Beitragsverwaltung“ (ab 0.3.0) = alle `contributions.*`-Rechte + `members.read`. Sie entspricht der Zeile „Tarife und Zuordnungen“ der Rollenmatrix (Schatzmeister); weitere Rechte des Schatzmeisters folgen mit 0.3.1 ff.
 - „Abrechnung“ (ab 0.3.1) = `billing.prepare` + `billing.approve` + `invoices.cancel` (ab 0.3.3) + `invoices.send` (ab 0.3.4) + `revenues.write` (ab 0.3.5) – die drei letzten nur bei Neuinstallation; bestehende Rollen bleiben beim Update unverändert – + `contributions.read` + `members.read`. `billing.settings` ist bewusst nicht enthalten: Das Vier-Augen-Prinzip (B-11) soll nicht von denen abgeschaltet werden können, die es betrifft. Für den Vorstand wird eine eigene Rolle mit `billing.settings` angelegt. Zusätzlich lassen sich Vorbereiten und Freigeben auf zwei Rollen verteilen.
 
-Alle `members.*`-, `contributions.*`-, `billing.*`- und `invoices.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu, ebenso `invoices.send` (0.3.4) und `revenues.write` (0.3.5) keiner bestehenden Rolle.
+- „Finanzen“ (ab 0.4.0) = alle `finance.*`- und `receivables.*`-Rechte + `members.read`. Der Katalogabgleich legt die Rolle bei Neuinstallation und Update an, ohne sie jemandem zuzuweisen. Für die Kassenprüfung eine eigene Rolle mit `finance.read` und `receivables.read` anlegen.
+
+Alle `members.*`-, `contributions.*`-, `billing.*`-, `invoices.*`-, `finance.*`- und `receivables.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu, ebenso `invoices.send` (0.3.4) und `revenues.write` (0.3.5) keiner bestehenden Rolle.
 
 **Ansehen und Ändern getrennt (TA-S02, Entscheidung OE-12, ab 0.3.4):** Jede Sys-Seite hat ein Recht zum Ansehen
 (`…read`) und eines zum Ändern (`…manage`). „Ändern“ schließt das Ansehen der Seite ein, damit bestehende Rollen nach dem
@@ -89,8 +96,8 @@ Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung u
 | `invoices.send` | umgesetzt in 0.3.4 (§2): Rechnungen und Stornos versenden, Druckliste | 0.3.4 |
 | `invoices.cancel` | umgesetzt in 0.3.3 (§2): festgeschriebene Rechnungen stornieren | 0.3.3 |
 | `revenues.write` | umgesetzt in 0.3.5 (§2): Erlöse mit Preis und steuerlicher Behandlung pflegen | 0.3.5 |
-| `receivables.manage` | offene Posten, manueller Ausgleich, Stundung, Erlass | 0.4 |
-| `finance.read` | Konten, Umsätze, Buchungen ansehen | 0.4 |
+| `receivables.read` / `receivables.manage` | umgesetzt in 0.4.0 (§2): offene Posten, Zuordnung, Ausgleich ohne Umsatz, Erlass; Stundung offen | 0.4.0 |
+| `finance.read` / `finance.accounts.manage` / `finance.cash.write` | umgesetzt in 0.4.0 (§2): Konten, Kassen, Kassenbuch | 0.4.0 |
 | `finance.book` | Buchungen zuordnen und aufteilen | 0.5 |
 | `finance.lock` | Buchungen festschreiben, Periodenabschluss | 0.5 |
 | `finance.reopen` | Periode begründet wieder öffnen | 0.5 |
