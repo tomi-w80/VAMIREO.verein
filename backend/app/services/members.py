@@ -359,7 +359,8 @@ class ContactIn(BaseModel):
     city: str | None = Field(default=None, max_length=500)
     district: str | None = Field(default=None, max_length=200)
     # E-Rechnung (0.3.8, S-5): Vorgabe für Rechnungen über Erlöse an diesen Kontakt
-    einvoice_format: Literal["xrechnung", "zugferd"] | None = None
+    #: „default“ = Vorgabe des Vereins (OE-22); None = keine E-Rechnung
+    einvoice_format: Literal["xrechnung", "zugferd", "default"] | None = None
     einvoice_buyer_reference: str | None = Field(default=None, max_length=200)
     einvoice_email: str | None = Field(default=None, max_length=320)
     phone1: str | None = Field(default=None, max_length=200)

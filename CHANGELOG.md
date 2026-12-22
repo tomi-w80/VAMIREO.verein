@@ -3,6 +3,24 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.9] – 2026-12-22
+
+**ZUGFeRD als Voreinstellung** für Rechnungen über Erlöse (Entscheidung OE-22). **Nicht produktionsbereit.**
+
+### Neu
+
+- **Standardformat E-Rechnung** in den Abrechnungseinstellungen (verein → Beiträge): ZUGFeRD (Voreinstellung),
+  XRechnung oder keine E-Rechnung. Ändern darf es nur, wer „Abrechnungseinstellungen ändern“ hat; jede Änderung
+  steht im Audit-Protokoll. Sie wirkt auf neue Rechnungsentwürfe.
+- **„Vorgabe des Vereins“** als Auswahl im Feld „Format“ der Mitgliedsmaske (Abschnitt „E-Rechnung“). Neue Kontakte
+  haben sie vorausgewählt und erhalten damit das Standardformat; für Privatpersonen „Keine E-Rechnung“ wählen.
+
+### Beim Update
+
+- Bestehende und importierte Kontakte werden **nicht** umgestellt; ohne eigene Angabe bleiben sie ohne E-Rechnung.
+- Datenbankänderung (Migration 0013): Der Kontakt lässt zusätzlich den Wert „Vorgabe des Vereins“ zu.
+- Beitragsrechnungen erhalten weiterhin nie eine E-Rechnung.
+
 ## [0.3.8] – 2026-12-22
 
 **E-Rechnung** für Rechnungen über Erlöse an Unternehmen und Behörden (Festlegung S-5, ADR 0003).

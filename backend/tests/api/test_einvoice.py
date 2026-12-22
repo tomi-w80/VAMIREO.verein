@@ -10,6 +10,7 @@ Ausschließlich erfundene Kontakte, Steuernummern und Leitweg-IDs sowie die Beis
 
 import io
 import os
+import uuid
 from decimal import Decimal
 from email import message_from_bytes
 from xml.etree import ElementTree as ET
@@ -76,8 +77,9 @@ def _company(s, fmt: str = "xrechnung", **extra):  # noqa: ANN001, ANN003, ANN20
 
 
 def _revenue_invoice(s, customer, **extra):  # noqa: ANN001, ANN003, ANN202
-    room = _item(s, f"Raummiete {customer['last_name']}", "40.00", unit="Stunde")
-    course = _item(s, f"Kurs {customer['last_name']}", "50.00", "E", "0", "Steuerfrei nach § 4 Nr. 22 UStG")
+    tag = uuid.uuid4().hex[:6]  # Erlöse sind je Bezeichnung eindeutig
+    room = _item(s, f"Raummiete {customer['last_name']} {tag}", "40.00", unit="Stunde")
+    course = _item(s, f"Kurs {customer['last_name']} {tag}", "50.00", "E", "0", "Steuerfrei nach § 4 Nr. 22 UStG")
     return _draft(
         s,
         customer,
@@ -283,3 +285,60 @@ def test_invoice_without_einvoice_is_unchanged(db, staff, fixed_today):  # noqa:
     assert staff.client.get(f"{API}/invoices/{out['id']}/einvoice.xml").status_code == 400
     pdf = staff.client.get(f"{API}/invoices/{out['id']}/pdf").content
     assert not PdfReader(io.BytesIO(pdf)).attachments
+
+
+# ------------------------------------------------------------------- Vorgabe des Vereins (0.3.9, OE-22)
+
+
+def test_club_default_format_applies_to_contacts_with_club_default(db, staff, client_factory):  # noqa: ANN001, F811
+    from tests.api.test_billing import SYSTEM, billing
+
+    # Voreinstellung ohne gespeicherte Einstellung: ZUGFeRD
+    assert billing.get_settings(db).einvoice_default_format == "zugferd"
+    club = _customer(staff, "Vorgabe GmbH", einvoice_format="default")
+    assert staff.client.get(f"{MEMBERS}/{club['id']}").json()["einvoice_format"] == "default"
+    assert _revenue_invoice(staff, club)["einvoice_format"] == "zugferd"
+
+    # Kontakte ohne Angabe (z. B. bestehende oder importierte) bleiben ohne E-Rechnung
+    plain = _customer(staff, "Ohne Angabe GmbH")
+    assert _revenue_invoice(staff, plain)["einvoice_format"] is None
+
+    # Umstellen auf XRechnung bzw. keine E-Rechnung wirkt auf neue Entwürfe, nicht auf bestehende
+    first = _revenue_invoice(staff, club)
+    billing.save_settings(
+        db,
+        billing.BillingSettingsIn(einvoice_default_format="xrechnung", version=billing.settings_version(db)),
+        SYSTEM,
+    )
+    db.commit()
+    assert _revenue_invoice(staff, club)["einvoice_format"] == "xrechnung"
+    assert staff.client.get(f"{API}/invoices/{first['id']}").json()["einvoice_format"] == "zugferd"
+    billing.save_settings(
+        db, billing.BillingSettingsIn(einvoice_default_format=None, version=billing.settings_version(db)), SYSTEM
+    )
+    db.commit()
+    assert _revenue_invoice(staff, club)["einvoice_format"] is None
+    audit = db.execute(select(AuditEntry).where(AuditEntry.action == "billing.settings_changed")).scalars().all()
+    assert [a.details["einvoice_default_format"] for a in audit] == ["xrechnung", None]
+
+
+def test_club_default_format_setting_via_api(db, staff, client_factory):  # noqa: ANN001, F811
+    from tests.conftest import login, make_role, make_user
+
+    out = staff.client.get(f"{API}/settings").json()
+    assert out["einvoice_default_format"] == "zugferd"
+    make_role(db, "abrechnungseinstellungen", ["billing.settings"])
+    make_user(db, "einstellung.test", roles=["abrechnungseinstellungen"])
+    board = login(client_factory(), "einstellung.test")
+    body = {
+        "four_eyes": False,
+        "billing_start": None,
+        "einvoice_default_format": "pdf",
+        "version": out["version"],
+    }
+    assert board.client.put(f"{API}/settings", json=body).status_code == 422
+    r = board.client.put(f"{API}/settings", json={**body, "einvoice_default_format": "xrechnung"})
+    assert r.status_code == 200, r.text
+    assert r.json()["einvoice_default_format"] == "xrechnung"
+    # Ohne Recht billing.settings: keine Änderung
+    assert staff.client.put(f"{API}/settings", json={**body, "version": r.json()["version"]}).status_code == 403

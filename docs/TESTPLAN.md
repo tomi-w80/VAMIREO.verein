@@ -214,6 +214,14 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Betrieb | Image baut mit Prüfsummenprüfung, Container schreibgeschützt ohne Capabilities `healthy`, gültige E-Rechnung 200, ungültige 406, Weboberfläche aus; im Compose-Stack vom Backend erreichbar; Trivy-Scan | CI (`backend`, `e2e`, `images`) |
 | Oberfläche | Format und Käuferreferenz im Rechnungsdialog, gespeichert und wieder angezeigt; Abschnitt E-Rechnung in der Mitgliedsmaske; axe | `e2e/tests/grundausstattung.spec.ts` |
 
+## 4k. Tests der Version 0.3.9 (ZUGFeRD als Voreinstellung, OE-22)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Einbindung | Voreinstellung ZUGFeRD ohne gespeicherte Einstellung; Kontakt mit „Vorgabe des Vereins“ erhält das Standardformat, Kontakt ohne Angabe keine E-Rechnung; Umstellung auf XRechnung bzw. keine E-Rechnung wirkt nur auf neue Entwürfe; Audit-Eintrag je Änderung | `backend/tests/api/test_einvoice.py` |
+| Rechte | Einstellung nur mit „Abrechnungseinstellungen ändern“; ungültiges Format abgelehnt (422) | `backend/tests/api/test_einvoice.py` |
+| Oberfläche | Standardformat in den Abrechnungseinstellungen voreingestellt ZUGFeRD; neuer Kontakt mit „Vorgabe des Vereins“ vorausgewählt und gespeichert; axe | `e2e/tests/grundausstattung.spec.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |

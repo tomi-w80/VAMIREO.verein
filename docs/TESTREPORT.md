@@ -3,6 +3,23 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.9 – 22.12.2026
+
+**Anlass:** ZUGFeRD als Voreinstellung für Rechnungen über Erlöse (OE-22). Testdaten ausschließlich erfunden.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 453 bestanden (lokal) |
+| Davon neu | `test_club_default_format_applies_to_contacts_with_club_default`, `test_club_default_format_setting_via_api` |
+| Migration 0013 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (114 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 49 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 15 bestanden |
+| CI auf GitHub | wird nachgetragen |
+
+**Nicht geprüft:** Update einer bestehenden Installation mit vorhandenen Kontakten auf dem System des Vereins
+(geprüft ist nur, dass die Migration den Kontakt nicht verändert, sondern nur den zusätzlichen Wert zulässt).
+
 ## Version 0.3.8 – 22.12.2026
 
 **Anlass:** E-Rechnung (XRechnung, ZUGFeRD) für Rechnungen über Erlöse (S-5, ADR 0003, AT-04). Testdaten ausschließlich

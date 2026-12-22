@@ -216,6 +216,8 @@ Rechnungen und Stornos werden auf das Briefpapier des Vereins gedruckt (Festlegu
 
 ### 5.3 E-Rechnung und Prüfwerkzeug (ab 0.3.8)
 
+**Ab 0.3.9:** Das Standardformat (voreingestellt ZUGFeRD) stellt nicht die Administration ein, sondern wer das fachliche Recht „Abrechnungseinstellungen ändern“ hat (verein → Beiträge → Abrechnungseinstellungen, Benutzerhandbuch §8.8). Das Update ändert keine bestehenden Kontakte: Sie bleiben ohne E-Rechnung, bis jemand in der Mitgliedsmaske „Vorgabe des Vereins“ oder ein Format wählt. Neue Kontakte haben „Vorgabe des Vereins“ vorausgewählt. Datenbankänderung: Migration 0013 lässt am Kontakt zusätzlich den Wert „Vorgabe des Vereins“ zu.
+
 E-Rechnungen (XRechnung, ZUGFeRD EN 16931) entstehen beim Festschreiben von Rechnungen über Erlöse, wenn für den Empfänger bzw. die Rechnung ein Format gewählt ist (Benutzerhandbuch §8.8). Jede E-Rechnung wird vor dem Festschreiben mit dem **Prüfwerkzeug der KoSIT** (Version 1.6.3, Prüfkonfiguration XRechnung 3.0.2 vom 31.08.2026) geprüft. Das Werkzeug läuft als eigener Container `einvoice-validator` nur im internen Netz, ohne Internetzugang und ohne Weboberfläche (ADR 0003).
 
 - **Archiv:** E-Rechnung (XML) und Prüfbericht werden mit Prüfsumme in der Datenbank archiviert und sind dort gegen Änderung und Löschung gesperrt. Download über die Rechnungsliste (Recht zum Ansehen der Rechnungen).

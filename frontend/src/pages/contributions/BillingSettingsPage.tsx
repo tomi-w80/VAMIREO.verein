@@ -4,7 +4,7 @@ import type { BillingSettings } from "../../api/billing";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
 import { formatDate } from "../../components/format";
-import { Alert, ErrorAlert, Field, Loading, fieldError } from "../../components/ui";
+import { Alert, ErrorAlert, Field, Loading, SelectField, fieldError } from "../../components/ui";
 
 /**
  * verein → Beiträge → Abrechnungseinstellungen (B-11).
@@ -34,11 +34,13 @@ function SettingsForm({
 }) {
   const [fourEyes, setFourEyes] = useState(settings.four_eyes);
   const [billingStart, setBillingStart] = useState(settings.billing_start ?? "");
+  const [einvoiceDefault, setEinvoiceDefault] = useState(settings.einvoice_default_format ?? "");
   const save = useAction(
     () =>
       api.put<BillingSettings>("/billing/settings", {
         four_eyes: fourEyes,
         billing_start: billingStart || null,
+        einvoice_default_format: einvoiceDefault || null,
         version: settings.version,
       }),
     [["billing-settings"], ["billing-meta"], ["billing-invoices"], ["member-invoices"]],
@@ -54,7 +56,10 @@ function SettingsForm({
       <div className="page-head">
         <div>
           <h1>Abrechnungseinstellungen</h1>
-          <p className="muted">Abrechnungsbeginn und Regeln für die Freigabe von Rechnungsentwürfen.</p>
+          <p className="muted">
+            Abrechnungsbeginn, Regeln für die Freigabe von Rechnungsentwürfen und Standardformat der
+            E-Rechnung.
+          </p>
         </div>
       </div>
       <form className="card" onSubmit={submit}>
@@ -115,6 +120,27 @@ function SettingsForm({
           />
           <span>Vier-Augen-Prinzip bei der Freigabe</span>
         </label>
+        <h2 className="h4">E-Rechnung</h2>
+        <p>
+          Format der E-Rechnung für Rechnungen über Erlöse an Kontakte, bei denen „Vorgabe des Vereins“
+          eingestellt ist (neue Kontakte). Kontakte mit eigener Angabe behalten diese; Beitragsrechnungen
+          erhalten nie eine E-Rechnung. Eine Änderung wirkt auf neue Rechnungsentwürfe.
+        </p>
+        <SelectField
+          label="Standardformat E-Rechnung"
+          value={einvoiceDefault}
+          disabled={!settings.can_manage}
+          error={fieldError(save.error, "einvoice_default_format")}
+          onChange={(v) => {
+            setEinvoiceDefault(v);
+            setSaved(false);
+          }}
+          options={[
+            { value: "zugferd", label: "ZUGFeRD (XML im PDF)" },
+            { value: "xrechnung", label: "XRechnung (XML-Datei)" },
+            { value: "", label: "Keine E-Rechnung" },
+          ]}
+        />
         {settings.can_manage && (
           <button className="btn primary" type="submit" disabled={save.isPending}>
             Speichern

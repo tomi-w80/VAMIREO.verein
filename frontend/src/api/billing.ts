@@ -35,6 +35,8 @@ export interface BillingSettings {
   four_eyes: boolean;
   /** Abrechnungsbeginn (Stichtag, B-15); früher beginnende Zeiträume bleiben bei WISO */
   billing_start: string | null;
+  /** Format der E-Rechnung für Kontakte mit „Vorgabe des Vereins“ (OE-22); null = keine E-Rechnung */
+  einvoice_default_format: "zugferd" | "xrechnung" | null;
   version: number;
   can_manage: boolean;
 }

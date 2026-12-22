@@ -297,16 +297,21 @@ def _apply(db: Session, inv: Invoice, body: RevenueInvoiceIn, lines: list[Invoic
     inv.tax_summary = [g.as_dict() for g in t.groups]
     inv.draft_texts = texts
     inv.lines = lines
-    _apply_einvoice(inv, body, recipient)
+    _apply_einvoice(db, inv, body, recipient)
 
 
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
-def _apply_einvoice(inv: Invoice, body: RevenueInvoiceIn, recipient: Contact) -> None:
-    """Format, Käuferreferenz und E-Mail der E-Rechnung: aus dem Formular oder – nicht angegeben – vom Empfänger."""
+def _apply_einvoice(db: Session, inv: Invoice, body: RevenueInvoiceIn, recipient: Contact) -> None:
+    """Format, Käuferreferenz und E-Mail der E-Rechnung: aus dem Formular oder – nicht angegeben – vom Empfänger.
+    Steht beim Empfänger „Vorgabe des Vereins“, gilt das Format aus den Abrechnungseinstellungen (OE-22)."""
     given = body.model_fields_set
     fmt = body.einvoice_format if "einvoice_format" in given else recipient.einvoice_format
+    if fmt == "default":
+        from app.services import billing  # billing bindet revenues ein
+
+        fmt = billing.get_settings(db).einvoice_default_format
     ref = body.buyer_reference if "buyer_reference" in given else recipient.einvoice_buyer_reference
     email = body.einvoice_email if "einvoice_email" in given else recipient.einvoice_email
     if email and not _EMAIL.fullmatch(email):
