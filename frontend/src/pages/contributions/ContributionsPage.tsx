@@ -48,10 +48,11 @@ export const useTextTemplates = () =>
     queryKey: ["text-templates"],
     queryFn: () => api.get<TextTemplate[]>("/contributions/text-templates"),
   });
-export const useContributionTypes = () =>
+export const useContributionTypes = (enabled = true) =>
   useQuery({
     queryKey: ["contribution-types"],
     queryFn: () => api.get<ContributionType[]>("/contributions/types"),
+    enabled,
   });
 
 export function ContributionsPage() {

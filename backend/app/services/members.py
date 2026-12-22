@@ -28,7 +28,15 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError, bad_request, conflict, not_found
 from app.core.ids import uuid7
 from app.core.time import berlin_today, utcnow
-from app.models import Contact, ContactPerson, CustomFieldDef, MemberStatusHistory, NumberHistory, Setting
+from app.models import (
+    Contact,
+    ContactFunction,
+    ContactPerson,
+    CustomFieldDef,
+    MemberStatusHistory,
+    NumberHistory,
+    Setting,
+)
 from app.models.members import CUSTOM_FIELD_SLOTS
 from app.services import audit
 from app.services.audit import Actor
@@ -77,7 +85,7 @@ PERSON_FIELDS: tuple[tuple[str, str], ...] = (
     ("ANSPRECHPARTNER EMAIL", "email"),
 )
 PERSON_ATTRS = tuple(a for _, a in PERSON_FIELDS)
-EDITABLE_TEXT = tuple(a for _, a in CONTACT_TEXT_FIELDS if a not in ("number", "art_raw"))
+EDITABLE_TEXT = (*(a for _, a in CONTACT_TEXT_FIELDS if a not in ("number", "art_raw")), "district")
 EDITABLE_DATES = tuple(a for _, a in CONTACT_DATE_FIELDS)
 #: Mitgliedschaftsangaben mit fachlicher Historie (member_status_history)
 TRACKED = ("is_member", "kind", "number", "entry_date", "exit_date", "active_from", "active_to")
@@ -343,6 +351,7 @@ class ContactIn(BaseModel):
     country: str | None = Field(default=None, max_length=200)
     postal_code: str | None = Field(default=None, max_length=50)
     city: str | None = Field(default=None, max_length=500)
+    district: str | None = Field(default=None, max_length=200)
     phone1: str | None = Field(default=None, max_length=200)
     phone2: str | None = Field(default=None, max_length=200)
     fax: str | None = Field(default=None, max_length=200)
@@ -593,6 +602,7 @@ class ListFilter:
     ids: Sequence[uuid.UUID] = ()
     active_on: date | None = None  # AKTIVVON ≤ Stichtag ≤ AKTIVBIS (offene Grenzen gelten als erfüllt)
     active_dates: str | None = None  # "any": AKTIVVON oder AKTIVBIS angegeben, "none": keines von beiden
+    function_id: uuid.UUID | None = None  # Funktion, die am heutigen Tag gilt
 
 
 def _escape_like(value: str) -> str:
@@ -619,6 +629,7 @@ def list_conditions(f: ListFilter, today: date) -> list[ColumnElement[bool]]:
                 Contact.number.ilike(like, escape="\\"),
                 Contact.email.ilike(like, escape="\\"),
                 Contact.city.ilike(like, escape="\\"),
+                Contact.district.ilike(like, escape="\\"),
                 Contact.debtor_number.ilike(like, escape="\\"),
                 func.concat(Contact.first_name, " ", Contact.last_name).ilike(like, escape="\\"),
             )
@@ -641,6 +652,17 @@ def list_conditions(f: ListFilter, today: date) -> list[ColumnElement[bool]]:
         conds.append(or_(Contact.active_from.is_not(None), Contact.active_to.is_not(None)))
     elif f.active_dates == "none":
         conds.append(and_(Contact.active_from.is_(None), Contact.active_to.is_(None)))
+    if f.function_id:
+        conds.append(
+            select(ContactFunction.id)
+            .where(
+                ContactFunction.contact_id == Contact.id,
+                ContactFunction.function_id == f.function_id,
+                or_(ContactFunction.valid_from.is_(None), ContactFunction.valid_from <= today),
+                or_(ContactFunction.valid_to.is_(None), ContactFunction.valid_to >= today),
+            )
+            .exists()
+        )
     return conds
 
 

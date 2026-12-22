@@ -19,6 +19,7 @@ import { RevenuesPage } from "./pages/contributions/RevenuesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
+import { MemberFunctionsPage } from "./pages/members/MemberDetails";
 import { MembersPage } from "./pages/members/MembersPage";
 import { RolesPage } from "./pages/admin/RolesPage";
 import { SettingsPage } from "./pages/admin/SettingsPage";
@@ -84,6 +85,14 @@ export function App() {
           element={
             <Guard perm="members.write">
               <MemberPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/funktionen"
+          element={
+            <Guard perm="members.read">
+              <MemberFunctionsPage />
             </Guard>
           }
         />

@@ -1,4 +1,4 @@
-// Typen und Hilfen für Mitglieder, Kontakte und den WISO-Import (Phase 0.2).
+// Typen und Hilfen für Mitglieder, Kontakte und den Import (WISO ab 0.2, Mitgliederliste ab 0.3.7).
 
 export type MemberStatus = "active" | "future" | "exited" | "unknown" | "archived" | "contact";
 export type Kind = "person" | "organization";
@@ -15,6 +15,7 @@ export interface MemberListItem {
   street: string | null;
   postal_code: string | null;
   city: string | null;
+  district: string | null;
   email: string | null;
   phone1: string | null;
   mobile: string | null;
@@ -61,6 +62,7 @@ export interface MemberDetail {
   country: string | null;
   postal_code: string | null;
   city: string | null;
+  district: string | null;
   phone1: string | null;
   phone2: string | null;
   fax: string | null;
@@ -102,6 +104,44 @@ export interface MemberMeta {
   can_archive: boolean;
   can_export: boolean;
   can_import: boolean;
+  can_manage_functions: boolean;
+  can_read_bank: boolean;
+  can_write_bank: boolean;
+}
+
+/** Funktion im Verein, z. B. Vorstand oder Ehrenmitglied (0.3.7). */
+export interface MemberFunction {
+  id: string;
+  name: string;
+  active: boolean;
+  sort_order: number;
+  used: number;
+  version: number;
+}
+
+/** Funktion eines Kontakts mit Zeitraum (0.3.7). */
+export interface ContactFunction {
+  id: string;
+  function_id: string;
+  name: string;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+  version: number;
+}
+
+/** Bankverbindung eines Kontakts; die IBAN kommt nur maskiert (0.3.7). */
+export interface BankAccount {
+  id: string;
+  iban_masked: string;
+  bic: string | null;
+  account_holder: string | null;
+  bank_name: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+  created_at: string;
+  version: number;
 }
 
 export interface HistoryEntry {
@@ -134,6 +174,7 @@ export const HISTORY_FIELDS: Record<string, string> = {
   active_from: "Aktiv von",
   active_to: "Aktiv bis",
   archived: "Archiviert",
+  function: "Funktion",
 };
 
 export const MISSING_LABELS: Record<string, string> = {
@@ -157,6 +198,7 @@ export const LIST_COLUMNS: Record<string, string> = {
   street: "Straße",
   postal_code: "PLZ",
   city: "Ort",
+  district: "Ortsteil",
   country: "Land",
   email: "E-Mail",
   phone1: "Telefon 1",
@@ -180,6 +222,7 @@ export const SCREEN_COLUMNS = [
   "street",
   "postal_code",
   "city",
+  "district",
   "email",
   "phone1",
   "mobile",
@@ -249,6 +292,10 @@ export interface ImportBatch {
   confirm_number_matches: boolean;
   art_mapping: Record<string, ArtTarget>;
   art_values: Record<string, number>;
+  /** Mitgliederliste: Zuordnung der Kategorien, Tarif und erste Rechnung */
+  options: Partial<ListImportOptions>;
+  /** Mitgliederliste: Fachrechte, die für die Übernahme fehlen */
+  missing_permissions: string[];
   file_issues: ImportMessage[];
   counts: Partial<Record<RowAction | "rows", number>>;
   analysis_hash: string | null;
@@ -259,8 +306,24 @@ export interface ImportBatch {
   applied_by: string | null;
 }
 
+export const PROFILE_WISO = "wiso_members";
+export const PROFILE_LIST = "member_list";
+
+export interface CategoryTarget {
+  action: "function" | "create" | "ignore";
+  function_id?: string | null;
+}
+
+export interface ListImportOptions {
+  category_mapping: Record<string, CategoryTarget>;
+  contribution_type_id: string | null;
+  next_invoice_date: string | null;
+}
+
 export interface ImportBatchListItem {
   id: string;
+  profile: string;
+  profile_name: string;
   file_name: string;
   status: ImportBatch["status"];
   created_at: string;

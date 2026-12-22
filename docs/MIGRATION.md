@@ -74,6 +74,15 @@ gespeichert noch als Test verwendet (V-X-04). Übernommen wurden nur die folgend
 **Noch offen:** Abnahme auf dem System des Vereins nach `ABNAHME_AT-01.md`; eine Regel, wie AKTIVVON/AKTIVBIS
 ausgewertet werden sollen, sobald der Verein sie braucht.
 
+### 2.2 Mitgliederliste (CSV, ab 0.3.7)
+
+Zusätzlich zum WISO-Export liest der Import eine einfache Mitgliederliste mit 16 Spalten (Vorgabe des Vereins vom
+22.12.2026; Spaltenaufbau und Regeln im Benutzerhandbuch §7.1). Festlegungen des Vereins: **Kategorie** ist die
+**Funktion** im Verein (Stammdaten, mehrere je Mitglied mit Zeitraum), **Spende** ist der **zzgl. Beitrag**, der
+**Tarif** wird im Probelauf gewählt, die **IBAN** wird schon jetzt verschlüsselt übernommen, **Ortsteil** ist ein
+eigenes Feld. Getestet nur mit der erfundenen Datei
+`backend/tests/fixtures/mitgliederliste/mitgliederliste_fiktiv.csv`.
+
 ## 3. Vom Auftraggeber benötigte Exporte (OE-05)
 
 Bitte je Format eine **kleine Beispieldatei mit erfundenen Werten in der Originalstruktur** (gleiche Spalten,

@@ -123,7 +123,8 @@ def address_lines(snapshot: dict[str, Any]) -> list[str]:
         lines.append(snapshot["name_addition"])
     if snapshot.get("street"):
         lines.append(snapshot["street"])
-    place = " ".join(p for p in (snapshot.get("postal_code"), snapshot.get("city")) if p)
+    # Ortsteil hinter dem Ort, z. B. „01234 Teststadt OT Probedorf“ (ab 0.3.7)
+    place = " ".join(p for p in (snapshot.get("postal_code"), snapshot.get("city"), snapshot.get("district")) if p)
     if place:
         lines.append(place)
     country = (snapshot.get("country") or "DE").upper()

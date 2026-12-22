@@ -64,6 +64,7 @@ class MemberListItem(BaseModel):
     street: str | None
     postal_code: str | None
     city: str | None
+    district: str | None
     email: str | None
     phone1: str | None
     mobile: str | None
@@ -97,6 +98,7 @@ class MemberDetail(BaseModel):
     country: str | None
     postal_code: str | None
     city: str | None
+    district: str | None
     phone1: str | None
     phone2: str | None
     fax: str | None
@@ -157,6 +159,9 @@ class MemberMeta(BaseModel):
     can_archive: bool
     can_export: bool
     can_import: bool
+    can_manage_functions: bool
+    can_read_bank: bool
+    can_write_bank: bool
 
 
 # ------------------------------------------------------------------------------------------ Helfer
@@ -175,6 +180,7 @@ def _item(c: Contact, today: date) -> MemberListItem:
         street=c.street,
         postal_code=c.postal_code,
         city=c.city,
+        district=c.district,
         email=c.email,
         phone1=c.phone1,
         mobile=c.mobile,
@@ -215,6 +221,7 @@ def _filter(
     ids: list[uuid.UUID] | None = None,
     active_on: date | None = None,
     active_dates: str | None = None,
+    function_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
     if scope not in svc.SCOPES:
         raise bad_request("Unbekannte Auswahl", {"scope": "Unzulässiger Wert"})
@@ -236,6 +243,7 @@ def _filter(
         ids=ids or [],
         active_on=active_on,
         active_dates=active_dates or None,
+        function_id=function_id,
     )
 
 
@@ -250,6 +258,7 @@ def list_params(
     include_archived: bool = False,
     active_on: date | None = None,
     active_dates: str | None = Query(default=None, max_length=4),
+    function_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
     return _filter(
         q,
@@ -262,6 +271,7 @@ def list_params(
         include_archived,
         active_on=active_on,
         active_dates=active_dates,
+        function_id=function_id,
     )
 
 
@@ -292,6 +302,9 @@ def meta(principal: Principal = Depends(_read), db: Session = Depends(get_db)) -
         can_archive=principal.holds("members.archive"),
         can_export=principal.holds("members.export"),
         can_import=principal.holds("members.import"),
+        can_manage_functions=principal.holds("members.functions"),
+        can_read_bank=principal.holds("members.bank.read"),
+        can_write_bank=principal.holds("members.bank.write"),
     )
 
 

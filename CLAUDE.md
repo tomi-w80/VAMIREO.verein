@@ -48,6 +48,9 @@ Verbindliche Grundlagen, in dieser Rangfolge:
   wird mit einem Merge-Commit vom Arbeitszweig nach `main` übernommen und auf `main` mit einem annotierten Tag
   `vX.Y.Z` gekennzeichnet (Vorgabe des Auftraggebers vom 22.12.2026). Danach wird der Arbeitszweig auf `main`
   vorgespult. Installation und Update beim Verein erfolgen nur über diese Tags (`docs/INSTALLATION.md` §3.1, §5.3).
+  Diese Sitzungsumgebung kann keine Tags nach GitHub pushen: Den Tag setzt der Auftraggeber selbst (GitHub →
+  Releases oder `git tag -a vX.Y.Z -m "VAMIREO.verein X.Y.Z" <Commit> && git push origin vX.Y.Z`); er erhält dazu
+  mit jeder Version den Befehl mit dem Merge-Commit. Nicht umgehen.
   Einmal gesetzte Tags werden nie verschoben; ein Fehler wird mit einer neuen Version behoben.
 - Oberfläche, Fehlermeldungen und Dokumentation auf Deutsch; Code-Bezeichner auf Englisch.
 - Zeitpunkte als UTC speichern, fachlich in `Europe/Berlin` rechnen und anzeigen.

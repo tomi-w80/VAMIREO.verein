@@ -22,8 +22,10 @@ WISO MeinVerein Desktop.
 > 0.3.3: Festschreibung mit lückenloser Rechnungsnummer, Storno, Briefpapier des Vereins als PDF und
 > Rechnungs-PDF mit GiroCode. Neu in 0.3.4: **Versand** von Rechnungen und Stornos per E-Mail mit PDF, ohne
 > gültige E-Mail-Adresse über eine **Druckliste** mit Sammel-PDF für den Postversand. Neu in 0.3.5: selbst
-> hinterlegte **Erlöse** und **Rechnungen über Erlöse** mit Steuerausweis je Satz. E-Rechnung (0.3.7) und die
-> Finanzen fehlen noch. Der WISO-Import ist nur mit künstlichen Dateien geprüft. Die Anwendung ist **nicht produktionsbereit**.
+> hinterlegte **Erlöse** und **Rechnungen über Erlöse** mit Steuerausweis je Satz. Neu in 0.3.7: **Funktionen**
+> im Verein mit Zeitraum, **Bankverbindungen** mit verschlüsselter IBAN, Ortsteil und der Import einer
+> **Mitgliederliste (CSV)**. E-Rechnung (0.3.8) und die Finanzen fehlen noch. Beide Importe sind nur mit künstlichen
+> Dateien geprüft. Die Anwendung ist **nicht produktionsbereit**.
 
 ## Dokumentation
 

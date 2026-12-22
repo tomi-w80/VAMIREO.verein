@@ -74,7 +74,16 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 | `members.write` | anlegen und ändern |
 | `members.archive` | archivieren und wiederherstellen |
 | `members.export` | CSV-Export und WISO-Export mit Formelschutz |
-| `members.import` | WISO-Import sowie WISO-Export als Rohdaten (verlustfrei, ohne Formelschutz) |
+| `members.import` | Import (WISO und Mitgliederliste) sowie WISO-Export als Rohdaten (verlustfrei, ohne Formelschutz) |
+| `members.functions` | Liste der Funktionen pflegen und Mitgliedern Funktionen zuordnen (ab 0.3.7) |
+| `members.bank.read` | Bankverbindungen der Mitglieder gekürzt sehen und die vollständige IBAN abrufen; jeder Abruf steht im Audit-Protokoll (ab 0.3.7) |
+| `members.bank.write` | Bankverbindungen anlegen, ändern und löschen (ab 0.3.7) |
+
+**Bei einem Update auf 0.3.7** erhält eine bestehende Rolle „Mitgliederverwaltung“ die drei neuen Rechte nicht
+automatisch, weil bestehende Rollen bei Updates nie verändert werden. Die Administration ergänzt sie bei Bedarf (sys →
+Rollen; Begründung erforderlich). Bankdaten sind besonders schutzwürdig: `members.bank.read` und
+`members.bank.write` nur an Personen vergeben, die sie für Beiträge und Lastschriften brauchen. Der Import einer
+Mitgliederliste mit IBAN, neuen Funktionen oder Tarif verlangt zusätzlich diese Rechte bzw. `contributions.write`.
 
 **Fachliche Rechte (Beiträge, ab 0.3.0):**
 
@@ -344,7 +353,7 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
-- Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.7). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
-- Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
+- Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.8). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Gruppen und Familien von Mitgliedern (Funktionen sind ab 0.3.7 enthalten), SEPA-Mandate (0.4), Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

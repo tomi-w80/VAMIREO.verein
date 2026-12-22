@@ -196,12 +196,21 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Mitgliedsmaske | `test_member_tab_lists_revenue_invoices` | V-M-02 |
 | Oberfläche | E2E „Erlöse und Rechnung von Hand“: Erlös anlegen (mit Fehlermeldung bei fehlendem Hinweis), Rechnung mit Empfängersuche, Vorschau, Bearbeiten, Vier-Augen-Hinweis, Verwerfen ohne „erneut abrechnen“, axe für alle Dialoge | V-B-05, TA-W03 |
 
+## 4i. Tests der Version 0.3.7 (Funktionen, Bankverbindungen, Import Mitgliederliste)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| IBAN und Listenformat | Länge je Land, Prüfziffer, BIC, Kürzung, Gruppierung; Datum `TT.MM.JJJJ`, Beträge mit Komma, Kategorien mit Komma, Kopfzeile in beliebiger Reihenfolge, unbekannte und fehlende Spalten, Pflichtfeld Name, falsche Feldanzahl, IBAN nie im Klartext in Zeilenwerten | `tests/unit/test_member_list_csv.py` |
+| Ortsteil, Funktionen, Bankverbindungen | Ortsteil speichern und suchen; Funktionen anlegen, zuordnen mit Zeitraum, Filter, Löschschutz; IBAN-Prüfung, Verschlüsselung, Kürzung, Abruf mit Audit-Eintrag; Rechte `members.functions`, `members.bank.read`, `members.bank.write`; Administration ohne Zugriff | `tests/api/test_member_details.py` |
+| Import Mitgliederliste | Probelauf mit Zählung und Einstellungen, Übernahme mit Funktionen, IBAN und Beitragszuordnung mit Spende, Wiederholimport ohne Dubletten, Zuordnung über bestätigte Nummer, Ablehnung ohne Spalte „Name“, Rechte für Nebenwirkungen (403 ohne `members.bank.write`/`members.functions`) | `tests/api/test_member_list_import.py` |
+| Oberfläche | Import mit Importformat „Mitgliederliste“, Kategorie-Zuordnung, Übernahme, Reiter Funktionen und Bankverbindung mit IBAN-Abruf, Seite Funktionen, Filter, jeweils mit axe | `e2e/tests/grundausstattung.spec.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
-| 0.3.5–0.3.7 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.3.5–0.3.8 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
 | 0.5 | AT-07 bis AT-11 |
 | 0.6 | AT-12, Portal-Sicherheitstests |
