@@ -49,7 +49,7 @@ from app.models import (
     TextTemplate,
 )
 from app.models.invoices import INACTIVE_STATUSES
-from app.services import audit, delivery, notifications, revenues
+from app.services import audit, delivery, einvoice, notifications, revenues
 from app.services.audit import Actor
 from app.services.contributions import (
     TEMPLATE_TEXT_FIELDS,
@@ -629,7 +629,12 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
     }
     inv.status, inv.updated_by = "finalized", actor.user_id
     db.flush()
-    audit.record(db, "invoice.finalized", actor, object_type="invoice", object_id=inv.id, details={"number": number})
+    details: dict[str, Any] = {"number": number}
+    if inv.is_revenue and inv.einvoice_format:
+        # E-Rechnung (0.3.8): nur mit angenommener Prüfung; sonst Abbruch, die Transaktion wird zurückgerollt
+        e_doc = einvoice.create(db, inv, actor)
+        details |= {"einvoice": e_doc.format, "sha256": e_doc.sha256}
+    audit.record(db, "invoice.finalized", actor, object_type="invoice", object_id=inv.id, details=details)
 
 
 def issuer_snapshot(org: Organization) -> dict[str, Any]:
@@ -649,6 +654,10 @@ def issuer_snapshot(org: Organization) -> dict[str, Any]:
         # Steuerliche Angaben (0.3.5): auf Rechnungen über Erlöse Pflicht (§ 14 Abs. 4 Nr. 2 UStG)
         "tax_number": org.tax_number,
         "vat_id": org.vat_id,
+        # Kennung und Ansprechpartner für die E-Rechnung (0.3.8)
+        "register_court": org.register_court,
+        "register_number": org.register_number,
+        "contact_name": org.representatives[0].name if org.representatives else None,
     }
 
 
@@ -691,6 +700,8 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
     db.add(c)
     inv.status, inv.updated_by = "cancelled", actor.user_id
     db.flush()
+    # E-Rechnung (0.3.8): zum Storno eine geprüfte Gutschrift; ohne angenommene Prüfung kein Storno
+    credit_note = einvoice.create(db, inv, actor, c) if einvoice.archived(db, inv.id, "invoice") else None
     # Noch nicht hinausgegangener Versand (in Vorbereitung oder auf der Druckliste) entfällt (B-13, 0.3.4)
     withdrawn = delivery.withdraw_open(db, inv, actor, "Rechnung storniert")
     # Rechnung über Erlöse: „erneut abrechnen“ legt einen Entwurf mit denselben Positionen zur Korrektur an
@@ -707,6 +718,7 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
             "rebill": body.rebill,
             "withdrawn": withdrawn,
             "copy": str(copy.id) if copy else None,
+            "einvoice": credit_note.format if credit_note else None,
         },
     )
     return c

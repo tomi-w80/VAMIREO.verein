@@ -60,6 +60,10 @@ export interface RevenueInvoiceIn {
   closing: string;
   payment_note: string;
   lines: LineIn[];
+  /** E-Rechnung (0.3.8); weggelassen = Vorgabe des Empfängers */
+  einvoice_format?: "xrechnung" | "zugferd" | null;
+  buyer_reference?: string | null;
+  einvoice_email?: string | null;
 }
 
 export const DEFAULT_TEXTS = {

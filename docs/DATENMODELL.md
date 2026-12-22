@@ -188,6 +188,14 @@ Berechnung (EN 16931): Positionsbetrag = Menge × Einzelpreis, kaufmännisch auf
 (Kategorie, Satz, Hinweis) = Summe der Positionsbeträge × Satz, einmal auf Cent gerundet; `base_amount` = Summe netto.
 Bei Rechnungen über Erlöse bedeutet `period_start`/`period_end` Leistungsdatum bzw. -zeitraum.
 
+## 3d. E-Rechnung (umgesetzt in 0.3.8, Migration 0012)
+
+| Tabelle / Feld | Inhalt | Regeln |
+|---|---|---|
+| `contacts`: `einvoice_format`, `einvoice_buyer_reference`, `einvoice_email` | Vorgabe je Kontakt: `xrechnung`, `zugferd` oder leer; Käuferreferenz/Leitweg-ID; Empfangsadresse | Check auf die zwei Formate |
+| `invoices`: `einvoice_format`, `buyer_reference`, `einvoice_email` | Kopie der Vorgabe in die Rechnung, im Entwurf änderbar | Check `einvoice_revenue_only`: nur bei Dokumenttyp „Rechnung“; nach der Festschreibung durch den Trigger `invoices_protect_finalized` gesperrt |
+| `einvoice_documents` | Rechnung, Art (`invoice` = Rechnung, `cancellation` = Gutschrift zum Storno), Format, Nummer, XML, SHA-256, Prüfbericht der KoSIT, Name und Version des Prüfwerkzeugs, Zeitpunkt, Person | je Rechnung und Art eindeutig; Rechnung `RESTRICT`; **Trigger `einvoice_documents_immutable`:** weder änderbar noch löschbar |
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

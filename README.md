@@ -24,7 +24,8 @@ WISO MeinVerein Desktop.
 > gültige E-Mail-Adresse über eine **Druckliste** mit Sammel-PDF für den Postversand. Neu in 0.3.5: selbst
 > hinterlegte **Erlöse** und **Rechnungen über Erlöse** mit Steuerausweis je Satz. Neu in 0.3.7: **Funktionen**
 > im Verein mit Zeitraum, **Bankverbindungen** mit verschlüsselter IBAN, Ortsteil und der Import einer
-> **Mitgliederliste (CSV)**. E-Rechnung (0.3.8) und die Finanzen fehlen noch. Beide Importe sind nur mit künstlichen
+> **Mitgliederliste (CSV)**. Neu in 0.3.8: **E-Rechnung** (XRechnung, ZUGFeRD) für Rechnungen über Erlöse, geprüft
+> mit dem Prüfwerkzeug der KoSIT. Die Finanzen fehlen noch. Beide Importe sind nur mit künstlichen
 > Dateien geprüft. Die Anwendung ist **nicht produktionsbereit**.
 
 ## Dokumentation
@@ -40,7 +41,7 @@ WISO MeinVerein Desktop.
 | [Anforderungsmatrix](docs/ANFORDERUNGSMATRIX.md) | Alle `V-` und `TA-` Kennungen → Umsetzung → Test |
 | [Offene Entscheidungen](docs/OFFENE_ENTSCHEIDUNGEN.md) | Punkte für den Auftraggeber |
 | [Migration](docs/MIGRATION.md) | WISO-Übernahme, benötigte Exporte |
-| [ADRs](docs/adr/) | Architekturentscheidungen (Bankanbindung, Übernahme der Grundausstattung, Rechnungs-PDF und E-Rechnung – vorgeschlagen) |
+| [ADRs](docs/adr/) | Architekturentscheidungen (Bankanbindung, Übernahme der Grundausstattung, Rechnungs-PDF und E-Rechnung – angenommen) |
 | [Feinkonzept 0.3](docs/KONZEPT_PHASE_0.3.md) / [Entscheidungsvorlage 0.3](docs/ENTSCHEIDUNGSVORLAGE_0.3.md) | Vorbereitung Beiträge, Abrechnung und Rechnungen |
 | [Installation](docs/INSTALLATION.md) · [Administration](docs/ADMINISTRATION.md) · [Benutzerhandbuch](docs/BENUTZERHANDBUCH.md) | Betrieb und Bedienung |
 | [Datenschutz](docs/DATENSCHUTZ.md) | Datenkategorien, Zugriff, Löschung (Entwurf) |

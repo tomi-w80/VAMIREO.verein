@@ -36,7 +36,7 @@ from app.core.errors import bad_request, conflict
 from app.core.time import utcnow
 from app.domain import sepa
 from app.models import Contact, EmailMessage, Invoice, InvoiceCancellation, InvoiceDelivery
-from app.services import audit, document_pdf, outbox, smtp, templates
+from app.services import audit, document_pdf, einvoice, outbox, smtp, templates
 from app.services.audit import Actor
 from app.services.documents import format_date, format_euro
 
@@ -75,9 +75,10 @@ class Route:
     reason: str | None
 
 
-def route_for(recipient: Contact, choice: Channel | None = None) -> Route:
-    """Versandweg nach B-13: E-Mail, wenn eine gültige Adresse hinterlegt ist, sonst Druckliste."""
-    address = valid_email(recipient.email)
+def route_for(recipient: Contact, choice: Channel | None = None, einvoice_email: str | None = None) -> Route:
+    """Versandweg nach B-13: E-Mail, wenn eine gültige Adresse hinterlegt ist, sonst Druckliste. Bei einer
+    E-Rechnung (0.3.8) geht sie an die dafür angegebene Adresse, sonst an die allgemeine."""
+    address = valid_email(einvoice_email) or valid_email(recipient.email)
     if choice == "print":
         return Route("print", None, REASON_CHOSEN)
     if address:
@@ -152,7 +153,7 @@ def request(
         raise conflict("Das Dokument wurde bereits versendet. Für einen weiteren Versand „Erneut versenden“ wählen.")
     recipient = db.get(Contact, inv.recipient_contact_id)
     assert recipient is not None
-    route = route_for(recipient, channel)
+    route = route_for(recipient, channel, inv.einvoice_email)
     if route.channel == "email" and not smtp_ready(db):
         raise bad_request(
             "Der E-Mail-Versand ist nicht eingerichtet (sys → E-Mail). Bitte zuerst einrichten oder den Postweg "
@@ -209,7 +210,7 @@ def candidates(db: Session, invoice_ids: Iterable[uuid.UUID] | None = None) -> l
         recipient = db.get(Contact, inv.recipient_contact_id)
         assert recipient is not None
         kind = "invoice" if inv.status == "finalized" else "cancellation"
-        result.append(Candidate(inv, kind, route_for(recipient)))
+        result.append(Candidate(inv, kind, route_for(recipient, None, inv.einvoice_email)))
     return result
 
 
@@ -287,6 +288,12 @@ def _prepare(db: Session, d: InvoiceDelivery) -> None:
         d.status = "print_open"
         return
     assert d.to_address is not None
+    attachments = [smtp.Attachment(_filename(doc.number), "application/pdf", doc.content)]
+    # XRechnung (0.3.8): das geprüfte XML ist die eigentliche Rechnung, das PDF die lesbare Fassung. ZUGFeRD trägt
+    # das XML bereits im PDF.
+    e = einvoice.archived(db, inv.id, d.kind)
+    if e is not None and e.format == "xrechnung":
+        attachments.append(smtp.Attachment(einvoice.filename(e), "application/xml", e.xml))
     message_id = outbox.queue_mail(
         db,
         TEMPLATE_KEYS[d.kind],
@@ -295,7 +302,7 @@ def _prepare(db: Session, d: InvoiceDelivery) -> None:
         ("invoice", str(inv.id)),
         idempotency_key=f"invoice-delivery:{d.id}",
         created_by_user_id=d.requested_by,
-        attachments=(smtp.Attachment(_filename(doc.number), "application/pdf", doc.content),),
+        attachments=tuple(attachments),
     )
     if message_id is None:  # schon vorhanden (z. B. nach einem abgebrochenen Lauf)
         message_id = db.execute(

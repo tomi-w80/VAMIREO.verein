@@ -65,6 +65,12 @@ export function RevenueInvoiceDialog({
   const [termId, setTermId] = useState(invoice?.payment_term_id ?? "");
   const [texts, setTexts] = useState({ ...DEFAULT_TEXTS, ...(invoice?.texts ?? {}) });
   const [nextKey, setNextKey] = useState(1000);
+  // E-Rechnung (0.3.8): „default“ = Vorgabe des Empfängers übernehmen (nur bei neuen Entwürfen)
+  const [einvoice, setEinvoice] = useState({
+    format: invoice ? (invoice.einvoice_format ?? "") : "default",
+    reference: invoice?.buyer_reference ?? "",
+    email: invoice?.einvoice_email ?? "",
+  });
   const [lines, setLines] = useState<LineForm[]>(
     invoice?.lines.map((l, i) => ({
       key: i,
@@ -134,6 +140,11 @@ export function RevenueInvoiceDialog({
         unit_price: parseEuro(l.unit_price) || null,
       })),
     };
+    if (einvoice.format !== "default") {
+      body.einvoice_format = (einvoice.format || null) as RevenueInvoiceIn["einvoice_format"];
+      body.buyer_reference = einvoice.reference.trim() || null;
+      body.einvoice_email = einvoice.email.trim() || null;
+    }
     if (await save.mutateAsync(body).catch(() => null)) onClose();
   }
 
@@ -331,6 +342,44 @@ export function RevenueInvoiceDialog({
           error={err("closing")}
           rows={2}
         />
+
+        <h3>E-Rechnung</h3>
+        <p className="small muted">
+          Beim Festschreiben entsteht zusätzlich eine E-Rechnung nach EN 16931. Sie wird mit dem Prüfwerkzeug
+          der KoSIT geprüft und archiviert; eine fehlerhafte E-Rechnung wird nicht festgeschrieben.
+        </p>
+        <SelectField
+          label="Format"
+          value={einvoice.format}
+          onChange={(v) => setEinvoice({ ...einvoice, format: v })}
+          error={err("einvoice_format")}
+          options={[
+            ...(invoice ? [] : [{ value: "default", label: "Vorgabe des Empfängers übernehmen" }]),
+            { value: "", label: "Keine E-Rechnung" },
+            { value: "xrechnung", label: "XRechnung (XML-Datei)" },
+            { value: "zugferd", label: "ZUGFeRD (XML im PDF)" },
+          ]}
+        />
+        {einvoice.format !== "default" && einvoice.format !== "" && (
+          <div className="row">
+            <Field
+              label="Käuferreferenz / Leitweg-ID"
+              value={einvoice.reference}
+              onChange={(e) => setEinvoice({ ...einvoice, reference: e.target.value })}
+              error={err("buyer_reference")}
+              hint={einvoice.format === "xrechnung" ? "Bei XRechnung Pflicht." : undefined}
+              maxLength={200}
+            />
+            <Field
+              label="E-Mail für die E-Rechnung"
+              type="email"
+              value={einvoice.email}
+              onChange={(e) => setEinvoice({ ...einvoice, email: e.target.value })}
+              error={err("einvoice_email")}
+              hint="Leer = allgemeine E-Mail-Adresse des Empfängers."
+            />
+          </div>
+        )}
       </form>
     </Dialog>
   );

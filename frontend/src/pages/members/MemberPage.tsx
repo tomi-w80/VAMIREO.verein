@@ -56,6 +56,9 @@ const TEXT_FIELDS = [
   "active_from",
   "active_to",
   "notes",
+  "einvoice_format",
+  "einvoice_buyer_reference",
+  "einvoice_email",
 ] as const;
 type TextKey = (typeof TEXT_FIELDS)[number];
 const PERSON_FIELDS = [
@@ -321,6 +324,32 @@ function MemberView({ id }: { id?: string }) {
               {input("fax", "Fax", { type: "tel" })}
               {input("email", "E-Mail", { type: "email" })}
               {input("website", "Webseite")}
+            </div>
+            <h2 className="h4">E-Rechnung</h2>
+            <p className="muted small">
+              Vorgabe für Rechnungen über Erlöse an diesen Kontakt, z. B. an Unternehmen oder Behörden.
+              Beitragsrechnungen erhalten nie eine E-Rechnung.
+            </p>
+            <div className="grid-3">
+              <SelectField
+                label="Format"
+                disabled={readOnly}
+                value={form.einvoice_format}
+                error={err("einvoice_format")}
+                onChange={(v) => setForm({ ...form, einvoice_format: v })}
+                options={[
+                  { value: "", label: "Keine E-Rechnung" },
+                  { value: "xrechnung", label: "XRechnung (XML-Datei)" },
+                  { value: "zugferd", label: "ZUGFeRD (XML im PDF)" },
+                ]}
+              />
+              {input("einvoice_buyer_reference", "Käuferreferenz / Leitweg-ID", {
+                hint: "Bei XRechnung Pflicht; bei Behörden die Leitweg-ID.",
+              })}
+              {input("einvoice_email", "E-Mail für E-Rechnungen", {
+                type: "email",
+                hint: "Leer = allgemeine E-Mail-Adresse.",
+              })}
             </div>
             <div className="grid-3">
               {input("birth_date", "Geburtsdatum", { type: "date" })}

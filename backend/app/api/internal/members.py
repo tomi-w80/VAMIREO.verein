@@ -99,6 +99,9 @@ class MemberDetail(BaseModel):
     postal_code: str | None
     city: str | None
     district: str | None
+    einvoice_format: str | None = None
+    einvoice_buyer_reference: str | None = None
+    einvoice_email: str | None = None
     phone1: str | None
     phone2: str | None
     fax: str | None

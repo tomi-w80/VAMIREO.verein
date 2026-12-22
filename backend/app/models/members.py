@@ -40,6 +40,7 @@ class Contact(Base):
     __table_args__ = (
         CheckConstraint(check_in("kind", CONTACT_KINDS), name="kind"),
         CheckConstraint("exit_date IS NULL OR entry_date IS NULL OR exit_date >= entry_date", name="exit_after_entry"),
+        CheckConstraint("einvoice_format IN ('xrechnung', 'zugferd')", name="einvoice_format"),
         Index("uq_contacts_number", "number", unique=True, postgresql_where=text("number IS NOT NULL")),
         Index("ix_contacts_last_name", "last_name"),
     )
@@ -63,6 +64,12 @@ class Contact(Base):
     postal_code: Mapped[str | None] = mapped_column(String(50))  # Zeichenkette, führende Nullen bleiben
     city: Mapped[str | None] = mapped_column(String(500))
     district: Mapped[str | None] = mapped_column(String(200))  # Ortsteil (ab 0.3.7, nicht in WISO)
+    # E-Rechnung (0.3.8, S-5): Vorgabe für Rechnungen über Erlöse an diesen Empfänger; leer = keine E-Rechnung
+    einvoice_format: Mapped[str | None] = mapped_column(String(10))
+    #: Käuferreferenz bzw. Leitweg-ID (BT-10), z. B. Bestellzeichen oder Kostenstelle des Unternehmens
+    einvoice_buyer_reference: Mapped[str | None] = mapped_column(String(200))
+    #: E-Mail-Adresse für den Empfang von E-Rechnungen (BT-49); leer = allgemeine E-Mail-Adresse
+    einvoice_email: Mapped[str | None] = mapped_column(String(320))
     phone1: Mapped[str | None] = mapped_column(String(200))
     phone2: Mapped[str | None] = mapped_column(String(200))
     fax: Mapped[str | None] = mapped_column(String(200))

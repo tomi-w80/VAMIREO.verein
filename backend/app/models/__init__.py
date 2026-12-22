@@ -19,6 +19,7 @@ from app.models.identity import (
     UserSession,
 )
 from app.models.invoices import (
+    EInvoiceDocument,
     Invoice,
     InvoiceCancellation,
     InvoiceDelivery,
@@ -81,6 +82,7 @@ __all__ = [
     "MemberContribution",
     "PaymentTerm",
     "TextTemplate",
+    "EInvoiceDocument",
     "Invoice",
     "InvoiceCancellation",
     "InvoiceDelivery",

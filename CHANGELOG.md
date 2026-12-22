@@ -3,6 +3,45 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.8] – 2026-12-22
+
+**E-Rechnung** für Rechnungen über Erlöse an Unternehmen und Behörden (Festlegung S-5, ADR 0003).
+**Nicht produktionsbereit.**
+
+### Neu
+
+- **XRechnung** (CII-Syntax, XRechnung 3.0) und **ZUGFeRD** (Profil EN 16931, XML im PDF) für Rechnungen über
+  Erlöse. Beitragsrechnungen erhalten nie eine E-Rechnung; das sichert eine Datenbankregel.
+- **Vorgabe je Kontakt** in der Mitgliedsmaske (Abschnitt „E-Rechnung“): Format, Käuferreferenz bzw. Leitweg-ID,
+  eigene E-Mail-Adresse für E-Rechnungen. Neue Rechnungen übernehmen sie; im Rechnungsdialog je Rechnung änderbar.
+- **Prüfung beim Festschreiben** mit dem Prüfwerkzeug der KoSIT (Version 1.6.3, Prüfkonfiguration XRechnung 3.0.2
+  vom 31.08.2026) als eigener Container `einvoice-validator` im internen Netz. Nur eine gültige E-Rechnung wird
+  festgeschrieben; fehlende Angaben werden vorher alle auf einmal genannt, Befunde des Prüfwerkzeugs mit Regelnummer.
+  In keinem dieser Fälle wird eine Rechnungsnummer verbraucht.
+- **Archiv:** E-Rechnung und Prüfbericht unveränderlich mit Prüfsumme; Download „XRechnung“/„ZUGFeRD“ und
+  „Prüfbericht“ in der Rechnungsliste.
+- **Versand:** an die E-Mail-Adresse für E-Rechnungen; XRechnung als XML-Anhang neben dem PDF, ZUGFeRD im PDF.
+- **Storno:** Gutschrift (Art 381) als E-Rechnung mit Bezug auf die ursprüngliche Nummer, ebenfalls geprüft.
+
+### Geändert
+
+- Die Vereinsstammdaten liefern für die E-Rechnung zusätzlich Registergericht/-nummer und die erste
+  vertretungsberechtigte Person als Ansprechpartner.
+
+### Grenzen
+
+- Das ZUGFeRD-PDF wird **nicht als PDF/A-3 bescheinigt** (Briefpapier des Vereins); geprüft ist die eingebettete
+  XML-Datei (OE-21).
+- Eingehende E-Rechnungen folgen mit den Belegen (Phase 0.5).
+
+### Hinweise zum Update
+
+- Datenbankmigration 0012, nur ergänzend (neue Tabelle `einvoice_documents`, neue Spalten).
+- **Neuer Container** `einvoice-validator` (Java, bis 768 MB RAM). Beim Bauen lädt er Prüfwerkzeug und
+  Prüfkonfiguration von `github.com` und prüft deren Prüfsummen; das erste Bauen dauert dadurch etwas länger.
+- Für XRechnung unter sys → Organisation **Telefon und E-Mail** des Vereins eintragen.
+- Update über den Tag: `git fetch --tags origin`, `git checkout v0.3.8`, `scripts/update.sh`.
+
 ## [0.3.7] – 2026-12-22
 
 Funktionen im Verein, Bankverbindungen und ein zweites Importformat „Mitgliederliste (CSV)“ nach den Vorgaben des

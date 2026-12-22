@@ -3,7 +3,7 @@
 name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}
 
 x-backend: &backend
-  image: ${VEREIN_IMAGE_BACKEND:-vamireo-verein-backend:${VEREIN_VERSION:-0.3.7}}
+  image: ${VEREIN_IMAGE_BACKEND:-vamireo-verein-backend:${VEREIN_VERSION:-0.3.8}}
   build: { context: ., dockerfile: backend/Dockerfile }
   restart: unless-stopped
   environment: &backend-env
@@ -18,6 +18,7 @@ x-backend: &backend
     VEREIN_API_DOCS_ENABLED: ${VEREIN_API_DOCS_ENABLED:-false}
     VEREIN_CLAMAV_HOST: clamav
     VEREIN_CLAMAV_PORT: "3310"
+    VEREIN_EINVOICE_VALIDATOR_URL: http://einvoice-validator:8080/
     TZ: Europe/Berlin
   secrets:
     - { source: master_key, target: verein_master_key }
@@ -35,7 +36,7 @@ x-backend: &backend
 
 services:
   proxy:
-    image: ${VEREIN_IMAGE_PROXY:-vamireo-verein-proxy:${VEREIN_VERSION:-0.3.7}}
+    image: ${VEREIN_IMAGE_PROXY:-vamireo-verein-proxy:${VEREIN_VERSION:-0.3.8}}
     build: { context: ., dockerfile: frontend/Dockerfile }
     restart: unless-stopped
     environment:
@@ -83,6 +84,8 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      # E-Rechnung: ohne Prüfwerkzeug wird keine E-Rechnung festgeschrieben, alles andere läuft weiter
+      einvoice-validator: { condition: service_started }
     deploy: { resources: { limits: { cpus: "${VEREIN_BACKEND_CPUS:-1.0}", memory: "${VEREIN_BACKEND_MEMORY:-768M}" } } }
 
   worker:
@@ -178,6 +181,22 @@ services:
       start_period: 300s
     security_opt: [no-new-privileges:true]
     deploy: { resources: { limits: { cpus: "${VEREIN_CLAMAV_CPUS:-1.0}", memory: "${VEREIN_CLAMAV_MEMORY:-2G}" } } }
+    logging: *logging
+
+  # Prüfwerkzeug der KoSIT für E-Rechnungen (XRechnung, ZUGFeRD; 0.3.8, ADR 0003). Wird beim Bau mit geprüfter
+  # Prüfsumme heruntergeladen; zur Laufzeit nur im internen Netz, ohne Internetzugang und ohne Weboberfläche.
+  einvoice-validator:
+    image: ${VEREIN_IMAGE_EINVOICE_VALIDATOR:-vamireo-verein-einvoice-validator:${VEREIN_VERSION:-0.3.8}}
+    build: { context: ./deploy/einvoice-validator }
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+    networks: [internal]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    deploy: { resources: { limits: { cpus: "${VEREIN_EINVOICE_VALIDATOR_CPUS:-1.0}", memory: "${VEREIN_EINVOICE_VALIDATOR_MEMORY:-768M}" } } }
     logging: *logging
 
 networks:

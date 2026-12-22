@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.7 umgesetzt** (0.3.7: Funktionen im Verein mit Zeitraum, Bankverbindungen mit verschlüsselter IBAN, Ortsteil, Import „Mitgliederliste (CSV)“; 0.3.6: Rückexport mit Zeilen- und Dateiende der Quelldatei, Prüfliste `ABNAHME_AT-01.md` für die Abnahme des WISO-Imports auf dem System des Vereins; Erstinstallation beim Verein am 22.12.2026) (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert; neu in 0.3.4 nach B-13: **Versand** per E-Mail mit PDF, ohne gültige E-Mail-Adresse **Druckliste** mit Sammel-PDF, Versandstand je Rechnung, Storno-Versand; neu in 0.3.5 nach S-1/S-2: selbst hinterlegte **Erlöse** mit Nettopreis und steuerlicher Behandlung und **Rechnungen über Erlöse** von Hand an Mitglieder und Kontakte, mit Steuerausweis je Satz, Festschreibung, PDF, Versand und Storno mit Korrekturentwurf). Nächster Schritt: 0.3.8 – E-Rechnung für Rechnungen über Erlöse an Unternehmen (S-5). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.8 umgesetzt** (0.3.8: **E-Rechnung** als XRechnung und ZUGFeRD für Rechnungen über Erlöse, geprüft mit dem KoSIT-Prüfwerkzeug als internem Dienst, Archiv mit Prüfbericht, Gutschrift zum Storno; 0.3.7: Funktionen im Verein mit Zeitraum, Bankverbindungen mit verschlüsselter IBAN, Ortsteil, Import „Mitgliederliste (CSV)“; 0.3.6: Rückexport mit Zeilen- und Dateiende der Quelldatei, Prüfliste `ABNAHME_AT-01.md` für die Abnahme des WISO-Imports auf dem System des Vereins; Erstinstallation beim Verein am 22.12.2026) (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert; neu in 0.3.4 nach B-13: **Versand** per E-Mail mit PDF, ohne gültige E-Mail-Adresse **Druckliste** mit Sammel-PDF, Versandstand je Rechnung, Storno-Versand; neu in 0.3.5 nach S-1/S-2: selbst hinterlegte **Erlöse** mit Nettopreis und steuerlicher Behandlung und **Rechnungen über Erlöse** von Hand an Mitglieder und Kontakte, mit Steuerausweis je Satz, Festschreibung, PDF, Versand und Storno mit Korrekturentwurf). Nächster Schritt: Phase 0.4 – Bank und SEPA (braucht OE-04 und die Beispielexporte E-04/E-07); offen in 0.3: OE-21, PDF/A-3 nach Entscheidung. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -144,6 +144,18 @@ flowchart LR
 | Festschreiben, PDF, Storno | Pflicht: Steuernummer/USt-IdNr. des Vereins und Anschrift des Empfängers; PDF mit Steuerausweis, Leistungsdatum und Befreiungshinweisen; Storno mit Korrekturentwurf |
 | Recht | `revenues.write` (Standardrolle „Abrechnung“ bei Neuinstallation) |
 | Offen beim Verein | Lieferung E-04–E-07; R-1 bis R-6 am 22.12.2026 bestätigt |
+
+## 4g. Phase 0.3.8 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | S-5 (E-Rechnung nur für Rechnungen über Erlöse an Unternehmen), ADR 0003 (angenommen, Ergebnis nachgetragen) |
+| Erzeugung | CII mit drafthorse 2025.2.0 für XRechnung 3.0 und ZUGFeRD EN 16931; ZUGFeRD-XML im Rechnungs- und Storno-PDF |
+| Prüfung | KoSIT-Prüfwerkzeug 1.6.3 mit Konfiguration XRechnung 3.0.2 als Container `einvoice-validator` (intern, schreibgeschützt, ohne Weboberfläche); Festschreiben nur bei gültiger E-Rechnung |
+| Datenmodell | Migration `20261222_0012`: Vorgabe am Kontakt, Felder an der Rechnung, `einvoice_documents` unveränderlich |
+| Oberfläche | Abschnitt E-Rechnung in Mitgliedsmaske und Rechnungsdialog, Downloads XML und Prüfbericht |
+| Nicht umgesetzt | bescheinigtes PDF/A-3 (OE-21), Eingang von E-Rechnungen (Phase 0.5) |
+| Offen beim Verein | OE-21, Lieferung E-04–E-07, OE-04 für Phase 0.4 |
 
 ## 5. Risiken
 

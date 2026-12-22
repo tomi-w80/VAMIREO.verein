@@ -76,6 +76,9 @@ export interface MemberDetail {
   active_from: string | null;
   active_to: string | null;
   notes: string | null;
+  einvoice_format: "xrechnung" | "zugferd" | null;
+  einvoice_buyer_reference: string | null;
+  einvoice_email: string | null;
   custom_values: Record<string, string>;
   contact_persons: ContactPerson[];
   external_ids: { source: string; external_id: string }[];

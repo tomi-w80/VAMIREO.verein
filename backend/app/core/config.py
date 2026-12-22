@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     clamav_port: int = 3310
     clamav_timeout: int = Field(default=120, ge=5, le=600)
 
+    # Prüfwerkzeug der KoSIT für E-Rechnungen (0.3.8, ADR 0003) als Daemon im internen Netz, ohne Internetzugang
+    einvoice_validator_url: str = "http://einvoice-validator:8080/"
+    einvoice_validator_timeout: int = Field(default=60, ge=5, le=300)
+
     @model_validator(mode="after")
     def _check(self) -> "Settings":
         if self.environment == "production" and not self.session_cookie_secure:
