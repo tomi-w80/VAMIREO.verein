@@ -117,12 +117,63 @@ Startdaten der Migration: Zahlungsart „Überweisung 30 Tage“ (Standard) und 
 | `invoices` | Zuordnung, Mitglied, Empfänger (Zahler oder Mitglied), Pooleintrag, Intervall, Zeitraum von/bis, Rechnungsdatum (= Zeitraumbeginn), Fälligkeit, Betrag des Pooleintrags, zzgl. Betrag, Summe, Zahlungsart, Textbaustein, Status (`draft`/`approved`/`discarded`), Herkunft (`automatic`/`manual`), erstellt/freigegeben/verworfen mit Person und Zeit, Grund des Verwerfens, `version` | **partieller Unique-Index `uq_invoices_assignment_period`** auf (Zuordnung, Zeitraumbeginn) für alle nicht verworfenen Rechnungen (Schutz gegen Doppelabrechnung, AT-03); Summe = Betrag + zzgl. Betrag; Beträge ≥ 0 (`numeric(12,2)`); verworfen nur mit Grund; freigegeben nur mit Zeitpunkt; alle Fremdschlüssel `RESTRICT` (Zuordnungen und Kontakte mit Rechnungen lassen sich nicht löschen) |
 
 Die Rechnung hält ihre Beträge selbst fest; spätere Änderungen an Pool oder Zuordnung wirken nur über „Neu berechnen“
-eines Entwurfs. Nummer, Festschreibung (unveränderlich), Positionen, Snapshots von Empfänger und Text sowie
-Versandstatus ergänzt 0.3.3 in derselben Tabelle bzw. in `invoice_lines` (§4).
+eines Entwurfs.
+
+**Festschreibung und Storno (umgesetzt in 0.3.3, Migration 0007; Festlegungen S-1, S-3, B-14):**
+
+| Tabelle / Spalten | Inhalt | Regeln |
+|---|---|---|
+| `invoices`: `document_type` (`contribution_invoice`, ab 0.3.5 `invoice`), `number`, `issue_date`, `finalized_at`, `finalized_by`, `payment_reference`, `recipient_snapshot`, `issuer_snapshot`, `text_snapshot` (JSONB); Status zusätzlich `finalized`/`cancelled` | Nummer, Rechnungsdatum, Verwendungszweck und Momentaufnahme von Empfänger, Verein (mit Bankverbindung) und gerenderten Texten | Nummer eindeutig; Check `finalized_complete`: festgeschrieben bzw. storniert ⇔ Nummer gesetzt, dann alle Angaben vollständig. **Trigger `invoices_protect_finalized`:** Eine Rechnung mit Nummer ist unveränderlich (Beträge, Zeitraum, Bezüge, Snapshots) und nicht löschbar; erlaubt ist nur der Statuswechsel `finalized` → `cancelled`. Der Unique-Index `uq_invoices_assignment_period` gilt für alle nicht verworfenen und nicht stornierten Rechnungen |
+| `number_counters` | (Dokumenttyp, Jahr) → nächste laufende Nummer | Vergabe unter Zeilensperre in der Transaktion der Festschreibung: lückenlos, ein Abbruch gibt die Nummer zurück (keine Datenbank-Sequenz) |
+| `invoice_cancellations` | Rechnung (eindeutig), eigene Nummer, Datum, Grund, stornierter Betrag (> 0), erneut abrechnen ja/nein, Person und Zeit | **Trigger `invoice_cancellations_immutable`:** weder änderbar noch löschbar |
+
+**Briefpapier und PDF (umgesetzt in 0.3.3, Migration 0008; Festlegungen S-4, B-14):**
+
+| Tabelle / Spalten | Inhalt | Regeln |
+|---|---|---|
+| `letterheads` | Dateiname, PDF (`bytea`), SHA-256, Seitenzahl (1 oder 2), aktiv, Person und Zeit des Hochladens | höchstens ein aktives (Teilindex `uq_letterheads_active`); **Trigger `letterheads_protect`:** nicht löschbar, Inhalt unveränderlich, nur „aktiv“ darf wechseln |
+| `rendered_documents` | Rechnung, Art (`invoice`/`cancellation`), Nummer, PDF (`bytea`), SHA-256, Zeit | eindeutig je Rechnung und Art; **Trigger `rendered_documents_immutable`:** weder änderbar noch löschbar; Fremdschlüssel `RESTRICT` |
+| `invoice_cancellations.layout_snapshot` (JSONB) | Überschrift, Absender und Briefpapier mit Rändern zum Zeitpunkt des Stornos | wie die übrige Storno-Zeile unveränderlich |
+
+Die Momentaufnahme der Rechnung enthält in `issuer_snapshot.layout` die Kennung des Briefpapiers und die Ränder zum
+Zeitpunkt der Festschreibung. Ränder und Optionen liegen in `settings` (Schlüssel `document_layout`).
+
+Format und Überschrift je Dokumenttyp liegen in `settings` (Schlüssel `document_numbers`, sys → Vereinseinstellungen),
+die Bankverbindung des Vereins in `settings` (Schlüssel `organization`). Positionen (`invoice_lines`) folgen mit den
+Erlösen (0.3.5).
+
+Versand ab 0.3.4 (Migration 0009, Festlegung B-13):
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `invoice_deliveries` | Rechnung, Art (`invoice`/`cancellation`), laufende Nummer des Versands, Kanal (`email`/`print`), Zustand (`pending`, `queued`, `print_open`, `printed`, `withdrawn`, `failed`), E-Mail-Adresse zum Zeitpunkt des Anstoßens, Grund für die Druckliste, Verweis auf die E-Mail in der Outbox, Fehler, Zeiten und Personen (angestoßen, vorbereitet, gedruckt, zurückgenommen) | höchstens ein Erstversand je Dokument (eindeutiger Index auf Rechnung, Art, Nummer); `queued` nur mit E-Mail, `printed` nur mit Zeitpunkt; **Trigger `invoice_deliveries_protect`:** nie löschbar, Bezug, Kanal und Adresse unveränderlich, nur der Zustand schreitet fort |
+| `email_attachments` | Anhang einer E-Mail der zentralen Outbox: Dateiname, Medientyp, Inhalt (`bytea`), Reihenfolge | gehört zur Nachricht (`CASCADE`); **Trigger `email_attachments_immutable`:** nicht änderbar |
+
+Der Versandstand an der Rechnung ergibt sich aus `invoice_deliveries` und, bei E-Mail, aus dem Zustand der Nachricht in
+`email_messages` (ausstehend, übergeben, fehlgeschlagen). Ein zurückgenommener oder gescheiterter Versand zählt nicht:
+Das Dokument gilt dann wieder als „noch zu versenden“. Ein Storno gilt als zu versenden, wenn die Rechnung selbst per
+E-Mail hinausging oder als gedruckt markiert wurde.
 
 Ab 0.3.2 (Migration 0005): `share_numerator`, `share_denominator`, `share_unit` (`month`/`day`) halten bei anteiliger
 Berechnung nach Geschäftsjahr den angewandten Anteil fest; Betrag und zzgl. Betrag sind dann die anteiligen Werte
 (Summe = Betrag + zzgl. Betrag gilt weiter). Alle drei leer = voller Betrag; sonst 0 ≤ Zähler < Nenner.
+
+Ab 0.3.2 (Migration 0006, B-11): `recalculated_by` (Person, die den Entwurf zuletzt neu berechnet hat, `SET NULL`
+beim Löschen des Kontos). Zusammen mit `created_by` (bei Herkunft „manual“) und `updated_by` der Zuordnung bestimmt
+es, wer bei eingeschaltetem Vier-Augen-Prinzip nicht freigeben darf. Die Einstellung selbst steht in `settings`,
+Schlüssel `billing` (`four_eyes`, Voreinstellung `false`; `billing_start`, Abrechnungsbeginn nach B-15, Voreinstellung leer).
+
+Ab 0.3.5 (Migration 0010, Festlegungen S-1 und S-2): **Erlöse und Rechnungen über Erlöse.**
+
+| Tabelle / Feld | Inhalt | Regeln |
+|---|---|---|
+| `revenue_items` | Bezeichnung, Beschreibung, Mengeneinheit, Einzelpreis **netto** (`numeric(12,2)`), Steuerkategorie (`S` Umsatzsteuer, `E` steuerbefreit, `O` nicht steuerbar), Steuersatz (`numeric(5,2)`), Hinweis, aktiv, erstellt/geändert, `version` | Bezeichnung eindeutig ohne Groß-/Kleinschreibung; Check `tax_consistent`: `S` mit Satz zwischen 0 und 100 (ausschließlich 0) und ohne Hinweis, `E`/`O` mit Satz 0 und Pflichthinweis; nur löschbar, solange keine Position darauf verweist |
+| `invoice_lines` | Rechnung, Position, Erlös, Bezeichnung, Beschreibung, Menge (`numeric(10,3)` > 0), Einheit, Einzelpreis netto, Positionsbetrag netto, Steuerkategorie, Steuersatz, Hinweis (Kopie aus dem Erlös) | Position je Rechnung eindeutig; Erlös `RESTRICT`; **Trigger `invoice_lines_protect_finalized`:** Positionen einer Rechnung mit Nummer lassen sich weder anlegen, ändern noch löschen |
+| `invoices`: `tax_total`, `tax_summary` (JSONB: Kategorie, Satz, Netto, Steuer, Hinweis je Gruppe), `draft_texts` (JSONB: Betreff, Einleitung, Schluss, Zahlungshinweis) | Steuerausweis und Texte der Rechnung über Erlöse | Check `total_sum`: Summe = Betrag + zzgl. Betrag + Steuer; `tax_total ≥ 0`. Check `document_kind`: Beitragsrechnung ⇔ Zuordnung, Pooleintrag und Intervall gesetzt, Steuer 0; Rechnung über Erlöse ⇔ diese drei leer, kein zzgl. Betrag und Anteil, Steuerausweis vorhanden, Kontakt = Empfänger, Herkunft „manual“. Der Schutz-Trigger sperrt nach der Festschreibung zusätzlich Steuer, Steuerausweis und Texte |
+
+Berechnung (EN 16931): Positionsbetrag = Menge × Einzelpreis, kaufmännisch auf Cent gerundet; Steuer je Gruppe
+(Kategorie, Satz, Hinweis) = Summe der Positionsbeträge × Satz, einmal auf Cent gerundet; `base_amount` = Summe netto.
+Bei Rechnungen über Erlöse bedeutet `period_start`/`period_end` Leistungsdatum bzw. -zeitraum.
 
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
@@ -155,7 +206,7 @@ erDiagram
 | Bereich | Tabellen | Wichtige Regeln | Phase |
 |---|---|---|---|
 | Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
-| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, §3b; ab 0.3.3 Nummer aus Nummernkreis, Snapshot von Empfänger, Text und Vereinsdaten), `invoice_lines`, `number_ranges` | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
+| Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, Festschreibung und Storno in 0.3.3, §3b), `number_counters`, `invoice_cancellations`, `letterheads`, `rendered_documents` (0.3.3), `invoice_lines` (0.3.5) | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
 | Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
 | Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
 | Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |

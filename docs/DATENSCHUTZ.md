@@ -32,7 +32,10 @@
 | Bankdaten | IBAN, BIC, Kontoinhaber, SEPA-Mandate | 0.4 | geplant |
 | Beiträge und Spenden | Zuordnung je Kontakt: Pooleintrag, persönlicher zzgl. Betrag, Intervall, Zeitraum, nächste Rechnung, abweichender Zahler (Bezug zwischen zwei Personen, z. B. Elternteil), Notiz, Begründung einer Überschneidung | 0.3.0 | `member_contributions` (Pool, Zahlungsarten, Textbausteine ohne Personenbezug) |
 | Rechnungsentwürfe | Mitglied und Empfänger (Zahler), Beitrag, Zeitraum, Beträge, Fälligkeit, Status, freigebende bzw. verwerfende Person mit Zeit und Grund | 0.3.1 | `invoices`; Zugriff nur mit `billing.prepare` oder `billing.approve` (Vergabe mit Begründung); Aufbewahrung nach den Fristen für Rechnungen, sobald festgeschrieben (Löschkonzept OE-15) |
-| Rechnungs- und Finanzdaten | festgeschriebene Rechnungen, Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.3.3–0.5 | geplant |
+| Festgeschriebene Rechnungen und Stornos | Nummer, Momentaufnahme von Empfänger und Anschrift (bei abweichendem Zahler auch Name und Nummer des Mitglieds), Beträge, Verwendungszweck; erzeugte PDFs | 0.3.3 | `invoices`, `invoice_cancellations`, `rendered_documents`; unveränderlich (Aufbewahrungspflicht); Zugriff nur mit `billing.prepare`, `billing.approve` oder `invoices.cancel`; Löschung nach Ablauf der Fristen über das Löschkonzept (OE-15, S-6) |
+| Rechnungsversand | je Versand: Kanal, E-Mail-Adresse des Empfängers zum Zeitpunkt des Versands, Zustand, Zeiten und handelnde Personen; E-Mail mit Rechnungs-PDF als Anhang | 0.3.4 | `invoice_deliveries`, `email_messages`, `email_attachments`; nie gelöscht, Anhänge unveränderlich; Zugriff auf den Versandstand mit den Rechnungsrechten, auf das Versandprotokoll nur `system.smtp.manage` (ohne Nachrichtentext); Audit-Protokoll ohne E-Mail-Adresse; Löschung mit den Rechnungen über das Löschkonzept (OE-15) |
+| Briefpapier | PDF des Vereins ohne Personenbezug (ggf. Namen des Vorstands im Briefkopf) | 0.3.3 | `letterheads`; nur `system.org.manage` |
+| Finanzdaten | Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.4–0.5 | geplant |
 | Belege | Rechnungen, Kontoauszüge, Förderbescheide | 0.5 | geplant |
 | Portal-Anträge | Antragsdaten, Kenntnisnahmen, Einwilligungen | 0.6 | geplant |
 
@@ -49,7 +52,7 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Speicherung | Geheimnisse verschlüsselt (Master-Key getrennt), Datenbank ohne veröffentlichten Port |
 | Integrität | Audit-Protokoll nur anfügbar mit Hash-Kette |
 | Uploads | Typprüfung nach Inhalt, Größenbegrenzung, Virenprüfung (ab Belegen, Phase 0.5) |
-| Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); Zeitplan und Aufbewahrung legt der Verein fest (OE-18) |
+| Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); täglich, Aufbewahrung 30 Tage, Kopie auf getrenntem System, Schlüssel im Tresor (OE-18) |
 | Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
 
 ## 4. Aufbewahrung und Löschung (Entwurf)
@@ -62,8 +65,8 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Ausgetretene Mitglieder ohne offene Vorgänge | Archivierung, Anonymisierung nach Frist | offen – OE-15 |
 | Rechnungen, Buchungen, Belege | steuer- und handelsrechtliche Aufbewahrungsfristen | offen – OE-09, OE-15 |
 | SEPA-Mandate | nach letzter Nutzung entsprechend den Vorgaben des Lastschriftverfahrens | offen – OE-15 |
-| Importquelldateien | geschützt in der Datenbank; Löschung von Hand nach Abstimmung, Vorschlag spätestens nach 90 Tagen | manuelle Löschung umgesetzt, Frist offen – OE-17 |
-| Datensicherungen | Vorschlag 30 Tage, Kopie getrennt | offen – OE-18 |
+| Importquelldateien | geschützt in der Datenbank; Löschung von Hand nach Abstimmung, automatisch 90 Tage nach dem Hochladen (nie übernommene Importe werden dabei samt Vorschau verworfen) | umgesetzt (0.3.4) – OE-17 |
+| Datensicherungen | 30 Tage, Kopie auf getrenntem System mit derselben Frist | umgesetzt (0.3.4, `scripts/backup.sh`) – OE-18 |
 
 Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nach bestätigtem Löschkonzept (V-X-03).
 Altbestände werden nicht ohne Freigabe gelöscht.

@@ -254,6 +254,8 @@ class DuePeriods:
     starts: tuple[date, ...]
     #: Es wären mehr als ``MAX_BACKLOG`` Zeiträume fällig; ``starts`` ist dann leer.
     backlog_exceeded: bool = False
+    #: fällige Zeiträume, die vor dem Abrechnungsbeginn beginnen: nicht abrechnen (B-15, Altbestand aus WISO)
+    before_start: tuple[date, ...] = ()
 
 
 def due_periods(
@@ -264,16 +266,28 @@ def due_periods(
     today: date,
     limit: int = MAX_BACKLOG,
     schedule: Schedule = INDIVIDUAL,
+    not_before: date | None = None,
 ) -> DuePeriods:
-    """Beginn aller bis ``today`` fälligen Zeiträume ab ``next_invoice``, höchstens bis zum Ende der Zuordnung."""
-    starts: list[date] = []
+    """Beginn aller bis ``today`` fälligen Zeiträume ab ``next_invoice``, höchstens bis zum Ende der Zuordnung.
+
+    Zeiträume, die vor ``not_before`` (Abrechnungsbeginn, B-15) beginnen, stehen getrennt in ``before_start`` und
+    zählen nicht zur Grenze ``limit``: Sie gehören zum Altbestand und werden nicht abgerechnet."""
+
+    def open_(d: date | None) -> bool:
+        return d is not None and d <= today and (valid_to is None or d <= valid_to)
+
+    before: list[date] = []
     current = next_invoice
-    while current is not None and current <= today and (valid_to is None or current <= valid_to):
+    while open_(current) and not_before is not None and current is not None and current < not_before:
+        before.append(current)
+        current = next_date(current, interval, anchor_day, schedule)
+    starts: list[date] = []
+    while open_(current) and current is not None:
         if len(starts) == limit:
-            return DuePeriods((), backlog_exceeded=True)
+            return DuePeriods((), backlog_exceeded=True, before_start=tuple(before))
         starts.append(current)
         current = next_date(current, interval, anchor_day, schedule)
-    return DuePeriods(tuple(starts))
+    return DuePeriods(tuple(starts), before_start=tuple(before))
 
 
 def last_period_end(

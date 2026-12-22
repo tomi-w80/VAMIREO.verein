@@ -18,8 +18,16 @@ from app.models.identity import (
     UserRoleAssignment,
     UserSession,
 )
-from app.models.invoices import Invoice
-from app.models.mail import EmailMessage, EmailTemplate, SmtpConfig
+from app.models.invoices import (
+    Invoice,
+    InvoiceCancellation,
+    InvoiceDelivery,
+    InvoiceLine,
+    Letterhead,
+    NumberCounter,
+    RenderedDocument,
+)
+from app.models.mail import EmailAttachment, EmailMessage, EmailTemplate, SmtpConfig
 from app.models.members import (
     Contact,
     ContactPerson,
@@ -31,6 +39,7 @@ from app.models.members import (
     NumberHistory,
 )
 from app.models.notifications import Notification
+from app.models.revenues import RevenueItem
 
 __all__ = [
     "AuditEntry",
@@ -46,10 +55,13 @@ __all__ = [
     "UserAvatar",
     "UserRoleAssignment",
     "UserSession",
+    "EmailAttachment",
     "EmailMessage",
     "EmailTemplate",
     "SmtpConfig",
     "Notification",
+    "RevenueItem",
+    "InvoiceLine",
     "Contact",
     "ContactPerson",
     "CustomFieldDef",
@@ -64,4 +76,9 @@ __all__ = [
     "PaymentTerm",
     "TextTemplate",
     "Invoice",
+    "InvoiceCancellation",
+    "InvoiceDelivery",
+    "Letterhead",
+    "NumberCounter",
+    "RenderedDocument",
 ]

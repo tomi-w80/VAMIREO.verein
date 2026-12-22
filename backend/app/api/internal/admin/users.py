@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authz.permissions import admin_permissions
 from app.authz.principal import Principal
 from app.db.session import get_db
@@ -25,6 +25,7 @@ from app.services import users as svc
 
 router = APIRouter(prefix="/admin/users", tags=["Administration: Benutzer"])
 _users = require_system("system.users.manage")
+_users_view = require_any_system("system.users.read", "system.users.manage")
 _roles = require_system("system.roles.manage")
 
 
@@ -64,7 +65,7 @@ def _detail(db: Session, user: User) -> UserDetail:
 def list_users(
     q: str | None = Query(default=None, max_length=100),
     active: bool | None = None,
-    _: Principal = Depends(_users),
+    _: Principal = Depends(_users_view),
     db: Session = Depends(get_db),
 ) -> list[UserListItem]:
     stmt = select(User).order_by(User.last_name, User.first_name, User.username)
@@ -112,7 +113,7 @@ def create_user(body: UserCreate, actor: Principal = Depends(_users), db: Sessio
 
 
 @router.get("/{user_id}", response_model=UserDetail)
-def get_user(user_id: uuid.UUID, _: Principal = Depends(_users), db: Session = Depends(get_db)) -> UserDetail:
+def get_user(user_id: uuid.UUID, _: Principal = Depends(_users_view), db: Session = Depends(get_db)) -> UserDetail:
     return _detail(db, svc.get_user(db, user_id))
 
 

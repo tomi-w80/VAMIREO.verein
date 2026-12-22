@@ -2,7 +2,8 @@
 
 Grundausstattung (0.1.0): LDAP-Nachprüfung aktiver Sitzungen, Bereinigung abgelaufener Sitzungen und
 Anmeldeversuche, E-Mail-Versand (Outbox), Update-Mitteilung je Version, Löschen gelesener
-Benachrichtigungen nach der eingestellten Frist (TA-BN03). 0.3.1: tägliche Rechnungsentwürfe (B-12).
+Benachrichtigungen nach der eingestellten Frist (TA-BN03). 0.3.1: tägliche Rechnungsentwürfe (B-12). 0.3.4:
+Vorbereitung des Rechnungsversands (B-13).
 """
 
 from celery import Celery
@@ -37,8 +38,12 @@ celery_app.conf.update(
         "release-notify": {"task": "verein.release_notify", "schedule": 300.0},
         # TA-BN03: gelesene Benachrichtigungen nach Frist löschen
         "notifications-cleanup": {"task": "verein.notifications_cleanup", "schedule": crontab(hour=2, minute=17)},
+        # OE-17: WISO-Originaldateien 90 Tage nach dem Hochladen löschen
+        "import-sources-expire": {"task": "verein.import_sources_expire", "schedule": crontab(hour=2, minute=41)},
         # V-B-04/B-12: fällige Rechnungen täglich als Entwurf zur Freigabe erzeugen (Zeitzone Europe/Berlin)
         "invoice-drafts": {"task": "verein.invoice_drafts_generate", "schedule": crontab(hour=5, minute=23)},
+        # B-13: angestoßene Rechnungsversände vorbereiten, falls der Sofortanstoß verloren ging
+        "invoice-deliveries": {"task": "verein.invoice_deliveries_process", "schedule": 60.0},
     },
 )
 

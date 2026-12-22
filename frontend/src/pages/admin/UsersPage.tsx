@@ -1,3 +1,4 @@
+import { useAuth } from "../../auth/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,6 +9,7 @@ import { formatDateTime } from "../../components/format";
 import { Dialog, ErrorAlert, Field, Loading, fieldError } from "../../components/ui";
 
 export function UsersPage() {
+  const { can } = useAuth();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -29,9 +31,11 @@ export function UsersPage() {
             hier vergeben.
           </p>
         </div>
-        <button className="btn primary" onClick={() => setCreateOpen(true)}>
-          Lokales Konto anlegen
-        </button>
+        {can("system.users.manage") && (
+          <button className="btn primary" onClick={() => setCreateOpen(true)}>
+            Lokales Konto anlegen
+          </button>
+        )}
       </div>
       <div className="card">
         <div className="row" style={{ marginBottom: 12 }}>

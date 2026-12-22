@@ -32,9 +32,48 @@ und Spenden (z. B. Normaltarif, ermäßigt) mit einem Betrag je Eintrag, dazu je
 | B-8 | „Zahlung durch“: abweichender Zahler je Zuordnung (z. B. ein Elternteil) | **entschieden**, umgesetzt in 0.3.0 |
 | B-9 | Individueller Betrag als „zzgl. Betrag“ je Person; festlegen darf, wer das Recht `contributions.write` hat. Eine Begründung wird **nicht** verlangt (Abweichung vom Vorschlag; das Audit-Protokoll hält jede Änderung fest) | **entschieden**, umgesetzt in 0.3.0 |
 | B-10 | Beitragsfrei (z. B. Ehrenmitglieder): Pooleintrag mit 0,00 €. **Keine Rechnung über 0,00 €**: Der Zeitraum wird ohne Rechnung übersprungen, „Nächste Rechnung“ rückt weiter. Mit einem persönlichen zzgl. Betrag entsteht eine Rechnung über diesen Betrag | **entschieden** (21.12.2026), umgesetzt in 0.3.1 |
+| B-11 | **Vier-Augen-Prinzip einschaltbar, zunächst aus.** Gesperrt ist, wer die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die Zuordnung zuletzt geändert hat; unbearbeitete automatische Entwürfe darf jede Person mit Freigaberecht freigeben. Schalten darf nur, wer das eigene Recht `billing.settings` hat (z. B. Vorstand), nicht die Administration | **entschieden** (21.12.2026), umgesetzt in 0.3.2 |
+| B-13 | **Versand per E-Mail mit PDF; für Mitglieder ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF** für den Postversand | **entschieden** (21.12.2026), **umgesetzt in 0.3.4** |
+| B-14 | **Überweisung mit GiroCode (EPC-QR-Code)** auf der Rechnung, bis die Lastschrift mit 0.4 kommt. Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ (Vorschlag, nicht abgewählt). Der QR-Code wird lokal erzeugt, ohne externen Dienst; er setzt die Bankverbindung des Vereins in den Stammdaten voraus | **entschieden** (21.12.2026), **umgesetzt in 0.3.3** (Rechnungs-PDF mit Bankverbindung, Verwendungszweck und GiroCode) |
+| B-15 | **Neubeginn ab Stichtag:** einstellbarer Abrechnungsbeginn (verein → Beiträge → Abrechnungseinstellungen, Recht `billing.settings`). Zeiträume, die vor dem Stichtag beginnen, gehören zum Altbestand aus WISO: keine Rechnung, „Nächste Rechnung“ rückt über sie hinweg, der Lauf zählt sie; ein vor dem Stichtag begonnenes Geschäftsjahr gehört ganz zu WISO. Offene Posten bleiben in WISO und werden dort zu Ende geführt; ein Abgleich mit E-05/E-06 bleibt möglich | **entschieden** (21.12.2026), umgesetzt in 0.3.2 |
 | B-12 | Die nächste Rechnung soll sich **selbst erzeugen**, und zwar als **Entwurf mit Freigabe**: täglicher Lauf, Entwurf je fälligem Zeitraum, Prüfung und Freigabe von Hand; keine automatische Festschreibung und kein automatischer Versand | **entschieden** (21.12.2026), umgesetzt in 0.3.1 |
 
-Die übrigen Fragen (B-11, B-13 bis B-15, Teil S und C) sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
+Teil B ist damit vollständig beantwortet. Antworten zu Teil C (21.12.2026):
+
+| Nr. | Antwort | Stand |
+|---|---|---|
+| C-1 | Die Versionshistorie bleibt **auf der Seite Software-Info** (wie in der Vorlage), kein eigener Menüpunkt „Changelog“. Das weicht von TA-C01 (MUSS) der VAMIREO-Systemvorgabe ab; die Abweichung ist vom Auftraggeber freigegeben und bleibt in der Anforderungsmatrix sichtbar | **entschieden**, keine Änderung nötig |
+| C-2 | Die Beispielexporte E-04 bis E-07 aus einem **Testverein** mit erfundenen Werten liefert der Verein **später**. E-06 (offene Forderungen) dient nach B-15 nur noch einem optionalen Abgleich; E-04 und E-07 werden spätestens für Phase 0.4 gebraucht | **entschieden**, Lieferung offen |
+| C-3 | **ADR 0003 freigegeben** (Rechnungs-PDF mit WeasyPrint, E-Rechnung mit drafthorse und factur-x, Prüfung mit dem KoSIT-Prüfwerkzeug als internem Dienst). Versionen werden vor dem Einbau erneut geprüft | **entschieden** |
+
+Antworten zu Teil S (21.12.2026). Der Verein klärt die Fragen ohne Steuerberatung und trägt die Verantwortung für
+die steuerliche Einordnung; die Anwendung bietet nur an, was der Verein hinterlegt hat:
+
+| Nr. | Antwort | Stand |
+|---|---|---|
+| S-1 | **Zwei Dokumenttypen** plus Storno: **Beitragsrechnung** für Beiträge und Spenden aus dem Pool – ohne Umsatzsteuer, ohne E-Rechnung – und **Rechnung** für selbst hinterlegte Erlöse. Die Überschriften sind umbenennbar. Korrekturen nur über ein **Storno** mit Verweis auf das ursprüngliche Dokument | **entschieden**, Beitragsrechnung und Storno **umgesetzt in 0.3.3**, Rechnung **umgesetzt in 0.3.5** |
+| S-2 | **Erlöse hinterlegt der Verein selbst** (Bezeichnung, Betrag, Steuersatz bzw. Befreiungshinweis); keine Umsatzsteuerautomatik | **entschieden**, **umgesetzt in 0.3.5** (verein → Beiträge → Erlöse) |
+| S-3 | **Keine Vorgaben** für Nummernkreise. Voreinstellung: ein Kreis je Dokumenttyp mit Jahr, lückenlos (`BR-2027-00001`, `RE-2027-00001`, `ST-2027-00001`); Präfix und Stellen einstellbar | **entschieden**, **umgesetzt in 0.3.3** |
+| S-4 | **Briefkopf und Fuß kommen vom Briefpapier**, das der Verein als PDF hinterlegt (Seite 1, optional Folgeseite); die Anwendung druckt in die einstellbaren freien Bereiche | **entschieden**, **umgesetzt in 0.3.3** (sys → Organisation: Briefpapier, Ränder, Vorschau) |
+
+| S-5 | **E-Rechnung nur für Rechnungen über Erlöse an Unternehmen**; Beitragsrechnungen ohne E-Rechnung. Ob ein Empfänger Unternehmen ist, legt der Verein je Rechnung bzw. Kontakt fest; Ausnahmen (Kleinbetragsrechnungen, Kleinunternehmer) beachtet der Verein selbst | **entschieden** (22.12.2026), Umsetzung 0.3.7 |
+| S-6 | Aufbewahrung **8 Jahre** für Rechnungen, Stornos, Beitragsrechnungen und E-Rechnungs-Originale (Buchungsbelege), **10 Jahre** für Jahresabschlüsse; Frist ab Ende des Kalenderjahres der Erstellung | **entschieden** (22.12.2026); Löschung nach Fristablauf mit dem Löschkonzept (OE-15) |
+| S-7 | **Zuwendungsbestätigungen werden gebraucht**; Form (einzeln oder Sammelbestätigung) und Umsetzung in einer späteren Phase | **entschieden** (22.12.2026), Planung |
+
+**Umsetzungsfestlegungen zu S-2 (0.3.5, bitte bestätigen):** Bei der Umsetzung habe ich folgende Punkte festgelegt.
+Sie lassen sich ändern, solange keine Rechnung über Erlöse festgeschrieben ist.
+
+| Nr. | Festlegung | Grund | Stand |
+|---|---|---|---|
+| R-1 | Preise der Erlöse werden **netto** hinterlegt; die Umsatzsteuer wird je Steuersatz einmal aus der Summe der Positionen berechnet (EN 16931). Der Bruttopreis wird nur angezeigt | Die Rechenregel der E-Rechnung (0.3.7) geht von Nettopreisen aus. Bei Eingabe brutto ließen sich etwa 16 % der Bruttopreise zu 19 % nicht exakt erreichen (Rundung) | umgesetzt, **bestätigt** (22.12.2026) |
+| R-0 | **Wahl der Umsatzsteuer je Erlös ohne Vorauswahl:** steuerpflichtig mit Satz oder steuerfrei bzw. nicht steuerbar mit **0 %** und Hinweis auf der Rechnung | Vorgabe des Vereins vom 22.12.2026: Die Vereine sind derzeit nicht umsatzsteuerpflichtig, 0 % muss möglich sein | **entschieden**, umgesetzt |
+| R-2 | Die Rechnung übernimmt Preis und steuerliche Behandlung als **Kopie** aus dem Erlös. Im Entwurf lassen sich Bezeichnung, Beschreibung, Menge und Preis je Position ändern, die steuerliche Behandlung nicht | Die Steuer folgt immer der Festlegung des Vereins je Erlös (S-2), nicht einer Eingabe im Einzelfall | umgesetzt, **bestätigt** (22.12.2026) |
+| R-3 | Festschreiben verlangt die **Steuernummer oder USt-IdNr.** des Vereins und eine vollständige **Anschrift des Empfängers**. Besondere Erleichterungen für Kleinbetragsrechnungen (bis 250 €) nutzt die Anwendung nicht | Pflichtangaben nach § 14 Abs. 4 UStG; die vollständige Form ist auch für Kleinbeträge zulässig | umgesetzt, **bestätigt** (22.12.2026) |
+| R-4 | **Storno mit Korrekturentwurf:** Wahlweise entsteht nach dem Storno eine Kopie der Rechnung als neuer Entwurf | Entspricht „Zeitraum erneut abrechnen“ bei Beitragsrechnungen | umgesetzt, **bestätigt** (22.12.2026) |
+| R-5 | Ein Erlös, der in einer Rechnung vorkommt, lässt sich **nicht löschen, nur deaktivieren** | Nachvollziehbarkeit der Rechnungen | umgesetzt, **bestätigt** (22.12.2026) |
+| R-6 | Das Recht `revenues.write` (Erlöse pflegen) steckt bei Neuinstallation in der Rolle „Abrechnung“; bei einem Update ergänzt es die Administration | Bestehende Rollen werden bei Updates nie verändert | umgesetzt |
+
+Der Verein hat entschieden, dafür keine Steuerberatung einzubeziehen (Antwort zu Teil S, 21.12.2026); für die steuerliche Richtigkeit bleibt der Verein verantwortlich.
 Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 
 ## Teil B – Beiträge (OE-06)
@@ -53,7 +92,7 @@ Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 | B-10 | Beitragsfreie Mitglieder (z. B. Ehrenmitglieder): als eigener Tarif „beitragsfrei“? | ja, eigener Tarif mit Betrag 0, erzeugt keine Forderung | 0.3.0 |
 | B-11 | Wer gibt einen Abrechnungslauf frei? Vier-Augen-Prinzip (Vorbereiten und Freigeben durch verschiedene Personen)? | Freigabe durch Schatzmeister oder Vorstand; Vier-Augen-Prinzip einschaltbar, zunächst aus | 0.3.1 |
 | B-12 | Sollen Läufe zu festen Terminen automatisch vorbereitet werden? Automatische Freigabe und automatischer Versand? | automatische **Vorschau** zum Termin mit Benachrichtigung; Freigabe und Versand von Hand | 0.3.1 |
-| B-13 | Versandweg: E-Mail mit PDF; für Mitglieder ohne E-Mail Druck bzw. Post? | E-Mail, sonst Druckliste mit PDF | 0.3.3 |
+| B-13 | Versandweg: E-Mail mit PDF; für Mitglieder ohne E-Mail Druck bzw. Post? | E-Mail, sonst Druckliste mit PDF | 0.3.4 |
 | B-14 | Zahlungsweg, bis die Lastschrift mit Phase 0.4 kommt: Überweisung mit Verwendungszweck? Format des Verwendungszwecks? | Überweisung, Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ | 0.3.3 |
 | B-15 | Offene Forderungen aus WISO: sollen sie übernommen werden oder beginnt die Abrechnung neu ab einem Stichtag? | Neubeginn ab Stichtag; offene Posten aus WISO mit Beispielexport E-05/E-06 gesondert abgleichen | 0.3.1 |
 
@@ -82,7 +121,6 @@ Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
 
 - B-4, B-5 und B-7 sind entschieden. Bestehende Pooleinträge bleiben „individuell“ ohne anteilige Berechnung, bis der Verein die Abrechnung des Eintrags auf „nach Geschäftsjahr“ umstellt.
-- B-11 fehlt → Freigabe durch jede Person mit `billing.approve`; Vier-Augen nur über getrennte Rollen.
-- B-15 fehlt → Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
+- Ohne eingestellten Abrechnungsbeginn (B-15) gilt kein Stichtag: Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
 - S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.
-- S-5 und C-3 fehlen → keine E-Rechnungen.
+- S-5 ist entschieden: E-Rechnungen nur für Erlös-Rechnungen an Unternehmen, ab 0.3.7 (ADR 0003 ist freigegeben, C-3).

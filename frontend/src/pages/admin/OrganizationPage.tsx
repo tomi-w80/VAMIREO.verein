@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api } from "../../api/client";
+import { API, api } from "../../api/client";
 import { useAction } from "../../api/hooks";
-import type { Organization, Representative } from "../../api/types";
+import type { DocumentLayout, LetterheadState, Organization, Representative } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { Logo } from "../../components/Logo";
+import { formatDateTime } from "../../components/format";
 import {
   Alert,
   ErrorAlert,
@@ -14,6 +15,7 @@ import {
   TextArea,
   fieldError,
   useConfirm,
+  ReadOnlyScope,
 } from "../../components/ui";
 
 const MONTHS = [
@@ -33,6 +35,7 @@ const MONTHS = [
 
 /** sys → Organisation: Stammdaten des Vereins und Logo (TA-O01–O05, V-R-01). */
 export function OrganizationPage() {
+  const { can } = useAuth();
   const [saved, setSaved] = useState(false);
   const org = useQuery({
     queryKey: ["organization"],
@@ -45,8 +48,11 @@ export function OrganizationPage() {
       <div className="page-head">
         <h1>Organisation</h1>
       </div>
-      <OrganizationForm key={org.data.version} org={org.data} saved={saved} setSaved={setSaved} />
-      <LogoCard custom={org.data.logo_custom} />
+      <ReadOnlyScope editable={can("system.org.manage")}>
+        <OrganizationForm key={org.data.version} org={org.data} saved={saved} setSaved={setSaved} />
+        <LogoCard custom={org.data.logo_custom} />
+        <LetterheadCard />
+      </ReadOnlyScope>
     </>
   );
 }
@@ -228,6 +234,29 @@ function OrganizationForm({
           hint="Wird mit Prüfziffer geprüft, z. B. DE98ZZZ09999999999 (Beispielwert der Bundesbank)"
         />
       </fieldset>
+      <fieldset>
+        <legend>Bankverbindung für Rechnungen</legend>
+        <p className="small muted">
+          Erscheint auf Rechnungen für Überweisungen, im Zahlungshinweis über den Platzhalter{" "}
+          {"{vereins_iban}"} und ab Version 0.3.3 im GiroCode. Ohne IBAN lassen sich Rechnungen mit
+          Zahlungsart Überweisung nicht festschreiben.
+        </p>
+        <Field
+          label="Kontoinhaber"
+          maxLength={70}
+          {...text("bank_account_holder")}
+          hint="Leer: Name des Vereins"
+        />
+        <Field
+          label="IBAN"
+          maxLength={42}
+          autoComplete="off"
+          {...text("iban")}
+          hint="Wird mit Prüfziffer geprüft; Leerzeichen sind erlaubt"
+        />
+        <Field label="BIC" maxLength={11} autoComplete="off" {...text("bic")} hint="Optional" />
+        <Field label="Kreditinstitut" maxLength={200} {...text("bank_name")} />
+      </fieldset>
       <button className="btn primary" type="submit" disabled={save.isPending}>
         Speichern
       </button>
@@ -362,5 +391,241 @@ function LogoCard({ custom }: { custom: boolean }) {
         )}
       </div>
     </section>
+  );
+}
+
+const LAYOUT_FIELDS: { key: keyof DocumentLayout; label: string; min: number; max: number; hint?: string }[] =
+  [
+    { key: "margin_left", label: "Linker Rand", min: 10, max: 60 },
+    { key: "margin_right", label: "Rechter Rand", min: 10, max: 60 },
+    {
+      key: "address_top",
+      label: "Anschrift ab (Seite 1)",
+      min: 20,
+      max: 150,
+      hint: "Abstand vom oberen Blattrand",
+    },
+    {
+      key: "body_top",
+      label: "Brieftext ab (Seite 1)",
+      min: 60,
+      max: 220,
+      hint: "Abstand vom oberen Blattrand",
+    },
+    { key: "follow_top", label: "Oberer Rand Folgeseiten", min: 10, max: 150 },
+    {
+      key: "margin_bottom",
+      label: "Unterer Rand",
+      min: 10,
+      max: 120,
+      hint: "Platz für die Fußzeile des Briefpapiers",
+    },
+  ];
+
+/** Festlegung S-4: Briefpapier als PDF; Briefkopf und Fußzeile kommen allein vom Briefpapier. */
+function LetterheadCard() {
+  const state = useQuery({
+    queryKey: ["letterhead"],
+    queryFn: () => api.get<LetterheadState>("/admin/letterhead"),
+  });
+  const { confirm, element } = useConfirm();
+  const [file, setFile] = useState<File | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  // außerhalb des Formulars: Das Nachladen nach dem Speichern baut das Formular neu auf (key = Version)
+  const [layoutSaved, setLayoutSaved] = useState(false);
+  const upload = useAction(
+    (f: File) => {
+      const fd = new FormData();
+      fd.append("file", f);
+      return api.put("/admin/letterhead", fd);
+    },
+    [["letterhead"]],
+  );
+  const remove = useAction(() => api.del("/admin/letterhead"), [["letterhead"]]);
+  if (state.isLoading) return <Loading />;
+  if (!state.data) return <ErrorAlert error={state.error} />;
+  const current = state.data.letterhead;
+  return (
+    <section className="card" aria-labelledby="letterhead-title">
+      {element}
+      <h2 id="letterhead-title">Briefpapier für Rechnungen</h2>
+      <p className="muted">
+        Rechnungen und Stornos werden auf das Briefpapier des Vereins gedruckt. Laden Sie es als PDF im Format
+        DIN A4 hoch: Seite 1 und optional eine Folgeseite, höchstens 5 MB, ohne Skripte oder Formularfelder.
+        Briefkopf, Fußzeile und alle Angaben darauf stammen allein aus dem Briefpapier. Ohne Briefpapier
+        erhalten Rechnungen einen einfachen Kopf mit Name, Anschrift und Bankverbindung des Vereins.
+      </p>
+      {msg && <Alert kind="ok">{msg}</Alert>}
+      {localError && <Alert kind="error">{localError}</Alert>}
+      <ErrorAlert error={upload.error ?? remove.error} />
+      <p>
+        {current ? (
+          <>
+            Aktuell: <strong>{current.filename}</strong> ({current.page_count === 2 ? "2 Seiten" : "1 Seite"},
+            hochgeladen {formatDateTime(current.created_at)})
+          </>
+        ) : (
+          "Aktuell ist kein Briefpapier hinterlegt."
+        )}
+      </p>
+      <div className="row">
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          className="sr-only"
+          id="letterhead-file"
+          onChange={(e) => {
+            const chosen = e.target.files?.[0] ?? null;
+            e.target.value = "";
+            setMsg(null);
+            setLocalError(null);
+            if (chosen && chosen.size > 5_000_000) {
+              setLocalError("Die Datei ist größer als 5 MB.");
+              return;
+            }
+            setFile(chosen);
+          }}
+        />
+        <label htmlFor="letterhead-file" className="btn">
+          PDF auswählen
+        </label>
+        {file && (
+          <>
+            <span className="small">{file.name}</span>
+            <button
+              className="btn primary"
+              disabled={upload.isPending}
+              onClick={async () => {
+                if (
+                  await upload.mutateAsync(file).then(
+                    () => true,
+                    () => false,
+                  )
+                ) {
+                  setFile(null);
+                  setMsg("Briefpapier übernommen. Es gilt für alle ab jetzt festgeschriebenen Rechnungen.");
+                }
+              }}
+            >
+              Briefpapier übernehmen
+            </button>
+            <button className="btn" onClick={() => setFile(null)}>
+              Verwerfen
+            </button>
+          </>
+        )}
+        {current && !file && (
+          <button
+            className="btn"
+            onClick={async () => {
+              if (
+                await confirm(
+                  "Briefpapier abschalten? Bereits festgeschriebene Rechnungen behalten ihr Briefpapier.",
+                )
+              )
+                if (
+                  await remove.mutateAsync(undefined).then(
+                    () => true,
+                    () => false,
+                  )
+                )
+                  setMsg("Neue Rechnungen werden ohne Briefpapier erstellt.");
+            }}
+          >
+            Briefpapier abschalten
+          </button>
+        )}
+      </div>
+      <LayoutForm
+        key={state.data.layout.version}
+        layout={state.data.layout}
+        saved={layoutSaved}
+        setSaved={setLayoutSaved}
+      />
+      <p>
+        <a href={`${API}/admin/letterhead/preview`} target="_blank" rel="noopener noreferrer">
+          Vorschau mit erfundenen Angaben (PDF)
+        </a>
+        <span className="small muted">
+          {" "}
+          – zeigt das gespeicherte Briefpapier und die gespeicherten Ränder.
+        </span>
+      </p>
+    </section>
+  );
+}
+
+function LayoutForm({
+  layout,
+  saved,
+  setSaved,
+}: {
+  layout: DocumentLayout & { version: number };
+  saved: boolean;
+  setSaved: (v: boolean) => void;
+}) {
+  const { version, ...initial } = layout;
+  const [form, setForm] = useState<DocumentLayout>(initial);
+  const save = useAction((body: object) => api.put("/admin/letterhead/layout", body), [["letterhead"]]);
+  const set = (patch: Partial<DocumentLayout>) => {
+    setForm({ ...form, ...patch });
+    setSaved(false);
+  };
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (
+      await save.mutateAsync({ version, values: form }).then(
+        () => true,
+        () => false,
+      )
+    )
+      setSaved(true);
+  }
+  return (
+    <form onSubmit={submit} aria-labelledby="layout-title">
+      <h3 id="layout-title">Ränder in Millimetern</h3>
+      <p className="small muted">
+        Voreinstellung nach DIN 5008 (Form B). Passen Sie die Ränder so an, dass der Text nicht über Briefkopf
+        oder Fußzeile des Briefpapiers läuft.
+      </p>
+      {saved && <Alert kind="ok">Gespeichert.</Alert>}
+      <ErrorAlert error={save.error} />
+      <div className="grid grid-3">
+        {LAYOUT_FIELDS.map((f) => (
+          <Field
+            key={f.key}
+            label={f.label}
+            type="number"
+            min={f.min}
+            max={f.max}
+            required
+            hint={f.hint}
+            value={String(form[f.key])}
+            error={fieldError(save.error, f.key)}
+            onChange={(e) => set({ [f.key]: Number(e.target.value) })}
+          />
+        ))}
+      </div>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={form.sender_line}
+          onChange={(e) => set({ sender_line: e.target.checked })}
+        />
+        <span>Absenderzeile über der Anschrift drucken (Name und Anschrift des Vereins, klein)</span>
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={form.repeat_on_follow_pages}
+          onChange={(e) => set({ repeat_on_follow_pages: e.target.checked })}
+        />
+        <span>Bei einseitigem Briefpapier Seite 1 auch für Folgeseiten verwenden</span>
+      </label>
+      <button className="btn primary" disabled={save.isPending}>
+        Ränder speichern
+      </button>
+    </form>
   );
 }

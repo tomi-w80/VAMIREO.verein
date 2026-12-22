@@ -23,6 +23,7 @@ import json
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -39,6 +40,8 @@ from app.services import members as svc
 from app.services.audit import Actor
 from app.services.member_export import (
     DATE_PROFILE_KEY,
+    FINAL_NEWLINE_KEY,
+    LINE_ENDING_KEY,
     LINE_KEY,
     NOT_IMPORTED,
     QUOTING_KEY,
@@ -492,6 +495,8 @@ def _source_values(batch: ImportBatch, p: RowPlan, quoting: str) -> dict[str, st
     values[DATE_PROFILE_KEY] = batch.date_profile
     values[QUOTING_KEY] = quoting
     values[LINE_KEY] = str(p.line)
+    values[LINE_ENDING_KEY] = batch.line_ending if batch.line_ending in ("\r\n", "\n") else "\r\n"
+    values[FINAL_NEWLINE_KEY] = "0" if batch.source_data and not batch.source_data.endswith(b"\n") else "1"
     return values
 
 
@@ -643,6 +648,58 @@ def purge_source(db: Session, batch: ImportBatch, version: int, actor: Actor) ->
         raise bad_request("Die Originaldatei ist bereits gelöscht.")
     batch.source_data = None
     audit.record(db, "members.import.source_deleted", actor, object_type="import_batch", object_id=batch.id)
+
+
+#: Entscheidung OE-17: Hochgeladene WISO-Originaldateien werden 90 Tage nach dem Hochladen gelöscht.
+SOURCE_RETENTION = timedelta(days=90)
+
+
+def source_expires_at(batch: ImportBatch) -> datetime | None:
+    """Zeitpunkt der automatischen Löschung der Originaldatei (None, wenn sie schon gelöscht ist)."""
+    return batch.created_at + SOURCE_RETENTION if batch.source_data is not None else None
+
+
+def expire_sources(db: Session, now: datetime | None = None) -> dict[str, int]:
+    """Originaldateien nach Ablauf der Frist löschen (OE-17).
+
+    Übernommene Importe behalten Ergebnisbericht und übernommene Daten; nur die Originaldatei entfällt.
+    Nie übernommene Importe werden verworfen, weil ihre Vorschau ohne Originaldatei nicht mehr übernommen werden
+    kann; dabei entfallen auch die Zeilenwerte der Vorschau.
+    """
+    cutoff = (now or utcnow()) - SOURCE_RETENTION
+    stmt = (
+        select(ImportBatch)
+        .where(ImportBatch.source_data.is_not(None), ImportBatch.created_at < cutoff)
+        .with_for_update(skip_locked=True)
+    )
+    result = {"source_deleted": 0, "discarded": 0}
+    for batch in db.execute(stmt).scalars():
+        details = {"reason": "Aufbewahrungsfrist abgelaufen (OE-17)", "days": SOURCE_RETENTION.days}
+        if batch.status == "analyzed":
+            batch.status = "discarded"
+            batch.source_data = None
+            db.execute(delete(ImportRow).where(ImportRow.batch_id == batch.id))
+            audit.record(
+                db,
+                "members.import.expired",
+                audit.SYSTEM,
+                object_type="import_batch",
+                object_id=batch.id,
+                details=details,
+            )
+            result["discarded"] += 1
+        else:
+            batch.source_data = None
+            audit.record(
+                db,
+                "members.import.source_deleted",
+                audit.SYSTEM,
+                object_type="import_batch",
+                object_id=batch.id,
+                details=details,
+            )
+            result["source_deleted"] += 1
+    return result
 
 
 # --------------------------------------------------------------------------------------- Bericht

@@ -37,7 +37,7 @@ Das Modul `backend/app/domain/wiso_csv.py` liest und schreibt das im Pflichtenhe
 
 | Schritt | Umsetzung |
 |---|---|
-| Hochladen | Datei bis 20 MB; SHA-256, Größe, Kodierung, BOM, Zeilenenden und Datumsformat werden am Importlauf gespeichert; Originaldatei geschützt in der Datenbank bis zur Löschung (OE-17) |
+| Hochladen | Datei bis 20 MB; SHA-256, Größe, Kodierung, BOM, Zeilenenden und Datumsformat werden am Importlauf gespeichert; Originaldatei geschützt in der Datenbank bis zur Löschung von Hand, spätestens 90 Tage nach dem Hochladen automatisch (OE-17) |
 | Probelauf | rein lesend; je Zeile Aktion (neu, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft), Meldungen mit Spalte und geplante Änderungen vorher/nachher |
 | ART | jeder vorkommende Wert wird je Import einer Bedeutung zugeordnet (Mitglied/Kontakt, Person/Organisation); der Originalwert bleibt am Kontakt (`art_raw`) |
 | Zuordnung vorhandener Einträge | 1. Quelle `wiso` + DBINDEX; 2. gleiche Nummer nur nach ausdrücklicher Bestätigung; E-Mail und Name + Geburtsdatum nur als Hinweis, nie automatisch |
@@ -60,7 +60,7 @@ gespeichert noch als Test verwendet (V-X-04). Übernommen wurden nur die folgend
 | Kodierung | Windows-1252 (Umlaute und „ß“ als Einzelbyte), keine BOM | Voreinstellung beim Import und beim Rohdatenexport: Windows-1252 |
 | Anführungszeichen | jeder Wert in Anführungszeichen, auch leere; **Anführungszeichen im Wert werden nicht verdoppelt** (z. B. Vereinsname mit Zusatz in Anführungszeichen) | Der Import liest diese Schreibweise; vorher wurde die ganze Datei abgelehnt. Der Rohdatenexport schreibt wieder so |
 | Datumsformat | TT.MM.JJJJ | unverändert |
-| Zeilenenden | nicht geprüft | CRLF und LF werden gelesen; Export CRLF |
+| Zeilenenden | nicht geprüft | CRLF und LF werden gelesen; der Rohdatenexport übernimmt Zeilenende und Dateiende (mit oder ohne Zeilenende nach der letzten Zeile) der Quelldatei (0.3.6) |
 | NUMMER | fünfstellige Nummern mit Tausenderpunkt (Muster `10.000`) | bleibt Text; die automatische Vergabe erzeugt dieselbe Schreibweise und setzt oberhalb der höchsten Nummer fort (OE-08, 0.2.2) |
 | ART | nur die Werte `0` und `1`; bei `1` Anrede und Vorname, bei `0` Firmen und Einrichtungen | bestätigt: 1 = natürliche Person, 0 = juristische Person; im Import vorbelegt und änderbar (0.2.2) |
 | Mitgliedschaft | auch Organisationen haben Mitgliedsnummer und Eintrittsdatum | bestätigt: alle Einträge sind Mitglieder (0.2.2) |
@@ -71,7 +71,7 @@ gespeichert noch als Test verwendet (V-X-04). Übernommen wurden nur die folgend
 
 | INDIVIDUELL1–20 | alle leer | werden nicht übernommen (Vorgabe des Vereins); vorhandene Werte meldet der Probelauf als Hinweis, sie bleiben in der Importquelle und gehen in den Rückexport ein, solange in der Anwendung kein eigener Wert gepflegt ist (0.2.2) |
 
-**Noch offen:** Zeilenenden des Originalexports (beide werden gelesen); eine Regel, wie AKTIVVON/AKTIVBIS
+**Noch offen:** Abnahme auf dem System des Vereins nach `ABNAHME_AT-01.md`; eine Regel, wie AKTIVVON/AKTIVBIS
 ausgewertet werden sollen, sobald der Verein sie braucht.
 
 ## 3. Vom Auftraggeber benötigte Exporte (OE-05)
@@ -85,10 +85,10 @@ Anschriften, IBAN oder Beträge bitte nicht senden.
 | E-01 | Mitgliederstammdaten (vorhanden laut Pflichtenheft) | Welche Kodierung erzeugt WISO (UTF-8 mit BOM oder Windows-1252)? Zeilenenden? Datumsformat? Werden alle Felder in Anführungszeichen gesetzt? |
 | E-02 | Werteliste **ART** | Welche Werte kommen vor und was bedeuten sie (Mitglied, Interessent, Spender …)? |
 | E-03 | **AKTIVVON / AKTIVBIS** gegenüber EINTRITTSDATUM / AUSTRITTSDATUM | Bedeutung, Zusammenhang, Verhalten bei ruhender Mitgliedschaft |
-| E-04 | Bankverbindungen und SEPA-Mandate | Mandatsreferenz, Datum der Unterschrift, Mandatstyp, letzte Nutzung, Zuordnung zum Mitglied (DBINDEX?) |
+| E-04 | Bankverbindungen und SEPA-Mandate (Lieferung später, C-2; spätestens für 0.4) | Mandatsreferenz, Datum der Unterschrift, Mandatstyp, letzte Nutzung, Zuordnung zum Mitglied (DBINDEX?) |
 | E-05 | Beitragssätze und Beitragszuordnungen | Tarife, Intervalle, Fälligkeiten, individuelle Beträge, Gültigkeiten |
-| E-06 | Offene Forderungen / Rechnungen | Nummern, Zeiträume, Beträge, Status, Zahlungen |
-| E-07 | Konten und Bankumsätze/Buchungen | Kontostartbestände, Kategorien, Splitbuchungen |
+| E-06 | Offene Forderungen / Rechnungen (nach B-15 nur optionaler Abgleich; offene Posten bleiben in WISO) | Nummern, Zeiträume, Beträge, Status, Zahlungen |
+| E-07 | Konten und Bankumsätze/Buchungen (Lieferung später, C-2; spätestens für 0.4) | Kontostartbestände, Kategorien, Splitbuchungen |
 | E-08 | Dokumente/Belege | Ist ein Export möglich? Sonst schreibgeschütztes Altarchiv |
 | E-09 | INDIVIDUELL1–20 | Beschriftung und Bedeutung jedes genutzten Zusatzfeldes |
 | E-10 | Historische Reichweite | Ab welchem Jahr sollen Daten übernommen werden? |
@@ -102,3 +102,6 @@ Anschriften, IBAN oder Beträge bitte nicht senden.
 5. Abstimmung: Anzahl aktiver/inaktiver Mitglieder, Stichprobe aller Felder, gültige Mandate, offene Beiträge, Salden gegen WISO und Kontoauszug.
 6. Protokoll der Übernahmelücken; Bestätigung durch den Auftraggeber (AT-15).
 7. Parallelbetrieb; Sperre gegen Doppelabrechnung (keine Abrechnung in beiden Systemen für dieselbe Periode).
+   Umgesetzt nach B-15 (Neubeginn ab Stichtag, ab 0.3.2): Unter verein → Beiträge → Abrechnungseinstellungen wird
+   der Abrechnungsbeginn gesetzt. Zeiträume, die davor beginnen, rechnet VAMIREO nicht ab; offene Posten bleiben
+   in WISO und werden dort zu Ende geführt. Den Stichtag vor dem ersten echten Lauf setzen.

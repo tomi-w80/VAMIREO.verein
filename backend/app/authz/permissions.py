@@ -26,6 +26,7 @@ _CONTRIB = "Beiträge"
 _BILLING = "Abrechnung"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
 # sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
+# 0.3.3: Festschreibung und Storno.
 # Geplanter Katalog: docs/ROLLEN_RECHTE.md §3.
 CATALOG: tuple[PermissionDef, ...] = (
     _p("members.read", _MEMBERS, "Mitglieder und Kontakte ansehen, Liste und Historie"),
@@ -51,34 +52,98 @@ CATALOG: tuple[PermissionDef, ...] = (
     _p(
         "billing.prepare",
         _BILLING,
-        "Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen",
+        "Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen; Rechnungen "
+        "über Erlöse anlegen und als Entwurf bearbeiten",
     ),
     _p(
         "billing.approve",
         _BILLING,
-        "Rechnungsentwürfe freigeben und Freigaben zurücknehmen (vor der Festschreibung)",
+        "Rechnungsentwürfe freigeben, Freigaben zurücknehmen und freigegebene Rechnungen festschreiben "
+        "(Rechnungsnummer vergeben)",
     ),
+    _p(
+        "invoices.cancel",
+        _BILLING,
+        "Festgeschriebene Rechnungen stornieren (Storno mit eigener Nummer)",
+    ),
+    _p(
+        "invoices.send",
+        _BILLING,
+        "Festgeschriebene Rechnungen und Stornos versenden (E-Mail, sonst Druckliste), erneut versenden und die "
+        "Druckliste bearbeiten (Sammel-PDF, als versendet markieren)",
+    ),
+    _p(
+        "revenues.write",
+        _BILLING,
+        "Erlöse (z. B. Vermietung, Kurse, Sponsoring) mit Einzelpreis und steuerlicher Behandlung pflegen",
+    ),
+    _p(
+        "billing.settings",
+        _BILLING,
+        "Abrechnungseinstellungen ändern, z. B. das Vier-Augen-Prinzip bei der Freigabe ein- und ausschalten",
+    ),
+    # Verwaltungsseiten: „ansehen“ und „ändern“ sind getrennte Rechte (TA-S02, Entscheidung OE-12). „Ändern“
+    # schließt das Ansehen der Seite ein; „ansehen“ erlaubt keine Änderung.
+    _p("system.users.read", "System", "Benutzer ansehen (Liste, Details, Rollenzuweisungen)", _SYS),
     _p(
         "system.users.manage",
         "System",
-        "Benutzer anlegen, sperren, aus dem AD übernehmen, Zwei-Faktor zurücksetzen",
+        "Benutzer anlegen, ändern, sperren, aus dem AD übernehmen, Zwei-Faktor zurücksetzen (schließt Ansehen ein)",
         _SYS,
     ),
-    _p("system.roles.manage", "System", "Rollen und Einzelrechte pflegen, Rollen zuweisen und entziehen", _SYS),
-    _p("system.org.manage", "System", "Vereinsstammdaten und Logo (Sys → Organisation)", _SYS),
-    _p("system.ldap.manage", "System", "Verzeichnisdienst (LDAP/AD) und Windows-Anmeldung, Verbindungstest", _SYS),
-    _p("system.smtp.manage", "System", "E-Mail-Versand: SMTP, Testmail, Versandprotokoll", _SYS),
-    _p("system.settings.manage", "System", "Allgemeine Einstellungen, Sitzungen, VAMIREO-Anwendungen", _SYS),
+    _p("system.roles.read", "System", "Rollen und Einzelrechte ansehen", _SYS),
+    _p(
+        "system.roles.manage",
+        "System",
+        "Rollen und Einzelrechte pflegen, Rollen zuweisen und entziehen (schließt Ansehen ein)",
+        _SYS,
+    ),
+    _p("system.org.read", "System", "Vereinsstammdaten, Logo und Briefpapier ansehen (Sys → Organisation)", _SYS),
+    _p(
+        "system.org.manage",
+        "System",
+        "Vereinsstammdaten, Logo und Briefpapier ändern (Sys → Organisation; schließt Ansehen ein)",
+        _SYS,
+    ),
+    _p("system.ldap.read", "System", "Einstellungen von Verzeichnisdienst und Windows-Anmeldung ansehen", _SYS),
+    _p(
+        "system.ldap.manage",
+        "System",
+        "Verzeichnisdienst (LDAP/AD) und Windows-Anmeldung ändern, Verbindungstest (schließt Ansehen ein)",
+        _SYS,
+    ),
+    _p("system.smtp.read", "System", "E-Mail-Versand und Versandprotokoll ansehen", _SYS),
+    _p(
+        "system.smtp.manage",
+        "System",
+        "E-Mail-Versand ändern, Testmail, Nachrichten erneut senden (schließt Ansehen ein)",
+        _SYS,
+    ),
+    _p("system.settings.read", "System", "Allgemeine Einstellungen ansehen", _SYS),
+    _p(
+        "system.settings.manage",
+        "System",
+        "Allgemeine Einstellungen, Sitzungen, VAMIREO-Anwendungen ändern (schließt Ansehen ein)",
+        _SYS,
+    ),
+    _p(
+        "system.association.read",
+        "System",
+        "Vereinseinstellungen ansehen: Zusatzfelder, Nummernkreise (ohne Mitgliederdaten)",
+        _SYS,
+    ),
     _p(
         "system.association.manage",
         "System",
-        "Vereinseinstellungen: Zusatzfelder INDIVIDUELL1–20 und Mitgliedsnummernkreis (ohne Mitgliederdaten)",
+        "Vereinseinstellungen ändern: Zusatzfelder INDIVIDUELL1–20, Mitgliedsnummernkreis, Dokumentnummern "
+        "(ohne Mitgliederdaten; schließt Ansehen ein)",
         _SYS,
     ),
     _p("system.info.read", "System", "System- und Versionsinformationen", _SYS),
     _p("system.logs.read", "System", "Technische Systemprotokolle (ohne personenbezogene Daten)", _SYS),
     _p("system.api_docs.read", "System", "Interne API-Dokumentation", _SYS),
-    _p("config.templates.manage", "Konfiguration", "E-Mail-Vorlagen", _SYS),
+    _p("config.templates.read", "Konfiguration", "E-Mail-Vorlagen ansehen, Vorschau", _SYS),
+    _p("config.templates.manage", "Konfiguration", "E-Mail-Vorlagen ändern (schließt Ansehen ein)", _SYS),
     _p("audit.read", "Protokoll", "Audit-Protokoll lesen (Referenzen, keine Inhalte)", _SYS),
     _p("audit.export", "Protokoll", "Audit-Protokoll exportieren", _SYS),
 )
@@ -89,7 +154,7 @@ OBJECT_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "object")
 # Rechte, deren Vergabe Zugriff auf Mitglieder-, Bank- oder Förderdaten eröffnet – Vergabe erfordert eine
 # Begründung.
 PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
-    p.key for p in CATALOG if p.key.startswith(("members.", "contributions.", "billing."))
+    p.key for p in CATALOG if p.key.startswith(("members.", "contributions.", "billing.", "invoices."))
 )
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
 MFA_SENSITIVE_PREFIX = "system."
@@ -123,7 +188,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "administrator",
         "Systemadministration",
         "Technische Administration und Benutzerverwaltung – keine fachlichen Rechte (TA-A04).",
-        frozenset(_with_prefix("system.") | {"config.templates.manage", "audit.read"}),
+        frozenset(_with_prefix("system.") | {"config.templates.read", "config.templates.manage", "audit.read"}),
     ),
     RoleDef(
         "member_management",
@@ -141,9 +206,22 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "billing",
         "Abrechnung",
-        "Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben; Beiträge und Mitglieder ansehen. Für "
-        "ein Vier-Augen-Prinzip lassen sich Vorbereiten und Freigeben auf getrennte Rollen verteilen.",
-        frozenset(_with_prefix("billing.") | {"contributions.read", "members.read"}),
+        "Rechnungsentwürfe prüfen, neu berechnen, verwerfen, freigeben und festschreiben, Rechnungen stornieren und "
+        "versenden, Erlöse pflegen und Rechnungen über Erlöse anlegen; Beiträge und Mitglieder ansehen. Für ein "
+        "Vier-Augen-Prinzip lassen sich Vorbereiten und "
+        "Freigeben auf getrennte Rollen verteilen. Die Abrechnungseinstellungen (billing.settings) gehören bewusst "
+        "nicht dazu.",
+        frozenset(
+            {
+                "billing.prepare",
+                "billing.approve",
+                "invoices.cancel",
+                "invoices.send",
+                "revenues.write",
+                "contributions.read",
+                "members.read",
+            }
+        ),
     ),
 )
 

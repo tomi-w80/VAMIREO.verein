@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain import wiso_csv
-from app.models import Contact, ExternalIdentity
+from app.models import Contact, ExternalIdentity, ImportBatch
 from app.models.members import CUSTOM_FIELD_SLOTS
 from app.services import members as svc
 
@@ -28,6 +28,9 @@ DATE_PROFILE_KEY = "_date_profile"
 QUOTING_KEY = "_quoting"
 #: Reservierter Schlüssel: Zeilennummer in der Quelldatei (Reihenfolge beim Rückexport)
 LINE_KEY = "_line"
+#: Reservierte Schlüssel: Zeilenende der Quelldatei ("\r\n" oder "\n") und ob nach der letzten Zeile eines folgt
+LINE_ENDING_KEY = "_line_ending"
+FINAL_NEWLINE_KEY = "_final_newline"
 #: Spalten, die der Import nicht übernimmt (Vorgabe des Vereins, OE-05): die WISO-Zusatzfelder
 #: INDIVIDUELL1–20. Ihre Originalwerte stehen weiter in ``source_values`` und gehen in den Rückexport ein,
 #: solange in der Anwendung kein eigener Wert gepflegt ist.
@@ -83,6 +86,26 @@ def with_originals(
     return out
 
 
+def _source_layout(db: Session, identities: Iterable[ExternalIdentity]) -> set[tuple[str, str]]:
+    """Zeilenende und Dateiende der Quelldateien. Einträge aus Importen vor 0.3.6 tragen beides nicht in
+    ``source_values``; dann gilt, was zum letzten Import gespeichert ist (Dateiende nur, solange die
+    Originaldatei noch vorliegt), sonst CRLF mit Zeilenende am Schluss."""
+    layout: set[tuple[str, str]] = set()
+    missing: set = set()
+    for e in identities:
+        if LINE_ENDING_KEY in e.source_values:
+            layout.add((str(e.source_values[LINE_ENDING_KEY]), str(e.source_values.get(FINAL_NEWLINE_KEY, "1"))))
+        elif e.last_batch_id is not None:
+            missing.add(e.last_batch_id)
+        else:
+            layout.add(("\r\n", "1"))
+    for batch in db.execute(select(ImportBatch).where(ImportBatch.id.in_(missing))).scalars() if missing else []:
+        ending = batch.line_ending if batch.line_ending in ("\r\n", "\n") else "\r\n"
+        final = "0" if batch.source_data and not batch.source_data.endswith(b"\n") else "1"
+        layout.add((ending, final))
+    return layout
+
+
 def wiso_export(
     db: Session,
     contacts: Sequence[Contact],
@@ -115,10 +138,17 @@ def wiso_export(
 
     # Verlustfreier Export in der Schreibweise der Quelle. Ohne WISO-Herkunft gilt die WISO-Schreibweise,
     # weil WISO selbst so schreibt; für Tabellenprogramme (safe) immer RFC 4180.
+    # Zeilenende und Dateiende ebenfalls wie in der Quelle, sofern alle Einträge aus Dateien mit demselben
+    # Aufbau stammen; sonst wie WISO (CRLF, Zeilenende nach der letzten Zeile).
     quoting = wiso_csv.Quoting.RFC
+    line_ending, final_newline = "\r\n", True
     if mode == wiso_csv.ExportMode.RAW:
         styles = {str(e.source_values.get(QUOTING_KEY, wiso_csv.Quoting.RFC.value)) for e in identities.values()}
         quoting = wiso_csv.Quoting.WISO if not styles or wiso_csv.Quoting.WISO.value in styles else wiso_csv.Quoting.RFC
+        layout = _source_layout(db, identities.values())
+        endings = {ending for ending, _ in layout}
+        line_ending = "\n" if endings == {"\n"} else "\r\n"
+        final_newline = {final for _, final in layout} != {"0"}
 
     def rows() -> Iterable[dict[str, str]]:
         for c in sorted(contacts, key=order):
@@ -127,7 +157,13 @@ def wiso_export(
             yield with_originals(current, ident.source_values, date_profile) if ident else current
 
     return wiso_csv.export(
-        rows(), mode=mode, encoding=encoding, bom=encoding == wiso_csv.Encoding.UTF8, quoting=quoting
+        rows(),
+        mode=mode,
+        encoding=encoding,
+        bom=encoding == wiso_csv.Encoding.UTF8,
+        quoting=quoting,
+        line_ending=line_ending,
+        final_newline=final_newline,
     )
 
 

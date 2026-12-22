@@ -2,17 +2,16 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.3.1 (Phase 0.3.1 – Rechnungsentwürfe) |
-| Stand | 21.12.2026 |
+| Version | 0.3.5 (Phase 0.3.5 – Erlöse und Rechnungen über Erlöse) |
+| Stand | 22.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungsentwürfe |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse |
 
-> **Stand 0.3.1:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
-> die Stammdaten für Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern) und die
-> **Rechnungsentwürfe**: Die fällige Rechnung entsteht automatisch als Entwurf zur Prüfung und Freigabe.
-> **Rechnungsnummer, PDF und Versand fehlen noch** (ab Version 0.3.3); es wird nichts verschickt. Finanzen und
-> Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist
-> **nicht produktionsbereit**.
+> **Stand 0.3.6:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
+> Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern), die automatisch erzeugten
+> **Rechnungsentwürfe** mit Freigabe, Festschreibung, PDF, Storno und Versand sowie die **Erlöse** mit
+> **Rechnungen über Erlöse** (Abschnitt 8.7). E-Rechnung (0.3.7), Finanzen und Auswertungen folgen später und
+> erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
 Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
@@ -168,9 +167,11 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 **Gut zu wissen:**
 
 - Fehlerhafte Zeilen (z. B. Austritt vor Eintritt, zu lange Werte, doppelte Nummer oder doppelter DBINDEX in der Datei, nicht lesbare Zeichen) werden nicht übernommen; alle anderen schon.
-- Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen.
+- Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen. Der Export „Rohdaten, verlustfrei“ übernimmt auch Reihenfolge, Schreibweise der Anführungszeichen, Zeilenende und Dateiende der importierten Datei; ohne Änderungen in der Anwendung entsteht eine Datei, die dem Original Byte für Byte gleicht.
+- **Abnahme des Imports** auf dem eigenen System: Prüfliste `docs/ABNAHME_AT-01.md`.
 - Ein erneuter Import derselben Datei erzeugt keine Dubletten, sondern meldet die Einträge als „unverändert“.
 - **Verwerfen** löscht Probelauf und hochgeladene Datei. Nach der Übernahme bleibt die Originaldatei geschützt gespeichert, bis Sie sie mit **Originaldatei löschen** entfernen; der Bericht bleibt erhalten.
+- **Automatische Löschung** (Entscheidung OE-17): Die Originaldatei wird **90 Tage nach dem Hochladen** automatisch gelöscht; die Importseite nennt das Datum. Ein bis dahin nicht übernommener Import wird dabei verworfen, weil sich die Vorschau ohne Datei nicht mehr übernehmen lässt – laden Sie die Datei in diesem Fall neu hoch. Bericht und übernommene Daten bleiben erhalten.
 - Fehlt im Import eine Nummer und ist die automatische Vergabe eingeschaltet, vergibt der Import die nächste Nummer und weist im Probelauf darauf hin.
 - Die WISO-Zusatzfelder **INDIVIDUELL1–20 werden nicht übernommen** (Festlegung des Vereins; benötigte Felder legt der Verein in der Anwendung an). Enthält die Datei dort Werte, nennt der Probelauf sie als Hinweis. Die Werte bleiben in der Importquelle erhalten und gehen beim Rohdatenexport wieder hinaus, solange in der Anwendung für dieses Feld kein eigener Wert gepflegt ist.
 - Ein unbekannter **Familienstatus** oder ein **AKTIVBIS vor AKTIVVON** wird als Warnung gemeldet und unverändert übernommen.
@@ -179,7 +180,7 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 
 **verein → Beiträge → Beiträge und Spenden** (Recht `contributions.read` zum Ansehen, `contributions.write` zum Ändern). Die Seite hat drei Reiter. Zugeordnet werden Beiträge in der Mitgliedsmaske (Abschnitt 8.4).
 
-> Am Datum „Nächste Rechnung“ entsteht die Rechnung automatisch als **Entwurf** (Abschnitt 8.5). Rechnungsnummer, PDF und Versand folgen mit Version 0.3.3; bis dahin wird nichts verschickt.
+> Am Datum „Nächste Rechnung“ entsteht die Rechnung automatisch als **Entwurf** (Abschnitt 8.5). Nach der Freigabe wird sie festgeschrieben und auf Ihren Anstoß versendet (Abschnitte 8.5 und 8.6).
 
 ### 8.1 Pool: Beiträge und Spenden
 
@@ -234,7 +235,7 @@ Eine Zahlungsart hat eine Bezeichnung, eine Zahlungsweise (Überweisung oder Bar
 Ein Textbaustein enthält die Texte einer Beitragsrechnung: Titel, Positionsbezeichnung, Einleitung, Zahlungshinweis und Schluss. Vorbelegt ist der Baustein „Standard“. In den Texten stehen **Platzhalter** in geschweiften Klammern, z. B. `{name}`, `{tarif}`, `{zeitraum_von}`, `{betrag}`, `{faelligkeit}`. Die vollständige Liste zeigt der Bearbeitungsdialog unter **Verfügbare Platzhalter**.
 
 - Nur diese Namen sind erlaubt. Ein unbekannter Name oder eine einzelne Klammer verhindert das Speichern.
-- `{vereins_iban}` und `{mandatsreferenz}` haben erst ab Phase 0.4 einen Wert; sie werden mit einem Hinweis gespeichert.
+- `{vereins_iban}` setzt die IBAN aus sys → Organisation ein (ab 0.3.3). `{mandatsreferenz}` hat erst ab Phase 0.4 einen Wert; ein Textbaustein damit wird mit einem Hinweis gespeichert, eine Rechnung damit lässt sich aber noch nicht festschreiben.
 - **Vorschau** zeigt den Text mit erfundenen Beispielwerten, ohne zu speichern.
 
 ### 8.4 Beiträge eines Mitglieds
@@ -257,13 +258,13 @@ Weitere Aktionen:
 - **Korrigieren:** Erfassungsfehler berichtigen, ohne einen früheren Stand anzulegen. Bestehen schon Rechnungen, bleiben Pooleintrag und Intervall fest und der Beginn darf nicht nach dem ersten abgerechneten Zeitraum liegen; für solche Änderungen **Ändern ab …** verwenden. Ein geänderter zzgl. Betrag wirkt auf künftige Rechnungen; einen offenen Entwurf übernimmt **Neu berechnen** (Abschnitt 8.5).
 - **Löschen:** nur für irrtümlich angelegte Zuordnungen ohne Rechnungen (auch verworfene zählen). Eine Zuordnung mit Nachfolger bleibt erhalten.
 
-Wer Rechnungsentwürfe sehen darf (Abschnitt 8.5), findet darunter die **Rechnungen** des Mitglieds, auch solche, die es als Zahler für andere erhält, mit denselben Aktionen wie auf der Seite Rechnungsentwürfe.
+Wer Rechnungen sehen darf (Abschnitt 8.5), findet darunter die **Rechnungen** des Mitglieds, auch solche, die es als Zahler für andere erhält, mit denselben Aktionen wie auf der Seite Rechnungsentwürfe.
 
 Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im Audit-Protokoll.
 
-### 8.5 Rechnungsentwürfe
+### 8.5 Rechnungen
 
-**verein → Beiträge → Rechnungsentwürfe** (Recht `billing.prepare` zum Erzeugen, Neu berechnen und Verwerfen, `billing.approve` zum Freigeben; ansehen darf, wer eines der beiden hat). Festlegung des Vereins: Die nächste Rechnung erzeugt sich selbst, und zwar als **Entwurf zur Freigabe** (B-12).
+**verein → Beiträge → Rechnungen** (Recht `billing.prepare` zum Erzeugen, Neu berechnen und Verwerfen, `billing.approve` zum Freigeben und Festschreiben, `invoices.cancel` zum Stornieren, `invoices.send` zum Versenden; ansehen darf, wer eines davon hat). Festlegung des Vereins: Die nächste Rechnung erzeugt sich selbst, und zwar als **Entwurf zur Freigabe** (B-12).
 
 **So entstehen Entwürfe:** Jeden Morgen (gegen 05:23 Uhr) prüft die Anwendung alle Zuordnungen. Ist das Datum „Nächste Rechnung“ erreicht, entsteht für den Zeitraum ein Entwurf über den Betrag des Pooleintrags an diesem Datum zuzüglich des persönlichen Betrags (nach Geschäftsjahr bei unterjährigem Beginn anteilig, Abschnitt 8.1), an den Zahler bzw. das Mitglied, mit Fälligkeit nach der Zahlungsart. Danach rückt „Nächste Rechnung“ um ein Intervall weiter; bei „einmalig“ und nach dem Ende der Zuordnung entfällt sie. Sind mehrere Zeiträume fällig (z. B. nach einer Korrektur), entsteht je Zeitraum ein Entwurf. Wer Rechnungsentwürfe sehen darf, erhält eine Benachrichtigung. **Fällige jetzt erzeugen** startet denselben Lauf sofort.
 
@@ -274,15 +275,92 @@ Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im A
 | Fall | Bedeutung | Abhilfe |
 |---|---|---|
 | Kein Betrag am Rechnungsdatum | Der Pooleintrag hat an diesem Datum noch keinen Betrag | Betrag ab einem früheren Datum anlegen oder „Nächste Rechnung“ korrigieren |
-| Zu viele offene Zeiträume | Mehr als 12 Zeiträume wären nachzuholen, z. B. nach einem Import mit altem Datum | „Nächste Rechnung“ der Zuordnung prüfen und korrigieren |
+| Zu viele offene Zeiträume | Mehr als 12 Zeiträume ab dem Abrechnungsbeginn wären nachzuholen, z. B. nach einem Import mit altem Datum | Abrechnungsbeginn setzen (unten) oder „Nächste Rechnung“ der Zuordnung prüfen und korrigieren |
 | Kontakt bzw. Zahler archiviert | Das Mitglied oder der abweichende Zahler ist archiviert | Zuordnung beenden oder Zahler ändern |
 
-**Rechnungen:** Die Liste zeigt nach Status gefiltert (Entwürfe, Freigegeben, Verworfen, Alle) Mitglied und abweichenden Zahler, Beitrag und Zeitraum, Rechnungsdatum und Fälligkeit, Betrag (bei zzgl. Betrag mit Aufteilung, bei anteiliger Berechnung mit dem Anteil) und Herkunft (automatisch oder von Hand angestoßen). Suche nach Name oder Mitgliedsnummer.
+**Rechnungen:** Die Liste zeigt nach Status gefiltert (Entwürfe, Freigegeben, Festgeschrieben, Storniert, Verworfen, Zu versenden, Alle) Mitglied und abweichenden Zahler, Beitrag und Zeitraum, Rechnungsnummer bzw. geplantes Rechnungsdatum und Fälligkeit, Betrag (bei zzgl. Betrag mit Aufteilung, bei anteiliger Berechnung mit dem Anteil) und Herkunft (automatisch oder von Hand angestoßen). Suche nach Name, Mitgliedsnummer oder Rechnungsnummer.
 
 - **Freigeben:** einzeln oder mehrere ausgewählte Entwürfe auf einmal. Wurde ein ausgewählter Entwurf zwischenzeitlich geändert, wird er übersprungen und gemeldet.
-- **Freigabe zurücknehmen:** setzt eine freigegebene Rechnung wieder auf Entwurf (bis zur Festschreibung ab 0.3.3).
+- **Freigabe zurücknehmen:** setzt eine freigegebene Rechnung wieder auf Entwurf (nur vor der Festschreibung).
 - **Neu berechnen:** übernimmt in einen Entwurf den aktuellen Stand von Zuordnung und Pool (z. B. nach Korrektur des zzgl. Betrags oder des Zahlers). Freigegebene Rechnungen werden nicht neu berechnet.
-- **Verwerfen** mit Grund. Mit **Zeitraum erneut abrechnen** wird „Nächste Rechnung“ auf diesen Zeitraum zurückgesetzt; nach der Korrektur der Zuordnung entsteht der Entwurf beim nächsten Lauf neu. Das geht nur bei der jeweils letzten Rechnung einer Zuordnung. Ohne dieses Häkchen bleibt der Zeitraum unberechnet. Verworfene Rechnungen bleiben mit Grund sichtbar.
+- **Verwerfen** mit Grund. Mit **Zeitraum erneut abrechnen** wird „Nächste Rechnung“ auf diesen Zeitraum zurückgesetzt; nach der Korrektur der Zuordnung entsteht der Entwurf beim nächsten Lauf neu. Das geht nur bei der jeweils letzten Rechnung einer Zuordnung. Ohne dieses Häkchen bleibt der Zeitraum unberechnet. Verworfene Rechnungen bleiben mit Grund sichtbar. Festgeschriebene Rechnungen lassen sich nicht verwerfen, nur stornieren.
+- **Festschreiben** (ab 0.3.3, Festlegungen S-1 und S-3): einzeln oder mehrere ausgewählte freigegebene Rechnungen auf einmal, jeweils nach einer Bestätigung. Die Rechnung erhält ihre **Rechnungsnummer** aus dem Nummernkreis ihres Dokumenttyps, z. B. `BR-2027-00001` für eine Beitragsrechnung; die Nummern sind je Jahr fortlaufend und **lückenlos**. Rechnungsdatum ist der Tag der Festschreibung; die Fälligkeit ist das geplante Datum, frühestens aber Rechnungsdatum plus Zahlungsziel. Gleichzeitig hält die Rechnung Empfänger und Anschrift, die Angaben und die Bankverbindung des Vereins sowie die Texte mit eingesetzten Platzhaltern fest; spätere Änderungen an Mitglied, Verein oder Textbaustein ändern sie nicht mehr. Der **Verwendungszweck** für die Überweisung lautet „Rechnungsnummer, Mitgliedsnummer“ (B-14). Danach ist die Rechnung **unveränderlich** – auch für die Datenbank selbst. Festschreiben geht nur, wenn die Anschrift des Vereins und bei Überweisung die IBAN in sys → Organisation eingetragen sind, eine Zahlungsart hinterlegt ist und der Textbaustein keine Platzhalter ohne Wert enthält; sonst nennt die Meldung den Grund, und es wird keine Nummer verbraucht. Bei der gesammelten Festschreibung meldet die Anwendung, welche Rechnungen warum nicht festgeschrieben wurden. Versendet wird erst mit „Versenden“ (Abschnitt 8.6); das Festschreiben allein verschickt nichts.
+- **PDF** (ab 0.3.3, Festlegungen S-4 und B-14): Neben der Rechnungsnummer festgeschriebener und stornierter Rechnungen lädt der Link **PDF** die Rechnung herunter, auch im Reiter „Beiträge & Spenden“ der Mitgliedsmaske. Das PDF steht auf dem **Briefpapier des Vereins** (sys → Organisation) und enthält Anschrift, Rechnungsnummer, Rechnungsdatum, Mitgliedsnummer, Zeitraum und Fälligkeit, die Texte des Textbausteins, die Positionen (Beitrag, ggf. mit Anteil, und zzgl. persönlicher Beitrag) mit Gesamtbetrag. Bei Zahlungsart **Überweisung** kommt ein Kasten mit Bankverbindung, Betrag und Verwendungszweck hinzu und ein **GiroCode**: Mitglieder scannen ihn mit der Banking-App und erhalten die Überweisung fertig ausgefüllt. Bei Barzahlung entfallen Kasten und GiroCode. Das PDF entsteht beim ersten Abruf aus dem bei der Festschreibung festgehaltenen Stand – mit dem damals gültigen Briefpapier und den damaligen Rändern – und wird danach **unverändert aufbewahrt**: Jeder weitere Abruf liefert genau dieselbe Datei. Steuerliche Hinweise setzt die Anwendung nicht von sich aus; sie gehören, wenn gewünscht, in den Textbaustein.
+- **Stornieren** (Recht `invoices.cancel`): nur für festgeschriebene Rechnungen, mit Grund. Das **Storno** erhält eine eigene Nummer aus dem Storno-Nummernkreis (z. B. `ST-2027-00001`) und verweist auf die Rechnung; die Rechnung bleibt unverändert erhalten und wird als „storniert“ geführt. Mit **Zeitraum erneut abrechnen** wird „Nächste Rechnung“ wie beim Verwerfen auf den Zeitraum zurückgesetzt (nur bei der jeweils letzten Rechnung einer Zuordnung); beim nächsten Lauf entsteht ein neuer Entwurf mit neuer Nummer nach der Festschreibung. Das Storno gibt es ebenfalls als **PDF** (Link hinter dem Stornohinweis): Es nennt die stornierte Rechnung mit Nummer und Datum, den Grund und den Betrag mit negativem Vorzeichen.
 
-**Vier-Augen-Prinzip:** Die Standardrolle „Abrechnung“ enthält beide Rechte. Sollen Vorbereiten und Freigeben getrennt sein, legt die Administration zwei Rollen mit je einem der Rechte an. Eine eingebaute Sperre „nicht dieselbe Person“ gibt es noch nicht (Entscheidung B-11 offen).
+**Abrechnungsbeginn (Stichtag)** (Entscheidung B-15): Unter verein → Beiträge → **Abrechnungseinstellungen** legt, wer das Recht „Abrechnungseinstellungen ändern“ hat, fest, ab wann VAMIREO abrechnet. Zeiträume, die vor diesem Tag beginnen, gehören zum Altbestand aus WISO: Für sie entsteht **keine Rechnung**, „Nächste Rechnung“ rückt über sie hinweg, und offene Posten werden in WISO zu Ende geführt. Ein vor dem Stichtag begonnenes Geschäftsjahr gehört ganz zu WISO (Beispiel: Stichtag 01.07.2026, jährlich ab 01.01. → erste Rechnung in VAMIREO für 2027). Die Übersicht und die Meldung nach „Fällige jetzt erzeugen“ nennen die Zahl der so übersprungenen Zeiträume; sie zählen nicht zur Grenze von 12 Zeiträumen. Bitte den Stichtag **vor dem ersten echten Lauf** setzen: Einmal übersprungene Zeiträume werden nach einer späteren Änderung nicht nachgeholt. Leer gelassen gilt kein Stichtag.
 
+**Vier-Augen-Prinzip** (Entscheidung B-11): Unter verein → Beiträge → **Abrechnungseinstellungen** lässt sich einschalten, dass niemand einen Entwurf freigibt, den er selbst vorbereitet hat. Die Einstellung ist zunächst aus; ändern darf sie nur, wer das Recht „Abrechnungseinstellungen ändern“ hat (z. B. der Vorstand), nicht die Administration. Als vorbereitet gilt ein Entwurf für die Person, die die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Beitragszuordnung zuletzt geändert hat. Entwürfe aus dem täglichen automatischen Lauf, die niemand bearbeitet hat, darf jede Person mit Freigaberecht freigeben. Bei solchen Entwürfen steht statt „Freigeben“ der Hinweis **„Freigabe durch andere Person“**, und sie lassen sich nicht auswählen. Gibt eine gesammelte Freigabe gesperrte Entwürfe nicht frei, nennt die Meldung ihre Zahl. Ist die Einstellung eingeschaltet, weist die Liste der Rechnungen darauf hin. Bitte erst einschalten, wenn mindestens zwei Personen freigeben dürfen. Alternativ oder zusätzlich kann die Administration Vorbereiten und Freigeben auf zwei Rollen verteilen.
+
+### 8.6 Versand und Druckliste
+
+**verein → Beiträge → Rechnungen** und **verein → Beiträge → Druckliste** (Recht `invoices.send`). Festlegung des Vereins B-13: Rechnungen gehen **per E-Mail mit dem PDF als Anhang** hinaus; wer keine gültige E-Mail-Adresse hat, kommt auf die **Druckliste** für den Postversand. Versendet wird nur, was festgeschrieben ist, und nur, wenn Sie es anstoßen – automatisch verschickt die Anwendung nichts.
+
+**Alle noch nicht versendeten versenden:** Der Kasten „Versand“ über der Liste nennt, wie viele Rechnungen und Stornos noch zu versenden sind und wie viele davon per E-Mail bzw. über die Druckliste gingen. Nach der Bestätigung bereitet die Anwendung PDFs und E-Mails im Hintergrund vor; der Kasten zeigt, wie viele noch vorbereitet werden. Der Filter **Zu versenden** zeigt genau diese Dokumente.
+
+**Einzeln versenden:** An jeder festgeschriebenen Rechnung steht **Versenden**. Im Dialog wählen Sie „Per E-Mail mit PDF, ohne gültige E-Mail-Adresse auf die Druckliste“ oder „Per Post (auf die Druckliste)“, z. B. wenn ein Mitglied Post wünscht. Die E-Mail-Adresse kommt aus den **aktuellen** Kontaktdaten des Empfängers (bei abweichendem Zahler die des Zahlers); die Anschrift im PDF bleibt die der Festschreibung. Ist der E-Mail-Versand in sys noch nicht eingerichtet, steht nur der Postweg zur Verfügung.
+
+**Versandstand** in der Spalte Status und im Reiter „Beiträge & Spenden“ der Mitgliedsmaske:
+
+| Anzeige | Bedeutung |
+|---|---|
+| Rechnung noch nicht versendet | festgeschrieben, aber noch nicht hinausgegangen |
+| wird vorbereitet | PDF und E-Mail werden im Hintergrund erstellt |
+| E-Mail in Warteschlange | die E-Mail liegt beim Mailserver an; Wiederholungen bei Störungen laufen automatisch |
+| per E-Mail versendet | an den Mailserver übergeben |
+| E-Mail fehlgeschlagen | alle Zustellversuche gescheitert; die Administration sieht den Grund im Versandprotokoll. Mit „Erneut versenden“ neu anstoßen, z. B. nach Korrektur der Adresse |
+| auf der Druckliste | wartet auf Druck und Postversand; der Grund steht dabei (keine E-Mail-Adresse, E-Mail-Adresse ungültig, Post ausdrücklich gewählt) |
+| per Post versendet | auf der Druckliste als versendet markiert |
+| Vorbereitung fehlgeschlagen | z. B. PDF nicht erzeugbar; die Rechnung gilt wieder als noch zu versenden |
+
+**Kein doppelter Versand:** Jede Rechnung geht nur einmal hinaus. Ist sie schon versendet, heißt die Schaltfläche **Erneut versenden** – das ist eine bewusste Handlung, z. B. wenn ein Mitglied die E-Mail nicht findet. Solange ein Versand vorbereitet wird oder auf der Druckliste steht, gibt es keinen weiteren. Als ungültig gilt eine Adresse ohne @, mit Leerzeichen innerhalb der Adresse oder mit mehreren Adressen in einem Feld; solche Werte werden nicht stillschweigend „repariert“, sondern kommen auf die Druckliste. Korrigieren Sie die Adresse in der Mitgliedsmaske und versenden Sie beim nächsten Mal per E-Mail.
+
+**Storno:** Wird eine Rechnung storniert, bevor sie hinausging, nimmt die Anwendung den offenen Versand zurück (z. B. den Eintrag auf der Druckliste); ein Storno wird dann nicht versendet. Ging die Rechnung schon hinaus, steht am Storno **Storno versenden** – auf demselben Weg, mit dem Storno-PDF.
+
+**Druckliste:** zeigt alle Einträge, die auf den Postversand warten, mit Dokument, Empfänger, Anschrift und Grund.
+
+1. **Sammel-PDF aller Einträge** (oder mit Häkchen **der Auswahl**) herunterladen und drucken. Jedes Dokument beginnt auf einer neuen Seite; das Briefpapier ist enthalten, die Anschrift steht im Fensterbereich.
+2. Kuvertieren und zur Post geben.
+3. **Alle als versendet markieren** bzw. **Auswahl als versendet markieren**. Erst dann gilt die Rechnung als per Post versendet.
+
+**Herausnehmen** entfernt einen Eintrag ohne Versand (z. B. wenn die Anschrift falsch ist); die Rechnung gilt dann wieder als noch zu versenden. Alles bleibt mit Zeit und Person nachvollziehbar.
+
+**Text der E-Mail:** Die Administration pflegt ihn unter sys → E-Mail-Vorlagen („Rechnung per E-Mail“, „Storno per E-Mail“). Bei Überweisung enthält er Bankverbindung, Fälligkeit und Verwendungszweck und den Hinweis auf den GiroCode im PDF.
+
+### 8.7 Erlöse und Rechnungen über Erlöse
+
+Seit 0.3.5 (Festlegungen S-1 und S-2 vom 21.12.2026). Neben den Beitragsrechnungen stellt der Verein **Rechnungen über Erlöse**, z. B. für Vermietung, Kurse oder Sponsoring. Sie haben den Dokumenttyp „Rechnung“ und einen eigenen Nummernkreis (z. B. `RE-2027-00001`).
+
+**Erlöse hinterlegen** (verein → Beiträge → **Erlöse**; ändern mit dem Recht `revenues.write`, ansehen auch mit `billing.prepare` oder `billing.approve`):
+
+| Feld | Bedeutung |
+|---|---|
+| Bezeichnung | erscheint als Position auf der Rechnung; jede Bezeichnung nur einmal |
+| Beschreibung | optional, zweite Zeile unter der Bezeichnung |
+| Einzelpreis netto | Preis ohne Umsatzsteuer, höchstens zwei Nachkommastellen; die Liste zeigt zusätzlich den Bruttopreis |
+| Mengeneinheit | optional, z. B. Stunde, Tag, Teilnahme |
+| Umsatzsteuer | ohne Vorauswahl, bitte bewusst wählen: **Steuerpflichtig** mit Steuersatz in Prozent (z. B. 19 oder 7), **Steuerfrei – 0 %** (z. B. Verein ist Kleinunternehmer nach § 19 UStG oder die Leistung ist befreit) oder **Nicht steuerbar – 0 %** (z. B. kein Leistungsaustausch). Bei 0 % ist ein **Hinweis** Pflicht, der auf der Rechnung erscheint (z. B. „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ oder „Steuerfrei nach § 4 Nr. 22 UStG“); einen Steuerbetrag gibt es dann nicht. **Ist der Verein nicht umsatzsteuerpflichtig, wählen Sie bei allen Erlösen „Steuerfrei – 0 %“.** |
+| Aktiv | nur aktive Erlöse lassen sich neuen Rechnungen hinzufügen |
+
+Die steuerliche Behandlung legt **der Verein** fest; die Anwendung entscheidet nichts selbst und schlägt nichts vor. Im Zweifel bitte mit der Steuerberatung klären. Rechnungen übernehmen Preis und Steuerangaben als Kopie; spätere Änderungen am Erlös wirken nur auf neue Rechnungen und auf Entwürfe, die danach bearbeitet werden. Ein Erlös, der in einer Rechnung vorkommt, lässt sich nicht mehr löschen, nur deaktivieren.
+
+**Rechnung anlegen** (verein → Beiträge → Rechnungen → **Neue Rechnung**; Recht `billing.prepare`):
+
+1. **Empfänger** suchen (Name oder Mitgliedsnummer). Gefunden werden Mitglieder und Kontakte, auch Firmen ohne Mitgliedschaft; neue Kunden legen Sie vorher unter Mitglieder und Kontakte als Kontakt an.
+2. **Leistungsdatum** angeben, bei einem Zeitraum zusätzlich das Ende.
+3. **Zahlungsart** wählen (sonst gilt die Standard-Zahlungsart, Abschnitt 8.2).
+4. **Positionen** hinzufügen: Erlös wählen, Menge (bis zu drei Nachkommastellen) und bei Bedarf Bezeichnung, Beschreibung und Einzelpreis netto für diese Rechnung ändern. Die steuerliche Behandlung kommt immer aus dem Erlös.
+5. **Texte**: Betreff, Einleitung, Zahlungshinweis und Schluss mit den Platzhaltern aus Abschnitt 8.3. `{tarif}` und `{mandatsreferenz}` haben hier keinen Wert und werden abgelehnt.
+6. **Als Entwurf speichern.**
+
+Unter den Positionen zeigt der Dialog eine **Vorschau** von Summe netto, Umsatzsteuer je Steuersatz und Gesamtbetrag. Gerechnet wird wie folgt: Jede Position ist Menge × Einzelpreis, auf Cent gerundet; die Umsatzsteuer wird **je Steuersatz einmal** aus der Summe der Positionen berechnet und auf Cent gerundet. Maßgeblich ist die Berechnung beim Speichern.
+
+**Danach gilt derselbe Weg wie bei Beitragsrechnungen** (Abschnitt 8.5): freigeben (mit Vier-Augen-Prinzip, wenn eingeschaltet; wer den Entwurf angelegt oder zuletzt bearbeitet hat, gibt ihn dann nicht selbst frei), festschreiben, versenden (Abschnitt 8.6), bei Bedarf stornieren. Unterschiede:
+
+- Entwürfe ändern Sie mit **Bearbeiten** statt „Neu berechnen“. Beim Speichern wird das Rechnungsdatum auf heute gesetzt.
+- **Festschreiben** verlangt zusätzlich die **Steuernummer oder USt-IdNr. des Vereins** (sys → Organisation) und eine vollständige **Anschrift des Empfängers** (Straße, PLZ, Ort); sonst nennt die Meldung den fehlenden Punkt, und es wird keine Nummer verbraucht.
+- Die Liste zeigt die Positionen mit Steuer, das Leistungsdatum und beim Betrag „netto … + USt. …“. Mit dem Filter **Dokumenttyp** lassen sich nur Beitragsrechnungen oder nur Rechnungen über Erlöse anzeigen. Im Reiter „Beiträge & Spenden“ der Mitgliedsmaske erscheinen auch die Rechnungen über Erlöse an diesen Kontakt.
+- Das **PDF** enthält Leistungsdatum bzw. Leistungszeitraum, Steuernummer bzw. USt-IdNr. des Vereins, eine Tabelle der Positionen mit Menge, Einzelpreis, Betrag und Steuersatz, darunter „Summe netto“, „zzgl. 19 % USt. auf …“ je Steuersatz und den Gesamtbetrag sowie die Hinweise zu steuerbefreiten oder nicht steuerbaren Positionen.
+- **Verwerfen** geht ohne „Zeitraum erneut abrechnen“.
+- **Stornieren** mit **Korrekturentwurf anlegen**: Nach dem Storno entsteht eine Kopie der Rechnung als neuer Entwurf, den Sie korrigieren und wieder freigeben. Das Storno-PDF führt Positionen und Umsatzsteuer mit negativem Vorzeichen.
+- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen kommt mit 0.3.7 (Festlegung S-5); bis dahin entsteht nur das PDF.

@@ -3,12 +3,21 @@ import { api } from "../../api/client";
 import { useAction, usePermissions, useRoles } from "../../api/hooks";
 import type { Permission, Role } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
-import { Alert, ErrorAlert, Field, Loading, fieldError, useConfirm } from "../../components/ui";
+import {
+  Alert,
+  ErrorAlert,
+  Field,
+  Loading,
+  fieldError,
+  useConfirm,
+  ReadOnlyScope,
+} from "../../components/ui";
 
 export function RolesPage() {
   const roles = useRoles();
   const perms = usePermissions();
-  const { me } = useAuth();
+  const { me, can } = useAuth();
+  const editable = can("system.roles.manage");
   const [selected, setSelected] = useState<string | "new" | null>(null);
   const role = roles.data?.find((r) => r.id === selected);
   const heldKeys = new Set(me?.grants.map((g) => g.role_key));
@@ -23,9 +32,11 @@ export function RolesPage() {
             Rechte (Mitglieder, Beiträge, Finanzen).
           </p>
         </div>
-        <button className="btn primary" onClick={() => setSelected("new")}>
-          Neue Rolle
-        </button>
+        {editable && (
+          <button className="btn primary" onClick={() => setSelected("new")}>
+            Neue Rolle
+          </button>
+        )}
       </div>
       <ErrorAlert error={roles.error ?? perms.error} />
       <div className="grid" style={{ gridTemplateColumns: "minmax(240px, 320px) 1fr", alignItems: "start" }}>
@@ -51,7 +62,7 @@ export function RolesPage() {
             ))}
           </ul>
         </div>
-        <div>
+        <ReadOnlyScope editable={editable}>
           {selected === "new" && perms.data && (
             <RoleEditor key="new" permissions={perms.data} onDone={(id) => setSelected(id)} />
           )}
@@ -65,7 +76,7 @@ export function RolesPage() {
             />
           )}
           {!selected && <p className="muted">Wählen Sie eine Rolle aus.</p>}
-        </div>
+        </ReadOnlyScope>
       </div>
     </>
   );

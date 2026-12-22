@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authn.kerberos import STRONG_ENCTYPES
 from app.authz.principal import Principal
 from app.core.config import get_settings
@@ -22,6 +22,7 @@ from app.services.kerberos import (
 
 router = APIRouter(prefix="/admin/kerberos", tags=["Administration: Windows-Anmeldung"])
 _ldap = require_system("system.ldap.manage")
+_ldap_view = require_any_system("system.ldap.read", "system.ldap.manage")
 
 
 class KeytabEntryOut(BaseModel):
@@ -72,7 +73,7 @@ def _out(db: Session) -> KerberosOut:
 
 
 @router.get("", response_model=KerberosOut)
-def get_kerberos(_: Principal = Depends(_ldap), db: Session = Depends(get_db)) -> KerberosOut:
+def get_kerberos(_: Principal = Depends(_ldap_view), db: Session = Depends(get_db)) -> KerberosOut:
     return _out(db)
 
 

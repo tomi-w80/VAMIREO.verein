@@ -24,6 +24,13 @@ class SmtpError(Exception):
 
 
 @dataclass(frozen=True)
+class Attachment:
+    filename: str
+    content_type: str  # z. B. "application/pdf"
+    content: bytes
+
+
+@dataclass(frozen=True)
 class OutgoingMail:
     to: str
     subject: str
@@ -31,6 +38,8 @@ class OutgoingMail:
     message_id: str
     # Kalenderdatei (iCalendar, CRLF) als Anhang `termin.ics`; METHOD steht in der Datei selbst
     ics: str | None = None
+    # Dateianhänge (seit 0.3.4, z. B. Rechnungs-PDF)
+    attachments: tuple[Attachment, ...] = ()
 
 
 def get_config(db: Session) -> SmtpConfig:
@@ -98,6 +107,9 @@ def _mime(cfg: SmtpConfig, mail: OutgoingMail) -> MimeMessage:
             filename="termin.ics",
             params={"method": method, "charset": "utf-8"},
         )
+    for att in mail.attachments:
+        maintype, _, subtype = att.content_type.partition("/")
+        msg.add_attachment(att.content, maintype=maintype, subtype=subtype or "octet-stream", filename=att.filename)
     return msg
 
 

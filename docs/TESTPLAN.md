@@ -95,7 +95,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 |---|---|---|
 | Mitgliederrechte | `test_members.py`: ohne Recht alles 403, Leserolle, Begründungspflicht, Rohdatenexport nur mit Importrecht, Vereinseinstellungen nur mit Systemrecht | V-R-02, TA-A04, AT-13 (Teil) |
 | Mitglieder | `test_members.py`: Anlegen/Ändern mit Ansprechpartnern und Zusatzfeldern, Feldfehler, Nummern eindeutig und nie wiederverwendet, Nummernkreis mit Tausenderpunkt oberhalb der höchsten Nummer und Sortierung, Familienstatus-Schlüssel, Aktiv von/bis mit Prüfung, Stichtagsfilter und Export, Status, Archiv/Wiederherstellen mit Historie, Audit ohne Personendaten, Zusatzfeldtypen, Liste, CSV-Formelschutz | V-M-01–V-M-03, V-X-03, TA-G07 |
-| WISO-Import | `test_member_import.py` (17 Tests): AT-01 mit beiden künstlichen Dateien (RFC- und WISO-Schreibweise) byte-gleich, ART-Vorbelegung, INDIVIDUELL nicht übernommen und im Rückexport erhalten, Familienstatus und Aktiv von/bis als Warnung, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
+| WISO-Import | `test_member_import.py` (21 Tests; ab 0.3.6 Rundlauf auch mit LF, ohne Zeilenende am Dateiende und für Einträge aus Importen vor 0.3.6): AT-01 mit beiden künstlichen Dateien (RFC- und WISO-Schreibweise) byte-gleich, ART-Vorbelegung, INDIVIDUELL nicht übernommen und im Rückexport erhalten, Familienstatus und Aktiv von/bis als Warnung, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
 | Oberfläche | E2E: Vereinseinstellungen (Tausenderpunkt voreingestellt), Familienstatus-Auswahl, Rollenvergabe mit Begründung, WISO-Import mit ART-Zuordnung und Wiederholimport, WISO-Export, Mitgliederliste und -maske mit axe auf allen Reitern, dunkler Modus | V-M-01, V-M-02, TA-F01 |
 | Sicherung und Wiederherstellung | CI-Schritt im Compose-Stack: Sicherung, Daten und Dokumente ändern, Wiederherstellung, Prüfsumme der Kontakte und Dokumente vergleichen, Bereitschaft prüfen; lokal zusätzlich falscher Schlüssel und Abbruch ohne Terminal | TA-B05, TA-B06, V-X-02 (Teil) |
 
@@ -130,6 +130,21 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | „Ändern ab“ ohne Doppelung | `test_last_period_end_bills_started_period_fully`; `test_change_from_date_does_not_bill_period_twice` (Wechsel ab 01.07. bei offenem Jahr: neue Zuordnung ab 01.01. des Folgejahres, zu frühe Daten abgewiesen, Lauf erzeugt je Zeitraum genau eine Rechnung); `test_correcting_predecessor_must_not_reach_into_successor` | V-B-02, V-B-04 |
 | Prüfung der Eingaben | anteilige Regel und „beitragsfrei“ nur bei „nach Geschäftsjahr“ (Dienst und Check-Constraint), unbekannte Werte abgewiesen | V-B-01 |
 | Oberfläche | E2E mit axe: Pooleintrag „nach Geschäftsjahr“ anlegen, Zuordnung mit Beginn 15.08.2026 zeigt 15,00 € bis 31.12.2026 „anteilig 5 von 12 Monaten“ | V-B-01, TA-F01 |
+| Vier-Augen-Prinzip (B-11) | `test_four_eyes_settings_need_own_right` (Schalten nur mit `billing.settings`; Administration und Rolle „Abrechnung“ erhalten 403; Versionskonflikt 409; Audit-Eintrag); `test_four_eyes_blocks_whoever_prepared` (von Hand erzeugt: Einzelfreigabe 400 `four_eyes`, Sammelfreigabe zählt „gesperrt“, zweite Person darf); `test_four_eyes_automatic_drafts_and_recalculation` (automatischer Entwurf frei, nach Änderung der Zuordnung oder Neu berechnen gesperrt); Vitest Menüpunkt nur mit eigenem Recht; E2E mit axe: Rolle mit `billing.settings` anlegen, Schalter einschalten, eigener Entwurf ohne „Freigeben“ und ohne Auswahl | V-B-04, TA-A04, TA-F01 |
+| Abrechnungsbeginn (B-15) | `test_due_periods_before_billing_start` (Altbestand getrennt, nicht zur Grenze gezählt, Geschäftsjahr, Ende vor Stichtag); `test_billing_start_skips_old_periods_without_invoice` (jährlich, monatlich, einmalig; Datum rückt weiter; Audit); `test_billing_start_does_not_count_towards_backlog`; `test_billing_start_with_fiscal_year_skips_whole_started_year`; `test_billing_start_settings_validated_and_audited` (Format, Recht, Audit); E2E: Feld leer voreingestellt, axe | V-B-04, V-I-03 |
+## 4e. Tests der Phase 0.3.3 (Festschreibung, Storno, Briefpapier, PDF; S-1, S-3, S-4, B-14)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Festschreibung | `tests/api/test_invoice_finalize.py`: Nummer, Rechnungsdatum, Fälligkeit, Momentaufnahme, Verwendungszweck mit Mitgliedsnummer und abweichendem Zahler; Platzhalter im Snapshot; Voraussetzungen (Anschrift, IBAN, Zahlungsart, Textbaustein) ohne Verbrauch einer Nummer; Sammelfestschreibung mit Meldungen | V-B-03, V-B-06 |
+| Lückenlose Nummern | `test_numbers_are_gapless_per_type_and_year`; `test_parallel_finalize_gets_distinct_gapless_numbers` (Threads gegen echte PostgreSQL) | V-B-06, AT-03 |
+| Unveränderlichkeit | `test_finalized_invoice_is_immutable_in_database`, `test_archived_pdf_is_immutable`, `test_letterhead_remove_keeps_row` (Trigger lehnen UPDATE und DELETE ab) | V-B-06 |
+| Storno | `test_cancel_creates_own_document_and_keeps_original`, `test_cancel_with_rebill_creates_new_draft`, `test_cancel_only_finalized_and_needs_own_right`, `test_cancellation_pdf` | V-B-06, S-1 |
+| Rechnungs-PDF | `tests/api/test_invoice_pdf.py`: Text des PDF (Nummer, Empfänger, Positionen, Betrag, IBAN, Verwendungszweck, Fälligkeit) aus der Momentaufnahme, nicht aus geänderten Stammdaten; zweiter Abruf byte-gleich; Barzahlung ohne Überweisungsblock; nur festgeschriebene Rechnungen; Administration ohne Zugriff | V-B-05, B-14 |
+| GiroCode | `test_girocode_contents`: Kontoinhaber, IBAN ohne Leerzeichen, Betrag, Verwendungszweck; ohne IBAN kein Code | B-14 |
+| Briefpapier | `test_letterhead_used_for_pdf_and_kept_per_invoice` (Briefpapier der Festschreibung bleibt nach Austausch maßgeblich); Ablehnung von Nicht-PDF, beschädigt, drei Seiten, A5, quer, JavaScript-Aktion, verschlüsselt – jeweils vor der Virenprüfung; Virenprüfung nicht erreichbar bzw. Fund mit Audit; mit echtem ClamAV in der CI (`test_letterhead_with_real_scanner`, EICAR) | S-4, TA-O03 |
+| Ränder und Vorschau | `test_layout_and_preview` (Plausibilitätsprüfung, Feldfehler, Versionskonflikt, Vorschau mit erfundenen Angaben); `test_letterhead_requires_org_right` | S-4, TA-S02 |
+| Oberfläche | E2E mit axe: Briefpapier über die Oberfläche hochladen (erfundenes PDF), Ränder mit Fehlermeldung und Speichern, Vorschau abrufen, PDF der festgeschriebenen Rechnung herunterladen (Dateiname mit Nummer), Storno-PDF-Link | V-B-05, TA-F01 |
 
 ### 4.1 Prüffälle WISO-Format (Auszug)
 
@@ -147,12 +162,46 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Wert `=SUMME(1;2)` | verlustfreier Export unverändert; Export „Tabellenkalkulation“ mit `'` |
 | Zufällige Werte (Seed 4711), alle Kodierungen und Zeilenenden | Rundlauf verlustfrei |
 
+## 4f. Tests der Phase 0.3.4 (Versand, Druckliste; B-13)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| E-Mail mit PDF | `tests/api/test_invoice_delivery.py::test_email_with_pdf_attachment` (Zustellung an den SMTP-Testserver – **Simulation**, Anhang ist das archivierte PDF, Vorlage mit eingesetzten Platzhaltern, Versandstand) | V-B-05, V-B-06, TA-M04 |
+| Kein Doppelversand | `test_send_twice_needs_resend`, `test_processing_is_idempotent` (wiederholte Verarbeitung erzeugt keine zweite E-Mail) | V-B-06, AT-03 |
+| Wegwahl | `test_without_valid_email_goes_to_print_list` (fehlend, ungültig, Post gewählt), `test_smtp_not_configured_blocks_email_but_not_post`, `test_valid_email` | V-B-06, V-I-03 |
+| Druckliste | `test_print_list_pdf_mark_printed_and_withdraw` (Sammel-PDF, Auswahl, als versendet markieren, Herausnehmen) | V-B-06 |
+| Storno | `test_cancellation_withdraws_open_print_entry`, `test_pending_invoice_delivery_is_withdrawn_when_cancelled`, `test_cancellation_of_sent_invoice_is_sent` | V-B-06 |
+| Schutz und Rechte | `test_only_finalized_documents_are_sent`, `test_send_requires_right`, `test_delivery_history_is_protected`, `test_email_attachments_are_immutable`, Rechteabdeckungstest | V-B-06, V-X-01 |
+| Fehler | `test_failed_preparation_is_reported_and_retryable` | V-B-06 |
+| Oberfläche | `nav.test.ts` (Druckliste nur mit `invoices.send`); E2E „Festschreiben, Versand und Storno“: Versenden über die Druckliste, Sammel-PDF, als versendet markieren, Storno versenden, axe für Versanddialog und Druckliste | V-B-06, TA-W03 |
+
+## 4g. Nachträge 0.3.4 (OE-12, OE-17, OE-18)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Ansehen und Ändern | `tests/api/test_sys_view_rights.py`: mit `…read` sind alle Sys-Seiten lesbar (13 Abrufe), alle 27 ändernden Endpunkte antworten 403; Vorlagenvorschau mit Leserecht; `…manage` schließt Ansehen ein; Leserechte in der Systemadministration; `nav.test.ts` | TA-S02, OE-12 |
+| WISO-Dateien | `test_sources_expire_after_90_days` (Frist, übernommene behalten Bericht und Zeilen, nie übernommene werden verworfen, Audit ohne Person, wiederholbar) | OE-17, V-I-06 |
+| Sicherung | Auswahl der zu löschenden Sicherungen (Muster, Alter, neue Sicherung ausgenommen) mit Testdateien geprüft; Sicherung und Wiederherstellung im CI-Job e2e | OE-18, V-X-02, TA-B05 |
+
+## 4h. Tests der Phase 0.3.5 (Erlöse und Rechnungen über Erlöse; S-1, S-2)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Rechenregel | `tests/unit/test_revenue_domain.py` (Position gerundet, Steuer je Satz einmal gerundet, Mengen mit Nachkommastellen, Gruppen nach Hinweis, Prüfung der Steuerangaben, Bezeichnungen); `frontend/src/api/revenues.test.ts` (Vorschau rechnet in ganzen Cent wie der Server) | V-B-05, V-K-01 |
+| Erlöse | `tests/api/test_revenue_invoices.py::test_revenue_items_crud_and_validation` (Hinweis bei Befreiung Pflicht, eindeutige Bezeichnung, zwei Nachkommastellen, Versionskonflikt, Löschen unbenutzter), `test_used_item_can_only_be_deactivated` | V-B-05, S-2 |
+| Rechte | `test_revenue_rights` (ohne Abrechnungsrecht 403; Vorbereiten darf Erlöse ansehen, nicht ändern), Rechteabdeckungstest | V-X-01 |
+| Entwurf | `test_draft_totals_lines_and_edit` (Summen, Steuergruppen, eigene Bezeichnung und Preis, Leistungszeitraum, Filter nach Dokumenttyp, kein „Neu berechnen“ und kein „erneut abrechnen“), `test_draft_validation` (Platzhalter ohne Wert, leere Positionen, Zeitraum, Menge 0), `test_four_eyes_applies_to_revenue_drafts` | V-B-04, V-B-05, B-11 |
+| Festschreiben und PDF | `test_finalize_requires_tax_number_and_recipient_address`, `test_finalize_number_snapshot_pdf_and_immutability` (Nummer `RE-…`, Steuernummer im Snapshot, PDF mit Leistungsdatum, Steuerausweis und Befreiungshinweis; Positionen und Steuer per SQL unveränderlich) | V-B-05, V-B-06 |
+| Storno | `test_cancel_with_correction_draft` (Storno `ST-…`, Korrekturentwurf als Kopie, Storno-PDF negativ, Audit) | V-B-06 |
+| Mitgliedsmaske | `test_member_tab_lists_revenue_invoices` | V-M-02 |
+| Oberfläche | E2E „Erlöse und Rechnung von Hand“: Erlös anlegen (mit Fehlermeldung bei fehlendem Hinweis), Rechnung mit Empfängersuche, Vorschau, Bearbeiten, Vier-Augen-Hinweis, Verwerfen ohne „erneut abrechnen“, axe für alle Dialoge | V-B-05, TA-W03 |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
-| 0.3.1–0.3.4 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.3.5–0.3.7 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
 | 0.5 | AT-07 bis AT-11 |
 | 0.6 | AT-12, Portal-Sicherheitstests |

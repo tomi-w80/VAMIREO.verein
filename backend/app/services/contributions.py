@@ -36,6 +36,7 @@ from app.models import (
     TextTemplate,
 )
 from app.models.contributions import BASES, CONTRIBUTION_KINDS, INTERVALS, PAYMENT_METHODS, PRORATIONS
+from app.models.invoices import INACTIVE_STATUSES
 from app.services import audit, organization
 from app.services.audit import Actor
 
@@ -579,11 +580,11 @@ def get_assignment(db: Session, assignment_id: uuid.UUID) -> MemberContribution:
 
 
 def _billed(db: Session, assignment_id: uuid.UUID) -> tuple[bool, date | None]:
-    """Ob Rechnungen zur Zuordnung bestehen und der früheste nicht verworfene abgerechnete Zeitraum."""
+    """Ob Rechnungen zur Zuordnung bestehen und der früheste nicht verworfene oder stornierte abgerechnete Zeitraum."""
     any_invoice = db.execute(select(Invoice.id).where(Invoice.member_contribution_id == assignment_id).limit(1)).first()
     first = db.execute(
         select(func.min(Invoice.period_start)).where(
-            Invoice.member_contribution_id == assignment_id, Invoice.status != "discarded"
+            Invoice.member_contribution_id == assignment_id, Invoice.status.not_in(INACTIVE_STATUSES)
         )
     ).scalar()
     return any_invoice is not None, first
@@ -593,13 +594,13 @@ def _check_end_after_billed(db: Session, assignment_id: uuid.UUID, end: date, fi
     """Das Ende darf nicht vor einem Zeitraum liegen, für den schon eine (nicht verworfene) Rechnung besteht."""
     last = db.execute(
         select(func.max(Invoice.period_start)).where(
-            Invoice.member_contribution_id == assignment_id, Invoice.status != "discarded"
+            Invoice.member_contribution_id == assignment_id, Invoice.status.not_in(INACTIVE_STATUSES)
         )
     ).scalar()
     if last is not None and end < last:
         raise bad_request(
             f"Für den Zeitraum ab {last:%d.%m.%Y} besteht bereits eine Rechnung. Bitte die Rechnung zuerst verwerfen "
-            "oder ein späteres Datum wählen.",
+            "bzw. stornieren oder ein späteres Datum wählen.",
             {field: f"Frühestens {last:%d.%m.%Y}"},
         )
 
@@ -618,7 +619,7 @@ def covered_until(
     vor dem Ende beginnt, wird ganz abgerechnet (keine Erstattung, B-5). ``None``: nichts abgerechnet, nichts offen."""
     billed = db.execute(
         select(func.max(Invoice.period_end)).where(
-            Invoice.member_contribution_id == a.id, Invoice.status != "discarded"
+            Invoice.member_contribution_id == a.id, Invoice.status.not_in(INACTIVE_STATUSES)
         )
     ).scalar()
     pending = dom.last_period_end(
@@ -632,7 +633,7 @@ def _first_billing_start(db: Session, a: MemberContribution) -> date | None:
     """Beginn des ersten Zeitraums, den die Zuordnung abgerechnet hat oder als nächsten abrechnet."""
     first = db.execute(
         select(func.min(Invoice.period_start)).where(
-            Invoice.member_contribution_id == a.id, Invoice.status != "discarded"
+            Invoice.member_contribution_id == a.id, Invoice.status.not_in(INACTIVE_STATUSES)
         )
     ).scalar()
     starts = [d for d in (first, a.next_invoice_date) if d is not None]

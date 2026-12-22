@@ -55,14 +55,16 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 
 ## 3. Rollen und Rechte
 
-**sys → Benutzer und Rechte → Rollen und Rechte** (Recht `system.roles.manage`); zugewiesen wird auf der Seite des Benutzers.
+**sys → Benutzer und Rechte → Rollen und Rechte** (Recht `system.roles.manage`, ansehen mit `system.roles.read`); zugewiesen wird auf der Seite des Benutzers.
+
+**Ansehen und Ändern (ab 0.3.4, Entscheidung OE-12):** Jede Verwaltungsseite unter sys hat zwei Rechte: `…read` zum Ansehen und `…manage` zum Ändern (z. B. `system.org.read` und `system.org.manage`). Wer nur ansehen darf, sieht die Seite mit dem Hinweis „Nur Ansicht“; Eingaben und Schaltflächen sind gesperrt, und der Server lehnt Änderungen ab. Wer ändern darf, darf auch ansehen. Bestehende Rollen bleiben beim Update unverändert und funktionieren weiter. Beispiel für eine **Prüferrolle**: eine eigene Rolle mit `system.users.read`, `system.roles.read`, `system.org.read`, `system.smtp.read`, `system.settings.read` und `audit.read`; sie ist wie alle `system.*`-Rechte nur für lokale Konten mit Zwei-Faktor-Anmeldung zulässig. Die vollständige Liste steht in `ROLLEN_RECHTE.md` §2.
 
 | Rolle | Zweck |
 |---|---|
 | Systemadministration | Technische Verwaltung (Benutzer, Rollen, Organisation, Anbindungen, Vereinseinstellungen, Einstellungen, Vorlagen, Audit-Protokoll), keine fachlichen Rechte |
 | Mitgliederverwaltung | Mitglieder und Kontakte ansehen, anlegen, ändern, archivieren, exportieren und aus WISO importieren |
 | Beitragsverwaltung | Pool der Beiträge und Spenden, Zahlungsarten und Textbausteine pflegen, Mitgliedern Beiträge zuordnen; Mitglieder ansehen (ab 0.3.0) |
-| Abrechnung | Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben; Beiträge und Mitglieder ansehen (ab 0.3.1) |
+| Abrechnung | Rechnungsentwürfe prüfen, neu berechnen, verwerfen und freigeben (ab 0.3.1), Rechnungen festschreiben und stornieren (ab 0.3.3), versenden (ab 0.3.4), Erlöse pflegen und Rechnungen über Erlöse anlegen (ab 0.3.5); Beiträge und Mitglieder ansehen |
 
 **Fachliche Rechte (Mitglieder):**
 
@@ -87,10 +89,13 @@ Für den Reiter in der Mitgliedsmaske und die Suche nach einem abweichenden Zahl
 
 | Recht | Erlaubt |
 |---|---|
-| `billing.prepare` | Rechnungsentwürfe ansehen, fällige Rechnungen sofort erzeugen, Entwürfe neu berechnen und verwerfen |
-| `billing.approve` | Rechnungsentwürfe ansehen, freigeben und Freigaben zurücknehmen |
+| `billing.prepare` | Rechnungsentwürfe ansehen, fällige Rechnungen sofort erzeugen, Entwürfe neu berechnen und verwerfen; Rechnungen über Erlöse anlegen und als Entwurf bearbeiten (ab 0.3.5) |
+| `billing.approve` | Rechnungsentwürfe ansehen, freigeben und Freigaben zurücknehmen; freigegebene Rechnungen festschreiben (ab 0.3.3) |
+| `invoices.cancel` | Rechnungen ansehen und festgeschriebene Rechnungen stornieren (ab 0.3.3) |
+| `invoices.send` | Rechnungen ansehen, festgeschriebene Rechnungen und Stornos versenden (E-Mail, sonst Druckliste), erneut versenden und die Druckliste bearbeiten (ab 0.3.4) |
+| `revenues.write` | Erlöse (z. B. Vermietung, Kurse, Sponsoring) mit Einzelpreis und steuerlicher Behandlung pflegen (ab 0.3.5); ansehen dürfen die Erlöse auch `billing.prepare` und `billing.approve` |
 
-Die Standardrolle „Abrechnung“ enthält beide Rechte sowie `contributions.read` und `members.read` (für den Reiter in der Mitgliedsmaske). Für ein **Vier-Augen-Prinzip** zwei eigene Rollen anlegen, eine mit `billing.prepare`, eine mit `billing.approve` (jeweils mit `members.read`), und verschiedenen Personen zuweisen. Eine Sperre, die dieselbe Person bei Vorbereitung und Freigabe verhindert, gibt es noch nicht (Entscheidung B-11 offen).
+Die Standardrolle „Abrechnung“ enthält diese fünf Rechte sowie `contributions.read` und `members.read` (für den Reiter in der Mitgliedsmaske). **Bei einem Update** einer bestehenden Installation erhält die Rolle „Abrechnung“ neue Rechte wie `invoices.cancel` (0.3.3), `invoices.send` (0.3.4) und `revenues.write` (0.3.5) nicht automatisch, weil bestehende Rollen bei Updates nie verändert werden: Die Administration ergänzt sie in der Rolle oder legt eigene Rollen an, z. B. eine Rolle „Versand“ nur mit `invoices.send`. Für ein **Vier-Augen-Prinzip** zwei eigene Rollen anlegen, eine mit `billing.prepare`, eine mit `billing.approve` (jeweils mit `members.read`), und verschiedenen Personen zuweisen. Zusätzlich gibt es ab 0.3.2 eine eingebaute **Vier-Augen-Sperre** (Entscheidung B-11): Ist sie eingeschaltet, kann niemand einen Entwurf freigeben, den er selbst vorbereitet hat. Als vorbereitet gilt ein Entwurf für die Person, die die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Beitragszuordnung zuletzt geändert hat. Entwürfe aus dem täglichen automatischen Lauf, die niemand bearbeitet hat, darf jede Person mit Freigaberecht freigeben. Die Sperre ist zunächst **aus**. Ein- und ausschalten darf nur, wer das eigene Recht `billing.settings` hat (verein → Beiträge → Abrechnungseinstellungen). Dieses Recht steckt in keiner Standardrolle, auch nicht in „Abrechnung“ und nicht in „Systemadministration“: Für den Vorstand eine eigene Rolle mit `billing.settings` anlegen und zuweisen (Begründung erforderlich). Jede Umstellung steht im Audit-Protokoll (`billing.settings_changed`). Erst einschalten, wenn mindestens zwei Personen `billing.approve` haben. Auf derselben Seite legt diese Rolle den **Abrechnungsbeginn** (Stichtag, B-15) für den Übergang aus WISO fest; bitte vor dem ersten echten Abrechnungslauf setzen (Benutzerhandbuch §8.5, `MIGRATION.md` §4).
 
 Diese Rechte betreffen personenbezogene Daten: Ihre Vergabe verlangt eine **Begründung**, die im Audit-Protokoll steht. Die Rollen „Mitgliederverwaltung“, „Beitragsverwaltung“ und „Abrechnung“ werden nicht automatisch vergeben, auch nicht an die Administration. Rollen mit Mitgliederrechten dürfen AD-Konten erhalten. Für eine reine Auskunftsrolle (z. B. Vorstand nur lesend) eine eigene Rolle mit `members.read` anlegen.
 
@@ -178,14 +183,27 @@ Optional lässt sich in der `.env` mit `VEREIN_KERBEROS_SERVICE_PRINCIPAL=HTTP/v
 |---|---|---|
 | Verein | Name, Kurzname, Anschrift, Telefon, E-Mail, Website, Beginn des Geschäftsjahres | Der Kurzname (sonst der Name) steht in der Kopfzeile. PLZ bleibt Text (führende Null). Website nur mit `https://` bzw. `http://`. Der **Beginn des Geschäftsjahres** bestimmt das Raster aller Pooleinträge, die „nach Geschäftsjahr“ abgerechnet werden (Benutzerhandbuch §8.1); eine Änderung wirkt ab der jeweils nächsten Rechnung und kann dort einen anteiligen Zeitraum erzeugen. Bitte nur zusammen mit der Beitragsverwaltung ändern. |
 | Vereinsregister und Vertretung | Registergericht, Registernummer, vertretungsberechtigte Personen mit Funktion | Liste beliebig erweiterbar |
-| Steuerliche Angaben | Finanzamt, Steuernummer, USt-IdNr., Datum und Hinweis des Freistellungsbescheids | vertraulich: nur auf dieser Seite sichtbar; im Audit-Protokoll steht nur „geändert“, nicht der Wert |
+| Steuerliche Angaben | Finanzamt, Steuernummer, USt-IdNr., Datum und Hinweis des Freistellungsbescheids | vertraulich: nur auf dieser Seite sichtbar; im Audit-Protokoll steht nur „geändert“, nicht der Wert. Ausnahme ab 0.3.5: **Rechnungen über Erlöse** brauchen nach § 14 Abs. 4 UStG die Steuernummer oder USt-IdNr.; sie wird beim Festschreiben in die Rechnung übernommen und steht auf dem PDF. Ohne eine der beiden lässt sich keine Rechnung über Erlöse festschreiben. |
 | SEPA-Lastschrift | Gläubiger-Identifikationsnummer | Prüfziffer wird geprüft (ISO 7064); Leerzeichen und Kleinbuchstaben werden vereinheitlicht. Lastschriften selbst folgen in Phase 0.4. |
+| Bankverbindung für Rechnungen (ab 0.3.3) | Kontoinhaber, IBAN, BIC, Kreditinstitut | Erscheint auf Rechnungen für Überweisungen und im Platzhalter `{vereins_iban}` (Festlegung B-14). Die IBAN wird mit Prüfziffer geprüft, Leerzeichen sind erlaubt; Kontoinhaber leer = Name des Vereins. **Ohne IBAN lassen sich Rechnungen mit Zahlungsart Überweisung nicht festschreiben**, ohne Anschrift des Vereins gar keine. Eine Änderung wirkt nur auf künftig festgeschriebene Rechnungen. |
 
-Weitere Angaben aus dem Pflichtenheft (Brief- und Rechnungskopf, Rechnungsnummernkreis, bevorzugtes Vereinskonto) kommen mit den Phasen 0.3 und 0.4.
+Briefkopf und Fuß der Rechnungen kommen vom Briefpapier des Vereins (Festlegung S-4, Abschnitt 5.2). Rechnungsnummernkreise: Abschnitt 14.
 
 ### 5.1 Logo
 
 Am Seitenende: **Logo hochladen** (PNG, JPEG oder WebP, höchstens 1 MB; SVG wird abgelehnt, der Inhalt wird geprüft). Vor dem Speichern zeigt die Seite eine **Vorschau**; erst „Logo speichern“ übernimmt es. Das Logo erscheint oben links in der Kopfzeile und auf der Anmeldeseite. **„VAMIREO-Logo wiederherstellen“** entfernt das eigene Logo. Das VAMIREO.verein-Produktlogo bleibt unabhängig davon auf der Anmeldeseite, in der Software-Info und als App-Symbol sichtbar.
+
+### 5.2 Briefpapier für Rechnungen (ab 0.3.3)
+
+Rechnungen und Stornos werden auf das Briefpapier des Vereins gedruckt (Festlegung S-4). Briefkopf, Fußzeile, Logo und alle Angaben darauf (z. B. Vorstand, Registereintrag, Bankverbindung in der Fußzeile) stammen **allein aus dem Briefpapier**; die Anwendung druckt nur den Inhalt der Rechnung in die eingestellten Ränder.
+
+- **Hochladen:** „PDF auswählen“, dann **„Briefpapier übernehmen“**. Zulässig ist eine PDF-Datei im Format **DIN A4 hoch** mit **einer oder zwei Seiten** (Seite 1 und optional eine Folgeseite), höchstens 5 MB, nicht verschlüsselt, ohne Skripte, Aktionen, Formularfelder oder eingebettete Dateien. Links im PDF (z. B. auf die Webseite) sind erlaubt, werden aber nicht übernommen. Jede Datei durchläuft die **Virenprüfung** (ClamAV); ist sie nicht erreichbar, wird das Hochladen abgelehnt. Am besten das Briefpapier aus dem Textprogramm als PDF exportieren, ohne Brieftext.
+- **Folgeseiten:** Hat das Briefpapier zwei Seiten, nutzen Folgeseiten Seite 2. Bei einseitigem Briefpapier wird Seite 1 auch für Folgeseiten verwendet; das lässt sich unter den Rändern abschalten.
+- **Ränder** in Millimetern, voreingestellt nach DIN 5008 Form B: linker Rand 25, rechter Rand 20, Anschrift ab 45 (Abstand vom oberen Blattrand auf Seite 1), Brieftext ab 98, oberer Rand der Folgeseiten 30, unterer Rand 30. Der Brieftext muss mindestens 40 mm unter der Oberkante der Anschrift beginnen. Optional druckt die Anwendung eine kleine **Absenderzeile** (Name und Anschrift des Vereins) über der Anschrift – abschalten, wenn das Briefpapier sie schon enthält. Folgeseiten erhalten oben rechts „Seite x von y“.
+- **Vorschau:** „Vorschau mit erfundenen Angaben (PDF)“ zeigt eine Beispielrechnung an Erika Musterfrau auf dem gespeicherten Briefpapier mit den gespeicherten Rändern. Erst Ränder speichern, dann die Vorschau öffnen. Die Vorschau wird nicht gespeichert.
+- **Abschalten:** „Briefpapier abschalten“. Ohne Briefpapier erhalten Rechnungen einen einfachen Kopf mit dem Namen des Vereins und eine Fußzeile mit Anschrift, Kontakt und Bankverbindung aus Abschnitt 5.
+- **Wirkung:** Briefpapier und Ränder gelten für alle **ab dann festgeschriebenen** Rechnungen. Jede Rechnung merkt sich bei der Festschreibung (ein Storno beim Stornieren), welches Briefpapier und welche Ränder galten. Ein ersetztes oder abgeschaltetes Briefpapier wird deshalb **nie gelöscht**, sondern nur deaktiviert; die Datenbank verhindert Änderung und Löschung. Erzeugte Rechnungs-PDFs werden ebenfalls unveränderlich aufbewahrt.
+- **Audit-Protokoll:** `config.letterhead.updated` (Dateiname, Prüfsumme, Seitenzahl), `config.letterhead.removed`, `config.letterhead.rejected` (Fund der Virenprüfung) und `config.document_layout.updated`.
 
 ## 6. Versandprotokoll
 
@@ -194,6 +212,7 @@ Am Seitenende: **Logo hochladen** (PNG, JPEG oder WebP, höchstens 1 MB; SVG wir
 - Liste aller E-Mails mit Empfänger, Vorlage, Zeitpunkt, Versuchen, Status und letzter Fehlermeldung – **ohne** Nachrichtentext.
 - Filter nach Status (ausstehend, wird gesendet, übergeben, fehlgeschlagen, abgebrochen) und Suche nach Empfänger oder Vorlage.
 - **Erneut senden** bei fehlgeschlagenen Nachrichten: Dieselbe Nachricht wird erneut eingereiht; es entsteht keine zweite Nachricht. Die Aktion wird protokolliert (`email.requeued`).
+- Rechnungen und Stornos per E-Mail (ab 0.3.4) erscheinen hier mit der Vorlage `rechnung_versand` bzw. `storno_versand`; das PDF hängt an und wird mit der Nachricht aufbewahrt (Tabelle `email_attachments`, unveränderlich). Den Versandstand sieht die Abrechnung zusätzlich direkt an der Rechnung („E-Mail in Warteschlange“, „per E-Mail versendet“, „E-Mail fehlgeschlagen“). Eine hier erneut gesendete Nachricht ändert den Stand an der Rechnung entsprechend.
 
 ## 7. E-Mail-Versand (SMTP)
 
@@ -212,12 +231,14 @@ Am Seitenende: **Logo hochladen** (PNG, JPEG oder WebP, höchstens 1 MB; SVG wir
 
 **Verhalten im Betrieb:** E-Mails werden zusammen mit dem auslösenden Vorgang gespeichert und anschließend vom Hintergrunddienst versendet. Fällt der Mailserver aus, wird der Versand mit wachsenden Abständen wiederholt. Nach dem letzten Versuch gilt die Nachricht als „fehlgeschlagen“, und alle Personen mit dem Recht `system.smtp.manage` erhalten eine Benachrichtigung (Glocke).
 
+**Rechnungsversand (ab 0.3.4, Festlegung B-13):** Ist der E-Mail-Versand nicht eingerichtet oder deaktiviert, lehnt die Anwendung den Versand von Rechnungen per E-Mail ab, statt sie unbemerkt in der Warteschlange liegen zu lassen; der Postweg über die Druckliste bleibt möglich. Die PDFs und E-Mails eines Sammelversands bereitet der Hintergrunddienst vor (Aufgabe `verein.invoice_deliveries_process`, sofort angestoßen und minütlich als Rückfall). Läuft der Hintergrunddienst nicht, bleiben angestoßene Versände im Zustand „wird vorbereitet“; ein Einzelversand aus der Liste wird dagegen sofort vorbereitet. Scheitert die Vorbereitung (z. B. PDF), zeigt die Rechnung „Vorbereitung fehlgeschlagen“, das Audit-Protokoll enthält `invoice.delivery.failed`, Einzelheiten stehen im Protokoll des Hintergrunddienstes; die Rechnung gilt dann wieder als „noch zu versenden“.
+
 ## 8. E-Mail-Vorlagen
 
 **sys → Anbindungen → E-Mail-Vorlagen** (Recht `config.templates.manage`)
 
-- Version 0.1.0 enthält die interne Vorlage **„Benachrichtigung per E-Mail“**. Vorlagen für Mitglieder (Rechnung, Vorabinformation zur Lastschrift, Portal-Bestätigungen) folgen mit ihren Phasen.
-- Platzhalter in doppelten geschweiften Klammern: `{{vorname}}`, `{{nachname}}`, `{{verein}}` sowie nur intern `{{betreff}}`, `{{hinweis}}`, `{{link}}`. Unbekannte Platzhalter, interne Platzhalter in Vorlagen an Mitglieder und fehlende Pflichtplatzhalter werden beim Speichern abgewiesen. Werte werden beim Einsetzen maskiert; Vorlagen können keinen Code ausführen.
+- Version 0.1.0 enthält die interne Vorlage **„Benachrichtigung per E-Mail“**. Ab 0.3.4 kommen die Vorlagen an Mitglieder **„Rechnung per E-Mail“** (`rechnung_versand`) und **„Storno per E-Mail“** (`storno_versand`) hinzu; das PDF hängt jeweils an. Sie werden bei der Installation bzw. beim Update angelegt, falls sie fehlen, und danach nie überschrieben. Vorlagen für die Vorabinformation zur Lastschrift und Portal-Bestätigungen folgen mit ihren Phasen.
+- Platzhalter in doppelten geschweiften Klammern: `{{vorname}}`, `{{nachname}}`, `{{verein}}`, für den Rechnungsversand `{{name}}` (Empfänger), `{{mitgliedsnummer}}`, `{{dokument}}` (z. B. Beitragsrechnung), `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}` und `{{zahlungshinweis}}` (bei Überweisung mit Bankverbindung und Verwendungszweck) sowie nur intern `{{betreff}}`, `{{hinweis}}`, `{{link}}`. Unbekannte Platzhalter, interne Platzhalter in Vorlagen an Mitglieder und fehlende Pflichtplatzhalter werden beim Speichern abgewiesen. Werte werden beim Einsetzen maskiert; Vorlagen können keinen Code ausführen.
 - **Vorschau mit Beispieldaten** zeigt den eingegebenen Text mit fiktiven Werten.
 - Jede Änderung erhöht die Version; versendete Nachrichten merken sich die verwendete Version.
 
@@ -285,7 +306,7 @@ VAMIREO.verein informiert alle Mitarbeitenden per E-Mail, sobald eine neue Versi
 
 ## 14. Vereinseinstellungen: Nummern und Zusatzfelder
 
-**sys → Vereinseinstellungen → Nummern und Zusatzfelder** (Recht `system.association.manage`, in der Rolle „Systemadministration“ enthalten). Die Seite enthält keine Mitgliederdaten.
+**sys → Vereinseinstellungen → Nummern und Zusatzfelder** (Recht `system.association.manage`, in der Rolle „Systemadministration“ enthalten). Die Seite enthält keine Mitglieder- oder Rechnungsdaten.
 
 **Mitgliedsnummernkreis**
 
@@ -299,6 +320,18 @@ VAMIREO.verein informiert alle Mitarbeitenden per E-Mail, sobald eine neue Versi
 
 Die Seite zeigt die **höchste vergebene Nummer** in dieser Schreibweise (auch importierte) und die **nächste Nummer**. Lücken werden nicht aufgefüllt. **Einmal vergebene Nummern werden nie wiederverwendet**, auch nicht nach Archivierung oder Änderung. Entscheidung des Vereins (OE-08): Die Nummern behalten die WISO-Schreibweise mit Tausenderpunkt; ob neue Nummern automatisch vergeben werden, legt der Verein mit dem Häkchen fest.
 
+**Dokumenttypen und Rechnungsnummern** (ab 0.3.3, Festlegungen S-1 und S-3)
+
+Je Dokumenttyp ein eigener Nummernkreis im Format `Präfix-Jahr-laufende Nummer`. Voreinstellung:
+
+| Dokumenttyp | Überschrift | Präfix | Beispiel | Verwendung |
+|---|---|---|---|---|
+| Beitragsrechnung | Beitragsrechnung | `BR` | `BR-2027-00001` | Beiträge und Spenden aus dem Pool (ohne Umsatzsteuer, ohne E-Rechnung) |
+| Rechnung | Rechnung | `RE` | `RE-2027-00001` | selbst hinterlegte Erlöse (ab 0.3.5) |
+| Storno | Storno | `ST` | `ST-2027-00001` | Storno einer festgeschriebenen Rechnung |
+
+Einstellbar sind **Überschrift** (erscheint auf dem Dokument), **Präfix** (Buchstaben und Ziffern, je Typ verschieden) und **Stellen der laufenden Nummer** (3 bis 9). Die Nummer wird erst beim **Festschreiben** vergeben, lückenlos: Schlägt eine Festschreibung fehl, wird die Nummer nicht verbraucht. Die laufende Nummer beginnt jedes Kalenderjahr (Jahr des Rechnungsdatums) bei 1. Bereits vergebene Nummern ändern sich bei einer Änderung nicht; die laufende Nummer zählt weiter. Die Seite zeigt die nächste Nummer je Typ. Jede Änderung steht im Audit-Protokoll (`config.document_numbers.updated`).
+
 **Zusatzfelder (WISO INDIVIDUELL1–20)**
 
 Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO-Felder INDIVIDUELL1–20 nicht (Festlegung des Vereins); die Felder hier sind für eigene Angaben des Vereins und werden beim WISO-Export als INDIVIDUELL1–20 geschrieben. Je Feld: **Beschriftung**, **Typ** (Text, Datum, Zahl, Auswahl, Ja/Nein), bei Auswahl die **Auswahlwerte** (ein Wert je Zeile), **Pflichtfeld** und **In der Mitgliedsmaske anzeigen**.
@@ -310,10 +343,8 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 ## 15. Noch nicht enthalten
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
-- Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
-- Weitere Vereinseinstellungen: Rechnungsparameter und Rechnungsnummernkreis (ab 0.3.3), Banking, Importprofile, Portal.
-- Festschreibung mit Rechnungsnummer, PDF, Storno und Versand von Rechnungen (ab 0.3.3), E-Rechnung (0.3.4). Bis dahin gibt es nur Rechnungsentwürfe und Freigaben. Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
-- Eingebautes Vier-Augen-Prinzip bei der Freigabe (Entscheidung B-11).
+- Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
+- Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.7). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

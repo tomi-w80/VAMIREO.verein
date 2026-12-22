@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.2 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt). **Rechnungsnummer, PDF und Versand fehlen noch.** Nächster Schritt: 0.3.3 – Festschreibung mit Nummernkreis, PDF, Storno und Versand; dafür S-1 bis S-4 (Steuerberatung: Dokumenttypen und Nummernkreise). Offen beim Verein außerdem B-11, B-13–B-15. Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.6 umgesetzt** (0.3.6: Rückexport mit Zeilen- und Dateiende der Quelldatei, Prüfliste `ABNAHME_AT-01.md` für die Abnahme des WISO-Imports auf dem System des Vereins; Erstinstallation beim Verein am 22.12.2026) (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert; neu in 0.3.4 nach B-13: **Versand** per E-Mail mit PDF, ohne gültige E-Mail-Adresse **Druckliste** mit Sammel-PDF, Versandstand je Rechnung, Storno-Versand; neu in 0.3.5 nach S-1/S-2: selbst hinterlegte **Erlöse** mit Nettopreis und steuerlicher Behandlung und **Rechnungen über Erlöse** von Hand an Mitglieder und Kontakte, mit Steuerausweis je Satz, Festschreibung, PDF, Versand und Storno mit Korrekturentwurf). Nächster Schritt: 0.3.7 – E-Rechnung für Rechnungen über Erlöse an Unternehmen (S-5). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -67,7 +67,7 @@ flowchart LR
 | Oberfläche | verein → Mitglieder (Liste, Maske mit fünf Reitern, Export), WISO-Import; sys → Vereinseinstellungen (Nummernkreis, Zusatzfelder) |
 | WISO | Import mit Probelauf, ART-Zuordnung, drei Modi für vorhandene Einträge, Hinweise statt automatischer Zusammenführung, Übernahme ganz oder gar nicht, Bericht; Rückexport mit Formelschutz oder verlustfrei (byte-gleich zur künstlichen Testdatei) |
 | Betrieb | `scripts/install.sh`, `update.sh`, `backup.sh` (GnuPG AES-256), `restore.sh`, `uninstall.sh`; Sicherung und Wiederherstellung in der CI geprüft |
-| Nicht umgesetzt | getrennte Sys-Rechte (OE-12), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter in der Mitgliederliste (offen, nach 0.3.0), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
+| Nicht umgesetzt | getrennte Sys-Rechte (OE-12, inzwischen umgesetzt in 0.3.4), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter in der Mitgliederliste (offen, nach 0.3.0), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
 | Blocker | OE-05 für den Abgleich mit echten Exporten; OE-06 und OE-09 für Phase 0.3 |
 
 ## 4a. Phase 0.3.0 – Ergebnis
@@ -103,7 +103,47 @@ flowchart LR
 | Oberfläche | Dialog des Pooleintrags „Abrechnungszeitraum (laut Satzung)“; Anteil in Pool-Tabelle, Vorschau der nächsten Rechnung, Rechnungsentwürfen und Mitgliedsmaske |
 | Zuschnitt | Festschreibung mit Nummer, PDF, Storno, Versand wird 0.3.3, E-Rechnung 0.3.4 |
 | Korrektur | „Ändern ab“ rechnet keinen Zeitraum doppelt ab: neue Zuordnung erst nach dem letzten von der bisherigen abgedeckten Tag, Prüfung auch beim Korrigieren (`KONZEPT_PHASE_0.3.md` §3b) |
-| Offen beim Verein | B-11, B-13–B-15, Teil S (Steuerberatung), C-1–C-3 |
+| Vier-Augen (B-11) | Einstellung „Vier-Augen-Prinzip bei der Freigabe“ (zunächst aus) mit eigenem Recht `billing.settings`; Sperre für alle, die den Entwurf vorbereitet oder die Zuordnung zuletzt geändert haben; Migration `20261221_0006` (`invoices.recalculated_by`) |
+| Abrechnungsbeginn (B-15) | Stichtag in den Abrechnungseinstellungen; früher beginnende Zeiträume ohne Rechnung übersprungen und gezählt, nicht zur Grenze von 12 Zeiträumen gerechnet |
+| Teil C (21.12.2026) | C-1: Versionshistorie bleibt auf Software-Info (freigegebene Abweichung TA-C01); C-2: Beispielexporte E-04–E-07 folgen später; C-3: ADR 0003 angenommen |
+| Offen beim Verein | Teil S (Steuerberatung); B-13/B-14 entschieden, Umsetzung 0.3.3; Lieferung E-04–E-07 |
+
+## 4d. Phase 0.3.3 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegungen des Vereins vom 21.12.2026: S-1 zwei Dokumenttypen (Beitragsrechnung, Rechnung) plus Storno; S-2 Erlöse hinterlegt der Verein selbst (0.3.5); S-3 keine Vorgaben für Nummernkreise; S-4 Briefkopf und Fuß vom Briefpapier als PDF; B-14 Überweisung mit GiroCode |
+| Datenmodell | Migration `20261221_0007` (Festschreibung, Nummernzähler, Storno, Schutz-Trigger) und `20261221_0008` (Briefpapier, archivierte PDFs, Satzspiegel des Stornos, Schutz-Trigger) |
+| Festschreibung | lückenlose Nummer je Dokumenttyp und Jahr unter Zeilensperre, Momentaufnahme von Empfänger, Verein, Texten, Briefpapier und Rändern; unveränderlich auch gegen direkte Datenbankänderungen |
+| Dokumente | PDF lokal mit WeasyPrint, Briefpapier mit pypdf darübergelegt, GiroCode mit segno (ADR 0003); kein Nachladen externer Inhalte; beim ersten Abruf unveränderlich archiviert |
+| Briefpapier | sys → Organisation: Prüfung von Format, Seiten, Verschlüsselung und aktiven Inhalten, Virenprüfung, Ränder nach DIN 5008 einstellbar, Vorschau mit erfundenen Angaben |
+| Zuschnitt | Versand 0.3.4, Erlöse und Rechnungen 0.3.5, E-Rechnung 0.3.7 |
+| Offen beim Verein | S-5 bis S-7, Lieferung E-04–E-07, OE-12, OE-17, OE-18, Abnahme AT-01 |
+
+## 4e. Phase 0.3.4 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegung B-13 vom 21.12.2026: E-Mail mit PDF, ohne E-Mail-Adresse Druckliste mit Sammel-PDF |
+| Datenmodell | Migration `20261222_0009`: `invoice_deliveries` (Versand je Dokument, nie löschbar) und `email_attachments` (Anhänge der Outbox, unveränderlich) |
+| Versand | einzeln oder gesammelt mit Vorschau; Vorbereitung im Hintergrund (PDF aus dem Archiv, E-Mail über die Outbox der Grundausstattung mit Anhang); höchstens ein Erstversand je Dokument, „Erneut versenden“ bewusst; SMTP nicht eingerichtet → E-Mail-Weg abgelehnt, Postweg bleibt |
+| Druckliste | eigene Seite mit Anschrift und Grund, Sammel-PDF (auch Auswahl und Nachdruck), „als versendet markieren“, „Herausnehmen“ |
+| Storno | wird versendet, wenn die Rechnung hinausging; nimmt offene Versände der Rechnung zurück |
+| Recht | `invoices.send` (Standardrolle „Abrechnung“ bei Neuinstallation) |
+| Nachträge 22.12.2026 | Entscheidungen OE-12 (getrennte Sys-Rechte), OE-17 (WISO-Dateien nach 90 Tagen löschen), OE-18 (Sicherung täglich, 30 Tage) umgesetzt; S-5 bis S-7 entschieden |
+| Offen beim Verein | Lieferung E-04–E-07, Abnahme AT-01; Test mit dem echten Mailserver des Vereins |
+
+## 4f. Phase 0.3.5 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegungen S-1 (Dokumenttyp „Rechnung“) und S-2 (Erlöse hinterlegt der Verein selbst, keine Umsatzsteuerautomatik) |
+| Datenmodell | Migration `20261222_0010`: `revenue_items`, `invoice_lines` (Positionen mit Steuerkopie, nach Festschreibung gesperrt), an `invoices` Steuerbetrag, Steuerausweis und Texte; Check `document_kind` trennt Beitragsrechnung und Rechnung über Erlöse |
+| Berechnung | EN 16931: Position gerundet, Steuer je Satz einmal gerundet; Nettopreise (R-1) |
+| Oberfläche | verein → Beiträge → Erlöse; „Neue Rechnung“ mit Empfängersuche, Positionen und Vorschau; „Bearbeiten“ für Entwürfe; Filter nach Dokumenttyp; Positionen und Steuer in Liste und Mitgliedsmaske |
+| Festschreiben, PDF, Storno | Pflicht: Steuernummer/USt-IdNr. des Vereins und Anschrift des Empfängers; PDF mit Steuerausweis, Leistungsdatum und Befreiungshinweisen; Storno mit Korrekturentwurf |
+| Recht | `revenues.write` (Standardrolle „Abrechnung“ bei Neuinstallation) |
+| Offen beim Verein | Lieferung E-04–E-07; R-1 bis R-6 am 22.12.2026 bestätigt |
 
 ## 5. Risiken
 
@@ -113,4 +153,4 @@ flowchart LR
 | Bank unterstützt gewünschtes TAN-Verfahren nicht für FinTS | Abruf nur mit manueller TAN | Verfahren je Konto prüfen; Dateiimport |
 | WISO-Export enthält nicht alle Daten (IBAN, Beiträge) | Lücken in der Übernahme | weitere Exporte anfordern (`MIGRATION.md`), Altarchiv |
 | Semantik von ART/AKTIVVON/AKTIVBIS unklar | falscher Mitgliederstatus | Werte unverändert speichern, Status erst nach Bestätigung ableiten (V-I-02) |
-| Steuerliche Einordnung offen | falscher Dokumenttyp | Klärung mit Steuerberatung vor 0.3 (OE-09) |
+| Steuerliche Einordnung durch den Verein | falscher Steuerausweis | Steuerbehandlung je Erlös legt der Verein fest (S-2, ohne Steuerberatung); keine Automatik, Pflichthinweis bei Befreiung (OE-09) |

@@ -16,6 +16,8 @@ case "$SECRETS_DIR" in /*) ;; *) SECRETS_DIR="$ROOT/${SECRETS_DIR#./}" ;; esac
 export VEREIN_SECRETS_DIR="$SECRETS_DIR"
 BACKUP_DIR="${VEREIN_BACKUP_DIR:-$ROOT/backups}"
 VERSION="$(cat "$ROOT/VERSION")"
+# Images immer mit der bereitgestellten Version kennzeichnen, auch wenn .env noch eine ältere nennt
+export VEREIN_VERSION="$VERSION"
 # Weitere Compose-Dateien, z. B. für Tests: VEREIN_COMPOSE_FILES="-f compose.yaml -f compose.test.yaml"
 read -r -a COMPOSE_FILES <<< "${VEREIN_COMPOSE_FILES:--f compose.yaml}"
 

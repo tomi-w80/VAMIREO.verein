@@ -4,7 +4,7 @@
 |---|---|
 | Stand | 21.12.2026, Version 0.1.0 |
 | Verbindliche Vorgabe | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 |
-| Entscheidungen | `docs/adr/` (0001 Bankanbindung – angenommen, 0002 Übernahme der Grundausstattung, 0003 Rechnungs-PDF und E-Rechnung – vorgeschlagen) |
+| Entscheidungen | `docs/adr/` (0001 Bankanbindung – angenommen, 0002 Übernahme der Grundausstattung, 0003 Rechnungs-PDF und E-Rechnung – angenommen) |
 
 Dieses Dokument beschreibt nur den Aufbau von VAMIREO.verein und die **Abweichungen** von der Systemvorgabe.
 Was dort steht, wird hier nicht wiederholt.
@@ -141,8 +141,8 @@ Manifest und `theme-color` verwenden `#3a1d5c`.
 | Thema | Umsetzung | Begründung / Stand |
 |---|---|---|
 | Geltungsbereiche von Rollen | nur „Gesamter Verein“; Organisationseinheiten und Stellvertretungen der Vorlage entfernt | ein Verein je Installation (V-R-01); Sys-Vorgabe verlangt Geltungsbereiche nur, wo fachlich nötig. Objektbezogene Prüfung bleibt (`visible_or_404`) |
-| Sehen/Ändern je Sys-Seite (TA-S02) | ein Recht je Seite (`…manage`) | aus der Vorlage übernommen; Trennung in 0.2 (OE-12) |
-| Changelog (TA-C01) | Versionsliste auf der Seite Software-Info | wie Vorlage; eigener Punkt OE-13 |
+| Sehen/Ändern je Sys-Seite (TA-S02) | `…read` und `…manage` je Seite, „ändern“ schließt Ansehen ein | Trennung in 0.3.4 (OE-12); Vorschlag für die Vorlage |
+| Changelog (TA-C01) | Versionsliste auf der Seite Software-Info | wie Vorlage; nach OE-13/C-1 kein eigener Punkt (freigegebene Abweichung) |
 | Gemeinsame Anmeldung (TA-SSO01–10) | nicht vorhanden | Anmeldedienst existiert noch nicht (OE-14) |
 | Skripte install/update/backup/restore/uninstall (TA-B05) | fehlen | Phase 0.2 |
 | Linkliste zu VAMIREO-Anwendungen | freie Liste (bis 20) statt drei fester Felder | erfüllt TA-Q02; Verbesserung für die Vorlage |

@@ -3,23 +3,165 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
-## Version 0.3.2 – 21.12.2026
+## Version 0.3.5 – 22.12.2026
 
-**Anlass:** Abrechnung nach Geschäftsjahr mit anteiliger Berechnung bei unterjährigem Eintritt (Festlegungen B-4,
-B-5). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02.2027). Umgebung wie 0.2.0.
+**Anlass:** Erlöse und Rechnungen über Erlöse (Festlegungen S-1, S-2). Testdaten ausschließlich erfunden (Kontakte,
+Anschriften, Steuernummer `000/000/00000`, USt-IdNr. `DE000000000`, Beispiel-IBAN aus Bankdokumentationen).
 
 | Prüfung | Befehl | Ergebnis | Hinweis |
 |---|---|---|---|
-| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **285 bestanden, 0 übersprungen, 0 fehlgeschlagen** (nach der Korrektur „Ändern ab“; zuvor 282) | neu: „Ändern ab“ ohne doppelt abgerechnete Zeiträume (3 Tests); Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
-| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0005 mit Check-Constraints; Modell und Migration stimmen überein |
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **415 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 11 Unit-Tests der Rechenregel, 10 API-Tests (`TESTPLAN.md` §4h); AD gegen Samba-Test-AD (**Simulation**), ClamAV als Container |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0010 mit Checks `document_kind`, `total_sum`, `tax_total` und Schutz-Trigger für Positionen; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (105 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **49 Unit-Tests** | neu: Vorschau der Berechnung in ganzen Cent |
+| End-to-End mit axe | `playwright test` | **14 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Erlöse anlegen, Rechnung von Hand mit Vorschau, bearbeiten, Vier-Augen-Hinweis, verwerfen |
+
+CI auf GitHub ([Lauf 51009179487](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51009179487), Commit `4bde156`):
+**alle vier Jobs bestanden** (backend, frontend, e2e mit Docker-Compose-Stack über nginx und Migration 0010, images mit Trivy).
+
+**Nachtrag vom 22.12.2026 (Vorgabe des Vereins: 0 % muss möglich sein; Vorbereitung der Erstinstallation):** Wahl der
+Umsatzsteuer je Erlös ohne Vorauswahl (steuerpflichtig oder steuerfrei/nicht steuerbar mit 0 %), Images immer mit der
+bereitgestellten Version gekennzeichnet, `INSTALLATION.md` korrigiert.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **417 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: Rechnung nur mit 0 % (kein Steuerbetrag, Hinweis im PDF), Gleichstand der Versionsangaben |
+| Lint / Typen | `ruff check .`, `mypy app`, `npm run lint`, `tsc -b` | bestanden | |
+| Frontend | `vitest run`, `vite build` | **49 bestanden** | |
+| End-to-End mit axe | `playwright test` | **14 bestanden** | neu: Erlös ohne Vorauswahl abgewiesen, Auswahl „Steuerfrei – 0 %“ |
+| Compose-Konfiguration | `docker compose -f compose.yaml config` nach `scripts/lib.sh` | Images `vamireo-verein-backend:0.3.5`, `vamireo-verein-proxy:0.3.5` | |
+
+CI auf GitHub ([Lauf 51013108455](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51013108455), Commit `f2c14c1`):
+**alle vier Jobs bestanden** (backend, frontend, e2e mit Compose-Stack über nginx, Sicherung und Wiederherstellung, images mit Trivy).
+
+**Version 0.3.6 (22.12.2026): Rückexport mit Zeilen- und Dateiende der Quelle, Prüfliste AT-01**
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **421 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: Rundlauf Byte für Byte mit LF-Zeilenenden, mit und ohne Zeilenende am Dateiende, und für Einträge aus Importen vor 0.3.6 (Rückfall auf den gespeicherten Import); Gegenprobe: ohne Rückfallregel schlägt der Test fehl |
+| Lint / Typen | `ruff check .`, `ruff format --check .`, `mypy app`, `npm run lint`, `tsc -b` | bestanden | |
+| Frontend | `vitest run`, `vite build` | **49 bestanden** | |
+| End-to-End mit axe | `playwright test` | **14 bestanden** | |
+| Abnahme AT-01 auf dem System des Vereins | `docs/ABNAHME_AT-01.md` | **nicht ausgeführt** | Durchführung durch den Verein mit dem echten Export |
+
+**Erstinstallation beim Auftraggeber (22.12.2026, Angabe des Auftraggebers, nicht von der Entwicklung geprüft):**
+Version 0.3.5 mit `scripts/install.sh` auf dem Server des Vereins installiert; Anmeldung des Administrators,
+Anmeldung über das **echte Active Directory** und **Mailversand über den Mailserver des Vereins** funktionieren.
+Damit sind AD- und SMTP-Anbindung erstmals außerhalb der Simulation bestätigt. Es handelt sich um eine Test- und
+Abnahmeinstallation; die Anwendung ist nicht produktionsbereit.
+
+**Nicht geprüft:** Festschreiben und Versenden einer Rechnung über Erlöse im Browser (im E2E-Stack ist das
+Vier-Augen-Prinzip aus einem vorigen Test eingeschaltet; Festschreiben, PDF und Storno prüfen die API-Tests);
+steuerliche Richtigkeit der vom Verein hinterlegten Sätze und Hinweise (Verantwortung des Vereins, S-2); Darstellung
+sehr vieler Positionen im PDF (geprüft bis drei Positionen).
+
+## Version 0.3.4 – 22.12.2026
+
+**Anlass:** Versand von Rechnungen und Stornos per E-Mail mit PDF, sonst über die Druckliste (Festlegung B-13).
+Testdaten ausschließlich erfunden (Personen, Adressen auf `example.invalid`, Beispiel-IBAN aus Bankdokumentationen).
+E-Mails gehen nur an den lokalen SMTP-Testserver der Testsuite (**Simulation**).
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **350 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 23 Versandtests (`TESTPLAN.md` §4f); AD gegen Samba-Test-AD und SMTP gegen Testserver (**Simulation**), ClamAV als Container |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0009 mit zwei Schutz-Triggern; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (101 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **42 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **13 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; erweitert: Versand über die Druckliste, Sammel-PDF, als versendet markieren, Storno versenden |
+
+**CI auf GitHub:** Der erste Lauf ([50993379701](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50993379701),
+Commit `447e53d`): frontend **bestanden**; backend mit Lint, Typprüfung und **350 bestandenen Tests**, aber die
+Schwachstellenprüfung `pip-audit` schlug an: Pillow 13.0.0 (Abhängigkeit von WeasyPrint) hat die seit 0.3.3 neu
+veröffentlichte Lücke GHSA-rr9w-vmjp-9cg9 (`ImageMath`), für die es noch keine behobene Version gibt. e2e und images
+liefen deshalb nicht. `ImageMath` wird weder von der Anwendung noch von WeasyPrint aufgerufen, und Bilder werden nur
+als PNG, JPEG oder WebP angenommen; daher eine Ausnahme nur für diese Kennung (OE-19, vom Auftraggeber am 22.12.2026 bestätigt). CI danach
+([Lauf 50995144171](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50995144171), Commit `7752a3c`): backend,
+frontend, e2e (Docker-Compose-Stack über nginx mit Migration 0009, Versand über die Druckliste) und images (Trivy)
+**bestanden**.
+
+**Nachträge vom 22.12.2026 (Entscheidungen OE-12, OE-17, OE-18):** getrennte Rechte zum Ansehen und Ändern der
+Sys-Seiten, automatische Löschung der WISO-Originaldateien nach 90 Tagen, Aufbewahrung der Sicherungen 30 Tage.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **394 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 43 Tests für Ansehen/Ändern (`test_sys_view_rights.py`), 1 Test für die Löschfrist |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (101 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **45 Unit-Tests** | neu: Navigation mit Leserechten |
+| End-to-End mit axe | `playwright test` | **13 bestanden** | Verwaltungsseiten mit vollen Rechten unverändert bedienbar |
+| Aufbewahrung Sicherungen | Auswahlbefehl aus `scripts/backup.sh` mit Testdateien (31 und 29 Tage alt, fremde Datei, neue Sicherung) | nur die 31 Tage alte Sicherung ausgewählt | das ganze Skript lief lokal nicht (kein Compose-Stack); Sicherung und Wiederherstellung prüft der CI-Job e2e |
+
+CI auf GitHub (Lauf 50999471004, Commit `e633cd8`): **alle vier Jobs bestanden** (backend, frontend, e2e mit Compose-Stack,
+Sicherung und Wiederherstellung, images mit Trivy).
+
+Nicht im Browser geprüft: die schreibgeschützte Darstellung für Personen nur mit `…read`-Rechten (geprüft sind
+Server und Navigation); die nächtliche Löschaufgabe im laufenden Hintergrunddienst (geprüft ist die Aufgabe selbst).
+
+**Nicht geprüft:** Versand über einen echten Mailserver des Vereins (nur SMTP-Testserver); Darstellung der E-Mail in
+gängigen Mailprogrammen; Druck des Sammel-PDF auf Papier; Sammelversand über den laufenden Hintergrunddienst (lokal
+läuft kein Celery-Worker; geprüft ist die Aufgabe selbst, im E2E-Test der Einzelversand, der sofort vorbereitet wird);
+Laufzeit bei großen Sammelversänden (gemessen nur ca. 0,4 s je PDF).
+
+## Version 0.3.3 – 21.12.2026
+
+**Anlass:** Festschreibung mit lückenloser Rechnungsnummer, Storno, Bankverbindung des Vereins, Briefpapier als PDF
+und Rechnungs-PDF mit GiroCode (Festlegungen S-1, S-3, S-4, B-14). Testdaten ausschließlich erfunden: Personen,
+Beispiel-IBAN `DE89 3704 0044 0532 0130 00` aus Bankdokumentationen, ein mit WeasyPrint erzeugtes Briefpapier
+(`backend/tests/fixtures/briefpapier/briefpapier_fiktiv.pdf`). „Heute“ im Test festgesetzt (01.02.2027).
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **327 bestanden, 0 übersprungen, 0 fehlgeschlagen** (nach dem ersten Schritt 308) | neu: Festschreibung und Storno (15 Tests), Briefpapier und PDF (19 Tests, `TESTPLAN.md` §4e); ClamAV lokal als Container `clamav/clamav:1.4` wie in der CI; AD-Tests gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migrationen 0007 und 0008 mit Triggern; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (100 Dateien) | |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **41 Unit-Tests** | Software-Info liest nur nummerierte Versionen aus dem Changelog |
+| End-to-End mit axe | `playwright test` | **13 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Festschreiben und Stornieren, Briefpapier über die Oberfläche hochladen (echter ClamAV), Ränder, Vorschau, PDF-Download |
+| Sichtprüfung PDF | Beispielrechnung ohne und mit erfundenem Briefpapier als Bild | in Ordnung | Anschrift im Fensterbereich nach DIN 5008, Infoblock, Positionen, Überweisungskasten mit GiroCode |
+
+**CI auf GitHub:** Der Lauf zum ersten Schritt ([50884194428](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50884194428),
+Commit `96c0e12`) schlug im Frontend-Test der Software-Info fehl: Der Abschnitt „Unveröffentlicht“ im Changelog
+wurde als neueste Version gelesen. Behoben (Commit `ece342e`); CI danach ([50885149424](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50885149424))
+alle vier Jobs **bestanden**. Der Lauf zum Abschluss ([50889097828](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50889097828),
+Commit `ad64431`): backend (mit echtem ClamAV), frontend und images (Trivy, Backend-Image mit den neuen
+Systempaketen) **bestanden**; e2e schlug fehl: Nach dem Speichern der Ränder baute das Nachladen das Formular neu
+auf, und die Meldung „Gespeichert.“ verschwand (gespeichert war richtig; derselbe Fehlertyp wie bei 0.3.2). Behoben,
+der Test prüft zusätzlich den gespeicherten Wert; lokal danach 13 E2E bestanden. Der nächste Lauf
+([50890904199](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50890904199), Commit `fb71001`) scheiterte im
+E2E-Test an einem Testfehler: Der Abruf der Vorschau über den separaten Anfragekontext von Playwright schickte das im
+Stack als „Secure“ gesetzte Sitzungs-Cookie über `http://127.0.0.1` nicht mit (401). Der Test ruft die Vorschau jetzt
+aus der Seite ab; lokal 13 E2E bestanden. CI danach ([Lauf 50892706734](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50892706734),
+Commit `0c05b4f`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit ClamAV und Migration 0008) und
+images (Trivy) **bestanden**.
+
+**Nicht geprüft:** Lesen des GiroCodes mit einer echten Banking-App (geprüft sind die Eingangswerte des
+QR-Erzeugers nach EPC069-12); Druck auf Papier; Briefpapier aus gängigen Textprogrammen des Vereins (nur ein
+erzeugtes Test-PDF); PDF/A (nicht vorgesehen vor 0.3.6); Versand (0.3.4). Das Backend-Image mit den neuen
+Systempaketen wurde lokal nicht gebaut (Debian-Spiegel hier nicht erreichbar); das prüft der CI-Job „images“.
+
+## Version 0.3.2 – 21.12.2026
+
+**Anlass:** Abrechnung nach Geschäftsjahr mit anteiliger Berechnung bei unterjährigem Eintritt (Festlegungen B-4,
+B-5); danach einschaltbares Vier-Augen-Prinzip bei der Freigabe (Festlegung B-11) und Abrechnungsbeginn als Stichtag
+(Festlegung B-15). Testdaten ausschließlich erfunden; „heute“ im Test festgesetzt (01.02.2027). Umgebung wie 0.2.0.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q -rs` mit `VEREIN_TEST_REQUIRE_LDAP=1` | **293 bestanden, 0 übersprungen, 0 fehlgeschlagen** (mit Abrechnungsbeginn; mit Vier-Augen-Prinzip 288; nach der Korrektur „Ändern ab“ 285, zuvor 282) | neu: Abrechnungsbeginn (5 Tests: Domäne, Überspringen ohne Rechnung, Grenze, Geschäftsjahr, Einstellung und Audit); Vier-Augen-Prinzip (3 Tests: eigenes Recht, Sperre bei Einzel- und Sammelfreigabe, automatische Entwürfe und Neu berechnen); „Ändern ab“ ohne doppelt abgerechnete Zeiträume (3 Tests); Tabellentests für Raster, sechs Regeln, „beitragsfrei in den letzten N Monaten“, Rundung; API-Tests Eintritt 15.08. (5/12), Geschäftsjahr ab 01.07., Eingabeprüfung (`TESTPLAN.md` §4d); AD-Tests gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migrationen 0005 (Check-Constraints) und 0006 (`invoices.recalculated_by`); Modell und Migration stimmen überein |
 | Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (96 Dateien) | |
-| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **40 Unit-Tests** | |
-| End-to-End mit axe | `playwright test` | **11 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pooleintrag „nach Geschäftsjahr“, anteilige Vorschau 15,00 € bis 31.12.2026 |
+| Frontend | `npm run lint`, `tsc -b`, `vitest run`, `vite build` | bestanden; **41 Unit-Tests** | neu: Menüpunkt „Abrechnungseinstellungen“ nur mit `billing.settings` |
+| End-to-End mit axe | `playwright test` | **12 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Pooleintrag „nach Geschäftsjahr“, anteilige Vorschau 15,00 € bis 31.12.2026; Vier-Augen-Prinzip (Rolle mit `billing.settings` anlegen und zuweisen, einschalten, eigener Entwurf ohne Freigabe), Feld Abrechnungsbeginn |
 
 **CI auf GitHub** ([Lauf 50838920726](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50838920726), Commit
 `d451b96`): backend, frontend, e2e (Docker-Compose-Stack über nginx, mit Migration 0005) und images (Trivy)
 **bestanden**. Nach der Korrektur „Ändern ab“ lokal erneut: 285 Backend-Tests, 40 Vitest, 11 E2E bestanden;
 CI ([Lauf 50841868220](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50841868220), Commit `60bc379`): alle vier
+Jobs **bestanden**. Vier-Augen-Prinzip: Der erste CI-Lauf ([50849076334](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50849076334),
+Commit `d00a229`) schlug im neuen E2E-Test fehl: Nach dem Speichern baute das Nachladen der Einstellung das Formular
+neu auf und die Meldung „Gespeichert.“ verschwand (gespeichert war richtig). Behoben, der Test prüft zusätzlich den
+Stand nach dem Neuladen. Lokal danach 288 Backend-Tests, 41 Vitest, 12 E2E bestanden;
+CI ([Lauf 50851186890](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50851186890), Commit `97ded8a`): alle vier
+Jobs **bestanden**. Abrechnungsbeginn (B-15): lokal 293 Backend-Tests, 41 Vitest, 12 E2E bestanden;
+CI ([Lauf 50864843843](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50864843843), Commit `e886f5c`): alle vier
 Jobs **bestanden**.
 
 **Nicht geprüft:** Festschreibung, Nummern, PDF und Versand (nicht enthalten).

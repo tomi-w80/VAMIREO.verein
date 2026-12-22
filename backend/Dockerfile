@@ -21,9 +21,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
 RUN apt-get update --error-on=any \
  && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
+    libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
-# Wiederholungssperre der Kerberos-Bibliothek im beschreibbaren /tmp (Dateisystem sonst schreibgeschützt)
-ENV KRB5RCACHEDIR=/tmp
+# Wiederholungssperre der Kerberos-Bibliothek und Schriftenzwischenspeicher (Rechnungs-PDF, ADR 0003) im
+# beschreibbaren /tmp (Dateisystem sonst schreibgeschützt)
+ENV KRB5RCACHEDIR=/tmp XDG_CACHE_HOME=/tmp
 RUN groupadd --system --gid 10001 verein \
  && useradd --system --uid 10001 --gid verein --home-dir /app --shell /usr/sbin/nologin verein
 COPY --from=build /wheels /wheels

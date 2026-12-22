@@ -247,3 +247,10 @@ def test_zufaelliger_rundlauf_raw_ist_verlustfrei(encoding: Encoding, line_endin
     result = parse(data, encoding=encoding)
     assert [r.values for r in result.rows] == rows
     assert not [i for i in result.issues if "Felder" in i.message]
+
+
+def test_export_without_final_newline() -> None:
+    row = dict.fromkeys(WISO_COLUMNS, "") | {WISO_COLUMNS[1]: "Muster"}
+    with_nl = export([row], encoding=Encoding.CP1252, bom=False, line_ending="\n").data
+    without = export([row], encoding=Encoding.CP1252, bom=False, line_ending="\n", final_newline=False).data
+    assert with_nl.endswith(b'"\n') and without == with_nl[:-1] and b"\r" not in with_nl

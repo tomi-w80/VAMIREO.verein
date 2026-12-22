@@ -19,16 +19,41 @@ describe("isActive", () => {
   });
 });
 
-describe("Rechnungsentwürfe (0.3.1)", () => {
+describe("Rechnungen (0.3.1, 0.3.3)", () => {
   const entry = (perms: string[]) =>
     visibleEntries(WORK_NAV, (p) => holds(new Set(perms), p))
       .flatMap((e) => (isGroup(e) ? e.items : [e]))
       .some((i) => i.to === "/abrechnung");
-  it("erscheinen mit Vorbereitungs- oder Freigaberecht, sonst nicht", () => {
+  it("erscheinen mit Vorbereitungs-, Freigabe- oder Stornorecht, sonst nicht", () => {
     expect(entry(["billing.prepare"])).toBe(true);
     expect(entry(["billing.approve"])).toBe(true);
+    expect(entry(["invoices.cancel"])).toBe(true);
+    expect(entry(["invoices.send"])).toBe(true);
     expect(entry(["contributions.read", "contributions.write"])).toBe(false);
     expect(entry([])).toBe(false);
+  });
+});
+
+describe("Druckliste (0.3.4, B-13)", () => {
+  const entry = (perms: string[]) =>
+    visibleEntries(WORK_NAV, (p) => holds(new Set(perms), p))
+      .flatMap((e) => (isGroup(e) ? e.items : [e]))
+      .some((i) => i.to === "/abrechnung/druckliste");
+  it("erscheint nur mit dem Versandrecht", () => {
+    expect(entry(["invoices.send"])).toBe(true);
+    expect(entry(["billing.prepare", "billing.approve", "invoices.cancel"])).toBe(false);
+  });
+});
+
+describe("Abrechnungseinstellungen (B-11)", () => {
+  const entry = (perms: string[]) =>
+    visibleEntries(WORK_NAV, (p) => holds(new Set(perms), p))
+      .flatMap((e) => (isGroup(e) ? e.items : [e]))
+      .some((i) => i.to === "/abrechnung/einstellungen");
+  it("erscheinen nur mit eigenem Recht, nicht mit Vorbereiten oder Freigeben", () => {
+    expect(entry(["billing.settings"])).toBe(true);
+    expect(entry(["billing.prepare", "billing.approve"])).toBe(false);
+    expect(entry(["system.users.manage", "system.roles.manage"])).toBe(false);
   });
 });
 
@@ -81,5 +106,25 @@ describe("Navigation und Seiten (TA-N06)", () => {
       "/admin/handbuch/:book?",
     ]);
     for (const [path, perm] of routes) if (!open.has(path)) expect(perm, path).toBeTruthy();
+  });
+});
+
+describe("Sys-Seiten: Ansehen und Ändern getrennt (TA-S02, OE-12)", () => {
+  const items = (perms: string[]) =>
+    visibleEntries(SYS_NAV, (p) => holds(new Set(perms), p))
+      .flatMap((e) => (isGroup(e) ? e.items : [e]))
+      .map((i) => i.to);
+  it("zeigt die Seite mit dem Recht zum Ansehen", () => {
+    expect(items(["system.org.read"])).toContain("/admin/organisation");
+    expect(items(["system.smtp.read"])).toEqual(
+      expect.arrayContaining(["/admin/e-mail", "/admin/e-mail/protokoll"]),
+    );
+    expect(items(["config.templates.read"])).toContain("/admin/vorlagen");
+  });
+  it("zeigt die Seite auch mit dem Recht zum Ändern", () => {
+    expect(items(["system.users.manage"])).toContain("/admin/benutzer");
+  });
+  it("zeigt fremde Seiten nicht", () => {
+    expect(items(["system.org.read"])).not.toContain("/admin/benutzer");
   });
 });

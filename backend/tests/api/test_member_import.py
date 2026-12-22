@@ -458,3 +458,75 @@ def test_app_custom_value_wins_over_source_in_raw_export(db, mv, admin):  # noqa
     assert r.status_code == 200, r.text
     raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all"}).content.decode("utf-8-sig")
     assert '"Nr. 5"' in raw and "aus WISO" not in raw
+
+
+def test_sources_expire_after_90_days(db, mv):  # noqa: ANN001
+    """OE-17: Originaldateien werden 90 Tage nach dem Hochladen gelöscht; Bericht und Daten bleiben."""
+    from datetime import timedelta
+
+    from app.core.time import utcnow
+    from app.models import AuditEntry, ImportBatch, ImportRow
+    from app.services.member_import import expire_sources
+
+    applied = _apply(mv, _analyze(mv, _upload(mv, _csv(_row(dbindex="1", art="Mitglied", nachnamefirma="Alt")))))
+    pending = _analyze(mv, _upload(mv, _csv(_row(dbindex="2", art="Mitglied", nachnamefirma="Offen"))))
+    fresh = _upload(mv, _csv(_row(dbindex="3", art="Mitglied", nachnamefirma="Neu")))
+    detail = mv.client.get(f"{API}/{fresh['id']}").json()
+    assert detail["source_expires_at"] is not None
+
+    old = utcnow() - timedelta(days=91)
+    db.execute(
+        ImportBatch.__table__.update().where(ImportBatch.id.in_([applied["id"], pending["id"]])).values(created_at=old)
+    )
+    db.commit()
+    assert expire_sources(db, utcnow() - timedelta(days=2)) == {"source_deleted": 0, "discarded": 0}
+    result = expire_sources(db)
+    db.commit()
+    assert result == {"source_deleted": 1, "discarded": 1}
+    db.expire_all()
+    a = db.get(ImportBatch, applied["id"])
+    p = db.get(ImportBatch, pending["id"])
+    f = db.get(ImportBatch, fresh["id"])
+    assert a.source_data is None and a.status == "applied"
+    assert p.source_data is None and p.status == "discarded"
+    assert f.source_data is not None
+    assert db.execute(select(func.count()).select_from(ImportRow).where(ImportRow.batch_id == p.id)).scalar_one() == 0
+    assert db.execute(select(func.count()).select_from(ImportRow).where(ImportRow.batch_id == a.id)).scalar_one() > 0
+    assert mv.client.get(f"{API}/{applied['id']}/report.csv").status_code == 200  # Bericht bleibt
+    assert mv.client.get(f"{API}/{applied['id']}").json()["source_expires_at"] is None
+    actions = set(db.execute(select(AuditEntry.action).where(AuditEntry.actor_user_id.is_(None))).scalars())
+    assert {"members.import.expired", "members.import.source_deleted"} <= actions
+    assert expire_sources(db) == {"source_deleted": 0, "discarded": 0}  # wiederholbar
+
+
+@pytest.mark.parametrize("final_newline", [True, False])
+def test_raw_export_keeps_line_ending_and_end_of_file_of_source(mv, final_newline):  # noqa: ANN001
+    """Rundlauf Byte für Byte auch bei LF-Zeilenenden und mit oder ohne Zeilenende nach der letzten Zeile."""
+    data = FIXTURE.with_name("mitglieder_wiso_schreibweise.csv").read_bytes().replace(b"\r\n", b"\n")
+    if not final_newline:
+        data = data.rstrip(b"\n")
+    batch = _upload(mv, data, "export.csv", encoding="cp1252")
+    assert batch["counts"]["error"] == 0
+    _apply(mv, batch)
+    raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all", "encoding": "cp1252"})
+    assert raw.status_code == 200 and raw.content == data
+    # Der Export für Tabellenprogramme bleibt bei CRLF mit Zeilenende am Schluss
+    safe = mv.client.get(f"{MEMBERS}/export/wiso", params={"scope": "all"}).content
+    assert safe.endswith(b"\r\n")
+
+
+def test_raw_export_of_entries_imported_before_0_3_6_uses_stored_batch(db, mv):  # noqa: ANN001
+    """Einträge aus Importen vor 0.3.6 haben Zeilen- und Dateiende nicht in den Originalwerten: Der Export
+    nimmt beides aus dem gespeicherten Import, solange dessen Originaldatei vorliegt."""
+    from app.models import ExternalIdentity
+    from app.services.member_export import FINAL_NEWLINE_KEY, LINE_ENDING_KEY
+
+    data = FIXTURE.with_name("mitglieder_wiso_schreibweise.csv").read_bytes().replace(b"\r\n", b"\n").rstrip(b"\n")
+    _apply(mv, _upload(mv, data, "export.csv", encoding="cp1252"))
+    for ident in db.execute(select(ExternalIdentity)).scalars():
+        ident.source_values = {
+            k: v for k, v in ident.source_values.items() if k not in (LINE_ENDING_KEY, FINAL_NEWLINE_KEY)
+        }
+    db.commit()
+    raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all", "encoding": "cp1252"})
+    assert raw.content == data

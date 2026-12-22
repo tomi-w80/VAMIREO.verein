@@ -83,6 +83,17 @@ def release_notify() -> dict[str, object]:
         return release_notes.notify(db)
 
 
+@celery_app.task(name="verein.import_sources_expire")
+def import_sources_expire() -> dict[str, int]:
+    """WISO-Originaldateien 90 Tage nach dem Hochladen löschen (OE-17)."""
+    from app.services import member_import
+
+    with get_sessionmaker()() as db:
+        result = member_import.expire_sources(db)
+        db.commit()
+    return result
+
+
 @celery_app.task(name="verein.notifications_cleanup")
 def notifications_cleanup() -> int:
     """Gelesene Benachrichtigungen nach der eingestellten Frist löschen (TA-BN03)."""
@@ -100,6 +111,21 @@ def notifications_cleanup() -> int:
         )
         db.commit()
     return removed
+
+
+@celery_app.task(name="verein.invoice_deliveries_process")
+def invoice_deliveries_process() -> dict[str, int]:
+    """Angestoßene Rechnungsversände vorbereiten: PDF, E-Mail mit Anhang in die Outbox bzw. Druckliste (B-13)."""
+    from app.services.delivery import process_pending
+    from app.workers.trigger import MAIL, trigger
+
+    with get_sessionmaker()() as db:
+        counts = process_pending(db)
+    if counts["queued"]:
+        trigger(MAIL)
+    if counts["failed"]:
+        log.warning("Rechnungsversand: Vorbereitung fehlgeschlagen", extra={"counts": counts})
+    return counts
 
 
 @celery_app.task(name="verein.invoice_drafts_generate")

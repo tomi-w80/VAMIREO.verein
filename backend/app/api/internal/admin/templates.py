@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authz.principal import Principal
 from app.core.errors import conflict, not_found
 from app.db.session import get_db
@@ -17,6 +17,7 @@ from app.services import audit, templates
 
 router = APIRouter(prefix="/admin", tags=["Administration: E-Mail-Vorlagen"])
 _templates = require_system("config.templates.manage")
+_templates_view = require_any_system("config.templates.read", "config.templates.manage")
 
 
 class TemplateOut(BaseModel):
@@ -43,7 +44,7 @@ class TemplateCatalog(BaseModel):
 
 
 @router.get("/email-templates", response_model=TemplateCatalog)
-def list_templates(_: Principal = Depends(_templates), db: Session = Depends(get_db)) -> TemplateCatalog:
+def list_templates(_: Principal = Depends(_templates_view), db: Session = Depends(get_db)) -> TemplateCatalog:
     rows = db.execute(select(EmailTemplate).order_by(EmailTemplate.name)).scalars()
     return TemplateCatalog(
         templates=[TemplateOut.model_validate(t, from_attributes=True) for t in rows],
@@ -63,7 +64,10 @@ class TemplatePreviewOut(BaseModel):
 
 @router.post("/email-templates/{template_id}/preview", response_model=TemplatePreviewOut)
 def preview_template(
-    template_id: uuid.UUID, body: TemplatePreviewIn, _: Principal = Depends(_templates), db: Session = Depends(get_db)
+    template_id: uuid.UUID,
+    body: TemplatePreviewIn,
+    _: Principal = Depends(_templates_view),
+    db: Session = Depends(get_db),
 ) -> TemplatePreviewOut:
     """Vorschau des bearbeiteten Texts mit fiktiven Beispieldaten; prüft dieselben Regeln wie das Speichern."""
     t = db.get(EmailTemplate, template_id)

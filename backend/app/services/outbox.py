@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
-from app.models import EmailMessage
+from app.models import EmailAttachment, EmailMessage
 from app.services import audit, notifications, smtp
 from app.services.templates import Rendered
 
@@ -41,8 +41,10 @@ def enqueue(
     recipient_user_id: uuid.UUID | None = None,
     created_by_user_id: uuid.UUID | None = None,
     ics_content: str | None = None,
+    attachments: tuple[smtp.Attachment, ...] = (),
 ) -> uuid.UUID | None:
-    """Legt einen Versandauftrag an. Ein bereits vorhandener Schlüssel erzeugt keinen zweiten Auftrag."""
+    """Legt einen Versandauftrag an. Ein bereits vorhandener Schlüssel erzeugt keinen zweiten Auftrag
+    (dann werden auch keine Anhänge gespeichert)."""
     cfg = smtp.get_config(db)
     new_id = uuid.uuid4()
     inserted = db.execute(
@@ -70,7 +72,26 @@ def enqueue(
         .on_conflict_do_nothing(index_elements=[EmailMessage.idempotency_key])
         .returning(EmailMessage.id)
     ).scalar_one_or_none()
+    if inserted is not None:
+        for pos, att in enumerate(attachments):
+            db.add(
+                EmailAttachment(
+                    message_id=inserted,
+                    position=pos,
+                    filename=att.filename,
+                    content_type=att.content_type,
+                    content=att.content,
+                )
+            )
+        db.flush()
     return inserted
+
+
+def attachments_of(db: Session, message_id: uuid.UUID) -> tuple[smtp.Attachment, ...]:
+    rows = db.execute(
+        select(EmailAttachment).where(EmailAttachment.message_id == message_id).order_by(EmailAttachment.position)
+    ).scalars()
+    return tuple(smtp.Attachment(a.filename, a.content_type, a.content) for a in rows)
 
 
 def _claim(db: Session, now: datetime) -> list[EmailMessage]:
@@ -136,7 +157,14 @@ def dispatch_due(db: Session) -> dict[str, int]:
         try:
             smtp.send(
                 cfg,
-                smtp.OutgoingMail(msg.to_address, msg.subject, msg.body_text, msg.message_id_header, msg.ics_content),
+                smtp.OutgoingMail(
+                    msg.to_address,
+                    msg.subject,
+                    msg.body_text,
+                    msg.message_id_header,
+                    msg.ics_content,
+                    attachments_of(db, msg.id),
+                ),
             )
         except smtp.SmtpError as exc:
             _failed(db, msg, str(exc), utcnow())
@@ -170,6 +198,7 @@ def queue_mail(
     idempotency_key: str,
     recipient_user_id: uuid.UUID | None = None,
     created_by_user_id: uuid.UUID | None = None,
+    attachments: tuple[smtp.Attachment, ...] = (),
 ) -> uuid.UUID | None:
     """Schnittstelle für den Anwendungsbereich (TA-M04): Vorlage rendern und in die Warteschlange stellen.
 
@@ -192,4 +221,5 @@ def queue_mail(
         related=related_object,
         recipient_user_id=recipient_user_id,
         created_by_user_id=created_by_user_id,
+        attachments=attachments,
     )

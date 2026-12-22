@@ -286,3 +286,18 @@ def test_system_info_shows_version_without_secrets(admin):
     info = admin.client.get(f"{API}/system").json()
     assert info["version"] == open(__file__.split("/backend/")[0] + "/VERSION").read().strip()
     assert "master" not in str(info).lower() and "password" not in str(info).lower()
+
+
+def test_version_is_consistent_across_deployment_files() -> None:
+    """VERSION, Image-Kennzeichnung in compose.yaml und .env.example sowie die Paketversionen stimmen überein."""
+    import json
+    import re
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__.split("/backend/")[0])
+    version = (root / "VERSION").read_text().strip()
+    assert set(re.findall(r"VEREIN_VERSION:-([0-9.]+)", (root / "compose.yaml").read_text())) == {version}
+    assert re.findall(r"^VEREIN_VERSION=(.+)$", (root / ".env.example").read_text(), re.M) == [version]
+    assert tomllib.loads((root / "backend/pyproject.toml").read_text())["project"]["version"] == version
+    assert json.loads((root / "frontend/package.json").read_text())["version"] == version

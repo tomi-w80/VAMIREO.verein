@@ -205,7 +205,7 @@ def _template(**extra):  # noqa: ANN003, ANN202
 def test_text_templates_only_allow_known_placeholders(bv):  # noqa: ANN001
     r = bv.client.post(f"{API}/text-templates", json=_template(intro="Hallo {name.__class__} {{x}}"))
     assert r.status_code == 400 and "intro" in r.json()["field_errors"]
-    r = bv.client.post(f"{API}/text-templates", json=_template(payment_note="IBAN {vereins_iban}"))
+    r = bv.client.post(f"{API}/text-templates", json=_template(payment_note="Mandat {mandatsreferenz}"))
     assert r.status_code == 201, r.text
     assert [p["severity"] for p in r.json()["problems"]] == ["warning"]
 

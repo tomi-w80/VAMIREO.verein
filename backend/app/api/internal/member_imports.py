@@ -43,6 +43,8 @@ class BatchDetail(BaseModel):
     file_sha256: str
     file_size: int
     source_available: bool
+    #: Automatische Löschung der Originaldatei (OE-17); None, wenn sie bereits gelöscht ist
+    source_expires_at: datetime | None
     encoding: str
     date_profile: str
     had_bom: bool
@@ -116,6 +118,7 @@ def _detail(db: Session, b: ImportBatch) -> BatchDetail:
         file_sha256=b.file_sha256,
         file_size=b.file_size,
         source_available=b.source_data is not None,
+        source_expires_at=svc.source_expires_at(b),
         encoding=b.encoding,
         date_profile=b.date_profile,
         had_bom=b.had_bom,

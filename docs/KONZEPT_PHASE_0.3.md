@@ -5,11 +5,12 @@
 | Stand | 21.12.2026; §2.1 und §3 in Version 0.3.0 umgesetzt; §2.2 (Rechnungsentwürfe), §3a und §4 nach der Festlegung B-12 in Version 0.3.1 umgesetzt; übrige Abschnitte Entwurf |
 | Grundlage | Pflichtenheft §5 (V-B-01 bis V-B-07), §12, §14 (AT-02 bis AT-04); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-06 (Beiträge), OE-09 (Steuer und Dokumente), OE-13 (Changelog) – Fragen in `ENTSCHEIDUNGSVORLAGE_0.3.md` |
-| Technische Grundsatzentscheidung | ADR 0003 (Rechnungs-PDF und E-Rechnung), Status **vorgeschlagen** |
+| Technische Grundsatzentscheidung | ADR 0003 (Rechnungs-PDF und E-Rechnung), Status **angenommen** (C-3, 21.12.2026) |
 
 Dieses Dokument beschreibt, **wie** Phase 0.3 umgesetzt werden soll. Es legt keine fachlichen Regeln fest, die
 der Verein entscheiden muss: Wo eine Regel offen ist, steht der Verweis auf die Frage in der
-Entscheidungsvorlage (z. B. **B-4**). Umgesetzt sind Version 0.3.0 (§2.1, §3, §5), 0.3.1 (§2.2 Rechnungsentwürfe, §3a, §4) und 0.3.2 (§3b Geschäftsjahr);
+Entscheidungsvorlage (z. B. **B-4**). Umgesetzt sind Version 0.3.0 (§2.1, §3, §5), 0.3.1 (§2.2 Rechnungsentwürfe, §3a, §4), 0.3.2 (§3b Geschäftsjahr) und
+0.3.3 (§3c Festschreibung, Storno, Briefpapier und PDF) und 0.3.4 (§3d Versand);
 alles Übrige ist Entwurf.
 
 ## 1. Zuschnitt in Teilversionen
@@ -22,8 +23,10 @@ Testreport. Die Reihenfolge folgt den Abhängigkeiten von den offenen Entscheidu
 | **0.3.0** (umgesetzt) | Pool der Beiträge und Spenden mit Beträgen ab Datum, Zahlungsarten, Textbausteine mit sicheren Platzhaltern und Vorschau, Zuordnung je Mitglied mit zzgl. Betrag, Intervall, nächster Rechnung und Zahler | V-B-01, V-B-02, V-B-03 | AT-02 (Teil: Betrag am Rechnungsdatum) | B-1, B-2 (entschieden 21.12.2026) |
 | **0.3.1** (umgesetzt) | Automatische Erzeugung der nächsten Rechnung als **Entwurf mit Freigabe** (B-12), Vorschau der fälligen Rechnungen und Fälle zur Prüfung, Schutz gegen Doppelabrechnung, Freigabe einzeln und gesammelt, Verwerfen mit erneuter Abrechnung | V-B-04 (Teil) | AT-02, AT-03 (Teil: ohne Nummern) | B-12 (entschieden 21.12.2026); B-11 offen |
 | **0.3.2** (umgesetzt) | Abrechnung **nach Geschäftsjahr** je Pooleintrag mit wählbarer anteiliger Berechnung bei unterjährigem Eintritt (B-4), Anteil in Vorschau und Entwurf sichtbar | V-B-01, V-B-02, V-B-04 (Teil) | AT-02 (anteilige Beträge) | B-4, B-5 (entschieden 21.12.2026) |
-| **0.3.3** | Festschreibung mit Nummernkreisen, PDF im Vereinsdesign, Storno- und Korrekturdokument, Versand über die Sys-Mailwarteschlange, Statusmodell | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | Dokumenttypen und Nummernkreise (S-1 bis S-4) |
-| **0.3.4** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
+| **0.3.3** (umgesetzt) | **Festschreibung** der Beitragsrechnung mit lückenlosem Nummernkreis je Dokumenttyp, **Storno**, **Briefpapier** als PDF mit freien Bereichen, **PDF** der Beitragsrechnung mit Bankverbindung, Verwendungszweck und **GiroCode**, Bankverbindung in den Vereinsstammdaten | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | S-1, S-3, S-4, B-14 (entschieden 21.12.2026), ADR 0003 |
+| **0.3.4** (umgesetzt) | **Versand**: E-Mail mit PDF über die Sys-Mailwarteschlange (Anhänge), für Empfänger ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF, Versandstatus | V-B-05, V-B-06 | AT-03 | B-13 (entschieden) |
+| **0.3.5** | **Erlöse** und **Rechnungen** (Dokumenttyp „Rechnung“): Erlöse mit Betrag und Steuersatz bzw. Befreiungshinweis, Rechnung von Hand an Mitglied oder Kontakt, Festschreibung, PDF und Versand wie oben – **umgesetzt** (§3e) | V-B-05 | – | S-1, S-2 (entschieden) |
+| **0.3.7** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
 
 Nicht in Phase 0.3: Zahlungseingang und Ausgleich (kommt mit den Bankumsätzen in 0.4), SEPA-Lastschrift (0.4),
 Mahnwesen V-B-07 (SOLL, Priorisierung OE-11), Kategorien und Kosten-/Erlösarten (0.5, OE-10). Die Tarife
@@ -51,7 +54,7 @@ Ein Wechsel (z. B. Normaltarif → ermäßigt) ist „Ändern ab“: Die Zuordnu
 über `previous_id` auf sie. Der Betrag des Pooleintrags wird nicht in der Zuordnung gespeichert, sondern je
 Rechnungsdatum **stichtagsgenau** aus `contribution_rates` ermittelt.
 
-### 2.2 Abrechnung und Dokumente (0.3.1 umgesetzt, 0.3.3 und 0.3.4 Entwurf)
+### 2.2 Abrechnung und Dokumente (0.3.1 und 0.3.3 umgesetzt, ab 0.3.4 Entwurf)
 
 Nach der Festlegung B-12 gibt es keinen gesonderten Abrechnungslauf mit eigener Tabelle: Jede Zuordnung erzeugt
 an ihrem Datum „Nächste Rechnung“ selbst einen Entwurf. Die zunächst geplanten Tabellen `billing_runs` und `claims`
@@ -63,7 +66,7 @@ entfallen; die Eindeutigkeit je Zuordnung und Zeitraum sichert `invoices` selbst
 | `invoices` (Ergänzung 0.3.3) | `document_type`, `number`, `number_range_id`, `status`, `issue_date`, `service_period`, `due_date`, `payment_method`, `payment_reference`, `recipient_snapshot`, `issuer_snapshot`, `text_snapshot`, `total`, `corrects_invoice_id`, `finalized_at`, `send_status` | nach Festschreibung unveränderlich (Datenbank-Trigger); Korrektur nur über Storno-/Korrekturdokument mit Verweis; Versandstatus getrennt vom Rechnungsstatus |
 | `invoice_lines` | `invoice_id`, `claim_id`, `label`, `period`, `quantity`, `unit_amount`, `amount`, `tax_rate`, `tax_category` | Summe der Positionen = `total` (Prüfung vor Festschreibung) |
 | `number_ranges` | `document_type`, `prefix`, `year`, `next_value`, `width` | **lückenlose** Vergabe unter Zeilensperre in derselben Transaktion wie die Festschreibung (keine Datenbank-Sequenz, die bei Abbruch Lücken lässt) |
-| `invoice_files` | `invoice_id`, `kind` (`pdf`/`xrechnung`/`zugferd`/`validation_report`), `sha256`, `content`, `created_at` | Originaldateien unveränderlich archiviert; Prüfbericht zur E-Rechnung gehört dazu |
+| `invoice_files` (0.3.7) | `invoice_id`, `kind` (`pdf`/`xrechnung`/`zugferd`/`validation_report`), `sha256`, `content`, `created_at` | Originaldateien unveränderlich archiviert; Prüfbericht zur E-Rechnung gehört dazu |
 
 ## 3. Perioden und Berechnung (umgesetzt in 0.3.0)
 
@@ -95,7 +98,10 @@ das Datum um ein Intervall weiter (einmalig bzw. nach dem Ende der Zuordnung: ke
   übersprungen; „Nächste Rechnung“ rückt weiter, das Audit-Protokoll zählt sie.
 - Nichts wird stillschweigend entschieden. Kein Entwurf, „Nächste Rechnung“ bleibt stehen und der Fall erscheint
   „zur Prüfung“, wenn am Rechnungsdatum kein Betrag besteht, Mitglied oder
-  Zahler archiviert sind oder mehr als 12 Zeiträume nachzuholen wären (B-15 offen, z. B. nach Import).
+  Zahler archiviert sind oder mehr als 12 Zeiträume ab dem Abrechnungsbeginn nachzuholen wären (z. B. nach Import).
+- Abrechnungsbeginn (B-15, umgesetzt 0.3.2): Zeiträume, die vor dem Stichtag beginnen, werden nicht abgerechnet
+  (Altbestand aus WISO); „Nächste Rechnung“ rückt über sie hinweg, sie zählen nicht zur Grenze von 12 Zeiträumen,
+  Vorschau, Ergebnis und Audit-Protokoll nennen ihre Zahl. Ohne Stichtag gilt das nicht.
 - Benachrichtigung an alle mit `billing.prepare` oder `billing.approve`, wenn neue Entwürfe entstanden sind.
 - Die Erzeugung folgt der Abrechnungsgrundlage des Pooleintrags (B-4, §3b) und B-5 (keine Erstattung,
   abgerechnete Zeiträume bleiben); da jeder Entwurf freigegeben werden muss, lassen sich abweichende Einzelfälle
@@ -141,6 +147,79 @@ definierbar sein.“ Austritt: keine Erstattung.
   „Korrigieren“ von Vorgänger und Nachfolger.
 
 
+## 3c. Festschreibung, Storno, Briefpapier und PDF (umgesetzt in 0.3.3)
+
+Die Umsetzung weicht in den Namen von der Tabelle in §2.2 ab; maßgeblich ist `DATENMODELL.md` §3b.
+
+- **Nummernkreise** (`number_counters`, je Dokumenttyp und Jahr): Vergabe unter Zeilensperre in derselben Transaktion
+  wie die Festschreibung; scheitert die Festschreibung, wird die Nummer nicht verbraucht. Präfix, Stellen und
+  Überschrift je Dokumenttyp stehen in der Einstellung `document_numbers` (S-3).
+- **Momentaufnahme** bei der Festschreibung: Empfänger (`recipient_snapshot`), Verein mit Bankverbindung sowie
+  Briefpapier und Ränder (`issuer_snapshot` mit `layout`), Texte mit eingesetzten Platzhaltern (`text_snapshot`).
+  Ein Trigger sperrt danach jede Änderung außer dem Übergang zu „storniert“.
+- **Storno** (`invoice_cancellations`): eigene Nummer, Betrag, Grund, Absender und Briefpapier zum Zeitpunkt des
+  Stornos (`layout_snapshot`); unveränderlich.
+- **Briefpapier** (`letterheads`, S-4): PDF mit 1–2 Seiten DIN A4, geprüft auf Format, Verschlüsselung und aktive
+  Inhalte (JavaScript, Aktionen, Formulare, eingebettete Dateien) sowie mit ClamAV. Genau eines ist aktiv; ersetzte
+  werden nur deaktiviert, weil festgeschriebene Rechnungen darauf verweisen. Ränder in der Einstellung
+  `document_layout` (DIN 5008 Form B als Voreinstellung).
+- **PDF**: HTML aus der Momentaufnahme, Satz mit WeasyPrint (Abrufer lässt nur `data:`-Adressen zu), danach legt pypdf
+  das Briefpapier unter jede Seite (Seite 2 bzw. wahlweise Seite 1 für Folgeseiten). GiroCode nach EPC069-12 mit
+  segno: Kontoinhaber, IBAN, BIC, Betrag, Verwendungszweck als unstrukturierter Text. Ohne Briefpapier ein einfacher
+  Kopf mit Vereinsname und eine Fußzeile mit Anschrift und Bankverbindung.
+- **Archiv** (`rendered_documents`): Das PDF entsteht beim ersten Abruf und wird mit Prüfsumme unveränderlich
+  gespeichert (Trigger); gleichzeitige Erstabrufe speichern nur das erste Ergebnis. Die Rechnungs-PDFs sind kein
+  PDF/A; PDF/A-3 kommt mit der E-Rechnung (0.3.7, ADR 0003).
+
+## 3d. Versand (umgesetzt in 0.3.4)
+
+Festlegung B-13: E-Mail mit PDF, ohne gültige E-Mail-Adresse Druckliste mit Sammel-PDF. Tabellen in
+`DATENMODELL.md` (Versand ab 0.3.4).
+
+- **Anstoßen** (`invoices.send`): einzeln an der Rechnung (sofort vorbereitet) oder gesammelt für alle noch nicht
+  versendeten Dokumente mit Vorschau „wie viele per E-Mail, wie viele über die Druckliste“. Kanal und Adresse werden
+  beim Anstoßen festgelegt; die Adresse kommt aus den **aktuellen** Kontaktdaten des Empfängers, die Anschrift im
+  PDF aus der Momentaufnahme der Festschreibung. Als gültig gilt genau eine Adresse ohne Liste und ohne Anzeigename;
+  Importwerte werden nicht stillschweigend bereinigt, sondern führen zur Druckliste mit Grund „E-Mail-Adresse
+  ungültig“. Ist SMTP nicht eingerichtet, wird der E-Mail-Weg abgelehnt (der Postweg bleibt).
+- **Vorbereiten** im Hintergrund (`verein.invoice_deliveries_process`, sofort angestoßen, minütlich als Rückfall), je
+  Versand eine Transaktion mit `FOR UPDATE SKIP LOCKED`: PDF aus dem Archiv, bei E-Mail ein Outbox-Auftrag mit dem PDF
+  als Anhang und dem Schlüssel `invoice-delivery:<id>` – ein wiederholter Lauf erzeugt keine zweite E-Mail.
+  Zustellung, Wiederholung und Fehlermeldung übernimmt die Outbox der Grundausstattung (TA-M01–M06).
+- **Doppelversand:** höchstens ein Erstversand je Dokument (eindeutiger Index); „Erneut versenden“ ist eine bewusste
+  Handlung und legt einen weiteren Versand an. Solange ein Versand vorbereitet wird oder auf der Druckliste steht,
+  gibt es keinen weiteren.
+- **Druckliste:** Sammel-PDF der offenen Einträge (oder der Auswahl, auch als Nachdruck), „als versendet markieren“,
+  „Herausnehmen“ (das Dokument gilt dann wieder als noch zu versenden).
+- **Storno:** wird nur versendet, wenn die Rechnung hinausging (E-Mail in der Outbox oder als gedruckt markiert). Ein
+  Storno nimmt noch nicht hinausgegangene Versände der Rechnung zurück.
+- **E-Mail-Vorlagen** `rechnung_versand` und `storno_versand` (sys → E-Mail-Vorlagen) mit den Platzhaltern
+  `{{name}}`, `{{dokument}}`, `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}`,
+  `{{zahlungshinweis}}`, `{{mitgliedsnummer}}`.
+
+## 3e. Erlöse und Rechnungen über Erlöse (umgesetzt in 0.3.5)
+
+Festlegungen S-1 und S-2; Umsetzungsfestlegungen R-1 bis R-6 in `ENTSCHEIDUNGSVORLAGE_0.3.md`.
+
+- **Erlöse** (`revenue_items`) pflegt der Verein selbst: Bezeichnung, Beschreibung, Einheit, Einzelpreis **netto**,
+  steuerliche Behandlung als Kategorie nach EN 16931 (`S` mit Satz, `E` steuerbefreit, `O` nicht steuerbar; bei `E`/`O`
+  Pflichthinweis). Keine Umsatzsteuerautomatik; die Anwendung bietet nur an, was hinterlegt ist.
+- **Rechnung von Hand** (Dokumenttyp `invoice`, Nummernkreis `RE`) an jeden nicht archivierten Kontakt; ohne
+  Beitragszuordnung, Pooleintrag und Intervall. Positionen (`invoice_lines`) kopieren Preis und Steuer aus dem Erlös.
+  Zeitraum = Leistungsdatum bzw. -zeitraum. Texte je Entwurf (`draft_texts`) statt Textbaustein, weil die Textbausteine
+  auf Beiträge zugeschnitten sind; Platzhalter wie in §5, ohne `{tarif}` und `{mandatsreferenz}`.
+- **Berechnung:** Position = round(Menge × Preis); Steuer je Gruppe (Kategorie, Satz, Hinweis) = round(Netto × Satz);
+  Gesamt = Netto + Steuer. Die Oberfläche rechnet dieselbe Regel in ganzen Cent als Vorschau.
+- **Ablauf** wie bei Beitragsrechnungen (Entwurf, Freigabe mit Vier-Augen-Prinzip, Festschreiben, PDF, Versand,
+  Storno). „Neu berechnen“ und „Zeitraum erneut abrechnen“ entfallen; stattdessen „Bearbeiten“ und beim Storno ein
+  Korrekturentwurf. Festschreiben zusätzlich nur mit Steuernummer/USt-IdNr. des Vereins und vollständiger Anschrift
+  des Empfängers (§ 14 Abs. 4 UStG).
+- **Unveränderlichkeit:** Check `document_kind` trennt die beiden Arten in der Datenbank; Trigger sperren nach der
+  Festschreibung Steuerangaben, Texte und Positionen.
+- **PDF:** Positionstabelle mit Steuersatz, Summe netto, „zzgl. x % USt. auf …“ je Satz, Gesamtbetrag, Hinweise zu
+  befreiten Positionen, Leistungsdatum und Steuernummer bzw. USt-IdNr. des Vereins. Storno mit negativen Werten.
+- Nicht enthalten: E-Rechnung (0.3.7, S-5), Rabatte und Zu-/Abschläge auf Belegebene, Fremdwährungen, Teilzahlungen.
+
 ## 4. Prüfen, Freigeben, Festschreiben, Versenden
 
 1. **Erzeugen** (`billing.prepare`, umgesetzt 0.3.1): täglich automatisch oder „Fällige jetzt erzeugen“. Die Seite
@@ -150,12 +229,20 @@ definierbar sein.“ Austritt: keine Erstattung.
    letzte Rechnung einer Zuordnung). Zuordnungen mit Rechnungen sind gegen Löschen, Wechsel von Pooleintrag oder
    Intervall und ein Ende vor abgerechneten Zeiträumen geschützt.
 3. **Freigeben** (`billing.approve`, umgesetzt 0.3.1): einzeln oder gesammelt mit Versionsprüfung; geänderte Entwürfe
-   werden übersprungen. Freigaben lassen sich bis zur Festschreibung zurücknehmen. Vier-Augen-Prinzip derzeit über
-   getrennte Rollen; eine eingebaute Sperre „nicht dieselbe Person“ ist Rückfrage B-11.
-4. **Festschreiben** (0.3.3): Nummer aus dem Nummernkreis, Snapshot von Empfänger, Verein und Texten, PDF.
-5. **Versenden** (`invoices.send`, 0.3.3): über die Sys-Mailwarteschlange mit `idempotency_key` je Dokument und
-   Empfänger, damit ein wiederholter Job nichts doppelt sendet. Zustellfehler lassen sich ohne neue Rechnung
-   wiederholen. Automatische Freigabe und automatischer Versand gibt es nicht (B-12).
+   werden übersprungen. Freigaben lassen sich bis zur Festschreibung zurücknehmen. Vier-Augen-Prinzip (B-11, umgesetzt
+   0.3.2): einschaltbar, zunächst aus. Eingeschaltet darf nicht freigeben, wer die Erzeugung von Hand gestartet
+   (`created_by`), den Entwurf neu berechnet (`recalculated_by`) oder die Zuordnung zuletzt geändert hat
+   (`updated_by` der Zuordnung). Die Prüfung erfolgt serverseitig bei Einzel- und Sammelfreigabe (Fehlercode
+   `four_eyes`, in der Sammelfreigabe als „gesperrt“ gezählt). Schalten nur mit dem eigenen Recht `billing.settings`.
+4. **Festschreiben** (umgesetzt in 0.3.3, §3c): Nummer aus dem Nummernkreis, Snapshot von Empfänger, Verein,
+   Texten, Briefpapier und Rändern; PDF beim ersten Abruf.
+5. **Versenden** (`invoices.send`, umgesetzt in 0.3.4, §3d): über die Sys-Mailwarteschlange mit `idempotency_key` je
+   Versand, damit ein wiederholter Job nichts doppelt sendet. Zustellfehler lassen sich ohne neue Rechnung
+   wiederholen. Automatische Freigabe und automatischer Versand gibt es nicht (B-12). Versandweg nach B-13: E-Mail
+   mit PDF an Empfänger mit E-Mail-Adresse, für alle übrigen eine Druckliste mit Sammel-PDF für den Postversand.
+   Zahlungsweg nach B-14: Überweisung; die Rechnung trägt Bankverbindung, Verwendungszweck „Rechnungsnummer,
+   Mitgliedsnummer“ und einen GiroCode (EPC-QR-Code), lokal erzeugt ohne externen Dienst (segno, BSD-Lizenz,
+   ADR 0003; umgesetzt in 0.3.3).
 
 Die Bankfreigabe einer Lastschrift ist ein eigener Schritt in 0.4 (V-B-04: „getrennte Freigabe des Bankauftrags“).
 
@@ -173,17 +260,19 @@ Die Bankfreigabe einer Lastschrift ist ein eigener Schritt in 0.4 (V-B-04: „ge
 ## 6. Dokumenttypen und Steuer
 
 Pflichtenheft §5 trennt **Beitragsanforderung** (nichtunternehmerischer Bereich) und **umsatzsteuerliche Rechnung**.
-Die Anwendung erhält deshalb je Pooleintrag einen Dokumenttyp und eine Steuerbehandlung, die der Verein mit
-der Steuerberatung festlegt (S-1, S-2). Es gibt **keine Umsatzsteuerautomatik**: Ohne Festlegung ist der
-Pooleintrag nicht abrechenbar. Steuernummer und USt-IdNr. kommen ausschließlich aus den Vereinsstammdaten; es
+Festlegung S-1 (21.12.2026): Beiträge und Spenden aus dem Pool werden als **Beitragsrechnung** ohne Umsatzsteuer
+und ohne E-Rechnung festgeschrieben; selbst hinterlegte **Erlöse** (S-2, 0.3.5) als **Rechnung** mit dem Steuersatz
+bzw. Befreiungshinweis, den der Verein je Erlös hinterlegt. Korrekturen nur über ein **Storno**. Es gibt **keine
+Umsatzsteuerautomatik**. Nummernkreise (S-3): je Dokumenttyp mit Jahr, lückenlos, Präfix und Stellen einstellbar.
+Briefkopf und Fuß (S-4) kommen aus dem hinterlegten Briefpapier-PDF. Steuernummer und USt-IdNr. kommen ausschließlich aus den Vereinsstammdaten; es
 werden keine erfundenen Steuerdaten erzeugt. E-Rechnungen entstehen nur für Dokumenttypen, die der Verein dafür
 freigibt (S-5).
 
 ## 7. Rechte und Rollen
 
 Die Rechte stehen in `ROLLEN_RECHTE.md`: `contributions.read`, `contributions.write` (0.3.0), `billing.prepare`,
-`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.send`, `invoices.cancel` (geplant 0.3.3). Neu vorgeschlagen: Vier-Augen-Prinzip für die Freigabe als
-Einstellung (B-11). Die Systemadministration erhält keines dieser Rechte (TA-A04); die Kassenprüfung nur
+`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.cancel` (0.3.3), `invoices.send` (0.3.4). `billing.settings` (0.3.2, B-11: Vier-Augen-Prinzip
+schalten; in keiner Standardrolle). Die Systemadministration erhält keines dieser Rechte (TA-A04); die Kassenprüfung nur
 `contributions.read` und Lesezugriff auf Rechnungen. Jeder neue Endpunkt wird über `app/authz` geprüft
 (Rechteabdeckungstest).
 

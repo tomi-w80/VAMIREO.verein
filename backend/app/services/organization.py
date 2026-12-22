@@ -53,6 +53,11 @@ class Organization(BaseModel):
     exemption_notice_note: str | None = Field(default=None, max_length=1000)
     # SEPA-Lastschrift
     creditor_id: str | None = Field(default=None, max_length=35)
+    # Bankverbindung für Überweisungen auf Rechnungen und den GiroCode (B-14, ab 0.3.3)
+    bank_account_holder: str | None = Field(default=None, max_length=70)
+    iban: str | None = Field(default=None, max_length=34)
+    bic: str | None = Field(default=None, max_length=11)
+    bank_name: str | None = Field(default=None, max_length=200)
     # Geschäftsjahr: Monat des Beginns (1 = Kalenderjahr)
     fiscal_year_start_month: int = Field(default=1, ge=1, le=12)
 
@@ -71,6 +76,10 @@ class Organization(BaseModel):
         "exemption_notice_note",
         "creditor_id",
         "email",
+        "bank_account_holder",
+        "iban",
+        "bic",
+        "bank_name",
         mode="before",
     )
     @classmethod
@@ -110,6 +119,26 @@ class Organization(BaseModel):
         v = sepa.normalize(v)
         if not sepa.is_valid_creditor_id(v):
             raise ValueError("Die Gläubiger-Identifikationsnummer ist ungültig (Prüfziffer oder Format)")
+        return v
+
+    @field_validator("iban")
+    @classmethod
+    def _iban(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = sepa.normalize(v)
+        if not sepa.is_valid_iban(v):
+            raise ValueError("Die IBAN ist ungültig (Prüfziffer, Länge oder Format)")
+        return v
+
+    @field_validator("bic")
+    @classmethod
+    def _bic(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = sepa.normalize(v)
+        if not re.fullmatch(r"[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?", v):
+            raise ValueError("BIC mit 8 oder 11 Zeichen angeben, z. B. GENODEF1ABC")
         return v
 
 

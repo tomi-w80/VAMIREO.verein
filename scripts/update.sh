@@ -3,7 +3,7 @@
 #
 #   scripts/update.sh [--no-backup]
 #
-# Vorher die neue Version bereitstellen (z. B. git pull oder neues Release-Archiv entpacken).
+# Vorher die neue Version bereitstellen: git fetch --tags origin && git checkout vX.Y.Z (siehe docs/INSTALLATION.md).
 # Ablauf: verschlüsselte Sicherung (Pflicht, außer --no-backup), Images bauen, Stack neu starten.
 # Der Dienst „migrate“ führt die Datenbankmigrationen vor dem Start des Backends aus; Migrationen sind
 # vorwärtsgerichtet und verlustfrei. Rückweg bei Problemen: vorherige Version bereitstellen und

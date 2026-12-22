@@ -1593,3 +1593,21 @@ mark {
 .pre-line {
   white-space: pre-line;
 }
+
+/* Rechnung über Erlöse (0.3.5): Positionen und Summen im Dialog */
+.line-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.totals table {
+  width: auto;
+  margin-left: auto;
+}
+
+.invoice-lines {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.2em;
+}

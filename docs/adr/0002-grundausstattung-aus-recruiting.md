@@ -38,5 +38,16 @@ Angepasst bzw. ergänzt:
 
 - Verbesserungen an der Grundausstattung (Linkliste, Logo-Vorschau, Versandprotokoll-Seite, Kontrasttest)
   sollten in die Vorlage zurückfließen (TA-Z01). Das ändert VAMIREO.recruiting nicht ohne Freigabe (V-G-03).
+- Vorschlag für die Systemvorgabe VAMIREO.sys: TA-C01 verlangt eine eigene Seite „Changelog“. Der Auftraggeber
+  hat für VAMIREO.verein die Versionsliste auf der Seite Software-Info gewählt (OE-13/C-1, 21.12.2026), wie es die
+  Vorlage bereits umsetzt. Vorschlag: TA-C01 so fassen, dass die aufklappbare Versionsliste auf der Seite
+  Software-Info genügt. Nur als Vorschlag dokumentiert; VAMIREO.sys wird nicht geändert (V-G-03).
+- Vorschlag für die Vorlage (0.3.4): Die Outbox der Grundausstattung kennt jetzt **Anhänge** (Tabelle
+  `email_attachments`, unveränderlich; `queue_mail(..., attachments=...)`, Anhänge nur beim ersten Einreihen
+  gespeichert, damit die Idempotenz erhalten bleibt). Das ist für jede Anwendung nützlich, die Dokumente versendet,
+  und könnte in VAMIREO.recruiting übernommen werden. Nur als Vorschlag dokumentiert (V-G-03).
+- Vorschlag für die Vorlage (0.3.4, OE-12): Getrennte Rechte `…read`/`…manage` je Sys-Seite nach TA-S02, wobei
+  `…manage` das Ansehen einschließt (bestehende Rollen bleiben gültig), dazu der Baustein `ReadOnlyScope` für
+  schreibgeschützte Seiten. Nur als Vorschlag dokumentiert (V-G-03).
 - Wird später doch eine Gliederung benötigt (z. B. Abteilungen mit eigenem Datenzugriff), ist das eine
   neue Entscheidung; Abteilungen als *fachliche Gruppen* von Mitgliedern (V-M-04) sind davon unabhängig.

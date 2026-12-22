@@ -13,6 +13,9 @@ import { MailLogPage } from "./pages/admin/MailLogPage";
 import { OrganizationPage } from "./pages/admin/OrganizationPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { BillingPage } from "./pages/contributions/BillingPage";
+import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
+import { PrintListPage } from "./pages/contributions/PrintListPage";
+import { RevenuesPage } from "./pages/contributions/RevenuesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
@@ -119,15 +122,39 @@ export function App() {
         <Route
           path="abrechnung"
           element={
-            <Guard perm="billing.prepare|billing.approve">
+            <Guard perm="billing.prepare|billing.approve|invoices.cancel|invoices.send">
               <BillingPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="erloese"
+          element={
+            <Guard perm="revenues.write|billing.prepare|billing.approve">
+              <RevenuesPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="abrechnung/druckliste"
+          element={
+            <Guard perm="invoices.send">
+              <PrintListPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="abrechnung/einstellungen"
+          element={
+            <Guard perm="billing.settings">
+              <BillingSettingsPage />
             </Guard>
           }
         />
         <Route
           path="admin/verein"
           element={
-            <Guard perm="system.association.manage">
+            <Guard perm="system.association.read|system.association.manage">
               <AssociationPage />
             </Guard>
           }
@@ -135,7 +162,7 @@ export function App() {
         <Route
           path="admin/benutzer"
           element={
-            <Guard perm="system.users.manage">
+            <Guard perm="system.users.read|system.users.manage">
               <UsersPage />
             </Guard>
           }
@@ -143,7 +170,7 @@ export function App() {
         <Route
           path="admin/benutzer/:id"
           element={
-            <Guard perm="system.users.manage">
+            <Guard perm="system.users.read|system.users.manage">
               <UserDetailPage />
             </Guard>
           }
@@ -151,7 +178,7 @@ export function App() {
         <Route
           path="admin/rollen"
           element={
-            <Guard perm="system.roles.manage">
+            <Guard perm="system.roles.read|system.roles.manage">
               <RolesPage />
             </Guard>
           }
@@ -159,7 +186,7 @@ export function App() {
         <Route
           path="admin/organisation"
           element={
-            <Guard perm="system.org.manage">
+            <Guard perm="system.org.read|system.org.manage">
               <OrganizationPage />
             </Guard>
           }
@@ -167,7 +194,7 @@ export function App() {
         <Route
           path="admin/ldap"
           element={
-            <Guard perm="system.ldap.manage">
+            <Guard perm="system.ldap.read|system.ldap.manage">
               <LdapPage />
             </Guard>
           }
@@ -175,7 +202,7 @@ export function App() {
         <Route
           path="admin/einstellungen"
           element={
-            <Guard perm="system.settings.manage">
+            <Guard perm="system.settings.read|system.settings.manage">
               <SettingsPage />
             </Guard>
           }
@@ -199,7 +226,7 @@ export function App() {
         <Route
           path="admin/e-mail"
           element={
-            <Guard perm="system.smtp.manage">
+            <Guard perm="system.smtp.read|system.smtp.manage">
               <SmtpPage />
             </Guard>
           }
@@ -207,7 +234,7 @@ export function App() {
         <Route
           path="admin/e-mail/protokoll"
           element={
-            <Guard perm="system.smtp.manage">
+            <Guard perm="system.smtp.read|system.smtp.manage">
               <MailLogPage />
             </Guard>
           }
@@ -215,7 +242,7 @@ export function App() {
         <Route
           path="admin/vorlagen"
           element={
-            <Guard perm="config.templates.manage">
+            <Guard perm="config.templates.read|config.templates.manage">
               <TemplatesPage />
             </Guard>
           }

@@ -36,7 +36,16 @@ def system_info(_: Principal = Depends(require_system("system.info.read")), db: 
 
 @router.get("/user-options")
 def user_options(
-    _: Principal = Depends(require_any_system("system.users.manage", "system.org.manage", "system.roles.manage")),
+    _: Principal = Depends(
+        require_any_system(
+            "system.users.read",
+            "system.users.manage",
+            "system.org.read",
+            "system.org.manage",
+            "system.roles.read",
+            "system.roles.manage",
+        )
+    ),
     db: Session = Depends(get_db),
 ) -> list[dict]:
     """Schlanke Personenliste für Auswahlfelder (nur Name und Benutzername)."""

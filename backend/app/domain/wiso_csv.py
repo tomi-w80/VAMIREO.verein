@@ -405,12 +405,15 @@ def export(
     line_ending: str = "\r\n",
     columns: Sequence[str] = WISO_COLUMNS,
     quoting: Quoting = Quoting.RFC,
+    final_newline: bool = True,
 ) -> ExportResult:
     """WISO-kompatible Datei schreiben: Semikolon, jeder Wert in Anführungszeichen.
 
     ``quoting`` RFC verdoppelt Anführungszeichen im Wert (für Tabellenprogramme), WISO lässt sie wie in
-    WISO unverändert. Fehlende Werte werden als leere Zeichenkette geschrieben. Nicht darstellbare Zeichen
-    und in der WISO-Schreibweise nicht eindeutige Werte führen zu ``WisoFormatError`` statt zu Verlusten.
+    WISO unverändert. ``line_ending`` und ``final_newline`` (Zeilenende nach der letzten Zeile) erlauben den
+    Rückexport im Aufbau der Quelldatei. Fehlende Werte werden als leere Zeichenkette geschrieben. Nicht
+    darstellbare Zeichen und in der WISO-Schreibweise nicht eindeutige Werte führen zu ``WisoFormatError``
+    statt zu Verlusten.
     """
     if line_ending not in ("\r\n", "\n"):
         raise ValueError("Zeilenende muss CRLF oder LF sein")
@@ -443,6 +446,8 @@ def export(
             out.append(v)
         write(out)
     text = buf.getvalue()
+    if not final_newline:
+        text = text[: -len(line_ending)]
     try:
         data = text.encode(encoding.value, errors="strict")
     except UnicodeEncodeError as exc:

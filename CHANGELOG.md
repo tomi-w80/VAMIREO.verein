@@ -3,9 +3,122 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.6] – 2026-12-22
+
+Vorbereitung der Abnahme des WISO-Imports (AT-01) auf dem System des Vereins.
+
+### Geändert
+
+- Der WISO-Export „Rohdaten, verlustfrei“ übernimmt jetzt auch **Zeilenende** (CRLF oder LF) und **Dateiende** (mit oder
+  ohne Zeilenende nach der letzten Zeile) der importierten Datei. Bisher schrieb er immer CRLF mit abschließendem
+  Zeilenende; wich der WISO-Export davon ab, war der Rückexport nicht Byte für Byte gleich, obwohl kein Wert fehlte.
+  Der Export für Tabellenprogramme bleibt unverändert.
+- Die Umsetzungsfestlegungen R-1 bis R-6 zu den Erlösen sind vom Verein bestätigt.
+- Die E-Rechnung kommt jetzt mit 0.3.7.
+
+### Neu
+
+- **Versionen über Tags:** Jede Version steht ab jetzt auf `main` und trägt einen Tag `vX.Y.Z`. Installation und
+  Update erfolgen über die Versionsnummer (`git fetch --tags origin`, `git checkout v0.3.6`, `scripts/update.sh`),
+  nicht mehr über den Entwicklungszweig.
+- Prüfliste `docs/ABNAHME_AT-01.md` für den Testimport auf dem System des Vereins: Schritte, erwartete Ergebnisse,
+  Prüfsummenvergleich des Rückexports; zurückgemeldet werden nur Ergebnisse, keine Personendaten.
+
+### Hinweise zum Update
+
+- Keine Datenbankmigration. Für Einträge, die schon mit 0.3.5 importiert wurden, nimmt der Rohdatenexport Zeilenende
+  und Dateiende aus dem gespeicherten Import; das Dateiende nur, solange dessen Originaldatei noch vorliegt
+  (90 Tage, OE-17).
+
+## [0.3.5] – 2026-12-22
+
+Sechster Schritt der Phase 0.3 nach den Festlegungen S-1 und S-2: **Erlöse, die der Verein selbst hinterlegt, und Rechnungen über Erlöse** (z. B. Vermietung, Kurse, Sponsoring) mit Steuerausweis, auf demselben Weg wie die Beitragsrechnungen: Entwurf, Freigabe, Festschreibung, PDF, Versand, Storno. **Nicht produktionsbereit.**
+
+### Neu
+
+- **Erlöse** (verein → Beiträge → Erlöse; neues Recht `revenues.write`): Bezeichnung, Beschreibung, Mengeneinheit, Einzelpreis **netto** und die Wahl der Umsatzsteuer ohne Vorauswahl – **steuerpflichtig** mit Satz oder **steuerfrei bzw. nicht steuerbar mit 0 %** und Pflichthinweis für die Rechnung (für Vereine, die nicht umsatzsteuerpflichtig sind). Die Liste zeigt zusätzlich den Bruttopreis. Keine Umsatzsteuerautomatik: Die Anwendung bietet nur an, was der Verein hinterlegt. Verwendete Erlöse lassen sich nur deaktivieren, nicht löschen.
+- **Neue Rechnung** (verein → Beiträge → Rechnungen; Recht `billing.prepare`): an Mitglieder und Kontakte, auch Firmen ohne Mitgliedschaft, mit Leistungsdatum bzw. -zeitraum, Zahlungsart, Positionen aus den Erlösen (Menge, Bezeichnung und Preis je Rechnung änderbar), Betreff, Einleitung, Zahlungshinweis und Schluss mit Platzhaltern. Vorschau von Summe netto, Umsatzsteuer je Satz und Gesamtbetrag.
+- **Rechenregel** nach EN 16931: Position = Menge × Preis auf Cent gerundet; Umsatzsteuer je Steuersatz einmal aus der Summe gerundet.
+- **Entwürfe bearbeiten** statt neu berechnen; das Vier-Augen-Prinzip gilt auch hier.
+- **Festschreiben** mit Nummer aus dem Kreis „Rechnung“ (`RE-2027-00001`); zusätzlich Pflicht: Steuernummer oder USt-IdNr. des Vereins und vollständige Anschrift des Empfängers.
+- **PDF** mit Leistungsdatum, Steuernummer bzw. USt-IdNr., Positionstabelle mit Steuersatz, „Summe netto“, „zzgl. 19 % USt. auf …“ je Satz, Gesamtbetrag und Befreiungshinweisen. **Storno** mit negativen Positionen und wahlweise einem **Korrekturentwurf** (Kopie der Rechnung als neuer Entwurf).
+- Liste der Rechnungen mit Filter **Dokumenttyp**, Positionen und „netto … + USt. …“; die Mitgliedsmaske zeigt auch Rechnungen über Erlöse.
+
+### Geändert
+
+- Positionen, Steuerbetrag, Steuerausweis und Texte festgeschriebener Rechnungen sind in der Datenbank gegen Änderungen geschützt (Trigger); ein Check trennt Beitragsrechnungen und Rechnungen über Erlöse.
+- Die Vereinsangaben, die bei der Festschreibung festgehalten werden, enthalten jetzt Steuernummer und USt-IdNr.; auf Beitragsrechnungen erscheinen sie weiterhin nicht.
+
+### Hinweise zum Update
+
+- Migration 0010 legt `revenue_items` und `invoice_lines` an und ergänzt `invoices` um Steuerbetrag (bestehende Rechnungen: 0), Steuerausweis und Texte. Bestehende Beitragsrechnungen bleiben unverändert.
+- Das neue Recht `revenues.write` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt es in der Rolle „Abrechnung“ oder einer eigenen Rolle. Rechnungen über Erlöse anlegen darf bereits, wer `billing.prepare` hat.
+- Für Rechnungen über Erlöse vor dem ersten Festschreiben die Steuernummer oder USt-IdNr. unter sys → Organisation eintragen.
+- Die Umsetzungsfestlegungen R-1 bis R-6 (u. a. Nettopreise) stehen in `docs/ENTSCHEIDUNGSVORLAGE_0.3.md` zur Bestätigung.
+- Die Images werden jetzt immer mit der bereitgestellten Version gekennzeichnet (`scripts/*.sh` setzen `VEREIN_VERSION` aus der Datei `VERSION`); `.env.example` und `compose.yaml` nannten noch 0.3.2. `docs/INSTALLATION.md` nennt die Einstellungen jetzt mit ihren richtigen Namen (`VEREIN_…`) und erklärt die Anmeldung über HTTPS bzw. SSH-Tunnel.
+
+## [0.3.4] – 2026-12-22
+
+Fünfter Schritt der Phase 0.3 nach der Festlegung B-13: **Versand von Rechnungen und Stornos per E-Mail mit PDF, ohne gültige E-Mail-Adresse über eine Druckliste** mit Sammel-PDF für den Postversand. Versendet wird nur auf Anstoß; automatisch verschickt die Anwendung nichts. **Nicht produktionsbereit.**
+
+### Neu
+
+- **Versenden** festgeschriebener Rechnungen (verein → Beiträge → Rechnungen und Reiter „Beiträge & Spenden“ der Mitgliedsmaske; neues Recht `invoices.send`): einzeln mit Wahl „E-Mail, sonst Druckliste“ oder „per Post“, oder gesammelt mit **„Alle noch nicht versendeten versenden“** nach einer Vorschau (wie viele per E-Mail, wie viele über die Druckliste). Die E-Mail hat das Rechnungs-PDF als Anhang und geht über die Warteschlange der Grundausstattung mit automatischen Wiederholungen.
+- **Versandstand** an jeder Rechnung: noch nicht versendet, wird vorbereitet, E-Mail in Warteschlange, per E-Mail versendet, E-Mail fehlgeschlagen, auf der Druckliste (mit Grund), per Post versendet. Neuer Filter **„Zu versenden“**.
+- **Kein doppelter Versand:** höchstens ein Erstversand je Dokument (auch in der Datenbank abgesichert); ein weiterer Versand nur bewusst mit **„Erneut versenden“**. Ein wiederholter Hintergrundlauf erzeugt keine zweite E-Mail.
+- **Druckliste** (verein → Beiträge → Druckliste): offene Einträge mit Anschrift und Grund, **Sammel-PDF** aller Einträge oder der Auswahl, „als versendet markieren“ und „Herausnehmen“.
+- **Storno-Versand:** Ging die Rechnung hinaus, lässt sich das Storno auf demselben Weg versenden. Wird eine noch nicht hinausgegangene Rechnung storniert, nimmt die Anwendung den offenen Versand zurück.
+- Neue E-Mail-Vorlagen **„Rechnung per E-Mail“** und **„Storno per E-Mail“** (sys → E-Mail-Vorlagen) mit den Platzhaltern `{{name}}`, `{{dokument}}`, `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}`, `{{zahlungshinweis}}` und `{{mitgliedsnummer}}`.
+- Die E-Mail-Warteschlange kann Anhänge versenden; Anhänge sind unveränderlich gespeichert.
+- **Ansehen und Ändern getrennt** auf allen Verwaltungsseiten unter sys (Entscheidung OE-12, TA-S02): neue Rechte `system.users.read`, `system.roles.read`, `system.org.read`, `system.ldap.read`, `system.smtp.read`, `system.settings.read`, `system.association.read` und `config.templates.read`. Wer nur ansehen darf, sieht die Seite mit dem Hinweis „Nur Ansicht“; Eingaben und Schaltflächen sind gesperrt, der Server lehnt Änderungen ab. „Ändern“ schließt das Ansehen ein.
+- **WISO-Originaldateien werden 90 Tage nach dem Hochladen automatisch gelöscht** (Entscheidung OE-17); die Importseite nennt das Datum. Nie übernommene Importe werden dabei verworfen. Bericht und übernommene Daten bleiben; jede Löschung steht im Audit-Protokoll.
+- **Aufbewahrung der Datensicherungen** (Entscheidung OE-18): `scripts/backup.sh` löscht nach einer erfolgreichen Sicherung Sicherungen dieses Verzeichnisses, die älter als 30 Tage sind (`VEREIN_BACKUP_KEEP_DAYS`, 0 = nie). Zeitplan und Kopie auf ein getrenntes System beschreibt `INSTALLATION.md` §5.1.
+
+### Geändert
+
+- Ist der E-Mail-Versand in sys nicht eingerichtet, lehnt die Anwendung den Versand per E-Mail ab (statt ihn unbemerkt liegen zu lassen); der Postweg bleibt möglich.
+- Ungültige E-Mail-Adressen (z. B. mehrere Adressen in einem Feld) werden nicht stillschweigend bereinigt; das Dokument kommt mit Grund auf die Druckliste.
+
+### Hinweise zum Update
+
+- Migration 0009 legt `invoice_deliveries` (Versandhistorie, nie löschbar) und `email_attachments` (unveränderlich) an, jeweils mit Schutz-Trigger. Bestehende Rechnungen gelten danach als **noch nicht versendet**; bitte vor dem ersten Sammelversand mit dem Filter „Zu versenden“ prüfen, ob darunter Rechnungen sind, die bereits auf anderem Weg hinausgingen.
+- Das neue Recht `invoices.send` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt das Recht in der Rolle „Abrechnung“ oder in einer eigenen Rolle.
+- Die automatische Schwachstellenprüfung der Abhängigkeiten nimmt genau eine Lücke in Pillow aus (GHSA-rr9w-vmjp-9cg9, `ImageMath`), für die es noch keine behobene Version gibt; die Funktion wird nicht genutzt. Vom Auftraggeber bestätigt (OE-19); die Ausnahme entfällt, sobald eine behobene Version erscheint.
+- Die neuen Rechte zum Ansehen ergänzt das Update im Rechtekatalog; bestehende Rollen bleiben unverändert und funktionieren weiter, weil „Ändern“ das Ansehen einschließt. Für eine reine Prüferrolle eine eigene Rolle mit den `…read`-Rechten anlegen.
+- Nach dem Update löscht der Hintergrunddienst in der ersten Nacht alle WISO-Originaldateien, die älter als 90 Tage sind. Die Anwendung bietet die Originaldatei nicht zum Herunterladen an; wer sie noch braucht, bewahrt den WISO-Export außerhalb der Anwendung auf.
+- Ab dem Update löscht jede Sicherung Sicherungen älter als 30 Tage im Sicherungsverzeichnis. Wer ältere behalten will, verschiebt sie vorher oder setzt `VEREIN_BACKUP_KEEP_DAYS` in `.env`.
+- Für den Versand per E-Mail muss sys → E-Mail-Versand eingerichtet sein; der Hintergrunddienst bereitet Sammelversände vor (neue Aufgabe, minütlich). Die neuen E-Mail-Vorlagen werden beim Update angelegt und lassen sich vor dem ersten Versand anpassen.
+
+## [0.3.3] – 2026-12-21
+
+Vierter Schritt der Phase 0.3 nach den Festlegungen S-1, S-3, S-4 und B-14: **Festschreibung mit lückenloser Rechnungsnummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode.** Der Versand an die Mitglieder folgt mit 0.3.4; **es wird nichts verschickt.** **Nicht produktionsbereit.**
+
+### Neu
+
+- **Festschreiben** freigegebener Rechnungen (verein → Beiträge → Rechnungen, einzeln oder gesammelt, mit Bestätigung; Recht `billing.approve`): Rechnungsnummer aus dem Nummernkreis des Dokumenttyps, z. B. `BR-2027-00001`, je Jahr fortlaufend und lückenlos – auch bei gleichzeitiger Festschreibung und wenn eine Festschreibung scheitert. Rechnungsdatum ist der Tag der Festschreibung; die Fälligkeit wird frühestens Rechnungsdatum plus Zahlungsziel. Empfänger, Vereinsangaben mit Bankverbindung und die Texte mit eingesetzten Platzhaltern werden festgehalten; Verwendungszweck „Rechnungsnummer, Mitgliedsnummer“ (B-14). Danach ist die Rechnung unveränderlich, auch gegen direkte Änderungen in der Datenbank (Trigger).
+- **Stornieren** festgeschriebener Rechnungen mit Grund (neues Recht `invoices.cancel`): Das Storno erhält eine eigene Nummer (`ST-2027-00001`) und verweist auf die Rechnung, die unverändert als „storniert“ erhalten bleibt. Wahlweise wird der Zeitraum erneut abgerechnet.
+- **Dokumenttypen und Rechnungsnummern** (sys → Vereinseinstellungen, Festlegungen S-1 und S-3): Beitragsrechnung (`BR`), Rechnung für Erlöse (`RE`, ab 0.3.5) und Storno (`ST`) mit einstellbarer Überschrift, Präfix und Stellenzahl.
+- **Bankverbindung für Rechnungen** (sys → Organisation): Kontoinhaber, IBAN (mit Prüfziffer), BIC, Kreditinstitut. Der Platzhalter `{vereins_iban}` hat jetzt einen Wert.
+- **Briefpapier** (sys → Organisation, Festlegung S-4): PDF im Format DIN A4 mit Seite 1 und optional einer Folgeseite, geprüft auf Format, Verschlüsselung und aktive Inhalte sowie mit Virenprüfung. Einstellbare Ränder (Voreinstellung DIN 5008 Form B), optionale Absenderzeile und **Vorschau mit erfundenen Angaben**. Ersetztes Briefpapier wird nur deaktiviert, nie gelöscht.
+- **Rechnungs-PDF** mit **GiroCode** (B-14): Link „PDF“ neben jeder festgeschriebenen und stornierten Rechnung, auch in der Mitgliedsmaske. Bei Überweisung mit Bankverbindung, Verwendungszweck und GiroCode zum Scannen mit der Banking-App. Das PDF entsteht lokal (WeasyPrint, pypdf, segno; ADR 0003) aus der Momentaufnahme der Festschreibung mit dem damals gültigen Briefpapier und wird beim ersten Abruf unveränderlich archiviert. **Storno-PDF** mit Bezug auf die Rechnung und Grund.
+- Die Liste zeigt Rechnungsnummer, Dokumenttyp und Storno; neue Filter „Festgeschrieben“ und „Storniert“; Suche auch nach Rechnungsnummer. Der Menüpunkt heißt jetzt **„Rechnungen“**.
+
+### Geändert
+
+- Festgeschriebene Rechnungen lassen sich nicht mehr verwerfen, neu berechnen oder zurücknehmen – nur stornieren.
+- Stornierte Rechnungen zählen wie verworfene nicht mehr als abgerechneter Zeitraum (z. B. bei „Ändern ab …“ und beim Beenden einer Zuordnung).
+- Software-Info zeigt nur nummerierte Versionen aus dem Changelog (ein Abschnitt „Unveröffentlicht“ erschien als Version).
+
+### Hinweise zum Update
+
+- Migration 0007 ergänzt die Rechnungen und legt `number_counters` und `invoice_cancellations` mit Schutz-Triggern an. Migration 0008 legt `letterheads` (Briefpapier) und `rendered_documents` (archivierte PDFs) an, beide gegen Änderung und Löschung geschützt. Bestehende Entwürfe und Freigaben bleiben unverändert.
+- Das Backend-Image enthält zusätzlich die Satzbibliotheken Pango und HarfBuzz sowie die Schrift DejaVu für das PDF (Systempakete aus Debian). Es werden keine externen Dienste oder Webschriften verwendet.
+- Das neue Recht `invoices.cancel` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt das Recht in der Rolle „Abrechnung“ oder in einer eigenen Rolle.
+- Vor dem ersten Festschreiben in sys → Organisation die **Anschrift** und die **IBAN** des Vereins eintragen, das **Briefpapier** hochladen und mit der Vorschau die Ränder prüfen sowie in sys → Vereinseinstellungen die **Nummernkreise** prüfen. Briefpapier und Ränder gelten jeweils für die ab dann festgeschriebenen Rechnungen.
+
 ## [0.3.2] – 2026-12-21
 
-Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
+Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **Abrechnung nach Geschäftsjahr mit anteiligem Beitrag bei unterjährigem Eintritt**, je Pooleintrag einstellbar, weil jede Satzung es anders regelt. Dazu nach B-11 ein einschaltbares **Vier-Augen-Prinzip** bei der Freigabe und nach B-15 ein **Abrechnungsbeginn** (Stichtag) für den Übergang aus WISO. Rechnungsnummer, PDF und Versand folgen mit 0.3.3 (bisher als 0.3.2 geplant); **es wird nichts verschickt.** **Nicht produktionsbereit.**
 
 ### Neu
 
@@ -13,6 +126,9 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 - **Unterjähriger Beginn**, z. B. Eintritt am 15.08.: Die erste Rechnung reicht bis zum Ende des Geschäftsjahres bzw. Rasterzeitraums und wird anteilig berechnet. Regeln: keine, monatsweise (angefangener Monat zählt voll), monatsweise ab Folgemonat, je angefangenes Quartal, je angefangenes Halbjahr, taggenau. Dazu wahlweise **beitragsfrei bei Beginn in den letzten N Monaten** des Geschäftsjahres und ob der **zzgl. Betrag** anteilig gilt. Rundung kaufmännisch auf den Cent.
 - Der Anteil steht in der Vorschau der nächsten Rechnung, in den Rechnungsentwürfen und in der Mitgliedsmaske („anteilig 5 von 12 Monaten“); der Entwurf hält ihn fest.
 - Die Pool-Tabelle zeigt die Abrechnungsgrundlage jedes Eintrags.
+- **Vier-Augen-Prinzip bei der Freigabe** (Festlegung B-11; verein → Beiträge → Abrechnungseinstellungen): Eingeschaltet kann niemand einen Entwurf freigeben, den er selbst vorbereitet hat – also die Erzeugung von Hand gestartet, den Entwurf neu berechnet oder die zugrunde liegende Zuordnung zuletzt geändert. Unbearbeitete Entwürfe aus dem täglichen Lauf darf jede Person mit Freigaberecht freigeben. Gesperrte Entwürfe zeigen „Freigabe durch andere Person“; die Sammelfreigabe nennt ihre Zahl. Die Einstellung ist zunächst **aus**.
+- **Abrechnungsbeginn (Stichtag)** (Festlegung B-15, ebenfalls unter Abrechnungseinstellungen): Zeiträume, die vor dem Stichtag beginnen, gehören zum Altbestand aus WISO. Für sie entsteht keine Rechnung, „Nächste Rechnung“ rückt über sie hinweg; Übersicht und Ergebnis des Laufs nennen ihre Zahl. Sie zählen nicht zur Grenze von 12 nachzuholenden Zeiträumen. Leer = kein Stichtag (wie bisher).
+- Neues Recht **„Abrechnungseinstellungen ändern“** (`billing.settings`) zum Ein- und Ausschalten; die Administration erhält es nicht, jede Umstellung steht im Audit-Protokoll.
 
 ### Geändert
 
@@ -23,11 +139,13 @@ Dritter Schritt der Phase 0.3 nach den Festlegungen des Vereins B-4 und B-5: **A
 ### Hinweise zum Update
 
 - Die Migration ergänzt die Pooleinträge um die Abrechnungsgrundlage und die Rechnungen um den angewandten Anteil. **Bestehende Pooleinträge bleiben „individuell“** ohne anteilige Berechnung; es ändert sich nichts, bis Sie einen Eintrag umstellen.
+- **Vor dem ersten echten Abrechnungslauf den Abrechnungsbeginn setzen.** Einmal übersprungene Zeiträume werden nach einer späteren Änderung des Stichtags nicht nachgeholt.
+- Das neue Recht `billing.settings` ist **keiner Rolle zugeordnet**, auch nicht „Abrechnung“. Wer das Vier-Augen-Prinzip schalten soll (z. B. der Vorstand), erhält eine eigene Rolle mit diesem Recht (Administrationshandbuch). Eine weitere Migration ergänzt die Rechnungen um die Person, die zuletzt neu berechnet hat.
 - Nach einer Umstellung auf „nach Geschäftsjahr“ wird die nächste Rechnung jeder Zuordnung, die nicht am Beginn eines Geschäftsjahres bzw. Rasterzeitraums liegt, bis zu dessen Ende anteilig berechnet. Vorher bitte den Beginn des Geschäftsjahres in sys → Organisation prüfen.
 
 ### Dokumentation
 
-- Festlegungen B-4, B-5 und B-7 in Entscheidungsvorlage 0.3 und OE-06; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
+- Festlegungen B-4, B-5, B-7, B-11 und B-15 sowie B-13/B-14 (Versand per E-Mail oder Druckliste, Überweisung mit GiroCode – Umsetzung 0.3.3) in Entscheidungsvorlage 0.3 und OE-06; Migrationsplan; Teil C: Versionshistorie bleibt auf der Seite Software-Info (C-1), Beispielexporte folgen später (C-2), ADR 0003 zu Rechnungs-PDF und E-Rechnung angenommen (C-3); Rollen und Rechte; Feinkonzept §1 und §3b; Benutzerhandbuch §8.1, §8.4, §8.5; Administrationshandbuch (Beginn des Geschäftsjahres); Datenmodell.
 
 ## [0.3.1] – 2026-12-21
 
