@@ -34,6 +34,12 @@ bereitgestellten Version gekennzeichnet, `INSTALLATION.md` korrigiert.
 CI auf GitHub ([Lauf 51013108455](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51013108455), Commit `f2c14c1`):
 **alle vier Jobs bestanden** (backend, frontend, e2e mit Compose-Stack über nginx, Sicherung und Wiederherstellung, images mit Trivy).
 
+**Erstinstallation beim Auftraggeber (22.12.2026, Angabe des Auftraggebers, nicht von der Entwicklung geprüft):**
+Version 0.3.5 mit `scripts/install.sh` auf dem Server des Vereins installiert; Anmeldung des Administrators,
+Anmeldung über das **echte Active Directory** und **Mailversand über den Mailserver des Vereins** funktionieren.
+Damit sind AD- und SMTP-Anbindung erstmals außerhalb der Simulation bestätigt. Es handelt sich um eine Test- und
+Abnahmeinstallation; die Anwendung ist nicht produktionsbereit.
+
 **Nicht geprüft:** Festschreiben und Versenden einer Rechnung über Erlöse im Browser (im E2E-Stack ist das
 Vier-Augen-Prinzip aus einem vorigen Test eingeschaltet; Festschreiben, PDF und Storno prüfen die API-Tests);
 steuerliche Richtigkeit der vom Verein hinterlegten Sätze und Hinweise (Verantwortung des Vereins, S-2); Darstellung
