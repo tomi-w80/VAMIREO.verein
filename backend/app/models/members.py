@@ -40,7 +40,8 @@ class Contact(Base):
     __table_args__ = (
         CheckConstraint(check_in("kind", CONTACT_KINDS), name="kind"),
         CheckConstraint("exit_date IS NULL OR entry_date IS NULL OR exit_date >= entry_date", name="exit_after_entry"),
-        CheckConstraint("einvoice_format IN ('xrechnung', 'zugferd')", name="einvoice_format"),
+        # „default“ = Vorgabe des Vereins (Abrechnungseinstellungen, 0.3.9, OE-22); leer = keine E-Rechnung
+        CheckConstraint("einvoice_format IN ('xrechnung', 'zugferd', 'default')", name="einvoice_format"),
         Index("uq_contacts_number", "number", unique=True, postgresql_where=text("number IS NOT NULL")),
         Index("ix_contacts_last_name", "last_name"),
     )

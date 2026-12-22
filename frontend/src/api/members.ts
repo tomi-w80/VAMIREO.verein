@@ -76,7 +76,8 @@ export interface MemberDetail {
   active_from: string | null;
   active_to: string | null;
   notes: string | null;
-  einvoice_format: "xrechnung" | "zugferd" | null;
+  /** „default“ = Vorgabe des Vereins (Abrechnungseinstellungen, OE-22) */
+  einvoice_format: "xrechnung" | "zugferd" | "default" | null;
   einvoice_buyer_reference: string | null;
   einvoice_email: string | null;
   custom_values: Record<string, string>;

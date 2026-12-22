@@ -300,10 +300,12 @@ test("Mitgliederliste und Mitgliedsmaske: Suche, Reiter, Speichern, Archivieren 
   await page.getByLabel("Nachname").fill("Neumitglied");
   await page.getByLabel("Vorname").fill("Nora");
   await page.getByLabel("Familienstatus").selectOption({ label: "verheiratet (2)" });
+  await expect(page.getByLabel("Format", { exact: true })).toHaveValue("default"); // OE-22: Vorgabe des Vereins
   await page.getByLabel("Nummer automatisch aus dem Nummernkreis vergeben").check();
   await page.getByRole("button", { name: "Anlegen" }).click();
   await expect(page.getByText("Nr. 100")).toBeVisible();
   await expect(page.getByLabel("Familienstatus")).toHaveValue("2");
+  await expect(page.getByLabel("Format", { exact: true })).toHaveValue("default");
   await axe(page, "Mitgliedsmaske neu");
   // Dunkler Modus
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
@@ -496,6 +498,7 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   const box = page.getByLabel("Vier-Augen-Prinzip bei der Freigabe");
   await expect(box).not.toBeChecked(); // Voreinstellung: aus
   await expect(page.getByLabel("Abrechnungsbeginn (Stichtag)")).toHaveValue(""); // B-15: Voreinstellung leer
+  await expect(page.getByLabel("Standardformat E-Rechnung")).toHaveValue("zugferd"); // OE-22: Voreinstellung
   await box.check();
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();

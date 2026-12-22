@@ -3,6 +3,23 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.9 – 22.12.2026
+
+**Anlass:** ZUGFeRD als Voreinstellung für Rechnungen über Erlöse (OE-22). Testdaten ausschließlich erfunden.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 453 bestanden (lokal) |
+| Davon neu | `test_club_default_format_applies_to_contacts_with_club_default`, `test_club_default_format_setting_via_api` |
+| Migration 0013 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (114 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 49 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 15 bestanden |
+| CI auf GitHub ([Lauf 51115877041](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51115877041)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
+
+**Nicht geprüft:** Update einer bestehenden Installation mit vorhandenen Kontakten auf dem System des Vereins
+(geprüft ist nur, dass die Migration den Kontakt nicht verändert, sondern nur den zusätzlichen Wert zulässt).
+
 ## Version 0.3.8 – 22.12.2026
 
 **Anlass:** E-Rechnung (XRechnung, ZUGFeRD) für Rechnungen über Erlöse (S-5, ADR 0003, AT-04). Testdaten ausschließlich
@@ -26,6 +43,9 @@ Backend erreichbar, Migration 0012, Sicherung und Wiederherstellung, Parallelbet
 Prüfwerkzeug. Der erste Lauf ([51090181821](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51090181821))
 war im Job e2e fehlgeschlagen: Das Backend-Image enthielt `httpx` nicht (nur Testabhängigkeit); behoben durch die
 Standardbibliothek.
+
+**Update beim Auftraggeber (22.12.2026, Angabe des Auftraggebers, nicht von der Entwicklung geprüft):** Update auf
+`v0.3.8` über den Tag mit `scripts/update.sh` erfolgreich, einschließlich des neuen Containers `einvoice-validator`.
 
 **Nicht geprüft:** PDF/A-3-Konformität des ZUGFeRD-PDF (keine Prüfung mit veraPDF, OE-21); Annahme der E-Rechnungen
 durch echte Empfänger oder Behördenportale; Eingang von E-Rechnungen (nicht umgesetzt).

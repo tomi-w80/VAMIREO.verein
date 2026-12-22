@@ -3,7 +3,7 @@
 name: ${COMPOSE_PROJECT_NAME:-vamireo-verein}
 
 x-backend: &backend
-  image: ${VEREIN_IMAGE_BACKEND:-vamireo-verein-backend:${VEREIN_VERSION:-0.3.8}}
+  image: ${VEREIN_IMAGE_BACKEND:-vamireo-verein-backend:${VEREIN_VERSION:-0.3.9}}
   build: { context: ., dockerfile: backend/Dockerfile }
   restart: unless-stopped
   environment: &backend-env
@@ -36,7 +36,7 @@ x-backend: &backend
 
 services:
   proxy:
-    image: ${VEREIN_IMAGE_PROXY:-vamireo-verein-proxy:${VEREIN_VERSION:-0.3.8}}
+    image: ${VEREIN_IMAGE_PROXY:-vamireo-verein-proxy:${VEREIN_VERSION:-0.3.9}}
     build: { context: ., dockerfile: frontend/Dockerfile }
     restart: unless-stopped
     environment:
@@ -186,7 +186,7 @@ services:
   # Prüfwerkzeug der KoSIT für E-Rechnungen (XRechnung, ZUGFeRD; 0.3.8, ADR 0003). Wird beim Bau mit geprüfter
   # Prüfsumme heruntergeladen; zur Laufzeit nur im internen Netz, ohne Internetzugang und ohne Weboberfläche.
   einvoice-validator:
-    image: ${VEREIN_IMAGE_EINVOICE_VALIDATOR:-vamireo-verein-einvoice-validator:${VEREIN_VERSION:-0.3.8}}
+    image: ${VEREIN_IMAGE_EINVOICE_VALIDATOR:-vamireo-verein-einvoice-validator:${VEREIN_VERSION:-0.3.9}}
     build: { context: ./deploy/einvoice-validator }
     restart: unless-stopped
     environment:

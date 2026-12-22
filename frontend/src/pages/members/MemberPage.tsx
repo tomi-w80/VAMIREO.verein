@@ -107,6 +107,8 @@ function toForm(m?: MemberDetail): Form {
   >;
   return {
     ...base,
+    // Neue Kontakte: Vorgabe des Vereins (OE-22); bestehende behalten ihre Angabe
+    einvoice_format: m ? (m.einvoice_format ?? "") : "default",
     kind: m?.kind ?? "person",
     is_member: m?.is_member ?? true,
     assign_number: false,
@@ -328,7 +330,9 @@ function MemberView({ id }: { id?: string }) {
             <h2 className="h4">E-Rechnung</h2>
             <p className="muted small">
               Vorgabe für Rechnungen über Erlöse an diesen Kontakt, z. B. an Unternehmen oder Behörden.
-              Beitragsrechnungen erhalten nie eine E-Rechnung.
+              „Vorgabe des Vereins“ übernimmt das Standardformat aus den Abrechnungseinstellungen
+              (voreingestellt ZUGFeRD); für Privatpersonen „Keine E-Rechnung“ wählen. Beitragsrechnungen
+              erhalten nie eine E-Rechnung.
             </p>
             <div className="grid-3">
               <SelectField
@@ -338,6 +342,7 @@ function MemberView({ id }: { id?: string }) {
                 error={err("einvoice_format")}
                 onChange={(v) => setForm({ ...form, einvoice_format: v })}
                 options={[
+                  { value: "default", label: "Vorgabe des Vereins" },
                   { value: "", label: "Keine E-Rechnung" },
                   { value: "xrechnung", label: "XRechnung (XML-Datei)" },
                   { value: "zugferd", label: "ZUGFeRD (XML im PDF)" },

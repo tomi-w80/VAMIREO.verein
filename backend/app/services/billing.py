@@ -29,7 +29,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, exists, func, select
@@ -738,6 +738,8 @@ class BillingSettings(BaseModel):
     four_eyes: bool = False
     #: Abrechnungsbeginn (B-15: Neubeginn ab Stichtag); früher beginnende Zeiträume bleiben bei WISO
     billing_start: date | None = None
+    #: Format der E-Rechnung für Kontakte mit „Vorgabe des Vereins“ (OE-22, 0.3.9); None = keine E-Rechnung
+    einvoice_default_format: Literal["zugferd", "xrechnung"] | None = "zugferd"
 
 
 class BillingSettingsIn(BillingSettings):
@@ -761,7 +763,11 @@ def save_settings(db: Session, body: BillingSettingsIn, actor: Actor) -> None:
     if (row.version if row else 0) != body.version:
         raise conflict()
     old = get_settings(db)
-    new = BillingSettings(four_eyes=body.four_eyes, billing_start=body.billing_start)
+    new = BillingSettings(
+        four_eyes=body.four_eyes,
+        billing_start=body.billing_start,
+        einvoice_default_format=body.einvoice_default_format,
+    )
     if row is None:
         db.add(Setting(key=_SETTINGS_KEY, value=new.model_dump(mode="json"), updated_by=actor.user_id))
     else:
@@ -775,6 +781,7 @@ def save_settings(db: Session, body: BillingSettingsIn, actor: Actor) -> None:
             details={
                 "four_eyes": new.four_eyes,
                 "billing_start": new.billing_start.isoformat() if new.billing_start else None,
+                "einvoice_default_format": new.einvoice_default_format,
             },
         )
 
