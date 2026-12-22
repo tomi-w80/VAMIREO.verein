@@ -19,6 +19,9 @@ nur für Spaltennamen und Formate verwendet, nicht als Testdatum.
 | Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **49 Unit-Tests** | |
 | End-to-End mit axe | `playwright test` | **15 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Import Mitgliederliste mit Kategorie-Zuordnung, Reiter Funktionen und Bankverbindung mit IBAN-Abruf, Seite Funktionen, Filter „Funktion (heute)“ |
 
+CI auf GitHub ([Lauf 51073910864](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51073910864), Commit `706731b`):
+**alle vier Jobs bestanden** (backend, frontend, e2e mit Docker-Compose-Stack über nginx und Migration 0011, images mit Trivy).
+
 **Nicht geprüft:** Import einer echten Mitgliederliste des Vereins (nur auf dem System des Vereins zulässig,
 V-X-04); Excel-Dateien in Windows-1252 außer über den Unit-Test der Kodierung; große Dateien über 1.000 Zeilen.
 
