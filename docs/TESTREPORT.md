@@ -19,7 +19,13 @@ Bankdokumentationen). Geprüft gegen das **echte** Prüfwerkzeug der KoSIT 1.6.3
 | End-to-End mit axe | `playwright test` | **15 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: E-Rechnung im Rechnungsdialog, Abschnitt E-Rechnung in der Mitgliedsmaske (axe) |
 | Image Prüfwerkzeug | `docker build deploy/einvoice-validator`, Start schreibgeschützt ohne Capabilities | gebaut, `healthy`; gültige Datei 200, ungültige 406, Weboberfläche abgeschaltet (405) | lokal mit Basis-Image `mcr.microsoft.com/openjdk/jdk:21-ubuntu` (Docker Hub hier gedrosselt); das Standard-Image `eclipse-temurin:21-jre-noble` baut erst die CI |
 
-CI auf GitHub: steht noch aus (wird nachgetragen).
+CI auf GitHub ([Lauf 51092584700](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51092584700), Commit `46177f3`):
+**alle vier Jobs bestanden** – backend (451 Tests gegen das Prüfwerkzeug-Image aus `deploy/einvoice-validator` auf
+Basis `eclipse-temurin:21-jre-noble`), frontend, e2e mit Docker-Compose-Stack über nginx (Prüfwerkzeug im Stack vom
+Backend erreichbar, Migration 0012, Sicherung und Wiederherstellung, Parallelbetrieb), images mit Trivy auch für das
+Prüfwerkzeug. Der erste Lauf ([51090181821](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51090181821))
+war im Job e2e fehlgeschlagen: Das Backend-Image enthielt `httpx` nicht (nur Testabhängigkeit); behoben durch die
+Standardbibliothek.
 
 **Nicht geprüft:** PDF/A-3-Konformität des ZUGFeRD-PDF (keine Prüfung mit veraPDF, OE-21); Annahme der E-Rechnungen
 durch echte Empfänger oder Behördenportale; Eingang von E-Rechnungen (nicht umgesetzt).
