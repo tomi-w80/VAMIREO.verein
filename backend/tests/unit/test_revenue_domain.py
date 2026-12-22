@@ -61,4 +61,4 @@ def test_labels() -> None:
     assert dom.format_rate(D("19.00")) == "19 %"
     assert dom.format_rate(D("5.50")) == "5,5 %"
     assert dom.tax_label("S", D("7.00")) == "7 % USt."
-    assert dom.tax_label("E", D("0")) == "steuerbefreit"
+    assert dom.tax_label("E", D("0")) == "steuerfrei (0 %)"

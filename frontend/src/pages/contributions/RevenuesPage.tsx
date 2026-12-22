@@ -145,11 +145,13 @@ function RevenueItemDialog({ item, onClose }: { item: RevenueItem | null; onClos
     description: item?.description ?? "",
     unit: item?.unit ?? "",
     unit_price: euroInput(item?.unit_price),
-    tax_category: (item?.tax_category ?? "S") as TaxCategory,
+    // Neue Erlöse ohne Vorauswahl: Der Verein entscheidet bewusst, ob steuerpflichtig oder steuerfrei
+    tax_category: (item?.tax_category ?? "") as TaxCategory | "",
     tax_rate: item && item.tax_category === "S" ? item.tax_rate.replace(".", ",").replace(/,00$/, "") : "19",
     tax_note: item?.tax_note ?? "",
     active: item?.active ?? true,
   });
+  const [missingCategory, setMissingCategory] = useState(false);
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm({ ...form, [k]: v });
   const save = useAction((body: RevenueItemIn) => {
     return item
@@ -158,6 +160,11 @@ function RevenueItemDialog({ item, onClose }: { item: RevenueItem | null; onClos
   }, INVALIDATE);
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!form.tax_category) {
+      setMissingCategory(true);
+      return;
+    }
+    setMissingCategory(false);
     const body: RevenueItemIn = {
       name: form.name,
       description: form.description || null,
@@ -229,14 +236,21 @@ function RevenueItemDialog({ item, onClose }: { item: RevenueItem | null; onClos
           />
         </div>
         <SelectField
-          label="Steuerliche Behandlung"
+          label="Umsatzsteuer"
           value={form.tax_category}
           onChange={set("tax_category")}
-          options={Object.entries(TAX_CATEGORY_LABELS).map(([value, label]) => ({ value, label }))}
-          error={err("tax_category")}
+          options={[
+            { value: "", label: "Bitte wählen" },
+            ...Object.entries(TAX_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+          ]}
+          error={
+            missingCategory
+              ? "Bitte wählen, ob der Erlös steuerpflichtig oder steuerfrei ist."
+              : err("tax_category")
+          }
           required
         />
-        {form.tax_category === "S" ? (
+        {form.tax_category === "" ? null : form.tax_category === "S" ? (
           <Field
             label="Steuersatz in %"
             hint="z. B. 19 oder 7"
@@ -247,22 +261,29 @@ function RevenueItemDialog({ item, onClose }: { item: RevenueItem | null; onClos
             required
           />
         ) : (
-          <Field
-            label="Hinweis auf der Rechnung"
-            hint="z. B. „Steuerfrei nach § 4 Nr. 22 UStG“ oder „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“"
-            value={form.tax_note}
-            onChange={(e) => set("tax_note")(e.target.value)}
-            error={err("tax_note")}
-            required
-            maxLength={300}
-          />
+          <>
+            <p className="small">
+              Umsatzsteuer: <strong>0 %</strong>. Auf der Rechnung erscheint kein Steuerbetrag, nur der
+              Hinweis.
+            </p>
+            <Field
+              label="Hinweis auf der Rechnung"
+              hint="z. B. „Steuerfrei nach § 4 Nr. 22 UStG“ oder „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“"
+              value={form.tax_note}
+              onChange={(e) => set("tax_note")(e.target.value)}
+              error={err("tax_note")}
+              required
+              maxLength={300}
+            />
+          </>
         )}
         <label className="check">
           <input type="checkbox" checked={form.active} onChange={(e) => set("active")(e.target.checked)} />
           <span>Aktiv (für neue Rechnungen auswählbar)</span>
         </label>
         <p className="small muted">
-          Die steuerliche Behandlung legt der Verein fest. Im Zweifel bitte mit der Steuerberatung klären.
+          Ist der Verein nicht umsatzsteuerpflichtig, wählen Sie „Steuerfrei – 0 %“. Die steuerliche
+          Behandlung legt der Verein fest; im Zweifel bitte mit der Steuerberatung klären.
         </p>
       </form>
     </Dialog>

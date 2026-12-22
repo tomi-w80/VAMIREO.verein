@@ -338,7 +338,7 @@ Seit 0.3.5 (Festlegungen S-1 und S-2 vom 21.12.2026). Neben den Beitragsrechnung
 | Beschreibung | optional, zweite Zeile unter der Bezeichnung |
 | Einzelpreis netto | Preis ohne Umsatzsteuer, höchstens zwei Nachkommastellen; die Liste zeigt zusätzlich den Bruttopreis |
 | Mengeneinheit | optional, z. B. Stunde, Tag, Teilnahme |
-| Steuerliche Behandlung | **Umsatzsteuer** mit Steuersatz in Prozent (z. B. 19 oder 7), **steuerbefreit** oder **nicht steuerbar**; bei den beiden letzten ist ein **Hinweis** Pflicht, der auf der Rechnung erscheint (z. B. „Steuerfrei nach § 4 Nr. 22 UStG“ oder „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“) |
+| Umsatzsteuer | ohne Vorauswahl, bitte bewusst wählen: **Steuerpflichtig** mit Steuersatz in Prozent (z. B. 19 oder 7), **Steuerfrei – 0 %** (z. B. Verein ist Kleinunternehmer nach § 19 UStG oder die Leistung ist befreit) oder **Nicht steuerbar – 0 %** (z. B. kein Leistungsaustausch). Bei 0 % ist ein **Hinweis** Pflicht, der auf der Rechnung erscheint (z. B. „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ oder „Steuerfrei nach § 4 Nr. 22 UStG“); einen Steuerbetrag gibt es dann nicht. **Ist der Verein nicht umsatzsteuerpflichtig, wählen Sie bei allen Erlösen „Steuerfrei – 0 %“.** |
 | Aktiv | nur aktive Erlöse lassen sich neuen Rechnungen hinzufügen |
 
 Die steuerliche Behandlung legt **der Verein** fest; die Anwendung entscheidet nichts selbst und schlägt nichts vor. Im Zweifel bitte mit der Steuerberatung klären. Rechnungen übernehmen Preis und Steuerangaben als Kopie; spätere Änderungen am Erlös wirken nur auf neue Rechnungen und auf Entwürfe, die danach bearbeitet werden. Ein Erlös, der in einer Rechnung vorkommt, lässt sich nicht mehr löschen, nur deaktivieren.

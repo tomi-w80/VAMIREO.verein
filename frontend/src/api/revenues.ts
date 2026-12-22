@@ -3,10 +3,11 @@
 
 export type TaxCategory = "S" | "E" | "O";
 
+/** Auswahl im Dialog „Erlös“: steuerpflichtig mit Satz oder steuerfrei bzw. nicht steuerbar mit 0 %. */
 export const TAX_CATEGORY_LABELS: Record<TaxCategory, string> = {
-  S: "Umsatzsteuer",
-  E: "Steuerbefreit (mit Hinweis)",
-  O: "Nicht steuerbar (mit Hinweis)",
+  S: "Steuerpflichtig – mit Umsatzsteuer (Steuersatz angeben)",
+  E: "Steuerfrei – 0 % Umsatzsteuer (z. B. Kleinunternehmer nach § 19 UStG, Steuerbefreiung)",
+  O: "Nicht steuerbar – 0 % Umsatzsteuer (z. B. kein Leistungsaustausch)",
 };
 
 export interface RevenueItem {
@@ -19,7 +20,7 @@ export interface RevenueItem {
   tax_category: TaxCategory;
   tax_rate: string;
   tax_note: string | null;
-  /** z. B. „19 % USt.“ oder „steuerbefreit“ */
+  /** z. B. „19 % USt.“ oder „steuerfrei (0 %)“ */
   tax_label: string;
   /** Einzelpreis inkl. Umsatzsteuer (nur Anzeige) */
   gross_price: string;

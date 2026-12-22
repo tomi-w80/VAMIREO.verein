@@ -24,8 +24,8 @@ TaxCategory = Literal["S", "E", "O"]
 TAX_CATEGORIES: tuple[str, ...] = ("S", "E", "O")
 TAX_CATEGORY_LABELS = {
     "S": "Umsatzsteuer",
-    "E": "steuerbefreit",
-    "O": "nicht steuerbar",
+    "E": "steuerfrei (0 %)",
+    "O": "nicht steuerbar (0 %)",
 }
 CENT = Decimal("0.01")
 HUNDRED = Decimal(100)

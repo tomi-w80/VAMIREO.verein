@@ -2,9 +2,9 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.1.0 (Phase 0.1 – Grundausstattung) |
-| Stand | 21.12.2026 |
-| Status | Grundinstallation für Test- und Abnahmeumgebungen. **Nicht für den Produktivbetrieb freigegeben.** Skripte für Update, Backup, Wiederherstellung und Deinstallation folgen in Phase 0.2 (TA-B05). |
+| Version | 0.3.5 |
+| Stand | 22.12.2026 |
+| Status | Installation für Test- und Abnahmeumgebungen. **Nicht für den Produktivbetrieb freigegeben.** Skripte für Installation, Update, Sicherung, Wiederherstellung und Deinstallation: `scripts/` (TA-B05). |
 
 ## 1. Voraussetzungen
 
@@ -64,13 +64,15 @@ In `.env` anpassen:
 | Variable | Bedeutung | Standard |
 |---|---|---|
 | `COMPOSE_PROJECT_NAME` | Projektname, Präfix für Container, Netzwerke, Volumes | `vamireo-verein` |
-| `RECRUITING_HTTP_BIND` / `RECRUITING_HTTP_PORT` | Adresse und Port, auf dem der externe Reverse-Proxy die Anwendung erreicht | `127.0.0.1` / `8490` |
-| `RECRUITING_TRUSTED_PROXIES` | IP/CIDR des externen Reverse-Proxys; nur von dort wird `X-Forwarded-For` übernommen | `127.0.0.1/32` |
-| `RECRUITING_SECRETS_DIR` | Verzeichnis mit den Secrets (außerhalb des Repositorys empfohlen) | `./secrets` |
-| `RECRUITING_SESSION_COOKIE_SECURE` | Sitzungs-Cookie nur über HTTPS. In Produktion zwingend `true`; die Anwendung startet sonst nicht. | `true` |
-| `RECRUITING_API_DOCS_ENABLED` | OpenAPI-Beschreibung für Berechtigte unter `/api/internal/v1/openapi.json` | `false` |
-| `RECRUITING_*_CPUS`, `RECRUITING_*_MEMORY` | Ressourcenlimits je Dienst | siehe `.env.example` |
-| `RECRUITING_CLAMAV_NO_FRESHCLAMD` | `true` schaltet die Signaturaktualisierung ab (nur sinnvoll, wenn die Signaturen anderweitig in das Volume `clamav_db` gelangen) | `false` |
+| `VEREIN_HTTP_BIND` / `VEREIN_HTTP_PORT` | Adresse und Port, auf dem der externe Reverse-Proxy die Anwendung erreicht | `127.0.0.1` / `8490` |
+| `VEREIN_TRUSTED_PROXIES` | IP/CIDR des externen Reverse-Proxys; nur von dort wird `X-Forwarded-For` übernommen | `127.0.0.1/32` |
+| `VEREIN_SECRETS_DIR` | Verzeichnis mit den Secrets (außerhalb des Repositorys empfohlen) | `./secrets` |
+| `VEREIN_SESSION_COOKIE_SECURE` | Sitzungs-Cookie nur über HTTPS. In Produktion zwingend `true`; die Anwendung startet sonst nicht. | `true` |
+| `VEREIN_API_DOCS_ENABLED` | OpenAPI-Beschreibung für Berechtigte unter `/api/internal/v1/openapi.json` | `false` |
+| `VEREIN_*_CPUS`, `VEREIN_*_MEMORY` | Ressourcenlimits je Dienst | siehe `.env.example` |
+| `VEREIN_BACKUP_KEEP_DAYS` | Aufbewahrung der Datensicherungen in Tagen (§5.1; `0` = nie löschen) | `30` |
+| `VEREIN_VERSION` | Kennzeichnung der Images; die Skripte setzen sie automatisch aus der Datei `VERSION` | aktuelle Version |
+| `VEREIN_CLAMAV_NO_FRESHCLAMD` | `true` schaltet die Signaturaktualisierung ab (nur sinnvoll, wenn die Signaturen anderweitig in das Volume `clamav_db` gelangen) | `false` |
 
 `.env` enthält keine Passwörter. Passwörter und Schlüssel liegen ausschließlich im Secrets-Verzeichnis.
 
@@ -103,11 +105,11 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.3.4 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.3.5 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.3.4 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.3.5 .
 ```
 
 Kontrolle:
@@ -128,9 +130,11 @@ Alle Dienste müssen `healthy` sein (`migrate` endet mit `exited (0)`). Die Bere
 docker compose exec backend verein-cli create-admin --username admin --first-name Vorname --last-name Nachname
 ```
 
-Das Passwort wird verdeckt abgefragt (mindestens 12 Zeichen, darf den Benutzernamen nicht enthalten). Der Befehl verweigert die Ausführung, wenn bereits ein Administrator existiert. Bei der ersten Anmeldung muss der Administrator die Zwei-Faktor-Anmeldung (TOTP) einrichten und erhält einmalig verwendbare Wiederherstellungscodes.
+Das Passwort wird verdeckt abgefragt (mindestens 12 Zeichen, darf den Benutzernamen nicht enthalten). Der Befehl verweigert die Ausführung, wenn bereits ein Administrator existiert. Bei der ersten Anmeldung (Schaltfläche „Lokales Konto“) muss der Administrator die Zwei-Faktor-Anmeldung (TOTP, z. B. mit einer Authenticator-App) einrichten und erhält einmalig verwendbare Wiederherstellungscodes, die er sicher aufbewahrt.
 
-Die Administratorrolle enthält **keine** fachlichen Rechte. Fachliche Rollen (Mitglieder, Beiträge, Finanzen) kommen mit den jeweiligen Phasen hinzu (siehe `ROLLEN_RECHTE.md`).
+Die Administratorrolle enthält **keine** fachlichen Rechte und kann sich keine geben. Für die fachliche Arbeit legt der Administrator unter sys → Benutzer ein **eigenes Konto** an (lokal oder aus dem AD) und weist ihm die Rollen zu, z. B. „Mitgliederverwaltung“, „Beitragsverwaltung“ und „Abrechnung“ (Begründung erforderlich; siehe `ADMINISTRATION.md` und `ROLLEN_RECHTE.md`).
+
+**Anmeldung nur über HTTPS:** Im Betrieb (`VEREIN_ENVIRONMENT=production`) ist das Sitzungs-Cookie auf HTTPS beschränkt; über `http://<Server-IP>:8490` ist keine Anmeldung möglich. Zugang über den externen Reverse-Proxy mit TLS (§3.5). Für eine erste Prüfung ohne Reverse-Proxy genügt ein SSH-Tunnel, weil Browser `localhost` als sicher behandeln: `ssh -L 8490:127.0.0.1:8490 <benutzer>@<server>` und dann im eigenen Browser `http://localhost:8490/app/` öffnen.
 
 ### 3.5 Externer Reverse-Proxy
 
@@ -249,5 +253,5 @@ Das Test-AD ist ein Samba-Container mit fiktiven Konten und einer eigenen Test-C
 
 ## 7. Noch nicht enthalten (folgt laut Entwicklungsplan)
 
-- Fachliche Funktionen ab Phase 0.3 (Beiträge und Rechnungen) bzw. 0.4 (Banken).
+- E-Rechnung (0.3.6), Banken und Finanzen (ab Phase 0.4), Mitgliederportal.
 - Keine Verbindung zu Banken: Die Architektur nach ADR 0001 ist freigegeben; die Anbindung folgt in Phase 0.4, Echtbanktests nur nach gesonderter Freigabe.

@@ -164,7 +164,7 @@ def test_draft_totals_lines_and_edit(db, staff, fixed_today):  # noqa: ANN001, F
     ]
     assert [(g["label"], g["net"], g["tax"]) for g in inv["tax_groups"]] == [
         ("19 % USt.", "80.00", "15.20"),
-        ("steuerbefreit", "50.00", "0.00"),
+        ("steuerfrei (0 %)", "50.00", "0.00"),
     ]
     assert inv["period_start"] == inv["period_end"] == "2027-01-15"
     assert inv["contribution_type_name"] == "Raummiete (+1)"
@@ -331,3 +331,17 @@ def test_member_tab_lists_revenue_invoices(staff):  # noqa: ANN001, F811
     inv, _, _, customer = _standard(staff)
     r = staff.client.get(f"{API}/members/{customer['id']}")
     assert r.status_code == 200 and [i["id"] for i in r.json()] == [inv["id"]]
+
+
+def test_club_without_vat_invoice_with_zero_percent_only(db, staff, fixed_today):  # noqa: ANN001, F811
+    """Verein nicht umsatzsteuerpflichtig (Vorgabe vom 22.12.2026): nur Positionen mit 0 %, kein Steuerbetrag."""
+    _org(db, name="Beispielverein e. V.", tax_number=TAX_NUMBER)
+    note = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."
+    room = _item(staff, "Raummiete", "40.00", "E", "0", note, unit="Stunde")
+    assert room["tax_label"] == "steuerfrei (0 %)" and room["gross_price"] == "40.00"
+    inv = _draft(staff, _customer(staff), [{"revenue_item_id": room["id"], "quantity": "3"}])
+    assert (inv["base_amount"], inv["tax_total"], inv["total"]) == ("120.00", "0.00", "120.00")
+    out = _finalize(staff, _approve(staff, inv)).json()
+    content = _text(staff.client.get(f"{API}/invoices/{out['id']}/pdf").content)
+    assert "120,00 €" in content and note in content
+    assert "Summe netto" not in content and "USt. auf" not in content

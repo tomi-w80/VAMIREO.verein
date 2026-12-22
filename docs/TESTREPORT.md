@@ -19,6 +19,18 @@ Anschriften, Steuernummer `000/000/00000`, USt-IdNr. `DE000000000`, Beispiel-IBA
 CI auf GitHub ([Lauf 51009179487](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51009179487), Commit `4bde156`):
 **alle vier Jobs bestanden** (backend, frontend, e2e mit Docker-Compose-Stack über nginx und Migration 0010, images mit Trivy).
 
+**Nachtrag vom 22.12.2026 (Vorgabe des Vereins: 0 % muss möglich sein; Vorbereitung der Erstinstallation):** Wahl der
+Umsatzsteuer je Erlös ohne Vorauswahl (steuerpflichtig oder steuerfrei/nicht steuerbar mit 0 %), Images immer mit der
+bereitgestellten Version gekennzeichnet, `INSTALLATION.md` korrigiert.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **417 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: Rechnung nur mit 0 % (kein Steuerbetrag, Hinweis im PDF), Gleichstand der Versionsangaben |
+| Lint / Typen | `ruff check .`, `mypy app`, `npm run lint`, `tsc -b` | bestanden | |
+| Frontend | `vitest run`, `vite build` | **49 bestanden** | |
+| End-to-End mit axe | `playwright test` | **14 bestanden** | neu: Erlös ohne Vorauswahl abgewiesen, Auswahl „Steuerfrei – 0 %“ |
+| Compose-Konfiguration | `docker compose -f compose.yaml config` nach `scripts/lib.sh` | Images `vamireo-verein-backend:0.3.5`, `vamireo-verein-proxy:0.3.5` | |
+
 **Nicht geprüft:** Festschreiben und Versenden einer Rechnung über Erlöse im Browser (im E2E-Stack ist das
 Vier-Augen-Prinzip aus einem vorigen Test eingeschaltet; Festschreiben, PDF und Storno prüfen die API-Tests);
 steuerliche Richtigkeit der vom Verein hinterlegten Sätze und Hinweise (Verantwortung des Vereins, S-2); Darstellung

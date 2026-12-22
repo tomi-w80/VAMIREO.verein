@@ -649,6 +649,11 @@ test("Erlöse und Rechnung von Hand: Erlös anlegen, Entwurf mit Steuerausweis, 
   await dlg.getByLabel("Bezeichnung", { exact: true }).fill("Raummiete");
   await dlg.getByLabel("Einzelpreis netto in €").fill("40,00");
   await dlg.getByLabel("Mengeneinheit (optional)").fill("Stunde");
+  // Ohne Vorauswahl: steuerpflichtig oder steuerfrei muss bewusst gewählt werden
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg.getByText("Bitte wählen, ob der Erlös steuerpflichtig oder steuerfrei ist.")).toBeVisible();
+  await dlg.getByLabel("Umsatzsteuer").selectOption("S");
+  await dlg.getByLabel("Steuersatz in %").fill("19");
   await axe(page, "Erlös anlegen");
   await dlg.getByRole("button", { name: "Speichern" }).click();
   await expect(dlg).toBeHidden();
@@ -657,7 +662,8 @@ test("Erlöse und Rechnung von Hand: Erlös anlegen, Entwurf mit Steuerausweis, 
   dlg = page.getByRole("dialog", { name: "Neuer Erlös" });
   await dlg.getByLabel("Bezeichnung", { exact: true }).fill("Kursgebühr");
   await dlg.getByLabel("Einzelpreis netto in €").fill("50");
-  await dlg.getByLabel("Steuerliche Behandlung").selectOption("E");
+  await dlg.getByLabel("Umsatzsteuer").selectOption("E");
+  await expect(dlg.getByText("Umsatzsteuer: 0 %")).toBeVisible();
   await dlg.getByRole("button", { name: "Speichern" }).click();
   await expect(dlg.getByText("Die steuerlichen Angaben sind unvollständig.")).toBeVisible();
   await dlg.getByLabel("Hinweis auf der Rechnung").fill("Steuerfrei nach § 4 Nr. 22 UStG");
@@ -666,7 +672,7 @@ test("Erlöse und Rechnung von Hand: Erlös anlegen, Entwurf mit Steuerausweis, 
   const room = page.getByRole("row", { name: /Raummiete/ });
   await expect(room).toContainText("19 % USt.");
   await expect(room).toContainText("47,60 €");
-  await expect(page.getByRole("row", { name: /Kursgebühr/ })).toContainText("steuerbefreit");
+  await expect(page.getByRole("row", { name: /Kursgebühr/ })).toContainText("steuerfrei (0 %)");
   await axe(page, "Erlöse");
 
   // Rechnung von Hand

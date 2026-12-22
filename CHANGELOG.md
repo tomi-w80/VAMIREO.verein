@@ -9,7 +9,7 @@ Sechster Schritt der Phase 0.3 nach den Festlegungen S-1 und S-2: **Erlöse, die
 
 ### Neu
 
-- **Erlöse** (verein → Beiträge → Erlöse; neues Recht `revenues.write`): Bezeichnung, Beschreibung, Mengeneinheit, Einzelpreis **netto** und steuerliche Behandlung – Umsatzsteuer mit Satz, steuerbefreit oder nicht steuerbar mit Pflichthinweis für die Rechnung. Die Liste zeigt zusätzlich den Bruttopreis. Keine Umsatzsteuerautomatik: Die Anwendung bietet nur an, was der Verein hinterlegt. Verwendete Erlöse lassen sich nur deaktivieren, nicht löschen.
+- **Erlöse** (verein → Beiträge → Erlöse; neues Recht `revenues.write`): Bezeichnung, Beschreibung, Mengeneinheit, Einzelpreis **netto** und die Wahl der Umsatzsteuer ohne Vorauswahl – **steuerpflichtig** mit Satz oder **steuerfrei bzw. nicht steuerbar mit 0 %** und Pflichthinweis für die Rechnung (für Vereine, die nicht umsatzsteuerpflichtig sind). Die Liste zeigt zusätzlich den Bruttopreis. Keine Umsatzsteuerautomatik: Die Anwendung bietet nur an, was der Verein hinterlegt. Verwendete Erlöse lassen sich nur deaktivieren, nicht löschen.
 - **Neue Rechnung** (verein → Beiträge → Rechnungen; Recht `billing.prepare`): an Mitglieder und Kontakte, auch Firmen ohne Mitgliedschaft, mit Leistungsdatum bzw. -zeitraum, Zahlungsart, Positionen aus den Erlösen (Menge, Bezeichnung und Preis je Rechnung änderbar), Betreff, Einleitung, Zahlungshinweis und Schluss mit Platzhaltern. Vorschau von Summe netto, Umsatzsteuer je Satz und Gesamtbetrag.
 - **Rechenregel** nach EN 16931: Position = Menge × Preis auf Cent gerundet; Umsatzsteuer je Steuersatz einmal aus der Summe gerundet.
 - **Entwürfe bearbeiten** statt neu berechnen; das Vier-Augen-Prinzip gilt auch hier.
@@ -28,6 +28,7 @@ Sechster Schritt der Phase 0.3 nach den Festlegungen S-1 und S-2: **Erlöse, die
 - Das neue Recht `revenues.write` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt es in der Rolle „Abrechnung“ oder einer eigenen Rolle. Rechnungen über Erlöse anlegen darf bereits, wer `billing.prepare` hat.
 - Für Rechnungen über Erlöse vor dem ersten Festschreiben die Steuernummer oder USt-IdNr. unter sys → Organisation eintragen.
 - Die Umsetzungsfestlegungen R-1 bis R-6 (u. a. Nettopreise) stehen in `docs/ENTSCHEIDUNGSVORLAGE_0.3.md` zur Bestätigung.
+- Die Images werden jetzt immer mit der bereitgestellten Version gekennzeichnet (`scripts/*.sh` setzen `VEREIN_VERSION` aus der Datei `VERSION`); `.env.example` und `compose.yaml` nannten noch 0.3.2. `docs/INSTALLATION.md` nennt die Einstellungen jetzt mit ihren richtigen Namen (`VEREIN_…`) und erklärt die Anmeldung über HTTPS bzw. SSH-Tunnel.
 
 ## [0.3.4] – 2026-12-22
 
