@@ -26,6 +26,7 @@ Fünfter Schritt der Phase 0.3 nach der Festlegung B-13: **Versand von Rechnunge
 
 - Migration 0009 legt `invoice_deliveries` (Versandhistorie, nie löschbar) und `email_attachments` (unveränderlich) an, jeweils mit Schutz-Trigger. Bestehende Rechnungen gelten danach als **noch nicht versendet**; bitte vor dem ersten Sammelversand mit dem Filter „Zu versenden“ prüfen, ob darunter Rechnungen sind, die bereits auf anderem Weg hinausgingen.
 - Das neue Recht `invoices.send` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt das Recht in der Rolle „Abrechnung“ oder in einer eigenen Rolle.
+- Die automatische Schwachstellenprüfung der Abhängigkeiten nimmt genau eine Lücke in Pillow aus (GHSA-rr9w-vmjp-9cg9, `ImageMath`), für die es noch keine behobene Version gibt; die Funktion wird nicht genutzt. Vom Auftraggeber bestätigt (OE-19); die Ausnahme entfällt, sobald eine behobene Version erscheint.
 - Für den Versand per E-Mail muss sys → E-Mail-Versand eingerichtet sein; der Hintergrunddienst bereitet Sammelversände vor (neue Aufgabe, minütlich). Die neuen E-Mail-Vorlagen werden beim Update angelegt und lassen sich vor dem ersten Versand anpassen.
 
 ## [0.3.3] – 2026-12-21

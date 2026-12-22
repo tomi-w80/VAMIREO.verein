@@ -22,7 +22,7 @@ Commit `447e53d`): frontend **bestanden**; backend mit Lint, Typprüfung und **3
 Schwachstellenprüfung `pip-audit` schlug an: Pillow 13.0.0 (Abhängigkeit von WeasyPrint) hat die seit 0.3.3 neu
 veröffentlichte Lücke GHSA-rr9w-vmjp-9cg9 (`ImageMath`), für die es noch keine behobene Version gibt. e2e und images
 liefen deshalb nicht. `ImageMath` wird weder von der Anwendung noch von WeasyPrint aufgerufen, und Bilder werden nur
-als PNG, JPEG oder WebP angenommen; daher eine Ausnahme nur für diese Kennung (OE-19, Bestätigung offen). CI danach
+als PNG, JPEG oder WebP angenommen; daher eine Ausnahme nur für diese Kennung (OE-19, vom Auftraggeber am 22.12.2026 bestätigt). CI danach
 ([Lauf 50995144171](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50995144171), Commit `7752a3c`): backend,
 frontend, e2e (Docker-Compose-Stack über nginx mit Migration 0009, Versand über die Druckliste) und images (Trivy)
 **bestanden**.
