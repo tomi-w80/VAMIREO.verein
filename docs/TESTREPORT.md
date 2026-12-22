@@ -27,6 +27,9 @@ Prüfwerkzeug. Der erste Lauf ([51090181821](https://github.com/tomi-w80/VAMIREO
 war im Job e2e fehlgeschlagen: Das Backend-Image enthielt `httpx` nicht (nur Testabhängigkeit); behoben durch die
 Standardbibliothek.
 
+**Update beim Auftraggeber (22.12.2026, Angabe des Auftraggebers, nicht von der Entwicklung geprüft):** Update auf
+`v0.3.8` über den Tag mit `scripts/update.sh` erfolgreich, einschließlich des neuen Containers `einvoice-validator`.
+
 **Nicht geprüft:** PDF/A-3-Konformität des ZUGFeRD-PDF (keine Prüfung mit veraPDF, OE-21); Annahme der E-Rechnungen
 durch echte Empfänger oder Behördenportale; Eingang von E-Rechnungen (nicht umgesetzt).
 
