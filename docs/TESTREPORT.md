@@ -31,6 +31,9 @@ bereitgestellten Version gekennzeichnet, `INSTALLATION.md` korrigiert.
 | End-to-End mit axe | `playwright test` | **14 bestanden** | neu: Erlös ohne Vorauswahl abgewiesen, Auswahl „Steuerfrei – 0 %“ |
 | Compose-Konfiguration | `docker compose -f compose.yaml config` nach `scripts/lib.sh` | Images `vamireo-verein-backend:0.3.5`, `vamireo-verein-proxy:0.3.5` | |
 
+CI auf GitHub ([Lauf 51013108455](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51013108455), Commit `f2c14c1`):
+**alle vier Jobs bestanden** (backend, frontend, e2e mit Compose-Stack über nginx, Sicherung und Wiederherstellung, images mit Trivy).
+
 **Nicht geprüft:** Festschreiben und Versenden einer Rechnung über Erlöse im Browser (im E2E-Stack ist das
 Vier-Augen-Prinzip aus einem vorigen Test eingeschaltet; Festschreiben, PDF und Storno prüfen die API-Tests);
 steuerliche Richtigkeit der vom Verein hinterlegten Sätze und Hinweise (Verantwortung des Vereins, S-2); Darstellung
