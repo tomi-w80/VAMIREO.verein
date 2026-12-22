@@ -15,7 +15,7 @@ Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tes
 | ruff, ruff format, mypy (114 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 49 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 15 bestanden |
-| CI auf GitHub | wird nachgetragen |
+| CI auf GitHub ([Lauf 51115877041](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51115877041)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Nicht geprüft:** Update einer bestehenden Installation mit vorhandenen Kontakten auf dem System des Vereins
 (geprüft ist nur, dass die Migration den Kontakt nicht verändert, sondern nur den zusätzlichen Wert zulässt).
