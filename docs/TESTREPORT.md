@@ -17,7 +17,13 @@ E-Mails gehen nur an den lokalen SMTP-Testserver der Testsuite (**Simulation**).
 | Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **42 Unit-Tests** | |
 | End-to-End mit axe | `playwright test` | **13 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; erweitert: Versand über die Druckliste, Sammel-PDF, als versendet markieren, Storno versenden |
 
-**CI auf GitHub:** Ergebnis wird nach dem Lauf nachgetragen.
+**CI auf GitHub:** Der erste Lauf ([50993379701](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/50993379701),
+Commit `447e53d`): frontend **bestanden**; backend mit Lint, Typprüfung und **350 bestandenen Tests**, aber die
+Schwachstellenprüfung `pip-audit` schlug an: Pillow 13.0.0 (Abhängigkeit von WeasyPrint) hat die seit 0.3.3 neu
+veröffentlichte Lücke GHSA-rr9w-vmjp-9cg9 (`ImageMath`), für die es noch keine behobene Version gibt. e2e und images
+liefen deshalb nicht. `ImageMath` wird weder von der Anwendung noch von WeasyPrint aufgerufen, und Bilder werden nur
+als PNG, JPEG oder WebP angenommen; daher eine Ausnahme nur für diese Kennung (OE-19, Bestätigung offen). Ergebnis
+des nächsten Laufs wird nachgetragen.
 
 **Nicht geprüft:** Versand über einen echten Mailserver des Vereins (nur SMTP-Testserver); Darstellung der E-Mail in
 gängigen Mailprogrammen; Druck des Sammel-PDF auf Papier; Sammelversand über den laufenden Hintergrunddienst (lokal

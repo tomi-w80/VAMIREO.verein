@@ -67,7 +67,10 @@ jobs:
           VEREIN_TEST_REQUIRE_LDAP: "1"
         run: pytest -q -rs
       - name: Abhängigkeiten auf bekannte Schwachstellen prüfen
-        run: pip-audit --skip-editable
+        # Ausnahme GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, Pillow ImageMath): keine behobene Version verfügbar,
+        # ImageMath wird weder von der Anwendung noch von WeasyPrint aufgerufen. Begründung und Wiedervorlage:
+        # docs/OFFENE_ENTSCHEIDUNGEN.md OE-19. Entfernen, sobald eine behobene Pillow-Version erscheint.
+        run: pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   frontend:
     runs-on: ubuntu-24.04
