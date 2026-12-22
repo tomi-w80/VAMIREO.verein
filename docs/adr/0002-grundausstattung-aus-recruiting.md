@@ -42,5 +42,9 @@ Angepasst bzw. ergänzt:
   hat für VAMIREO.verein die Versionsliste auf der Seite Software-Info gewählt (OE-13/C-1, 21.12.2026), wie es die
   Vorlage bereits umsetzt. Vorschlag: TA-C01 so fassen, dass die aufklappbare Versionsliste auf der Seite
   Software-Info genügt. Nur als Vorschlag dokumentiert; VAMIREO.sys wird nicht geändert (V-G-03).
+- Vorschlag für die Vorlage (0.3.4): Die Outbox der Grundausstattung kennt jetzt **Anhänge** (Tabelle
+  `email_attachments`, unveränderlich; `queue_mail(..., attachments=...)`, Anhänge nur beim ersten Einreihen
+  gespeichert, damit die Idempotenz erhalten bleibt). Das ist für jede Anwendung nützlich, die Dokumente versendet,
+  und könnte in VAMIREO.recruiting übernommen werden. Nur als Vorschlag dokumentiert (V-G-03).
 - Wird später doch eine Gliederung benötigt (z. B. Abteilungen mit eigenem Datenzugriff), ist das eine
   neue Entscheidung; Abteilungen als *fachliche Gruppen* von Mitgliedern (V-M-04) sind davon unabhängig.

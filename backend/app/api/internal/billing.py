@@ -1,10 +1,10 @@
-"""Rechnungen (Phase 0.3.1, V-B-04; 0.3.3, V-B-06): Übersicht, fällige Rechnungen erzeugen, prüfen, freigeben,
-verwerfen, festschreiben und stornieren.
+"""Rechnungen (Phase 0.3.1, V-B-04; 0.3.3, V-B-06; 0.3.4, B-13): Übersicht, fällige Rechnungen erzeugen, prüfen,
+freigeben, verwerfen, festschreiben, stornieren und versenden.
 
-Rechte: Ansehen mit ``billing.prepare``, ``billing.approve`` oder ``invoices.cancel``; Erzeugen, Neu berechnen und
-Verwerfen mit ``billing.prepare``; Freigeben, Freigabe zurücknehmen und Festschreiben mit ``billing.approve``;
-Stornieren mit ``invoices.cancel``; Abrechnungseinstellungen (Vier-Augen-Prinzip, B-11) ändern mit
-``billing.settings``. Rechnungen enthalten
+Rechte: Ansehen mit ``billing.prepare``, ``billing.approve``, ``invoices.cancel`` oder ``invoices.send``; Erzeugen,
+Neu berechnen und Verwerfen mit ``billing.prepare``; Freigeben, Freigabe zurücknehmen und Festschreiben mit
+``billing.approve``; Stornieren mit ``invoices.cancel``; Versenden und Druckliste mit ``invoices.send``;
+Abrechnungseinstellungen (Vier-Augen-Prinzip, B-11) ändern mit ``billing.settings``. Rechnungen enthalten
 Mitgliederdaten; der Zugriff auf einzelne Rechnungen und Mitglieder folgt ``visible_or_404``.
 """
 
@@ -13,7 +13,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
@@ -26,25 +26,28 @@ from app.core.time import berlin_today
 from app.db.session import get_db
 from app.domain import contributions as dom
 from app.domain.contributions import MAX_BACKLOG
-from app.models import Contact, Invoice, InvoiceCancellation, RenderedDocument
+from app.models import Contact, Invoice, InvoiceCancellation, InvoiceDelivery, RenderedDocument
 from app.services import billing as svc
+from app.services import delivery as dlv
 from app.services import document_pdf, documents
 from app.services import members as members_svc
+from app.workers.trigger import DELIVERIES, MAIL, trigger
 
 router = APIRouter(prefix="/billing", tags=["Abrechnung"])
 _PREPARE, _APPROVE, _SETTINGS = "billing.prepare", "billing.approve", "billing.settings"
-_CANCEL = "invoices.cancel"
-_view = require_any_object_permission(_PREPARE, _APPROVE, _CANCEL)
+_CANCEL, _SEND = "invoices.cancel", "invoices.send"
+_view = require_any_object_permission(_PREPARE, _APPROVE, _CANCEL, _SEND)
 _settings_view = require_any_object_permission(_PREPARE, _APPROVE, _SETTINGS)
 _settings_write = require_object_permission(_SETTINGS)
 _prepare = require_object_permission(_PREPARE)
 _approve = require_object_permission(_APPROVE)
 _cancel = require_object_permission(_CANCEL)
+_send = require_object_permission(_SEND)
 
 
 def _view_perm(principal: Principal) -> str:
     """Das Recht, unter dem die angemeldete Person Rechnungen und Mitglieder sieht."""
-    return next(p for p in (_PREPARE, _APPROVE, _CANCEL) if principal.holds(p))
+    return next(p for p in (_PREPARE, _APPROVE, _CANCEL, _SEND) if principal.holds(p))
 
 
 def _commit(db: Session) -> None:
@@ -70,6 +73,14 @@ class BillingMeta(BaseModel):
     can_prepare: bool
     can_approve: bool
     can_cancel: bool
+    can_send: bool
+    #: E-Mail-Versand eingerichtet (sys → E-Mail); sonst geht nur der Postweg
+    smtp_ready: bool
+    delivery_states: dict[str, str]
+    #: Versände, die noch im Hintergrund vorbereitet werden
+    deliveries_pending: int
+    #: offene Einträge der Druckliste
+    print_open: int
     #: Vier-Augen-Prinzip eingeschaltet (B-11)
     four_eyes: bool
     #: Fehlende Voraussetzungen für jede Festschreibung, z. B. Anschrift des Vereins (leer: keine)
@@ -88,6 +99,11 @@ def meta(principal: Principal = Depends(_view), db: Session = Depends(get_db)) -
         can_prepare=principal.holds(_PREPARE),
         can_approve=principal.holds(_APPROVE),
         can_cancel=principal.holds(_CANCEL),
+        can_send=principal.holds(_SEND),
+        smtp_ready=dlv.smtp_ready(db),
+        delivery_states=dlv.STATE_LABELS,
+        deliveries_pending=dlv.pending_count(db),
+        print_open=dlv.print_open_count(db),
         four_eyes=svc.get_settings(db).four_eyes,
         finalize_problems=svc.finalize_requirements(db),
         next_numbers={
@@ -134,6 +150,37 @@ class CancellationOut(BaseModel):
     created_at: datetime
 
 
+class DeliveryOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    sequence: int
+    channel: str
+    #: abgeleiteter Zustand inkl. Stand der Outbox, z. B. email_sent; Bezeichnung in meta.delivery_states
+    state: str
+    to_address: str | None
+    reason: str | None
+    error: str | None
+    requested_at: datetime
+    processed_at: datetime | None
+    printed_at: datetime | None
+
+
+def _delivery_out(d: InvoiceDelivery, state: str) -> DeliveryOut:
+    return DeliveryOut(
+        id=d.id,
+        kind=d.kind,
+        sequence=d.sequence,
+        channel=d.channel,
+        state=state,
+        to_address=d.to_address,
+        reason=d.reason,
+        error=d.error,
+        requested_at=d.requested_at,
+        processed_at=d.processed_at,
+        printed_at=d.printed_at,
+    )
+
+
 class InvoiceOut(BaseModel):
     id: uuid.UUID
     member_contribution_id: uuid.UUID
@@ -168,6 +215,9 @@ class InvoiceOut(BaseModel):
     finalized_at: datetime | None
     payment_reference: str | None
     cancellation: CancellationOut | None
+    # Versand (0.3.4): alle Versände, älteste zuerst; unsent = Rechnung bzw. Storno ist noch zu versenden
+    deliveries: list[DeliveryOut] = []
+    unsent: bool = False
     version: int
 
 
@@ -191,7 +241,15 @@ def _out(
     cancellation: InvoiceCancellation | None = None,
     *,
     blocked: bool = False,
+    deliveries: list[tuple[InvoiceDelivery, str]] | None = None,
 ) -> InvoiceOut:
+    deliveries = deliveries or []
+    invoice_tried = any(d.kind == "invoice" and d.status not in dlv.NOT_COUNTING for d, _ in deliveries)
+    invoice_sent = any(d.kind == "invoice" and d.status in dlv.SENT for d, _ in deliveries)
+    storno_tried = any(d.kind == "cancellation" and d.status not in dlv.NOT_COUNTING for d, _ in deliveries)
+    unsent = (inv.status == "finalized" and not invoice_tried) or (
+        inv.status == "cancelled" and invoice_sent and not storno_tried
+    )
     return InvoiceOut(
         id=inv.id,
         member_contribution_id=inv.member_contribution_id,
@@ -237,6 +295,8 @@ def _out(
             if cancellation
             else None
         ),
+        deliveries=[_delivery_out(d, state) for d, state in deliveries],
+        unsent=unsent,
         version=inv.version,
     )
 
@@ -266,13 +326,22 @@ def _with_names(db: Session, principal: Principal, inv: Invoice) -> InvoiceOut:
         select(InvoiceCancellation).where(InvoiceCancellation.invoice_id == inv.id)
     ).scalar_one_or_none()
     four_eyes = svc.get_settings(db).four_eyes
-    return _out(inv, member, recipient, cancellation, blocked=_blocked(db, principal, inv, four_eyes))
+    return _out(
+        inv,
+        member,
+        recipient,
+        cancellation,
+        blocked=_blocked(db, principal, inv, four_eyes),
+        deliveries=dlv.deliveries_for(db, [inv.id]).get(inv.id),
+    )
 
 
 @router.get("/invoices", response_model=InvoicePage)
 def list_invoices(
     status: str | None = Query(default="draft", pattern="^(draft|approved|finalized|cancelled|discarded|all)$"),
     q: str | None = Query(default=None, max_length=200),
+    #: nur noch zu versendende Rechnungen und Stornos (0.3.4)
+    unsent: bool = False,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
     principal: Principal = Depends(_view),
@@ -281,6 +350,8 @@ def list_invoices(
     stmt = _base_query()
     if status and status != "all":
         stmt = stmt.where(Invoice.status == status)
+    if unsent:
+        stmt = stmt.where(dlv.unsent_filter())
     if q and q.strip():
         like = f"%{q.strip()}%"
         stmt = stmt.where(
@@ -302,8 +373,12 @@ def list_invoices(
     )
     rows = db.execute(stmt.order_by(*order).limit(page_size).offset((page - 1) * page_size)).all()
     four_eyes = svc.get_settings(db).four_eyes
+    sent = dlv.deliveries_for(db, [row[0].id for row in rows])
     return InvoicePage(
-        items=[_out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r, c in rows],
+        items=[
+            _out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes), deliveries=sent.get(inv.id))
+            for inv, m, r, c in rows
+        ],
         total_count=count,
         sum_total=Decimal(total),
         page=page,
@@ -323,7 +398,11 @@ def member_invoices(
         .order_by(Invoice.period_start.desc(), Invoice.created_at.desc())
     ).all()
     four_eyes = svc.get_settings(db).four_eyes
-    return [_out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes)) for inv, m, r, c in rows]
+    sent = dlv.deliveries_for(db, [row[0].id for row in rows])
+    return [
+        _out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes), deliveries=sent.get(inv.id))
+        for inv, m, r, c in rows
+    ]
 
 
 def _invoice(db: Session, principal: Principal, invoice_id: uuid.UUID, perm: str) -> Invoice:
@@ -609,3 +688,208 @@ def generate(principal: Principal = Depends(_prepare), db: Session = Depends(get
         before_start=result.before_start,
         issues=issues,
     )
+
+
+# ------------------------------------------------------------------------------------------ Versand (0.3.4, B-13)
+
+
+@router.post("/invoices/{invoice_id}/send", response_model=InvoiceOut)
+def send_one(
+    invoice_id: uuid.UUID, body: dlv.SendIn, principal: Principal = Depends(_send), db: Session = Depends(get_db)
+) -> InvoiceOut:
+    """Rechnung bzw. Storno versenden: E-Mail mit PDF, ohne gültige Adresse Druckliste (B-13). Ein einzelner Versand
+    wird sofort vorbereitet; ``resend`` versendet bewusst ein weiteres Mal, ``channel`` legt den Weg fest."""
+    inv = _invoice(db, principal, invoice_id, _SEND)
+    d = dlv.request(db, inv, body.kind, principal.actor, channel=body.channel, resend=body.resend)
+    _commit(db)
+    if dlv.process_pending(db, only=d.id)["queued"]:
+        trigger(MAIL)
+    db.refresh(inv)
+    return _with_names(db, principal, inv)
+
+
+class BulkSendIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    #: None = alle noch nicht versendeten Rechnungen und Stornos
+    invoice_ids: list[uuid.UUID] | None = Field(default=None, max_length=1000)
+
+
+class SendPreview(BaseModel):
+    total: int
+    email: int
+    print: int
+    #: davon ohne bzw. mit ungültiger E-Mail-Adresse
+    no_email: int
+    invalid_email: int
+    cancellations: int
+    smtp_ready: bool
+
+
+def _preview(db: Session, cands: list[dlv.Candidate]) -> SendPreview:
+    return SendPreview(
+        total=len(cands),
+        email=sum(c.route.channel == "email" for c in cands),
+        print=sum(c.route.channel == "print" for c in cands),
+        no_email=sum(c.route.reason == dlv.REASON_NO_EMAIL for c in cands),
+        invalid_email=sum(c.route.reason == dlv.REASON_INVALID_EMAIL for c in cands),
+        cancellations=sum(c.kind == "cancellation" for c in cands),
+        smtp_ready=dlv.smtp_ready(db),
+    )
+
+
+@router.post("/delivery/preview", response_model=SendPreview)
+def send_preview(body: BulkSendIn, principal: Principal = Depends(_send), db: Session = Depends(get_db)) -> SendPreview:
+    """Wie viele Dokumente per E-Mail und wie viele über die Druckliste gingen (noch nichts wird versendet)."""
+    return _preview(db, dlv.candidates(db, body.invoice_ids))
+
+
+class BulkSendResult(SendPreview):
+    requested: int
+    skipped: int
+
+
+@router.post("/delivery/send", response_model=BulkSendResult)
+def send_many(body: BulkSendIn, principal: Principal = Depends(_send), db: Session = Depends(get_db)) -> BulkSendResult:
+    """Alle (bzw. die gewählten) noch nicht versendeten Dokumente versenden. Vorbereitet wird im Hintergrund."""
+    cands = dlv.candidates(db, body.invoice_ids)
+    preview = _preview(db, cands)
+    if not cands:
+        raise bad_request("Es gibt nichts zu versenden.", code="nothing_to_send")
+    if preview.email and not preview.smtp_ready:
+        raise bad_request(
+            f"{preview.email} Dokumente gingen per E-Mail, der E-Mail-Versand ist aber nicht eingerichtet "
+            "(sys → E-Mail). Bitte zuerst einrichten.",
+            code="smtp_not_ready",
+        )
+    requested = skipped = 0
+    for cand in cands:
+        savepoint = db.begin_nested()
+        try:
+            dlv.request(db, cand.invoice, cand.kind, principal.actor)
+        except AppError:
+            savepoint.rollback()
+            skipped += 1
+            continue
+        savepoint.commit()
+        requested += 1
+    _commit(db)
+    trigger(DELIVERIES)
+    return BulkSendResult(**preview.model_dump(), requested=requested, skipped=skipped)
+
+
+class PrintItem(BaseModel):
+    delivery_id: uuid.UUID
+    invoice_id: uuid.UUID
+    kind: str
+    #: Nummer des Dokuments (Rechnung oder Storno)
+    number: str
+    invoice_number: str
+    recipient_name: str
+    address: list[str]
+    total: Decimal
+    reason: str | None
+    requested_at: datetime
+
+
+class PrintList(BaseModel):
+    items: list[PrintItem]
+    #: Versände, die noch vorbereitet werden und danach ggf. hinzukommen
+    pending: int
+
+
+def _print_rows(db: Session, ids: list[uuid.UUID] | None) -> list[tuple[InvoiceDelivery, Invoice]]:
+    stmt = (
+        select(InvoiceDelivery, Invoice)
+        .join(Invoice, Invoice.id == InvoiceDelivery.invoice_id)
+        .where(InvoiceDelivery.channel == "print")
+    )
+    if ids is None:
+        stmt = stmt.where(InvoiceDelivery.status == "print_open")
+    else:
+        stmt = stmt.where(InvoiceDelivery.id.in_(ids), InvoiceDelivery.status.in_(("print_open", "printed")))
+    return [(d, inv) for d, inv in db.execute(stmt.order_by(Invoice.number, InvoiceDelivery.kind.desc())).all()]
+
+
+@router.get("/print-list", response_model=PrintList)
+def print_list(principal: Principal = Depends(_send), db: Session = Depends(get_db)) -> PrintList:
+    items: list[PrintItem] = []
+    for d, inv in _print_rows(db, None):
+        snap = inv.recipient_snapshot or {}
+        storno = (
+            db.execute(select(InvoiceCancellation.number).where(InvoiceCancellation.invoice_id == inv.id)).scalar_one()
+            if d.kind == "cancellation"
+            else None
+        )
+        lines = document_pdf.address_lines(snap)
+        items.append(
+            PrintItem(
+                delivery_id=d.id,
+                invoice_id=inv.id,
+                kind=d.kind,
+                number=storno or inv.number or "",
+                invoice_number=inv.number or "",
+                recipient_name=lines[0] if lines else "",
+                address=lines,
+                total=-inv.total if d.kind == "cancellation" else inv.total,
+                reason=d.reason,
+                requested_at=d.requested_at,
+            )
+        )
+    return PrintList(items=items, pending=dlv.pending_count(db))
+
+
+@router.get("/print-list.pdf")
+def print_list_pdf(
+    ids: list[uuid.UUID] | None = Query(default=None, max_length=1000),
+    principal: Principal = Depends(_send),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Sammel-PDF zum Drucken: ohne ``ids`` alle offenen Einträge, sonst die gewählten (auch bereits gedruckte, für
+    einen Nachdruck). Reihenfolge wie in der Druckliste."""
+    rows = _print_rows(db, ids)
+    if not rows:
+        raise bad_request("Die Druckliste ist leer.", code="print_list_empty")
+    content = dlv.combined_pdf(db, [d for d, _ in rows])
+    db.commit()  # beim ersten Abruf archivierte PDFs behalten
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="Druckliste-{berlin_today().isoformat()}.pdf"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+class DeliveryIdsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=1000)
+
+
+class PrintedResult(BaseModel):
+    printed: int
+    skipped: int
+
+
+@router.post("/print-list/printed", response_model=PrintedResult)
+def mark_printed(
+    body: DeliveryIdsIn, principal: Principal = Depends(_send), db: Session = Depends(get_db)
+) -> PrintedResult:
+    """Gedruckte und zur Post gegebene Einträge als versendet markieren."""
+    rows = list(db.execute(select(InvoiceDelivery).where(InvoiceDelivery.id.in_(body.ids)).with_for_update()).scalars())
+    printed = dlv.mark_printed(db, rows, principal.actor)
+    _commit(db)
+    return PrintedResult(printed=printed, skipped=len(body.ids) - printed)
+
+
+@router.post("/print-list/{delivery_id}/withdraw", status_code=204)
+def withdraw_print(
+    delivery_id: uuid.UUID, principal: Principal = Depends(_send), db: Session = Depends(get_db)
+) -> Response:
+    """Eintrag von der Druckliste nehmen, ohne ihn zu versenden; das Dokument gilt dann wieder als „noch zu
+    versenden“ (z. B. nachdem eine E-Mail-Adresse nachgetragen wurde)."""
+    d = visible_or_404(principal, _SEND, db.get(InvoiceDelivery, delivery_id, with_for_update=True))
+    dlv.withdraw(db, d, principal.actor)
+    _commit(db)
+    return Response(status_code=204)

@@ -162,12 +162,25 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Wert `=SUMME(1;2)` | verlustfreier Export unverändert; Export „Tabellenkalkulation“ mit `'` |
 | Zufällige Werte (Seed 4711), alle Kodierungen und Zeilenenden | Rundlauf verlustfrei |
 
+## 4f. Tests der Phase 0.3.4 (Versand, Druckliste; B-13)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| E-Mail mit PDF | `tests/api/test_invoice_delivery.py::test_email_with_pdf_attachment` (Zustellung an den SMTP-Testserver – **Simulation**, Anhang ist das archivierte PDF, Vorlage mit eingesetzten Platzhaltern, Versandstand) | V-B-05, V-B-06, TA-M04 |
+| Kein Doppelversand | `test_send_twice_needs_resend`, `test_processing_is_idempotent` (wiederholte Verarbeitung erzeugt keine zweite E-Mail) | V-B-06, AT-03 |
+| Wegwahl | `test_without_valid_email_goes_to_print_list` (fehlend, ungültig, Post gewählt), `test_smtp_not_configured_blocks_email_but_not_post`, `test_valid_email` | V-B-06, V-I-03 |
+| Druckliste | `test_print_list_pdf_mark_printed_and_withdraw` (Sammel-PDF, Auswahl, als versendet markieren, Herausnehmen) | V-B-06 |
+| Storno | `test_cancellation_withdraws_open_print_entry`, `test_pending_invoice_delivery_is_withdrawn_when_cancelled`, `test_cancellation_of_sent_invoice_is_sent` | V-B-06 |
+| Schutz und Rechte | `test_only_finalized_documents_are_sent`, `test_send_requires_right`, `test_delivery_history_is_protected`, `test_email_attachments_are_immutable`, Rechteabdeckungstest | V-B-06, V-X-01 |
+| Fehler | `test_failed_preparation_is_reported_and_retryable` | V-B-06 |
+| Oberfläche | `nav.test.ts` (Druckliste nur mit `invoices.send`); E2E „Festschreiben, Versand und Storno“: Versenden über die Druckliste, Sammel-PDF, als versendet markieren, Storno versenden, axe für Versanddialog und Druckliste | V-B-06, TA-W03 |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
-| 0.3.1–0.3.4 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.3.5–0.3.6 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
 | 0.5 | AT-07 bis AT-11 |
 | 0.6 | AT-12, Portal-Sicherheitstests |

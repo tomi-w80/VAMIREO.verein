@@ -18,8 +18,15 @@ from app.models.identity import (
     UserRoleAssignment,
     UserSession,
 )
-from app.models.invoices import Invoice, InvoiceCancellation, Letterhead, NumberCounter, RenderedDocument
-from app.models.mail import EmailMessage, EmailTemplate, SmtpConfig
+from app.models.invoices import (
+    Invoice,
+    InvoiceCancellation,
+    InvoiceDelivery,
+    Letterhead,
+    NumberCounter,
+    RenderedDocument,
+)
+from app.models.mail import EmailAttachment, EmailMessage, EmailTemplate, SmtpConfig
 from app.models.members import (
     Contact,
     ContactPerson,
@@ -46,6 +53,7 @@ __all__ = [
     "UserAvatar",
     "UserRoleAssignment",
     "UserSession",
+    "EmailAttachment",
     "EmailMessage",
     "EmailTemplate",
     "SmtpConfig",
@@ -65,6 +73,7 @@ __all__ = [
     "TextTemplate",
     "Invoice",
     "InvoiceCancellation",
+    "InvoiceDelivery",
     "Letterhead",
     "NumberCounter",
     "RenderedDocument",

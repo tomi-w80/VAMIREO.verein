@@ -20,8 +20,16 @@ PLACEHOLDERS: dict[str, str] = {
     "betreff": "Kurzer Betreff der Benachrichtigung (nur interne Nachrichten)",
     "hinweis": "Text der Benachrichtigung (nur interne Nachrichten)",
     "link": "Link in die Anwendung (nur interne Nachrichten)",
+    # Rechnungsversand (0.3.4, B-13)
+    "name": "Name des Rechnungsempfängers (Person oder Organisation)",
+    "mitgliedsnummer": "Mitgliedsnummer",
+    "dokument": "Art des Dokuments, z. B. Beitragsrechnung",
+    "rechnungsnummer": "Rechnungsnummer",
+    "stornonummer": "Nummer des Stornos",
+    "betrag": "Rechnungsbetrag",
+    "faelligkeit": "Fälligkeitsdatum",
+    "zahlungshinweis": "Zahlungshinweis je Zahlungsart (bei Überweisung mit Bankverbindung und Verwendungszweck)",
 }
-# Fachliche Platzhalter (Mitgliedsnummer, Rechnungsnummer, Zeitraum …) kommen mit den Phasen ab 0.2 hinzu.
 _PATTERN = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
 
 
@@ -81,6 +89,15 @@ SAMPLE_VALUES: dict[str, str] = {
     "betreff": "Neue Aufgabe",
     "hinweis": "Für Sie liegt eine neue Aufgabe vor.",
     "link": "https://verein.example.invalid/app/",
+    "name": "Erika Musterfrau",
+    "mitgliedsnummer": "10.001",
+    "dokument": "Beitragsrechnung",
+    "rechnungsnummer": "BR-2027-00001",
+    "stornonummer": "ST-2027-00001",
+    "betrag": "40,00 €",
+    "faelligkeit": "31.01.2027",
+    "zahlungshinweis": "Bitte überweisen Sie den Betrag bis zum 31.01.2027 auf das Konto IBAN DE02 1203 0000 0000 "
+    "2020 51 (Musterverein e. V.), Verwendungszweck: BR-2027-00001, 10.001.",
 }
 
 

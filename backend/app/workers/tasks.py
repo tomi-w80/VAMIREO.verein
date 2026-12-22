@@ -102,6 +102,21 @@ def notifications_cleanup() -> int:
     return removed
 
 
+@celery_app.task(name="verein.invoice_deliveries_process")
+def invoice_deliveries_process() -> dict[str, int]:
+    """Angestoßene Rechnungsversände vorbereiten: PDF, E-Mail mit Anhang in die Outbox bzw. Druckliste (B-13)."""
+    from app.services.delivery import process_pending
+    from app.workers.trigger import MAIL, trigger
+
+    with get_sessionmaker()() as db:
+        counts = process_pending(db)
+    if counts["queued"]:
+        trigger(MAIL)
+    if counts["failed"]:
+        log.warning("Rechnungsversand: Vorbereitung fehlgeschlagen", extra={"counts": counts})
+    return counts
+
+
 @celery_app.task(name="verein.invoice_drafts_generate")
 def invoice_drafts_generate() -> dict[str, int]:
     """Fällige Rechnungen als Entwurf zur Freigabe erzeugen (V-B-04, B-12). Wiederholbar ohne Doppelungen."""

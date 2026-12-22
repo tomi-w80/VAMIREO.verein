@@ -1,4 +1,5 @@
-/** Rechnungen (Phase 0.3.1, V-B-04; Entscheidung B-12 „Entwurf mit Freigabe“; Festschreibung und Storno 0.3.3). */
+/** Rechnungen (Phase 0.3.1, V-B-04; Entscheidung B-12 „Entwurf mit Freigabe“; Festschreibung und Storno 0.3.3;
+ * Versand per E-Mail, sonst Druckliste 0.3.4, B-13). */
 
 import { API } from "./client";
 
@@ -12,6 +13,15 @@ export interface BillingMeta {
   can_prepare: boolean;
   can_approve: boolean;
   can_cancel: boolean;
+  can_send: boolean;
+  /** E-Mail-Versand eingerichtet (sys → E-Mail); sonst geht nur der Postweg */
+  smtp_ready: boolean;
+  /** Bezeichnungen der Versandzustände (DeliveryState) */
+  delivery_states: Record<string, string>;
+  /** Versände, die noch im Hintergrund vorbereitet werden */
+  deliveries_pending: number;
+  /** offene Einträge der Druckliste */
+  print_open: number;
   /** Vier-Augen-Prinzip bei der Freigabe eingeschaltet (B-11) */
   four_eyes: boolean;
   /** Fehlende Voraussetzungen für jede Festschreibung (leer: keine) */
@@ -52,6 +62,64 @@ export interface Cancellation {
   created_at: string;
 }
 
+export type DeliveryState =
+  | "pending"
+  | "email_waiting"
+  | "email_sent"
+  | "email_failed"
+  | "print_open"
+  | "printed"
+  | "withdrawn"
+  | "failed";
+
+/** Versand einer Rechnung bzw. ihres Stornos (B-13) */
+export interface Delivery {
+  id: string;
+  kind: "invoice" | "cancellation";
+  sequence: number;
+  channel: "email" | "print";
+  state: DeliveryState;
+  to_address: string | null;
+  reason: string | null;
+  error: string | null;
+  requested_at: string;
+  processed_at: string | null;
+  printed_at: string | null;
+}
+
+export interface SendPreview {
+  total: number;
+  email: number;
+  print: number;
+  no_email: number;
+  invalid_email: number;
+  cancellations: number;
+  smtp_ready: boolean;
+}
+
+export interface BulkSendResult extends SendPreview {
+  requested: number;
+  skipped: number;
+}
+
+export interface PrintItem {
+  delivery_id: string;
+  invoice_id: string;
+  kind: "invoice" | "cancellation";
+  number: string;
+  invoice_number: string;
+  recipient_name: string;
+  address: string[];
+  total: string;
+  reason: string | null;
+  requested_at: string;
+}
+
+export interface PrintList {
+  items: PrintItem[];
+  pending: number;
+}
+
 export interface Invoice {
   id: string;
   member_contribution_id: string;
@@ -87,6 +155,10 @@ export interface Invoice {
   finalized_at: string | null;
   payment_reference: string | null;
   cancellation: Cancellation | null;
+  /** Versände, älteste zuerst (0.3.4) */
+  deliveries: Delivery[];
+  /** Rechnung bzw. Storno ist noch zu versenden */
+  unsent: boolean;
 }
 
 export interface InvoicePage {
@@ -136,8 +208,9 @@ export const INVOICE_BADGE: Record<InvoiceStatus, string> = {
   discarded: "",
 };
 
-/** Ansehen dürfen Personen mit billing.prepare, billing.approve oder invoices.cancel (AuthContext.can mit „|“). */
-export const BILLING_VIEW = "billing.prepare|billing.approve|invoices.cancel";
+/** Ansehen dürfen Personen mit billing.prepare, billing.approve, invoices.cancel oder invoices.send
+ * (AuthContext.can mit „|“). */
+export const BILLING_VIEW = "billing.prepare|billing.approve|invoices.cancel|invoices.send";
 
 /** Hinweis an gesperrten Freigaben (B-11). */
 export const FOUR_EYES_HINT =
@@ -146,3 +219,19 @@ export const FOUR_EYES_HINT =
 /** PDF einer festgeschriebenen Rechnung bzw. ihres Stornos (beim ersten Abruf erzeugt, danach archiviert). */
 export const invoicePdfUrl = (id: string) => `${API}/billing/invoices/${id}/pdf`;
 export const cancellationPdfUrl = (id: string) => `${API}/billing/invoices/${id}/cancellation.pdf`;
+/** Sammel-PDF der Druckliste: ohne ids alle offenen Einträge */
+export const printListPdfUrl = (ids?: string[]) =>
+  `${API}/billing/print-list.pdf` +
+  (ids && ids.length ? "?" + new URLSearchParams(ids.map((i) => ["ids", i])).toString() : "");
+
+/** Badge-Klasse je Versandzustand */
+export const DELIVERY_BADGE: Record<DeliveryState, string> = {
+  pending: "warn",
+  email_waiting: "warn",
+  email_sent: "ok",
+  email_failed: "err",
+  print_open: "warn",
+  printed: "ok",
+  withdrawn: "",
+  failed: "err",
+};

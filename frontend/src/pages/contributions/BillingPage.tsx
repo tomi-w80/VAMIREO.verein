@@ -20,11 +20,21 @@ import { formatEuro } from "../../api/contributions";
 import { useAction } from "../../api/hooks";
 import { formatDate } from "../../components/format";
 import { Alert, Dialog, ErrorAlert, Loading, TextArea, fieldError, useConfirm } from "../../components/ui";
+import {
+  DeliveryNote,
+  PENDING_POLL_MS,
+  SendButtons,
+  SendCard,
+  SendDialog,
+  hasPending,
+  type SendTarget,
+} from "./Delivery";
 
 const FILTERS = [
   ["draft", "Entwürfe"],
   ["approved", "Freigegeben"],
   ["finalized", "Festgeschrieben"],
+  ["unsent", "Zu versenden"],
   ["cancelled", "Storniert"],
   ["discarded", "Verworfen"],
   ["all", "Alle"],
@@ -35,12 +45,21 @@ const INVALIDATE = [
   ["billing-invoices"],
   ["billing-due"],
   ["billing-counts"],
+  ["billing-meta"],
+  ["billing-send-preview"],
+  ["billing-print-list"],
   ["member-invoices"],
   ["member-contributions"],
 ];
 
 export const useBillingMeta = (enabled = true) =>
-  useQuery({ queryKey: ["billing-meta"], queryFn: () => api.get<BillingMeta>("/billing/meta"), enabled });
+  useQuery({
+    queryKey: ["billing-meta"],
+    queryFn: () => api.get<BillingMeta>("/billing/meta"),
+    enabled,
+    // solange Versände im Hintergrund vorbereitet werden, den Stand nachladen
+    refetchInterval: (q) => (q.state.data?.deliveries_pending ? PENDING_POLL_MS : false),
+  });
 
 /** Aktionen je Rechnung (Neu berechnen, Freigeben, Freigabe zurücknehmen, Festschreiben) – auch im
  * Mitgliederreiter. Verwerfen und Stornieren laufen über eigene Dialoge mit Grund. */
@@ -74,8 +93,8 @@ export function BillingPage() {
             Die nächste Rechnung jeder Beitragszuordnung entsteht am Datum „Nächste Rechnung“ automatisch als
             Entwurf (täglicher Lauf). Prüfen Sie die Entwürfe, geben Sie sie frei und schreiben Sie sie fest:
             Erst dann erhält die Rechnung ihre Nummer und ist unveränderlich. Korrekturen danach nur per
-            Storno. Versand per E-Mail und Druckliste folgen mit Version 0.3.4; bis dahin wird nichts
-            verschickt.
+            Storno. Festgeschriebene Rechnungen versenden Sie danach per E-Mail mit PDF; wer keine gültige
+            E-Mail-Adresse hat, kommt auf die Druckliste für den Postversand.
           </p>
         </div>
       </div>
@@ -83,6 +102,7 @@ export function BillingPage() {
         <Alert kind="info">Festschreiben ist noch nicht möglich: {m.finalize_problems.join(" ")}</Alert>
       )}
       <DueCard meta={m} />
+      {m.can_send && <SendCard meta={m} />}
       <InvoiceList meta={m} />
     </>
   );
@@ -214,13 +234,20 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [discarding, setDiscarding] = useState<Invoice | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const params = new URLSearchParams({ status: filter, page: String(page), page_size: String(PAGE_SIZE) });
+  const params = new URLSearchParams({
+    status: filter === "unsent" ? "all" : filter,
+    page: String(page),
+    page_size: String(PAGE_SIZE),
+  });
+  if (filter === "unsent") params.set("unsent", "true");
   if (q.trim()) params.set("q", q.trim());
   const list = useQuery({
     queryKey: ["billing-invoices", filter, q.trim(), page],
     queryFn: () => api.get<InvoicePage>(`/billing/invoices?${params}`),
+    refetchInterval: (query) => (hasPending(query.state.data?.items) ? PENDING_POLL_MS : false),
   });
   const [cancelling, setCancelling] = useState<Invoice | null>(null);
+  const [sending, setSending] = useState<SendTarget | null>(null);
   const actions = useInvoiceActions();
   const ids = (items: Invoice[]) => ({ items: items.map((i) => ({ id: i.id, version: i.version })) });
   const bulk = useAction(
@@ -409,6 +436,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                     <div className="small muted">{meta.origins[inv.origin] ?? inv.origin}</div>
                     {inv.discard_reason && <div className="small">Grund: {inv.discard_reason}</div>}
                     <CancellationNote inv={inv} />
+                    <DeliveryNote inv={inv} meta={meta} />
                   </td>
                   <td className="actions">
                     <InvoiceButtons
@@ -417,6 +445,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                       actions={actions}
                       onDiscard={setDiscarding}
                       onCancel={setCancelling}
+                      onSend={setSending}
                     />
                   </td>
                 </tr>
@@ -458,6 +487,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
       )}
       {discarding && <DiscardDialog inv={discarding} onClose={() => setDiscarding(null)} />}
       {cancelling && <CancelDialog inv={cancelling} onClose={() => setCancelling(null)} />}
+      {sending && <SendDialog target={sending} meta={meta} onClose={() => setSending(null)} />}
       {actions.confirmElement}
     </section>
   );
@@ -513,15 +543,18 @@ export function InvoiceButtons({
   actions,
   onDiscard,
   onCancel,
+  onSend,
 }: {
   meta: BillingMeta;
   inv: Invoice;
   actions: ReturnType<typeof useInvoiceActions>;
   onDiscard: (inv: Invoice) => void;
   onCancel: (inv: Invoice) => void;
+  onSend?: (target: SendTarget) => void;
 }) {
   return (
     <>
+      {onSend && <SendButtons inv={inv} meta={meta} onSend={onSend} />}
       {meta.can_approve && inv.status === "draft" && !inv.approval_blocked && (
         <button className="btn small primary" type="button" onClick={() => actions.approve.mutate(inv)}>
           Freigeben

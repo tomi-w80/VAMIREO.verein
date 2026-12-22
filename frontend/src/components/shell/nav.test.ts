@@ -28,8 +28,20 @@ describe("Rechnungen (0.3.1, 0.3.3)", () => {
     expect(entry(["billing.prepare"])).toBe(true);
     expect(entry(["billing.approve"])).toBe(true);
     expect(entry(["invoices.cancel"])).toBe(true);
+    expect(entry(["invoices.send"])).toBe(true);
     expect(entry(["contributions.read", "contributions.write"])).toBe(false);
     expect(entry([])).toBe(false);
+  });
+});
+
+describe("Druckliste (0.3.4, B-13)", () => {
+  const entry = (perms: string[]) =>
+    visibleEntries(WORK_NAV, (p) => holds(new Set(perms), p))
+      .flatMap((e) => (isGroup(e) ? e.items : [e]))
+      .some((i) => i.to === "/abrechnung/druckliste");
+  it("erscheint nur mit dem Versandrecht", () => {
+    expect(entry(["invoices.send"])).toBe(true);
+    expect(entry(["billing.prepare", "billing.approve", "invoices.cancel"])).toBe(false);
   });
 });
 

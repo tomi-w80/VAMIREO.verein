@@ -3,6 +3,27 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.4 – 22.12.2026
+
+**Anlass:** Versand von Rechnungen und Stornos per E-Mail mit PDF, sonst über die Druckliste (Festlegung B-13).
+Testdaten ausschließlich erfunden (Personen, Adressen auf `example.invalid`, Beispiel-IBAN aus Bankdokumentationen).
+E-Mails gehen nur an den lokalen SMTP-Testserver der Testsuite (**Simulation**).
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **350 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 23 Versandtests (`TESTPLAN.md` §4f); AD gegen Samba-Test-AD und SMTP gegen Testserver (**Simulation**), ClamAV als Container |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0009 mit zwei Schutz-Triggern; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (101 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **42 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **13 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; erweitert: Versand über die Druckliste, Sammel-PDF, als versendet markieren, Storno versenden |
+
+**CI auf GitHub:** Ergebnis wird nach dem Lauf nachgetragen.
+
+**Nicht geprüft:** Versand über einen echten Mailserver des Vereins (nur SMTP-Testserver); Darstellung der E-Mail in
+gängigen Mailprogrammen; Druck des Sammel-PDF auf Papier; Sammelversand über den laufenden Hintergrunddienst (lokal
+läuft kein Celery-Worker; geprüft ist die Aufgabe selbst, im E2E-Test der Einzelversand, der sofort vorbereitet wird);
+Laufzeit bei großen Sammelversänden (gemessen nur ca. 0,4 s je PDF).
+
 ## Version 0.3.3 – 21.12.2026
 
 **Anlass:** Festschreibung mit lückenloser Rechnungsnummer, Storno, Bankverbindung des Vereins, Briefpapier als PDF

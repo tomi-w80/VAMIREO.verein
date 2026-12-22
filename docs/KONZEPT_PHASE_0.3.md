@@ -10,7 +10,7 @@
 Dieses Dokument beschreibt, **wie** Phase 0.3 umgesetzt werden soll. Es legt keine fachlichen Regeln fest, die
 der Verein entscheiden muss: Wo eine Regel offen ist, steht der Verweis auf die Frage in der
 Entscheidungsvorlage (z. B. **B-4**). Umgesetzt sind Version 0.3.0 (§2.1, §3, §5), 0.3.1 (§2.2 Rechnungsentwürfe, §3a, §4), 0.3.2 (§3b Geschäftsjahr) und
-0.3.3 (§3c Festschreibung, Storno, Briefpapier und PDF);
+0.3.3 (§3c Festschreibung, Storno, Briefpapier und PDF) und 0.3.4 (§3d Versand);
 alles Übrige ist Entwurf.
 
 ## 1. Zuschnitt in Teilversionen
@@ -24,7 +24,7 @@ Testreport. Die Reihenfolge folgt den Abhängigkeiten von den offenen Entscheidu
 | **0.3.1** (umgesetzt) | Automatische Erzeugung der nächsten Rechnung als **Entwurf mit Freigabe** (B-12), Vorschau der fälligen Rechnungen und Fälle zur Prüfung, Schutz gegen Doppelabrechnung, Freigabe einzeln und gesammelt, Verwerfen mit erneuter Abrechnung | V-B-04 (Teil) | AT-02, AT-03 (Teil: ohne Nummern) | B-12 (entschieden 21.12.2026); B-11 offen |
 | **0.3.2** (umgesetzt) | Abrechnung **nach Geschäftsjahr** je Pooleintrag mit wählbarer anteiliger Berechnung bei unterjährigem Eintritt (B-4), Anteil in Vorschau und Entwurf sichtbar | V-B-01, V-B-02, V-B-04 (Teil) | AT-02 (anteilige Beträge) | B-4, B-5 (entschieden 21.12.2026) |
 | **0.3.3** (umgesetzt) | **Festschreibung** der Beitragsrechnung mit lückenlosem Nummernkreis je Dokumenttyp, **Storno**, **Briefpapier** als PDF mit freien Bereichen, **PDF** der Beitragsrechnung mit Bankverbindung, Verwendungszweck und **GiroCode**, Bankverbindung in den Vereinsstammdaten | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | S-1, S-3, S-4, B-14 (entschieden 21.12.2026), ADR 0003 |
-| **0.3.4** | **Versand**: E-Mail mit PDF über die Sys-Mailwarteschlange (Anhänge), für Empfänger ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF, Versandstatus | V-B-05, V-B-06 | AT-03 | B-13 (entschieden) |
+| **0.3.4** (umgesetzt) | **Versand**: E-Mail mit PDF über die Sys-Mailwarteschlange (Anhänge), für Empfänger ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF, Versandstatus | V-B-05, V-B-06 | AT-03 | B-13 (entschieden) |
 | **0.3.5** | **Erlöse** und **Rechnungen** (Dokumenttyp „Rechnung“): Erlöse mit Betrag und Steuersatz bzw. Befreiungshinweis, Rechnung von Hand an Mitglied oder Kontakt, Festschreibung, PDF und Versand wie oben | V-B-05 | – | S-1, S-2 (entschieden) |
 | **0.3.6** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
 
@@ -171,6 +171,32 @@ Die Umsetzung weicht in den Namen von der Tabelle in §2.2 ab; maßgeblich ist `
   gespeichert (Trigger); gleichzeitige Erstabrufe speichern nur das erste Ergebnis. Die Rechnungs-PDFs sind kein
   PDF/A; PDF/A-3 kommt mit der E-Rechnung (0.3.6, ADR 0003).
 
+## 3d. Versand (umgesetzt in 0.3.4)
+
+Festlegung B-13: E-Mail mit PDF, ohne gültige E-Mail-Adresse Druckliste mit Sammel-PDF. Tabellen in
+`DATENMODELL.md` (Versand ab 0.3.4).
+
+- **Anstoßen** (`invoices.send`): einzeln an der Rechnung (sofort vorbereitet) oder gesammelt für alle noch nicht
+  versendeten Dokumente mit Vorschau „wie viele per E-Mail, wie viele über die Druckliste“. Kanal und Adresse werden
+  beim Anstoßen festgelegt; die Adresse kommt aus den **aktuellen** Kontaktdaten des Empfängers, die Anschrift im
+  PDF aus der Momentaufnahme der Festschreibung. Als gültig gilt genau eine Adresse ohne Liste und ohne Anzeigename;
+  Importwerte werden nicht stillschweigend bereinigt, sondern führen zur Druckliste mit Grund „E-Mail-Adresse
+  ungültig“. Ist SMTP nicht eingerichtet, wird der E-Mail-Weg abgelehnt (der Postweg bleibt).
+- **Vorbereiten** im Hintergrund (`verein.invoice_deliveries_process`, sofort angestoßen, minütlich als Rückfall), je
+  Versand eine Transaktion mit `FOR UPDATE SKIP LOCKED`: PDF aus dem Archiv, bei E-Mail ein Outbox-Auftrag mit dem PDF
+  als Anhang und dem Schlüssel `invoice-delivery:<id>` – ein wiederholter Lauf erzeugt keine zweite E-Mail.
+  Zustellung, Wiederholung und Fehlermeldung übernimmt die Outbox der Grundausstattung (TA-M01–M06).
+- **Doppelversand:** höchstens ein Erstversand je Dokument (eindeutiger Index); „Erneut versenden“ ist eine bewusste
+  Handlung und legt einen weiteren Versand an. Solange ein Versand vorbereitet wird oder auf der Druckliste steht,
+  gibt es keinen weiteren.
+- **Druckliste:** Sammel-PDF der offenen Einträge (oder der Auswahl, auch als Nachdruck), „als versendet markieren“,
+  „Herausnehmen“ (das Dokument gilt dann wieder als noch zu versenden).
+- **Storno:** wird nur versendet, wenn die Rechnung hinausging (E-Mail in der Outbox oder als gedruckt markiert). Ein
+  Storno nimmt noch nicht hinausgegangene Versände der Rechnung zurück.
+- **E-Mail-Vorlagen** `rechnung_versand` und `storno_versand` (sys → E-Mail-Vorlagen) mit den Platzhaltern
+  `{{name}}`, `{{dokument}}`, `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}`,
+  `{{zahlungshinweis}}`, `{{mitgliedsnummer}}`.
+
 ## 4. Prüfen, Freigeben, Festschreiben, Versenden
 
 1. **Erzeugen** (`billing.prepare`, umgesetzt 0.3.1): täglich automatisch oder „Fällige jetzt erzeugen“. Die Seite
@@ -187,8 +213,8 @@ Die Umsetzung weicht in den Namen von der Tabelle in §2.2 ab; maßgeblich ist `
    `four_eyes`, in der Sammelfreigabe als „gesperrt“ gezählt). Schalten nur mit dem eigenen Recht `billing.settings`.
 4. **Festschreiben** (umgesetzt in 0.3.3, §3c): Nummer aus dem Nummernkreis, Snapshot von Empfänger, Verein,
    Texten, Briefpapier und Rändern; PDF beim ersten Abruf.
-5. **Versenden** (`invoices.send`, 0.3.4): über die Sys-Mailwarteschlange mit `idempotency_key` je Dokument und
-   Empfänger, damit ein wiederholter Job nichts doppelt sendet. Zustellfehler lassen sich ohne neue Rechnung
+5. **Versenden** (`invoices.send`, umgesetzt in 0.3.4, §3d): über die Sys-Mailwarteschlange mit `idempotency_key` je
+   Versand, damit ein wiederholter Job nichts doppelt sendet. Zustellfehler lassen sich ohne neue Rechnung
    wiederholen. Automatische Freigabe und automatischer Versand gibt es nicht (B-12). Versandweg nach B-13: E-Mail
    mit PDF an Empfänger mit E-Mail-Adresse, für alle übrigen eine Druckliste mit Sammel-PDF für den Postversand.
    Zahlungsweg nach B-14: Überweisung; die Rechnung trägt Bankverbindung, Verwendungszweck „Rechnungsnummer,
@@ -222,7 +248,7 @@ freigibt (S-5).
 ## 7. Rechte und Rollen
 
 Die Rechte stehen in `ROLLEN_RECHTE.md`: `contributions.read`, `contributions.write` (0.3.0), `billing.prepare`,
-`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.send`, `invoices.cancel` (geplant 0.3.3). `billing.settings` (0.3.2, B-11: Vier-Augen-Prinzip
+`billing.approve` (0.3.1, Standardrolle „Abrechnung“), `invoices.cancel` (0.3.3), `invoices.send` (0.3.4). `billing.settings` (0.3.2, B-11: Vier-Augen-Prinzip
 schalten; in keiner Standardrolle). Die Systemadministration erhält keines dieser Rechte (TA-A04); die Kassenprüfung nur
 `contributions.read` und Lesezugriff auf Rechnungen. Jeder neue Endpunkt wird über `app/authz` geprüft
 (Rechteabdeckungstest).

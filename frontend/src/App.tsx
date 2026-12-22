@@ -14,6 +14,7 @@ import { OrganizationPage } from "./pages/admin/OrganizationPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { BillingPage } from "./pages/contributions/BillingPage";
 import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
+import { PrintListPage } from "./pages/contributions/PrintListPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
@@ -120,8 +121,16 @@ export function App() {
         <Route
           path="abrechnung"
           element={
-            <Guard perm="billing.prepare|billing.approve|invoices.cancel">
+            <Guard perm="billing.prepare|billing.approve|invoices.cancel|invoices.send">
               <BillingPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="abrechnung/druckliste"
+          element={
+            <Guard perm="invoices.send">
+              <PrintListPage />
             </Guard>
           }
         />

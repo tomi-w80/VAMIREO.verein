@@ -50,6 +50,12 @@ DOCUMENT_TYPES = ("contribution_invoice", "invoice", "cancellation")
 INVOICE_ORIGINS = ("automatic", "manual")
 SHARE_UNITS = ("month", "day")
 RENDERED_KINDS = ("invoice", "cancellation")
+#: Versand (B-13, 0.3.4): E-Mail mit PDF, sonst Druckliste für den Postversand
+DELIVERY_CHANNELS = ("email", "print")
+#: pending = wartet auf Vorbereitung (PDF, E-Mail) im Hintergrund; queued = E-Mail in der Outbox (weiterer Stand
+#: dort); print_open = auf der Druckliste; printed = als gedruckt/versendet markiert; withdrawn = von der
+#: Druckliste genommen; failed = Vorbereitung fehlgeschlagen
+DELIVERY_STATUSES = ("pending", "queued", "print_open", "printed", "withdrawn", "failed")
 
 
 class Invoice(Base):
@@ -190,6 +196,47 @@ class InvoiceCancellation(Base):
     layout_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class InvoiceDelivery(Base):
+    """Versand einer festgeschriebenen Rechnung oder ihres Stornos (B-13, 0.3.4).
+
+    Je Dokument gibt es höchstens einen Erstversand (``sequence = 1``, Unique-Index); erneutes Versenden legt eine
+    weitere Zeile mit der nächsten Nummer an. Eine E-Mail entsteht über die zentrale Outbox (``email_messages``)
+    mit dem archivierten PDF als Anhang; ohne gültige E-Mail-Adresse landet das Dokument auf der Druckliste."""
+
+    __tablename__ = "invoice_deliveries"
+    __table_args__ = (
+        CheckConstraint(check_in("kind", RENDERED_KINDS), name="kind"),
+        CheckConstraint(check_in("channel", DELIVERY_CHANNELS), name="channel"),
+        CheckConstraint(check_in("status", DELIVERY_STATUSES), name="status"),
+        CheckConstraint("sequence >= 1", name="sequence"),
+        CheckConstraint("channel <> 'email' OR to_address IS NOT NULL", name="email_has_address"),
+        CheckConstraint("status <> 'queued' OR email_message_id IS NOT NULL", name="queued_has_message"),
+        CheckConstraint("status <> 'printed' OR printed_at IS NOT NULL", name="printed_has_time"),
+        Index("uq_invoice_deliveries_sequence", "invoice_id", "kind", "sequence", unique=True),
+        Index("ix_invoice_deliveries_open", "status", postgresql_where=text("status IN ('pending', 'print_open')")),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id", ondelete="RESTRICT"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    channel: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    to_address: Mapped[str | None] = mapped_column(String(320))
+    #: Warum die Druckliste gewählt wurde (z. B. keine E-Mail-Adresse); frei bei ausdrücklicher Wahl
+    reason: Mapped[str | None] = mapped_column(String(200))
+    email_message_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("email_messages.id", ondelete="RESTRICT"), unique=True
+    )
+    error: Mapped[str | None] = mapped_column(String(500))
+    requested_at: Mapped[datetime] = created_at()
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    printed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    printed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    withdrawn_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class Letterhead(Base):

@@ -66,6 +66,12 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Festgeschriebene Rechnungen stornieren (Storno mit eigener Nummer)",
     ),
     _p(
+        "invoices.send",
+        _BILLING,
+        "Festgeschriebene Rechnungen und Stornos versenden (E-Mail, sonst Druckliste), erneut versenden und die "
+        "Druckliste bearbeiten (Sammel-PDF, als versendet markieren)",
+    ),
+    _p(
         "billing.settings",
         _BILLING,
         "Abrechnungseinstellungen ändern, z. B. das Vier-Augen-Prinzip bei der Freigabe ein- und ausschalten",
@@ -153,10 +159,20 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "billing",
         "Abrechnung",
-        "Rechnungsentwürfe prüfen, neu berechnen, verwerfen, freigeben und festschreiben, Rechnungen stornieren; "
-        "Beiträge und Mitglieder ansehen. Für ein Vier-Augen-Prinzip lassen sich Vorbereiten und Freigeben auf "
-        "getrennte Rollen verteilen. Die Abrechnungseinstellungen (billing.settings) gehören bewusst nicht dazu.",
-        frozenset({"billing.prepare", "billing.approve", "invoices.cancel", "contributions.read", "members.read"}),
+        "Rechnungsentwürfe prüfen, neu berechnen, verwerfen, freigeben und festschreiben, Rechnungen stornieren und "
+        "versenden; Beiträge und Mitglieder ansehen. Für ein Vier-Augen-Prinzip lassen sich Vorbereiten und "
+        "Freigeben auf getrennte Rollen verteilen. Die Abrechnungseinstellungen (billing.settings) gehören bewusst "
+        "nicht dazu.",
+        frozenset(
+            {
+                "billing.prepare",
+                "billing.approve",
+                "invoices.cancel",
+                "invoices.send",
+                "contributions.read",
+                "members.read",
+            }
+        ),
     ),
 )
 

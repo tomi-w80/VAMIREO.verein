@@ -32,6 +32,7 @@ import {
   useBillingMeta,
   useInvoiceActions,
 } from "./BillingPage";
+import { DeliveryNote, PENDING_POLL_MS, SendDialog, hasPending, type SendTarget } from "./Delivery";
 
 type Mode = { kind: "new" } | { kind: "correct"; a: Assignment } | { kind: "change"; a: Assignment };
 
@@ -204,10 +205,12 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
     queryKey: ["member-invoices", contactId],
     queryFn: () => api.get<Invoice[]>(`/billing/members/${contactId}`),
     enabled: allowed,
+    refetchInterval: (q) => (hasPending(q.state.data) ? PENDING_POLL_MS : false),
   });
   const actions = useInvoiceActions();
   const [discarding, setDiscarding] = useState<Invoice | null>(null);
   const [cancelling, setCancelling] = useState<Invoice | null>(null);
+  const [sending, setSending] = useState<SendTarget | null>(null);
   if (!allowed) return null;
   if (list.isLoading || meta.isLoading) return <Loading />;
   if (list.error || meta.error) return <ErrorAlert error={list.error ?? meta.error} />;
@@ -252,6 +255,7 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
                   <span className={`badge ${INVOICE_BADGE[inv.status]}`}>{m.statuses[inv.status]}</span>
                   {inv.discard_reason && <div className="small">Grund: {inv.discard_reason}</div>}
                   <CancellationNote inv={inv} />
+                  <DeliveryNote inv={inv} meta={m} />
                 </td>
                 <td className="actions">
                   <InvoiceButtons
@@ -260,6 +264,7 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
                     actions={actions}
                     onDiscard={setDiscarding}
                     onCancel={setCancelling}
+                    onSend={setSending}
                   />
                 </td>
               </tr>
@@ -276,6 +281,7 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
       </div>
       {discarding && <DiscardDialog inv={discarding} onClose={() => setDiscarding(null)} />}
       {cancelling && <CancelDialog inv={cancelling} onClose={() => setCancelling(null)} />}
+      {sending && <SendDialog target={sending} meta={m} onClose={() => setSending(null)} />}
       {actions.confirmElement}
     </div>
   );

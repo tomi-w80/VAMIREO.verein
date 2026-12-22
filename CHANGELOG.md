@@ -3,6 +3,31 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.4] – 2026-12-22
+
+Fünfter Schritt der Phase 0.3 nach der Festlegung B-13: **Versand von Rechnungen und Stornos per E-Mail mit PDF, ohne gültige E-Mail-Adresse über eine Druckliste** mit Sammel-PDF für den Postversand. Versendet wird nur auf Anstoß; automatisch verschickt die Anwendung nichts. **Nicht produktionsbereit.**
+
+### Neu
+
+- **Versenden** festgeschriebener Rechnungen (verein → Beiträge → Rechnungen und Reiter „Beiträge & Spenden“ der Mitgliedsmaske; neues Recht `invoices.send`): einzeln mit Wahl „E-Mail, sonst Druckliste“ oder „per Post“, oder gesammelt mit **„Alle noch nicht versendeten versenden“** nach einer Vorschau (wie viele per E-Mail, wie viele über die Druckliste). Die E-Mail hat das Rechnungs-PDF als Anhang und geht über die Warteschlange der Grundausstattung mit automatischen Wiederholungen.
+- **Versandstand** an jeder Rechnung: noch nicht versendet, wird vorbereitet, E-Mail in Warteschlange, per E-Mail versendet, E-Mail fehlgeschlagen, auf der Druckliste (mit Grund), per Post versendet. Neuer Filter **„Zu versenden“**.
+- **Kein doppelter Versand:** höchstens ein Erstversand je Dokument (auch in der Datenbank abgesichert); ein weiterer Versand nur bewusst mit **„Erneut versenden“**. Ein wiederholter Hintergrundlauf erzeugt keine zweite E-Mail.
+- **Druckliste** (verein → Beiträge → Druckliste): offene Einträge mit Anschrift und Grund, **Sammel-PDF** aller Einträge oder der Auswahl, „als versendet markieren“ und „Herausnehmen“.
+- **Storno-Versand:** Ging die Rechnung hinaus, lässt sich das Storno auf demselben Weg versenden. Wird eine noch nicht hinausgegangene Rechnung storniert, nimmt die Anwendung den offenen Versand zurück.
+- Neue E-Mail-Vorlagen **„Rechnung per E-Mail“** und **„Storno per E-Mail“** (sys → E-Mail-Vorlagen) mit den Platzhaltern `{{name}}`, `{{dokument}}`, `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}`, `{{zahlungshinweis}}` und `{{mitgliedsnummer}}`.
+- Die E-Mail-Warteschlange kann Anhänge versenden; Anhänge sind unveränderlich gespeichert.
+
+### Geändert
+
+- Ist der E-Mail-Versand in sys nicht eingerichtet, lehnt die Anwendung den Versand per E-Mail ab (statt ihn unbemerkt liegen zu lassen); der Postweg bleibt möglich.
+- Ungültige E-Mail-Adressen (z. B. mehrere Adressen in einem Feld) werden nicht stillschweigend bereinigt; das Dokument kommt mit Grund auf die Druckliste.
+
+### Hinweise zum Update
+
+- Migration 0009 legt `invoice_deliveries` (Versandhistorie, nie löschbar) und `email_attachments` (unveränderlich) an, jeweils mit Schutz-Trigger. Bestehende Rechnungen gelten danach als **noch nicht versendet**; bitte vor dem ersten Sammelversand mit dem Filter „Zu versenden“ prüfen, ob darunter Rechnungen sind, die bereits auf anderem Weg hinausgingen.
+- Das neue Recht `invoices.send` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt das Recht in der Rolle „Abrechnung“ oder in einer eigenen Rolle.
+- Für den Versand per E-Mail muss sys → E-Mail-Versand eingerichtet sein; der Hintergrunddienst bereitet Sammelversände vor (neue Aufgabe, minütlich). Die neuen E-Mail-Vorlagen werden beim Update angelegt und lassen sich vor dem ersten Versand anpassen.
+
 ## [0.3.3] – 2026-12-21
 
 Vierter Schritt der Phase 0.3 nach den Festlegungen S-1, S-3, S-4 und B-14: **Festschreibung mit lückenloser Rechnungsnummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode.** Der Versand an die Mitglieder folgt mit 0.3.4; **es wird nichts verschickt.** **Nicht produktionsbereit.**

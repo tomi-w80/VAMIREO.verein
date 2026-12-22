@@ -140,7 +140,19 @@ Zeitpunkt der Festschreibung. Ränder und Optionen liegen in `settings` (Schlüs
 
 Format und Überschrift je Dokumenttyp liegen in `settings` (Schlüssel `document_numbers`, sys → Vereinseinstellungen),
 die Bankverbindung des Vereins in `settings` (Schlüssel `organization`). Positionen (`invoice_lines`) folgen mit den
-Erlösen (0.3.5), der Versandstatus mit 0.3.4.
+Erlösen (0.3.5).
+
+Versand ab 0.3.4 (Migration 0009, Festlegung B-13):
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `invoice_deliveries` | Rechnung, Art (`invoice`/`cancellation`), laufende Nummer des Versands, Kanal (`email`/`print`), Zustand (`pending`, `queued`, `print_open`, `printed`, `withdrawn`, `failed`), E-Mail-Adresse zum Zeitpunkt des Anstoßens, Grund für die Druckliste, Verweis auf die E-Mail in der Outbox, Fehler, Zeiten und Personen (angestoßen, vorbereitet, gedruckt, zurückgenommen) | höchstens ein Erstversand je Dokument (eindeutiger Index auf Rechnung, Art, Nummer); `queued` nur mit E-Mail, `printed` nur mit Zeitpunkt; **Trigger `invoice_deliveries_protect`:** nie löschbar, Bezug, Kanal und Adresse unveränderlich, nur der Zustand schreitet fort |
+| `email_attachments` | Anhang einer E-Mail der zentralen Outbox: Dateiname, Medientyp, Inhalt (`bytea`), Reihenfolge | gehört zur Nachricht (`CASCADE`); **Trigger `email_attachments_immutable`:** nicht änderbar |
+
+Der Versandstand an der Rechnung ergibt sich aus `invoice_deliveries` und, bei E-Mail, aus dem Zustand der Nachricht in
+`email_messages` (ausstehend, übergeben, fehlgeschlagen). Ein zurückgenommener oder gescheiterter Versand zählt nicht:
+Das Dokument gilt dann wieder als „noch zu versenden“. Ein Storno gilt als zu versenden, wenn die Rechnung selbst per
+E-Mail hinausging oder als gedruckt markiert wurde.
 
 Ab 0.3.2 (Migration 0005): `share_numerator`, `share_denominator`, `share_unit` (`month`/`day`) halten bei anteiliger
 Berechnung nach Geschäftsjahr den angewandten Anteil fest; Betrag und zzgl. Betrag sind dann die anteiligen Werte

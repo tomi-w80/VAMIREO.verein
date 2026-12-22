@@ -18,6 +18,31 @@ TEMPLATES = (
         "Diese Nachricht wurde automatisch von VAMIREO.verein erzeugt.\n",
         ["hinweis"],
     ),
+    # Rechnungsversand (0.3.4, B-13): Das PDF hängt an; der Text ist unter sys → E-Mail-Vorlagen änderbar.
+    (
+        "rechnung_versand",
+        "Rechnung per E-Mail (an Mitglieder)",
+        "extern",
+        "{{verein}}: {{dokument}} {{rechnungsnummer}}",
+        "Guten Tag {{name}},\n\n"
+        "anbei erhalten Sie die {{dokument}} {{rechnungsnummer}} über {{betrag}} als PDF.\n\n"
+        "{{zahlungshinweis}}\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["rechnungsnummer"],
+    ),
+    (
+        "storno_versand",
+        "Storno per E-Mail (an Mitglieder)",
+        "extern",
+        "{{verein}}: Storno {{stornonummer}} zur {{dokument}} {{rechnungsnummer}}",
+        "Guten Tag {{name}},\n\n"
+        "die {{dokument}} {{rechnungsnummer}} wurde storniert. Anbei erhalten Sie das Storno {{stornonummer}} "
+        "als PDF.\n\n"
+        "Bitte zahlen Sie den Betrag der stornierten Rechnung nicht. Falls Sie bereits gezahlt haben, wenden Sie "
+        "sich bitte an uns.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["rechnungsnummer", "stornonummer"],
+    ),
 )
 
 

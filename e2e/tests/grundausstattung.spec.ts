@@ -512,7 +512,7 @@ test("Vier-Augen-Prinzip: eigenes Recht, Schalter, keine Freigabe eigener Entwü
   expect(problems).toEqual([]);
 });
 
-test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Storno mit eigener Nummer (V-B-06, S-1, S-3)", async ({
+test("Festschreiben, Versand und Storno: Nummernkreis, Bankverbindung, Druckliste, Storno mit eigener Nummer (V-B-06, S-1, S-3, B-13)", async ({
   page,
 }) => {
   const problems = watchProblems(page);
@@ -586,6 +586,31 @@ test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Sto
   const download = await downloading;
   expect(download.suggestedFilename()).toBe(`BR-${year}-00001.pdf`);
 
+  // Versand (B-13): Das Mitglied hat keine E-Mail-Adresse, also Druckliste für den Postversand
+  await expect(page.getByRole("region", { name: "Versand" })).toContainText("1 über die Druckliste");
+  await expect(fixed).toContainText("Rechnung noch nicht versendet");
+  await fixed.getByRole("button", { name: "Versenden", exact: true }).click();
+  const send = page.getByRole("dialog", { name: `Rechnung BR-${year}-00001 versenden` });
+  await axe(page, "Rechnung versenden");
+  await send.getByRole("button", { name: "Versenden" }).click();
+  await expect(send).toBeHidden();
+  await expect(fixed).toContainText("auf der Druckliste");
+  await work.getByRole("link", { name: "Druckliste" }).click();
+  const entry = page.getByRole("row", { name: new RegExp(`BR-${year}-00001`) });
+  await expect(entry).toContainText("Nora Neumitglied");
+  await axe(page, "Druckliste");
+  const printing = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Sammel-PDF aller Einträge" }).click();
+  expect((await printing).suggestedFilename()).toMatch(/^Druckliste-\d{4}-\d{2}-\d{2}\.pdf$/);
+  await page.getByRole("button", { name: "Alle als versendet markieren" }).click();
+  await page.getByRole("dialog", { name: "Bitte bestätigen" }).getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.getByText("1 Eintrag als versendet markiert.")).toBeVisible();
+  await expect(page.getByText("Die Druckliste ist leer.")).toBeVisible();
+  await work.getByRole("link", { name: "Rechnungen", exact: true }).click();
+  await page.getByRole("button", { name: "Festgeschrieben", exact: true }).click();
+  await expect(fixed).toContainText("per Post versendet");
+  await expect(fixed.getByRole("button", { name: "Erneut versenden" })).toBeVisible();
+
   await fixed.getByRole("button", { name: "Stornieren" }).click();
   const dlg = page.getByRole("dialog", { name: `Rechnung BR-${year}-00001 stornieren` });
   await dlg.getByRole("button", { name: "Stornieren" }).click();
@@ -598,5 +623,12 @@ test("Festschreiben und Storno: Nummer aus dem Nummernkreis, Bankverbindung, Sto
   const cancelled = page.getByRole("row", { name: new RegExp(`BR-${year}-00001`) });
   await expect(cancelled).toContainText(`Storno ST-${year}-00001`);
   await expect(cancelled.getByRole("link", { name: `PDF ST-${year}-00001 herunterladen` })).toBeVisible();
+  // Die Rechnung ging hinaus, also geht auch das Storno hinaus
+  await expect(cancelled).toContainText("Storno noch nicht versendet");
+  await cancelled.getByRole("button", { name: "Storno versenden" }).click();
+  const sendStorno = page.getByRole("dialog", { name: `Storno ST-${year}-00001 versenden` });
+  await sendStorno.getByRole("button", { name: "Versenden" }).click();
+  await expect(sendStorno).toBeHidden();
+  await expect(cancelled).toContainText("auf der Druckliste");
   expect(problems).toEqual([]);
 });

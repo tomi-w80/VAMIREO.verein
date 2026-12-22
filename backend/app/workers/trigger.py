@@ -12,6 +12,7 @@ log = logging.getLogger(__name__)
 
 MAIL = "verein.mail_dispatch"
 RELEASE = "verein.release_notify"
+DELIVERIES = "verein.invoice_deliveries_process"
 
 
 def _send(task_names: tuple[str, ...]) -> None:

@@ -45,6 +45,7 @@
 | `billing.prepare` | Abrechnung | Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen (ab 0.3.1) | nein |
 | `billing.approve` | Abrechnung | Rechnungsentwürfe ansehen, freigeben, Freigaben zurücknehmen (ab 0.3.1); freigegebene Rechnungen festschreiben (ab 0.3.3) | nein |
 | `invoices.cancel` | Abrechnung | Rechnungen ansehen, festgeschriebene Rechnungen stornieren – Storno mit eigener Nummer (ab 0.3.3) | nein |
+| `invoices.send` | Abrechnung | Rechnungen ansehen, festgeschriebene Rechnungen und Stornos versenden (E-Mail mit PDF, sonst Druckliste), erneut versenden, Druckliste bearbeiten (ab 0.3.4, B-13) | nein |
 | `billing.settings` | Abrechnung | Abrechnungseinstellungen ändern, z. B. das Vier-Augen-Prinzip bei der Freigabe ein- und ausschalten (ab 0.3.2, B-11); in keiner Standardrolle | nein |
 
 **Standardrollen:**
@@ -52,9 +53,9 @@
 - „Systemadministration“ = alle `system.*`-Rechte + `config.templates.manage` + `audit.read`, keine fachlichen Rechte.
 - „Mitgliederverwaltung“ = alle `members.*`-Rechte.
 - „Beitragsverwaltung“ (ab 0.3.0) = alle `contributions.*`-Rechte + `members.read`. Sie entspricht der Zeile „Tarife und Zuordnungen“ der Rollenmatrix (Schatzmeister); weitere Rechte des Schatzmeisters folgen mit 0.3.1 ff.
-- „Abrechnung“ (ab 0.3.1) = `billing.prepare` + `billing.approve` + `invoices.cancel` (ab 0.3.3, nur bei Neuinstallation; bestehende Rollen bleiben beim Update unverändert) + `contributions.read` + `members.read`. `billing.settings` ist bewusst nicht enthalten: Das Vier-Augen-Prinzip (B-11) soll nicht von denen abgeschaltet werden können, die es betrifft. Für den Vorstand wird eine eigene Rolle mit `billing.settings` angelegt. Zusätzlich lassen sich Vorbereiten und Freigeben auf zwei Rollen verteilen.
+- „Abrechnung“ (ab 0.3.1) = `billing.prepare` + `billing.approve` + `invoices.cancel` (ab 0.3.3) + `invoices.send` (ab 0.3.4) – die beiden letzten nur bei Neuinstallation; bestehende Rollen bleiben beim Update unverändert – + `contributions.read` + `members.read`. `billing.settings` ist bewusst nicht enthalten: Das Vier-Augen-Prinzip (B-11) soll nicht von denen abgeschaltet werden können, die es betrifft. Für den Vorstand wird eine eigene Rolle mit `billing.settings` angelegt. Zusätzlich lassen sich Vorbereiten und Freigeben auf zwei Rollen verteilen.
 
-Alle `members.*`-, `contributions.*`-, `billing.*`- und `invoices.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu.
+Alle `members.*`-, `contributions.*`-, `billing.*`- und `invoices.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu, ebenso `invoices.send` (0.3.4) keiner bestehenden Rolle.
 
 **Abweichung TA-S02:** Je Sys-Seite gibt es ein Recht für Ansehen und Ändern. Die Trennung in `…read` und
 `…manage` ist noch nicht umgesetzt und wartet auf die Entscheidung OE-12.
@@ -69,7 +70,7 @@ Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung u
 | `members.bank.write` | Bankverbindungen und Mandate pflegen | 0.4 |
 | `contributions.read` / `contributions.write` | umgesetzt in 0.3.0 (§2) | 0.3.0 |
 | `billing.prepare` / `billing.approve` | umgesetzt in 0.3.1 (§2): Entwürfe vorbereiten bzw. freigeben; die Festschreibung gehört seit 0.3.3 zur Freigabe | 0.3.1 |
-| `invoices.send` | Rechnungen versenden | 0.3.4 |
+| `invoices.send` | umgesetzt in 0.3.4 (§2): Rechnungen und Stornos versenden, Druckliste | 0.3.4 |
 | `invoices.cancel` | umgesetzt in 0.3.3 (§2): festgeschriebene Rechnungen stornieren | 0.3.3 |
 | `receivables.manage` | offene Posten, manueller Ausgleich, Stundung, Erlass | 0.4 |
 | `finance.read` | Konten, Umsätze, Buchungen ansehen | 0.4 |

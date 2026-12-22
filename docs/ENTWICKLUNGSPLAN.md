@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.3 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert). **Der Versand fehlt noch.** Nächster Schritt: 0.3.4 – Versand per E-Mail, sonst Druckliste (B-13). Danach 0.3.5 Erlöse und Rechnungen, 0.3.6 E-Rechnung (S-5 bis S-7 offen). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.4 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert; neu in 0.3.4 nach B-13: **Versand** per E-Mail mit PDF, ohne gültige E-Mail-Adresse **Druckliste** mit Sammel-PDF, Versandstand je Rechnung, Storno-Versand). Nächster Schritt: 0.3.5 – Erlöse und Rechnungen (S-2), danach 0.3.6 E-Rechnung (S-5 bis S-7 offen). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -119,6 +119,18 @@ flowchart LR
 | Briefpapier | sys → Organisation: Prüfung von Format, Seiten, Verschlüsselung und aktiven Inhalten, Virenprüfung, Ränder nach DIN 5008 einstellbar, Vorschau mit erfundenen Angaben |
 | Zuschnitt | Versand 0.3.4, Erlöse und Rechnungen 0.3.5, E-Rechnung 0.3.6 |
 | Offen beim Verein | S-5 bis S-7, Lieferung E-04–E-07, OE-12, OE-17, OE-18, Abnahme AT-01 |
+
+## 4e. Phase 0.3.4 – Ergebnis
+
+| Aufgabe | Ergebnis |
+|---|---|
+| Fachliche Grundlage | Festlegung B-13 vom 21.12.2026: E-Mail mit PDF, ohne E-Mail-Adresse Druckliste mit Sammel-PDF |
+| Datenmodell | Migration `20261222_0009`: `invoice_deliveries` (Versand je Dokument, nie löschbar) und `email_attachments` (Anhänge der Outbox, unveränderlich) |
+| Versand | einzeln oder gesammelt mit Vorschau; Vorbereitung im Hintergrund (PDF aus dem Archiv, E-Mail über die Outbox der Grundausstattung mit Anhang); höchstens ein Erstversand je Dokument, „Erneut versenden“ bewusst; SMTP nicht eingerichtet → E-Mail-Weg abgelehnt, Postweg bleibt |
+| Druckliste | eigene Seite mit Anschrift und Grund, Sammel-PDF (auch Auswahl und Nachdruck), „als versendet markieren“, „Herausnehmen“ |
+| Storno | wird versendet, wenn die Rechnung hinausging; nimmt offene Versände der Rechnung zurück |
+| Recht | `invoices.send` (Standardrolle „Abrechnung“ bei Neuinstallation) |
+| Offen beim Verein | S-5 bis S-7, Lieferung E-04–E-07, OE-12, OE-17, OE-18, Abnahme AT-01; Test mit dem echten Mailserver des Vereins |
 
 ## 5. Risiken
 

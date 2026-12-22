@@ -49,7 +49,7 @@ from app.models import (
     TextTemplate,
 )
 from app.models.invoices import INACTIVE_STATUSES
-from app.services import audit, notifications
+from app.services import audit, delivery, notifications
 from app.services.audit import Actor
 from app.services.contributions import (
     TEMPLATE_TEXT_FIELDS,
@@ -678,13 +678,15 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
     db.add(c)
     inv.status, inv.updated_by = "cancelled", actor.user_id
     db.flush()
+    # Noch nicht hinausgegangener Versand (in Vorbereitung oder auf der Druckliste) entfällt (B-13, 0.3.4)
+    withdrawn = delivery.withdraw_open(db, inv, actor, "Rechnung storniert")
     audit.record(
         db,
         "invoice.cancelled",
         actor,
         object_type="invoice",
         object_id=inv.id,
-        details={"number": inv.number, "cancellation": c.number, "rebill": body.rebill},
+        details={"number": inv.number, "cancellation": c.number, "rebill": body.rebill, "withdrawn": withdrawn},
     )
     return c
 
