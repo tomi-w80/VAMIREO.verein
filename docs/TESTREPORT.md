@@ -17,7 +17,7 @@ keine Simulation nötig: In 0.4.0 entstehen Umsätze nur als Kassenbuchungen.
 | ruff, ruff format, mypy (117 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 52 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 16 bestanden (neu: Finanzen) |
-| CI auf GitHub | wird nach dem Lauf nachgetragen |
+| CI auf GitHub ([Lauf 51161097131](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51161097131)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Nicht geprüft:** Zuordnen und Ausgleichen **im Browser** – im Browser-Testablauf gibt es zu diesem Zeitpunkt keine
 festgeschriebene, nicht stornierte Rechnung, und das eingeschaltete Vier-Augen-Prinzip verhindert die eigene Freigabe;
