@@ -19,6 +19,7 @@ from decimal import Decimal
 from typing import Any
 
 import segno.helpers
+from drafthorse.pdf import attach_xml
 from pypdf import PdfReader, PdfWriter
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -29,7 +30,7 @@ from weasyprint.urls import URLFetcher
 from app.domain import contributions as dom
 from app.domain import revenue as revdom
 from app.domain import sepa
-from app.models import Invoice, InvoiceCancellation, Letterhead, RenderedDocument
+from app.models import EInvoiceDocument, Invoice, InvoiceCancellation, Letterhead, RenderedDocument
 from app.services.documents import format_date, format_euro
 from app.services.letterhead import DocumentLayout
 
@@ -544,6 +545,12 @@ def archived_pdf(db: Session, inv: Invoice, kind: str) -> RenderedDocument:
         c = db.execute(select(InvoiceCancellation).where(InvoiceCancellation.invoice_id == inv.id)).scalar_one()
         data, letterhead_id = cancellation_data(inv, c)
     content = render(data, _letterhead_bytes(db, letterhead_id))
+    # ZUGFeRD (0.3.8): das geprüfte XML wird in das PDF eingebettet (Profil EN 16931)
+    e = db.execute(
+        select(EInvoiceDocument).where(EInvoiceDocument.invoice_id == inv.id, EInvoiceDocument.kind == kind)
+    ).scalar_one_or_none()
+    if e is not None and e.format == "zugferd":
+        content = embed_zugferd(content, e.xml, data.number, (inv.issuer_snapshot or {}).get("name") or "")
     db.execute(
         pg_insert(RenderedDocument)
         .values(
@@ -560,3 +567,26 @@ def archived_pdf(db: Session, inv: Invoice, kind: str) -> RenderedDocument:
     row = _archived(db, inv.id, kind)
     assert row is not None
     return row
+
+
+def embed_zugferd(pdf: bytes, xml: bytes, number: str, issuer: str) -> bytes:
+    """Hybrid-PDF nach ZUGFeRD/Factur-X: XML als Anhang ``factur-x.xml`` mit den vorgeschriebenen XMP-Metadaten.
+
+    Die PDF/A-3-Konformität des Gesamtdokuments wird nicht geprüft (kein Prüfwerkzeug für PDF/A im Stack); das
+    eingebettete XML ist vom Prüfwerkzeug der KoSIT geprüft (ADR 0003)."""
+    return bytes(
+        attach_xml(
+            pdf,
+            xml,
+            level="EN 16931",
+            metadata={
+                "author": issuer,
+                "keywords": "Rechnung, ZUGFeRD, Factur-X",
+                "title": f"Rechnung {number}",
+                "subject": f"Rechnung {number}",
+                "creator": "VAMIREO.verein",
+                "producer": "VAMIREO.verein",
+            },
+            lang="de-DE",
+        )
+    )

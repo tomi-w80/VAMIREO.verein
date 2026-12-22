@@ -3,6 +3,27 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.8 – 22.12.2026
+
+**Anlass:** E-Rechnung (XRechnung, ZUGFeRD) für Rechnungen über Erlöse (S-5, ADR 0003, AT-04). Testdaten ausschließlich
+erfunden (Beispielverein, Beispiel GmbH, Steuernummer `000/000/00000`, Leitweg-ID `991-00000-00`, IBAN aus
+Bankdokumentationen). Geprüft gegen das **echte** Prüfwerkzeug der KoSIT 1.6.3 mit Konfiguration XRechnung 3.0.2
+(Daemon lokal bzw. Container aus `deploy/einvoice-validator`), keine Simulation.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1`, `VEREIN_TEST_REQUIRE_CLAMAV=1`, `VEREIN_TEST_REQUIRE_EINVOICE_VALIDATOR=1` | **451 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 4 Unit-Tests Domäne, 8 API-Tests E-Rechnung (`TESTPLAN.md` §4j); AD gegen Samba-Test-AD (**Simulation**) |
+| Migration | `alembic upgrade head`, `alembic check` | bestanden | Migration 0012 nur ergänzend |
+| Lint / Format / Typen Backend | `ruff check`, `ruff format --check`, `mypy app` | bestanden (114 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **49 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **15 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: E-Rechnung im Rechnungsdialog, Abschnitt E-Rechnung in der Mitgliedsmaske (axe) |
+| Image Prüfwerkzeug | `docker build deploy/einvoice-validator`, Start schreibgeschützt ohne Capabilities | gebaut, `healthy`; gültige Datei 200, ungültige 406, Weboberfläche abgeschaltet (405) | lokal mit Basis-Image `mcr.microsoft.com/openjdk/jdk:21-ubuntu` (Docker Hub hier gedrosselt); das Standard-Image `eclipse-temurin:21-jre-noble` baut erst die CI |
+
+CI auf GitHub: steht noch aus (wird nachgetragen).
+
+**Nicht geprüft:** PDF/A-3-Konformität des ZUGFeRD-PDF (keine Prüfung mit veraPDF, OE-21); Annahme der E-Rechnungen
+durch echte Empfänger oder Behördenportale; Eingang von E-Rechnungen (nicht umgesetzt).
+
 ## Version 0.3.7 – 22.12.2026
 
 **Anlass:** Funktionen im Verein, Bankverbindungen mit verschlüsselter IBAN, Ortsteil, Import „Mitgliederliste (CSV)“

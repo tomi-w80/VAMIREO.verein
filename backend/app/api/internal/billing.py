@@ -26,10 +26,10 @@ from app.core.time import berlin_today
 from app.db.session import get_db
 from app.domain import contributions as dom
 from app.domain.contributions import MAX_BACKLOG
-from app.models import Contact, Invoice, InvoiceCancellation, InvoiceDelivery, RenderedDocument
+from app.models import Contact, EInvoiceDocument, Invoice, InvoiceCancellation, InvoiceDelivery, RenderedDocument
 from app.services import billing as svc
 from app.services import delivery as dlv
-from app.services import document_pdf, documents, revenues
+from app.services import document_pdf, documents, einvoice, revenues
 from app.services import members as members_svc
 from app.workers.trigger import DELIVERIES, MAIL, trigger
 
@@ -205,6 +205,17 @@ class TaxGroupOut(BaseModel):
     label: str
 
 
+class EInvoiceOut(BaseModel):
+    """Archivierte E-Rechnung (0.3.8): kind invoice = Rechnung, cancellation = Gutschrift zum Storno."""
+
+    kind: str
+    format: str
+    number: str
+    sha256: str
+    validator: str
+    created_at: datetime
+
+
 class InvoiceOut(BaseModel):
     id: uuid.UUID
     member_contribution_id: uuid.UUID | None
@@ -249,6 +260,11 @@ class InvoiceOut(BaseModel):
     lines: list[InvoiceLineOut] = []
     texts: dict[str, str] | None = None
     payment_term_id: uuid.UUID | None = None
+    # E-Rechnung (0.3.8, S-5): nur bei Rechnungen über Erlöse; einvoices nur in der Einzelansicht
+    einvoice_format: str | None = None
+    buyer_reference: str | None = None
+    einvoice_email: str | None = None
+    einvoices: list[EInvoiceOut] = []
     version: int
 
 
@@ -342,6 +358,9 @@ def _out(
         lines=[InvoiceLineOut.model_validate(x) for x in inv.lines],
         texts=dict(inv.draft_texts) if inv.draft_texts is not None else None,
         payment_term_id=inv.payment_term_id,
+        einvoice_format=inv.einvoice_format,
+        buyer_reference=inv.buyer_reference,
+        einvoice_email=inv.einvoice_email,
         version=inv.version,
     )
 
@@ -371,7 +390,7 @@ def _with_names(db: Session, principal: Principal, inv: Invoice) -> InvoiceOut:
         select(InvoiceCancellation).where(InvoiceCancellation.invoice_id == inv.id)
     ).scalar_one_or_none()
     four_eyes = svc.get_settings(db).four_eyes
-    return _out(
+    out = _out(
         inv,
         member,
         recipient,
@@ -379,6 +398,21 @@ def _with_names(db: Session, principal: Principal, inv: Invoice) -> InvoiceOut:
         blocked=_blocked(db, principal, inv, four_eyes),
         deliveries=dlv.deliveries_for(db, [inv.id]).get(inv.id),
     )
+    docs = db.execute(
+        select(EInvoiceDocument).where(EInvoiceDocument.invoice_id == inv.id).order_by(EInvoiceDocument.created_at)
+    ).scalars()
+    out.einvoices = [
+        EInvoiceOut(
+            kind=d.kind,
+            format=d.format,
+            number=d.number,
+            sha256=d.sha256,
+            validator=d.validator,
+            created_at=d.created_at,
+        )
+        for d in docs
+    ]
+    return out
 
 
 @router.get("/invoices", response_model=InvoicePage)
@@ -495,6 +529,50 @@ def cancellation_pdf(
     doc = document_pdf.archived_pdf(db, inv, "cancellation")
     _commit(db)
     return _pdf(doc)
+
+
+def _einvoice_doc(db: Session, principal: Principal, invoice_id: uuid.UUID, kind: str) -> EInvoiceDocument:
+    inv = _invoice(db, principal, invoice_id, _view_perm(principal))
+    doc = einvoice.archived(db, inv.id, kind)
+    if doc is None:
+        raise bad_request("Zu diesem Dokument gibt es keine E-Rechnung.")
+    return doc
+
+
+def _xml(content: bytes, filename: str) -> Response:
+    return Response(
+        content=content,
+        media_type="application/xml",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/invoices/{invoice_id}/einvoice.xml", response_class=Response)
+def einvoice_xml(
+    invoice_id: uuid.UUID,
+    kind: str = Query("invoice", pattern="^(invoice|cancellation)$"),
+    principal: Principal = Depends(_view),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Archivierte E-Rechnung (XML) einer Rechnung bzw. die Gutschrift zum Storno (0.3.8)."""
+    doc = _einvoice_doc(db, principal, invoice_id, kind)
+    return _xml(doc.xml, einvoice.filename(doc))
+
+
+@router.get("/invoices/{invoice_id}/einvoice-report.xml", response_class=Response)
+def einvoice_report(
+    invoice_id: uuid.UUID,
+    kind: str = Query("invoice", pattern="^(invoice|cancellation)$"),
+    principal: Principal = Depends(_view),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Prüfbericht des Prüfwerkzeugs der KoSIT zur archivierten E-Rechnung (0.3.8)."""
+    doc = _einvoice_doc(db, principal, invoice_id, kind)
+    return _xml(doc.report, f"{doc.number}-Pruefbericht.xml")
 
 
 @router.get("/invoices/{invoice_id}", response_model=InvoiceOut)

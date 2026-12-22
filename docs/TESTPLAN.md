@@ -205,13 +205,22 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Import Mitgliederliste | Probelauf mit Zählung und Einstellungen, Übernahme mit Funktionen, IBAN und Beitragszuordnung mit Spende, Wiederholimport ohne Dubletten, Zuordnung über bestätigte Nummer, Ablehnung ohne Spalte „Name“, Rechte für Nebenwirkungen (403 ohne `members.bank.write`/`members.functions`) | `tests/api/test_member_list_import.py` |
 | Oberfläche | Import mit Importformat „Mitgliederliste“, Kategorie-Zuordnung, Übernahme, Reiter Funktionen und Bankverbindung mit IBAN-Abruf, Seite Funktionen, Filter, jeweils mit axe | `e2e/tests/grundausstattung.spec.ts` |
 
+## 4j. Tests der Version 0.3.8 (E-Rechnung, S-5, AT-04)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Domäne | Pflichtangaben je Format (XRechnung strenger als ZUGFeRD), Steuernummer, BR-O-11 (nicht steuerbar nicht mischbar), kein Satz an O-Positionen, Steuernummer als Verkäuferkennung, Mengeneinheiten (UN/ECE), Ländercode, Auswertung des Prüfberichts | `tests/unit/test_einvoice_domain.py` |
+| Einbindung mit dem Prüfwerkzeug | Vorgabe am Kontakt → Entwurf, änderbar und abwählbar; Beitragsrechnung nie (Datenbankregel); fehlende Angaben, nicht erreichbares bzw. ablehnendes Prüfwerkzeug: keine Festschreibung, keine Nummer; XRechnung festschreiben, archivieren (unveränderlich), XML und Prüfbericht herunterladen, Beträge = Rechnung, Versand mit PDF und XML an die E-Rechnungsadresse; ZUGFeRD: XML im PDF = Archiv, Gutschrift 381 mit Bezug, im Storno-PDF; Rechnung ohne E-Rechnung unverändert | `tests/api/test_einvoice.py` (mit `VEREIN_TEST_REQUIRE_EINVOICE_VALIDATOR=1` Pflicht, in der CI gegen das Image aus `deploy/einvoice-validator`) |
+| Betrieb | Image baut mit Prüfsummenprüfung, Container schreibgeschützt ohne Capabilities `healthy`, gültige E-Rechnung 200, ungültige 406, Weboberfläche aus; im Compose-Stack vom Backend erreichbar; Trivy-Scan | CI (`backend`, `e2e`, `images`) |
+| Oberfläche | Format und Käuferreferenz im Rechnungsdialog, gespeichert und wieder angezeigt; Abschnitt E-Rechnung in der Mitgliedsmaske; axe | `e2e/tests/grundausstattung.spec.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
-| 0.3.5–0.3.8 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.3 (Rest) | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum); PDF/A-3-Prüfung des ZUGFeRD-PDF, falls nach OE-21 gewünscht |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
-| 0.5 | AT-07 bis AT-11 |
+| 0.5 | AT-07 bis AT-11; Eingang von E-Rechnungen (Prüfung, sichere Darstellung, Zuordnung als Beleg) |
 | 0.6 | AT-12, Portal-Sicherheitstests |
 | 0.9 | AT-05 real (Freigabe), AT-14, AT-15, ZAP, Gerätetests (TA-W04) |

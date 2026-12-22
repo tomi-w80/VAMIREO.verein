@@ -7,11 +7,11 @@
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
 | Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte mit Funktionen und Bankverbindungen, Import (WISO und Mitgliederliste) und WISO-Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse |
 
-> **Stand 0.3.7:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung mit **Funktionen** und
+> **Stand 0.3.8:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung mit **Funktionen** und
 > **Bankverbindungen**, den Import aus WISO und aus einer **Mitgliederliste (CSV)**,
 > Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern), die automatisch erzeugten
 > **Rechnungsentwürfe** mit Freigabe, Festschreibung, PDF, Storno und Versand sowie die **Erlöse** mit
-> **Rechnungen über Erlöse** (Abschnitt 8.7). E-Rechnung (0.3.8), Finanzen und Auswertungen folgen später und
+> **Rechnungen über Erlöse** (Abschnitt 8.7) mit **E-Rechnung** (Abschnitt 8.8). Finanzen und Auswertungen folgen später und
 > erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
@@ -443,4 +443,34 @@ Unter den Positionen zeigt der Dialog eine **Vorschau** von Summe netto, Umsatzs
 - Das **PDF** enthält Leistungsdatum bzw. Leistungszeitraum, Steuernummer bzw. USt-IdNr. des Vereins, eine Tabelle der Positionen mit Menge, Einzelpreis, Betrag und Steuersatz, darunter „Summe netto“, „zzgl. 19 % USt. auf …“ je Steuersatz und den Gesamtbetrag sowie die Hinweise zu steuerbefreiten oder nicht steuerbaren Positionen.
 - **Verwerfen** geht ohne „Zeitraum erneut abrechnen“.
 - **Stornieren** mit **Korrekturentwurf anlegen**: Nach dem Storno entsteht eine Kopie der Rechnung als neuer Entwurf, den Sie korrigieren und wieder freigeben. Das Storno-PDF führt Positionen und Umsatzsteuer mit negativem Vorzeichen.
-- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen kommt mit 0.3.8 (Festlegung S-5); bis dahin entsteht nur das PDF.
+- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen beschreibt Abschnitt 8.8.
+
+### 8.8 E-Rechnung (ab 0.3.8)
+
+Rechnungen über Erlöse an Unternehmen oder Behörden können zusätzlich als **E-Rechnung** nach der Norm EN 16931 entstehen (Festlegung S-5). **Beitragsrechnungen erhalten nie eine E-Rechnung.** Zwei Formate stehen zur Wahl:
+
+| Format | Was der Empfänger erhält | Typisch für |
+|---|---|---|
+| **XRechnung** | das PDF zum Lesen und die E-Rechnung als eigene XML-Datei im Anhang | Behörden (mit Leitweg-ID) und Unternehmen, die XRechnung verlangen |
+| **ZUGFeRD** | ein PDF, in dem die E-Rechnung als Datei `factur-x.xml` steckt | Unternehmen, die ein PDF mit Daten annehmen |
+
+**Vorgabe am Kontakt:** In der Mitgliedsmaske (Reiter Stammdaten, Abschnitt „E-Rechnung“) legen Sie für einen Kontakt fest, ob und in welchem Format er E-Rechnungen erhält, die **Käuferreferenz** (bei Behörden die **Leitweg-ID**) und auf Wunsch eine eigene **E-Mail-Adresse für E-Rechnungen**. Neue Rechnungen über Erlöse an diesen Kontakt übernehmen die Vorgabe; im Dialog der Rechnung (Abschnitt „E-Rechnung“) lässt sie sich je Rechnung ändern oder abwählen.
+
+**Beim Festschreiben** erzeugt die Anwendung die E-Rechnung aus denselben Werten wie das PDF und prüft sie mit dem **Prüfwerkzeug der KoSIT**, dem amtlichen Referenzwerkzeug für XRechnung. Das Werkzeug läuft auf Ihrem Server; die Rechnung verlässt dafür das System nicht.
+
+- Ist die E-Rechnung **gültig**, wird die Rechnung festgeschrieben. E-Rechnung und **Prüfbericht** werden unveränderlich archiviert.
+- Fehlen Angaben, wird **nicht** festgeschrieben, und es wird **keine Nummer verbraucht**. Die Meldung nennt alle fehlenden Angaben auf einmal, z. B. „Vereinsstammdaten: Telefonnummer fehlt (Pflicht in der XRechnung)“. Pflicht sind:
+  - immer: Anschrift, Steuernummer oder USt-IdNr. und IBAN des Vereins (sys → Organisation), Anschrift des Empfängers, bei steuerfreien oder nicht steuerbaren Positionen der Hinweis aus dem Erlös;
+  - zusätzlich bei XRechnung: E-Mail-Adresse und Telefonnummer des Vereins, E-Mail-Adresse des Empfängers und die Käuferreferenz.
+- Lehnt das Prüfwerkzeug die E-Rechnung ab, nennt die Meldung die ersten Befunde mit ihrer Regelnummer, z. B. „[BR-DE-15] …“. Auch dann wird nicht festgeschrieben.
+- Ist das Prüfwerkzeug **nicht erreichbar**, wird ebenfalls nicht festgeschrieben („bitte später erneut versuchen“). Rechnungen ohne E-Rechnung sind davon nicht betroffen.
+- Positionen „nicht steuerbar“ lassen sich in einer E-Rechnung nicht mit anderen steuerlichen Behandlungen mischen (Regel BR-O-11 der Norm). Stellen Sie dafür getrennte Rechnungen.
+- Das **Land** des Empfängers muss leer (gilt als Deutschland), „Deutschland“ oder ein zweistelliger Ländercode wie `AT` sein.
+
+**Herunterladen:** In der Rechnungsliste stehen neben „PDF“ die Links **XRechnung** bzw. **ZUGFeRD** (die geprüfte XML-Datei) und **Prüfbericht**. Bei ZUGFeRD enthält zusätzlich das PDF die Datei.
+
+**Versand** (Abschnitt 8.6): Die E-Mail geht an die E-Mail-Adresse für E-Rechnungen, sonst an die allgemeine Adresse. Bei XRechnung hängen PDF und XML-Datei an, bei ZUGFeRD das PDF mit eingebetteter Datei.
+
+**Storno:** Zu einer Rechnung mit E-Rechnung entsteht beim Stornieren eine **Gutschrift** als E-Rechnung (Art 381 mit Bezug auf die ursprüngliche Nummer), ebenfalls geprüft und archiviert; Links wie oben hinter dem Storno. Lehnt das Prüfwerkzeug die Gutschrift ab oder ist es nicht erreichbar, wird nicht storniert.
+
+**Grenzen:** Eingehende E-Rechnungen kann die Anwendung noch nicht annehmen. Das ZUGFeRD-PDF liegt auf Ihrem Briefpapier und wird **nicht als PDF/A-3 bescheinigt**; geprüft ist die eingebettete XML-Datei. Verlangt ein Empfänger ein geprüftes PDF/A-3, wählen Sie XRechnung (siehe OE-21).

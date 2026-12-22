@@ -58,6 +58,8 @@ REVENUE_DOCUMENT = "invoice"
 INVOICE_ORIGINS = ("automatic", "manual")
 SHARE_UNITS = ("month", "day")
 RENDERED_KINDS = ("invoice", "cancellation")
+#: E-Rechnung (0.3.8): XRechnung = XML-Datei, ZUGFeRD = XML im PDF (ADR 0003)
+EINVOICE_FORMATS = ("xrechnung", "zugferd")
 #: Versand (B-13, 0.3.4): E-Mail mit PDF, sonst Druckliste für den Postversand
 DELIVERY_CHANNELS = ("email", "print")
 #: pending = wartet auf Vorbereitung (PDF, E-Mail) im Hintergrund; queued = E-Mail in der Outbox (weiterer Stand
@@ -83,6 +85,10 @@ class Invoice(Base):
             name="document_kind",
         ),
         CheckConstraint("tax_total >= 0", name="tax_total"),
+        CheckConstraint(check_in("einvoice_format", EINVOICE_FORMATS), name="einvoice_format"),
+        CheckConstraint(
+            f"einvoice_format IS NULL OR document_type = '{REVENUE_DOCUMENT}'", name="einvoice_revenue_only"
+        ),
         CheckConstraint(
             "(share_numerator IS NULL AND share_denominator IS NULL AND share_unit IS NULL) OR "
             "(share_numerator >= 0 AND share_denominator > 0 AND share_numerator < share_denominator AND "
@@ -175,6 +181,10 @@ class Invoice(Base):
     #: Verwendungszweck der Überweisung (B-14: „Rechnungsnummer, Mitgliedsnummer“)
     payment_reference: Mapped[str | None] = mapped_column(String(140))
     recipient_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    # ---- E-Rechnung (0.3.8, S-5): nur bei Rechnungen über Erlöse; vom Empfänger übernommen, im Entwurf änderbar
+    einvoice_format: Mapped[str | None] = mapped_column(String(10))
+    buyer_reference: Mapped[str | None] = mapped_column(String(200))
+    einvoice_email: Mapped[str | None] = mapped_column(String(320))
     issuer_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     text_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = updated_at()
@@ -345,3 +355,30 @@ class RenderedDocument(Base):
     content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = created_at()
+
+
+class EInvoiceDocument(Base):
+    """Archivierte E-Rechnung (0.3.8, ADR 0003): das geprüfte XML einer Rechnung über Erlöse bzw. ihres Stornos
+    (Gutschrift) samt Prüfbericht des Prüfwerkzeugs der KoSIT. Entsteht beim Festschreiben bzw. Stornieren nur,
+    wenn das Prüfwerkzeug die Datei angenommen hat. Unveränderlich (Trigger)."""
+
+    __tablename__ = "einvoice_documents"
+    __table_args__ = (
+        CheckConstraint(check_in("kind", RENDERED_KINDS), name="kind"),
+        CheckConstraint(check_in("format", EINVOICE_FORMATS), name="format"),
+        Index("uq_einvoice_documents_invoice_kind", "invoice_id", "kind", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id", ondelete="RESTRICT"), nullable=False)
+    #: invoice = Rechnung (380), cancellation = Storno als Gutschrift (381)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    format: Mapped[str] = mapped_column(String(10), nullable=False)
+    number: Mapped[str] = mapped_column(String(40), nullable=False)
+    xml: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: Prüfbericht (XML mit lesbarer HTML-Fassung) und Name des Prüfwerkzeugs
+    report: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    validator: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

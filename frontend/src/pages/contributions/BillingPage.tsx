@@ -5,6 +5,9 @@ import {
   FOUR_EYES_HINT,
   INVOICE_BADGE,
   cancellationPdfUrl,
+  EINVOICE_LABELS,
+  einvoiceReportUrl,
+  einvoiceUrl,
   invoicePdfUrl,
   isRevenue,
   type BillingIssue,
@@ -595,9 +598,45 @@ export function InvoiceNumber({ inv }: { inv: Invoice }) {
       >
         PDF
       </a>
+      <EInvoiceLinks inv={inv} kind="invoice" number={inv.number} />
       <div className="small muted">
         {inv.document_title} vom {formatDate(inv.issue_date)}, fällig {formatDate(inv.due_date)}
       </div>
+    </>
+  );
+}
+
+/** Geprüfte E-Rechnung und Prüfbericht; beim Festschreiben bzw. Stornieren immer erzeugt, wenn ein Format gewählt ist. */
+function EInvoiceLinks({
+  inv,
+  kind,
+  number,
+}: {
+  inv: Invoice;
+  kind: "invoice" | "cancellation";
+  number: string;
+}) {
+  if (!inv.einvoice_format) return null;
+  const label = EINVOICE_LABELS[inv.einvoice_format];
+  return (
+    <>
+      {" "}
+      <a
+        className="small"
+        href={einvoiceUrl(inv.id, kind)}
+        download
+        aria-label={`${label} ${number} herunterladen`}
+      >
+        {label}
+      </a>{" "}
+      <a
+        className="small"
+        href={einvoiceReportUrl(inv.id, kind)}
+        download
+        aria-label={`Prüfbericht ${number} herunterladen`}
+      >
+        Prüfbericht
+      </a>
     </>
   );
 }
@@ -615,6 +654,7 @@ export function CancellationNote({ inv }: { inv: Invoice }) {
       >
         PDF
       </a>
+      <EInvoiceLinks inv={inv} kind="cancellation" number={inv.cancellation.number} />
     </div>
   );
 }

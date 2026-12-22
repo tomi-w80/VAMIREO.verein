@@ -11,10 +11,11 @@ Positionen halten sie als Kopie fest. Berechnung in ``app.domain.revenue``.
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import exists, func, select
@@ -186,6 +187,16 @@ class RevenueInvoiceIn(BaseModel):
     closing: str = Field(default=DEFAULT_TEXTS["closing"], max_length=5000)
     payment_note: str = Field(default="", max_length=5000)
     lines: list[LineIn] = Field(min_length=1, max_length=MAX_LINES)
+    #: E-Rechnung (0.3.8, S-5); nicht angegeben = Vorgabe des Empfängers
+    einvoice_format: Literal["xrechnung", "zugferd"] | None = None
+    buyer_reference: str | None = Field(default=None, max_length=200)
+    einvoice_email: str | None = Field(default=None, max_length=320)
+
+    @field_validator("buyer_reference", "einvoice_email")
+    @classmethod
+    def _strip_einvoice(cls, v: str | None) -> str | None:
+        v = v.strip() if v is not None else None
+        return v or None
 
     @model_validator(mode="after")
     def _period(self) -> RevenueInvoiceIn:
@@ -286,6 +297,25 @@ def _apply(db: Session, inv: Invoice, body: RevenueInvoiceIn, lines: list[Invoic
     inv.tax_summary = [g.as_dict() for g in t.groups]
     inv.draft_texts = texts
     inv.lines = lines
+    _apply_einvoice(inv, body, recipient)
+
+
+_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+def _apply_einvoice(inv: Invoice, body: RevenueInvoiceIn, recipient: Contact) -> None:
+    """Format, Käuferreferenz und E-Mail der E-Rechnung: aus dem Formular oder – nicht angegeben – vom Empfänger."""
+    given = body.model_fields_set
+    fmt = body.einvoice_format if "einvoice_format" in given else recipient.einvoice_format
+    ref = body.buyer_reference if "buyer_reference" in given else recipient.einvoice_buyer_reference
+    email = body.einvoice_email if "einvoice_email" in given else recipient.einvoice_email
+    if email and not _EMAIL.fullmatch(email):
+        raise bad_request(
+            "Bitte prüfen Sie die markierten Eingaben.", {"einvoice_email": "Keine gültige E-Mail-Adresse"}
+        )
+    inv.einvoice_format = fmt
+    inv.buyer_reference = ref if fmt else None
+    inv.einvoice_email = email if fmt else None
 
 
 def create_draft(db: Session, body: RevenueInvoiceIn, actor: Actor) -> Invoice:
@@ -354,6 +384,9 @@ def copy_as_draft(db: Session, inv: Invoice, actor: Actor) -> Invoice:
         total=inv.total,
         tax_summary=list(inv.tax_summary or []),
         draft_texts=dict(inv.draft_texts or DEFAULT_TEXTS),
+        einvoice_format=inv.einvoice_format,
+        buyer_reference=inv.buyer_reference,
+        einvoice_email=inv.einvoice_email,
         created_by=actor.user_id,
         updated_by=actor.user_id,
         lines=[

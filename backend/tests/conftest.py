@@ -42,6 +42,10 @@ os.environ.update(
         "VEREIN_LDAP_REQUEST_TIMEOUT": "3",
         "VEREIN_CLAMAV_HOST": os.environ.get("VEREIN_TEST_CLAMAV_HOST", "127.0.0.1"),
         "VEREIN_CLAMAV_PORT": os.environ.get("VEREIN_TEST_CLAMAV_PORT", "13310"),
+        # Prüfwerkzeug der KoSIT für E-Rechnungen (0.3.8), lokal bzw. in der CI als Daemon gestartet
+        "VEREIN_EINVOICE_VALIDATOR_URL": os.environ.get(
+            "VEREIN_TEST_EINVOICE_VALIDATOR_URL", "http://127.0.0.1:18080/"
+        ),
     }
 )
 

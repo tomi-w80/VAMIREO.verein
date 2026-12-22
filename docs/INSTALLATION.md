@@ -11,9 +11,9 @@
 | Komponente | Anforderung |
 |---|---|
 | Betriebssystem | Linux-Server (x86_64) mit Docker Engine ≥ 24 und Docker Compose v2 |
-| Ressourcen | 2 vCPU, 6 GB RAM (davon bis 2 GB für ClamAV), 20 GB freier Speicher zuzüglich Platz für Belege (ab Phase 0.5) |
+| Ressourcen | 2 vCPU, 7 GB RAM (davon bis 2 GB für ClamAV und bis 768 MB für das Prüfwerkzeug der E-Rechnung), 20 GB freier Speicher zuzüglich Platz für Belege (ab Phase 0.5) |
 | Netzwerk | Ein externer Reverse-Proxy (z. B. vorhandener Nginx, Traefik, HAProxy) übernimmt TLS und leitet auf den veröffentlichten Port weiter. Ausgehend: LDAPS/STARTTLS zum Domänencontroller, SMTP zum Mailserver, HTTPS zu den ClamAV-Signaturservern (`database.clamav.net`) oder einem internen Spiegel. Ab Phase 0.4 zusätzlich HTTPS zu den FinTS-Adressen der freigegebenen Banken (ADR 0001, noch nicht enthalten). |
-| Build | Zugriff auf Docker Hub, PyPI und npm beim Erstellen der Images (oder vorab gebaute Images aus einer internen Registry) |
+| Build | Zugriff auf Docker Hub, PyPI und npm beim Erstellen der Images, ab 0.3.8 zusätzlich auf `github.com` (Release-Dateien des KoSIT-Prüfwerkzeugs, Prüfsumme wird beim Bau geprüft) – oder vorab gebaute Images aus einer internen Registry |
 
 Die Anwendung benötigt **keine** anderen VAMIREO-Anwendungen, keine gemeinsame Datenbank und keine externen Cloud-Dienste.
 
@@ -26,6 +26,7 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
                                                                             ├── db (PostgreSQL 17)
                                                                             ├── redis (Celery-Broker)
                                                                             ├── Volume documents (Vereinslogo, ab 0.5 Belege)
+                                                                            ├── einvoice-validator (Prüfwerkzeug E-Rechnung)
                                                                             └── LDAP/AD (ausgehend)
                                                      worker / scheduler (Celery) ──▶ db, redis, LDAP, SMTP, clamav
 ```
@@ -40,6 +41,7 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 | `db` | PostgreSQL 17 | `internal` |
 | `redis` | Nachrichtenbroker (mit Passwort) | `internal` |
 | `clamav` | Virenscanner (`clamd`) für Uploads; Signaturaktualisierung mit `freshclam` | `internal`, `clamav_update` |
+| `einvoice-validator` | Prüfwerkzeug der KoSIT für E-Rechnungen (Java, ab 0.3.8), ohne Weboberfläche | `internal` |
 
 - Netzwerk `internal` ist als `internal: true` angelegt: Datenbank und Redis haben keinen Internetzugang und keinen veröffentlichten Port.
 - Alle Netzwerk- und Volume-Namen beginnen mit dem Compose-Projektnamen (Standard `vamireo-verein`). Mehrere Installationen oder andere Projekte auf demselben Host kollidieren deshalb nicht, solange Projektname und Port verschieden sind.
@@ -52,14 +54,14 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 ### 3.1 Repository und Konfiguration
 
 Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
-(z. B. `v0.3.7`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+(z. B. `v0.3.8`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
 
 ```bash
 git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && git checkout v0.3.7
+cd vamireo-verein && git checkout v0.3.8
 ```
 
 ```bash
@@ -112,11 +114,15 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.3.6 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.3.8 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.3.6 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.3.8 .
+```
+
+```bash
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -t vamireo-verein-einvoice-validator:0.3.8 deploy/einvoice-validator
 ```
 
 Kontrolle:
@@ -241,7 +247,7 @@ git fetch --tags origin
 ```
 
 ```bash
-git checkout v0.3.7
+git checkout v0.3.8
 ```
 
 Die Versionsnummer ersetzen Sie durch die gewünschte Version. Den Tag setzt der Auftraggeber auf GitHub, bevor er
@@ -275,5 +281,5 @@ Das Test-AD ist ein Samba-Container mit fiktiven Konten und einer eigenen Test-C
 
 ## 7. Noch nicht enthalten (folgt laut Entwicklungsplan)
 
-- E-Rechnung (0.3.8), Banken und Finanzen (ab Phase 0.4), Mitgliederportal.
+- Eingang von E-Rechnungen, Banken und Finanzen (ab Phase 0.4), Mitgliederportal.
 - Keine Verbindung zu Banken: Die Architektur nach ADR 0001 ist freigegeben; die Anbindung folgt in Phase 0.4, Echtbanktests nur nach gesonderter Freigabe.

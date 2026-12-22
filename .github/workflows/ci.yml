@@ -57,6 +57,16 @@ jobs:
           [ "$(docker inspect -f '{{.State.Health.Status}}' test-ad)" = healthy ] || { docker logs test-ad | tail -30; exit 1; }
           # Keytab des fiktiven Dienstkontos für die Windows-Anmeldung (Kerberos-Tests)
           docker cp test-ad:/var/lib/samba/http.keytab deploy/test-ad/certs/http.keytab
+      - name: Prüfwerkzeug der KoSIT für E-Rechnungen starten (Image aus deploy/einvoice-validator)
+        run: |
+          docker build -t vamireo-verein-einvoice-validator:ci deploy/einvoice-validator
+          docker run -d --name einvoice-validator --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges:true -p 127.0.0.1:18080:8080 vamireo-verein-einvoice-validator:ci
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' einvoice-validator)" = healthy ] && break; sleep 2
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' einvoice-validator)" = healthy ] \
+            || { docker logs einvoice-validator | tail -30; exit 1; }
       - name: Tests (echte PostgreSQL, Test-AD)
         working-directory: backend
         env:
@@ -65,6 +75,7 @@ jobs:
           VEREIN_CLAMAV_PORT: "13310"
           VEREIN_TEST_REQUIRE_CLAMAV: "1"
           VEREIN_TEST_REQUIRE_LDAP: "1"
+          VEREIN_TEST_REQUIRE_EINVOICE_VALIDATOR: "1"
         run: pytest -q -rs
       - name: Abhängigkeiten auf bekannte Schwachstellen prüfen
         # Ausnahme GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, Pillow ImageMath): keine behobene Version verfügbar,
@@ -108,6 +119,10 @@ jobs:
         run: |
           echo "$E2E_ADMIN_PASSWORD" | docker compose -f compose.yaml -f compose.test.yaml exec -T backend \
             verein-cli create-admin --username admin --first-name Ada --last-name Admintest --password-stdin
+      - name: Prüfwerkzeug für E-Rechnungen im Stack erreichbar
+        run: |
+          docker compose -f compose.yaml -f compose.test.yaml exec -T backend \
+            python -c "from app.services import einvoice_validator as v; assert v.ping(), 'nicht erreichbar'"
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: e2e/package-lock.json }
       - name: Playwright
@@ -149,6 +164,7 @@ jobs:
         run: |
           docker build -f backend/Dockerfile -t vamireo-verein-backend:ci .
           docker build -f frontend/Dockerfile -t vamireo-verein-proxy:ci .
+          docker build -t vamireo-verein-einvoice-validator:ci deploy/einvoice-validator
       - name: Trivy-Scan (kritische und hohe Schwachstellen)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -160,6 +176,13 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: vamireo-verein-proxy:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy-Scan Prüfwerkzeug E-Rechnung
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vamireo-verein-einvoice-validator:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

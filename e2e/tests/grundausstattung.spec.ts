@@ -719,10 +719,18 @@ test("Erlöse und Rechnung von Hand: Erlös anlegen, Entwurf mit Steuerausweis, 
     .getByLabel(/^Menge/)
     .fill("3");
   await expect(dlg.getByRole("row", { name: /Gesamtbetrag/ })).toContainText("192,80 €");
+  // E-Rechnung (0.3.8): Format und Käuferreferenz im Entwurf; erzeugt und geprüft wird erst beim Festschreiben
+  await dlg.getByLabel("Format").selectOption({ label: "XRechnung (XML-Datei)" });
+  await dlg.getByLabel("Käuferreferenz / Leitweg-ID").fill("991-00000-00");
   await axe(page, "Rechnung über Erlöse bearbeiten");
   await dlg.getByRole("button", { name: "Als Entwurf speichern" }).click();
   await expect(dlg).toBeHidden();
   await expect(row).toContainText("192,80 €");
+  await row.getByRole("button", { name: "Bearbeiten" }).click();
+  await expect(dlg.getByLabel("Format")).toHaveValue("xrechnung");
+  await expect(dlg.getByLabel("Käuferreferenz / Leitweg-ID")).toHaveValue("991-00000-00");
+  await dlg.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dlg).toBeHidden();
 
   await row.getByRole("button", { name: "Verwerfen" }).click();
   const discard = page.getByRole("dialog", { name: "Rechnung verwerfen" });

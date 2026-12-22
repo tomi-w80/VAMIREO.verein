@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Angenommen** – vom Auftraggeber freigegeben am 21.12.2026 (Entscheidungsvorlage 0.3, C-3) |
-| Umsetzung | Rechnungs-PDF umgesetzt in 0.3.3 (ohne PDF/A), E-Rechnung ab 0.3.7. Versionen und Lizenzen werden vor dem Einbau erneut geprüft. Keine E-Rechnung für Beitragsanforderungen, solange S-1/S-5 nichts anderes festlegen |
+| Umsetzung | Rechnungs-PDF umgesetzt in 0.3.3 (ohne PDF/A), E-Rechnung umgesetzt in 0.3.8 (Ergebnis unten). Versionen und Lizenzen werden vor dem Einbau erneut geprüft. Keine E-Rechnung für Beitragsanforderungen, solange S-1/S-5 nichts anderes festlegen |
 | Datum | 21.12.2026 |
 | Anforderungen | V-B-05, V-B-03, V-G-04, TA-O03, AT-04 |
 
@@ -80,3 +80,40 @@ bzw. umgewandelt werden.
   XML/PDF, PDF/A-Prüfung; Ergebnis in diesem ADR nachtragen.
 - Nach B-14 (21.12.2026) trägt die Rechnung einen GiroCode (EPC-QR-Code). Er entsteht mit segno (BSD, oben), das
   bereits für die QR-Codes der Zwei-Faktor-Anmeldung enthalten war; keine zusätzliche Bibliothek.
+
+## Ergebnis der Umsetzung in 0.3.8 (22.12.2026)
+
+**Spike** mit erfundenen Rechnungen gegen das Prüfwerkzeug (Daemon, lokal): XRechnung und ZUGFeRD mit Positionen
+zu 19 % und steuerfrei (S + E), nur „nicht steuerbar“ (O), mit USt-IdNr. sowie Gutschrift (Art 381) zum Storno in
+beiden Formaten – **alle angenommen**. Erkenntnisse, die in die Erzeugung eingeflossen sind:
+
+| Regel | Umsetzung |
+|---|---|
+| BR-CO-26 (Verkäuferkennung) | ohne USt-IdNr.: Registereintrag als Kennung der juristischen Person, sonst die Steuernummer als Verkäuferkennung |
+| BR-O-05 / BR-DE-14 | bei „nicht steuerbar“ kein Satz an der Position, aber Satz 0 in der Steueraufschlüsselung |
+| BR-O-02 / BR-O-11 | bei nur „nicht steuerbar“ keine USt-IdNr.; „nicht steuerbar“ nicht mit anderen Kategorien in einer Rechnung (wird vor der Erzeugung abgewiesen) |
+| BR-DE-1 bis BR-DE-15 (XRechnung) | Zahlungsart 58 mit IBAN, Telefon und E-Mail des Vereins, E-Mail des Empfängers, Käuferreferenz/Leitweg-ID Pflicht |
+
+**Abweichungen von der Entscheidung oben:**
+
+1. **factur-x wird nicht eingebaut.** drafthorse 2025.2.0 bringt mit `drafthorse.pdf.attach_xml` das Einbetten der
+   XML-Datei samt XMP-Metadaten selbst mit (Abhängigkeiten lxml und pypdf, bereits vorhanden). Ein Baustein weniger.
+2. **Kein bescheinigtes PDF/A-3.** Das Rechnungs-PDF liegt auf dem Briefpapier des Vereins (beliebiges PDF, S-4);
+   eine PDF/A-3-Prüfung (z. B. veraPDF) läuft nicht. Geprüft wird die eingebettete XML-Datei mit dem
+   Prüfwerkzeug. Offene Entscheidung OE-21.
+3. **Eingangs-E-Rechnungen** (Punkt 5) sind nicht enthalten; sie folgen mit den Belegen (Phase 0.5).
+4. **Prüfung beim Festschreiben im Backend** statt im Worker: Die Rechnung wird nur festgeschrieben, wenn die
+   E-Rechnung gültig ist; sonst wird keine Nummer verbraucht (Transaktion wird zurückgerollt).
+
+**Eingebaut** (Prüfung am 22.12.2026 anhand der Paketangaben bzw. Release-Seiten):
+
+| Baustein | Version, Herkunft | Prüfsumme (SHA-256) | Lizenz |
+|---|---|---|---|
+| drafthorse | 2025.2.0 (PyPI) | über `pip` | Apache-2.0 |
+| KoSIT-Prüfwerkzeug | `validator-1.6.3.zip`, github.com/itplr-kosit/validator, Release v1.6.3 | `95d5a399ff5186dae5ddb7edd9a14a9c8352610159a90bfa27d4739a8bc37822` | Apache-2.0 |
+| Prüfkonfiguration XRechnung 3.0.2 | `xrechnung-3.0.2-validator-configuration-2026-08-31.zip`, Release v2026-08-31 | `2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8` | Apache-2.0 (EN-16931-Schematron: EUPL-1.2, unverändert) |
+| Java-Laufzeit | Basis-Image `eclipse-temurin:21-jre-noble` | Digest beim Bau | GPL-2.0 mit Classpath-Ausnahme (getrennter Prozess) |
+
+Die Prüfsummen werden beim Bau des Images geprüft (`deploy/einvoice-validator/fetch.py`); bei Abweichung bricht der
+Bau ab. Der Container läuft schreibgeschützt, ohne Capabilities, als eigener Benutzer, nur im internen Netz und
+ohne Weboberfläche (`--disable-gui`).

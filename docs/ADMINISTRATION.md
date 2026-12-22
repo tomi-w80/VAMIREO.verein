@@ -196,7 +196,7 @@ Optional lässt sich in der `.env` mit `VEREIN_KERBEROS_SERVICE_PRINCIPAL=HTTP/v
 | SEPA-Lastschrift | Gläubiger-Identifikationsnummer | Prüfziffer wird geprüft (ISO 7064); Leerzeichen und Kleinbuchstaben werden vereinheitlicht. Lastschriften selbst folgen in Phase 0.4. |
 | Bankverbindung für Rechnungen (ab 0.3.3) | Kontoinhaber, IBAN, BIC, Kreditinstitut | Erscheint auf Rechnungen für Überweisungen und im Platzhalter `{vereins_iban}` (Festlegung B-14). Die IBAN wird mit Prüfziffer geprüft, Leerzeichen sind erlaubt; Kontoinhaber leer = Name des Vereins. **Ohne IBAN lassen sich Rechnungen mit Zahlungsart Überweisung nicht festschreiben**, ohne Anschrift des Vereins gar keine. Eine Änderung wirkt nur auf künftig festgeschriebene Rechnungen. |
 
-Briefkopf und Fuß der Rechnungen kommen vom Briefpapier des Vereins (Festlegung S-4, Abschnitt 5.2). Rechnungsnummernkreise: Abschnitt 14.
+Briefkopf und Fuß der Rechnungen kommen vom Briefpapier des Vereins (Festlegung S-4, Abschnitt 5.2). Rechnungsnummernkreise: Abschnitt 14. Für **E-Rechnungen** (ab 0.3.8) werden zusätzlich Anschrift, Steuernummer oder USt-IdNr. und IBAN, bei XRechnung auch **Telefon und E-Mail** des Vereins verlangt; Registergericht und -nummer sowie die erste vertretungsberechtigte Person gehen als Registereintrag bzw. Ansprechpartner in die E-Rechnung ein (§5.3).
 
 ### 5.1 Logo
 
@@ -213,6 +213,15 @@ Rechnungen und Stornos werden auf das Briefpapier des Vereins gedruckt (Festlegu
 - **Abschalten:** „Briefpapier abschalten“. Ohne Briefpapier erhalten Rechnungen einen einfachen Kopf mit dem Namen des Vereins und eine Fußzeile mit Anschrift, Kontakt und Bankverbindung aus Abschnitt 5.
 - **Wirkung:** Briefpapier und Ränder gelten für alle **ab dann festgeschriebenen** Rechnungen. Jede Rechnung merkt sich bei der Festschreibung (ein Storno beim Stornieren), welches Briefpapier und welche Ränder galten. Ein ersetztes oder abgeschaltetes Briefpapier wird deshalb **nie gelöscht**, sondern nur deaktiviert; die Datenbank verhindert Änderung und Löschung. Erzeugte Rechnungs-PDFs werden ebenfalls unveränderlich aufbewahrt.
 - **Audit-Protokoll:** `config.letterhead.updated` (Dateiname, Prüfsumme, Seitenzahl), `config.letterhead.removed`, `config.letterhead.rejected` (Fund der Virenprüfung) und `config.document_layout.updated`.
+
+### 5.3 E-Rechnung und Prüfwerkzeug (ab 0.3.8)
+
+E-Rechnungen (XRechnung, ZUGFeRD EN 16931) entstehen beim Festschreiben von Rechnungen über Erlöse, wenn für den Empfänger bzw. die Rechnung ein Format gewählt ist (Benutzerhandbuch §8.8). Jede E-Rechnung wird vor dem Festschreiben mit dem **Prüfwerkzeug der KoSIT** (Version 1.6.3, Prüfkonfiguration XRechnung 3.0.2 vom 31.08.2026) geprüft. Das Werkzeug läuft als eigener Container `einvoice-validator` nur im internen Netz, ohne Internetzugang und ohne Weboberfläche (ADR 0003).
+
+- **Archiv:** E-Rechnung (XML) und Prüfbericht werden mit Prüfsumme in der Datenbank archiviert und sind dort gegen Änderung und Löschung gesperrt. Download über die Rechnungsliste (Recht zum Ansehen der Rechnungen).
+- **Ausfall des Prüfwerkzeugs:** Rechnungen mit E-Rechnung lassen sich nicht festschreiben oder stornieren, solange der Container nicht läuft; alles andere arbeitet weiter. Prüfen mit `docker compose ps einvoice-validator` und `docker compose logs --tail 50 einvoice-validator`.
+- **Audit-Protokoll:** `invoice.finalized` bzw. `invoice.cancelled` vermerken Format und Prüfsumme der E-Rechnung.
+- **Aktualisierung der Prüfregeln:** Neue Fassungen von Werkzeug und Prüfkonfiguration kommen mit einer neuen Version der Anwendung (feste Versionen und Prüfsummen im Image, `deploy/einvoice-validator/Dockerfile`).
 
 ## 6. Versandprotokoll
 
@@ -353,7 +362,7 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
-- Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.8). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Eingang von E-Rechnungen; PDF/A-3 für das ZUGFeRD-PDF (OE-21). Erlöse und Rechnungen mit Umsatzsteuer sind ab 0.3.5 enthalten, die E-Rechnung ab 0.3.8 (§5.3). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Gruppen und Familien von Mitgliedern (Funktionen sind ab 0.3.7 enthalten), SEPA-Mandate (0.4), Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

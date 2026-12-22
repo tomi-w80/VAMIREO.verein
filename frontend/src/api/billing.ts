@@ -193,7 +193,23 @@ export interface Invoice {
   /** Texte des Entwurfs (Betreff, Einleitung, Schluss, Zahlungshinweis) */
   texts: Record<"subject" | "intro" | "closing" | "payment_note", string> | null;
   payment_term_id: string | null;
+  /** E-Rechnung (0.3.8): Format, Käuferreferenz, Empfangsadresse und die geprüften, archivierten Dateien */
+  einvoice_format: "xrechnung" | "zugferd" | null;
+  buyer_reference: string | null;
+  einvoice_email: string | null;
+  einvoices: EInvoiceFile[];
 }
+
+export interface EInvoiceFile {
+  kind: "invoice" | "cancellation";
+  format: "xrechnung" | "zugferd";
+  number: string;
+  sha256: string;
+  validator: string;
+  created_at: string;
+}
+
+export const EINVOICE_LABELS = { xrechnung: "XRechnung", zugferd: "ZUGFeRD" } as const;
 
 /** Dokumenttyp „Rechnung“ über selbst hinterlegte Erlöse (S-1, S-2) */
 export const isRevenue = (inv: Invoice) => inv.document_type === "invoice";
@@ -256,6 +272,11 @@ export const FOUR_EYES_HINT =
 /** PDF einer festgeschriebenen Rechnung bzw. ihres Stornos (beim ersten Abruf erzeugt, danach archiviert). */
 export const invoicePdfUrl = (id: string) => `${API}/billing/invoices/${id}/pdf`;
 export const cancellationPdfUrl = (id: string) => `${API}/billing/invoices/${id}/cancellation.pdf`;
+/** Archivierte E-Rechnung (XML) und Prüfbericht der KoSIT; kind „cancellation“ = Gutschrift zum Storno (0.3.8) */
+export const einvoiceUrl = (id: string, kind: "invoice" | "cancellation" = "invoice") =>
+  `${API}/billing/invoices/${id}/einvoice.xml?kind=${kind}`;
+export const einvoiceReportUrl = (id: string, kind: "invoice" | "cancellation" = "invoice") =>
+  `${API}/billing/invoices/${id}/einvoice-report.xml?kind=${kind}`;
 /** Sammel-PDF der Druckliste: ohne ids alle offenen Einträge */
 export const printListPdfUrl = (ids?: string[]) =>
   `${API}/billing/print-list.pdf` +

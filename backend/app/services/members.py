@@ -19,7 +19,7 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import ColumnElement, and_, case, extract, func, or_, select
@@ -85,7 +85,13 @@ PERSON_FIELDS: tuple[tuple[str, str], ...] = (
     ("ANSPRECHPARTNER EMAIL", "email"),
 )
 PERSON_ATTRS = tuple(a for _, a in PERSON_FIELDS)
-EDITABLE_TEXT = (*(a for _, a in CONTACT_TEXT_FIELDS if a not in ("number", "art_raw")), "district")
+EDITABLE_TEXT = (
+    *(a for _, a in CONTACT_TEXT_FIELDS if a not in ("number", "art_raw")),
+    "district",
+    # E-Rechnung (0.3.8): Käuferreferenz bzw. Leitweg-ID und Empfangsadresse
+    "einvoice_buyer_reference",
+    "einvoice_email",
+)
 EDITABLE_DATES = tuple(a for _, a in CONTACT_DATE_FIELDS)
 #: Mitgliedschaftsangaben mit fachlicher Historie (member_status_history)
 TRACKED = ("is_member", "kind", "number", "entry_date", "exit_date", "active_from", "active_to")
@@ -352,6 +358,10 @@ class ContactIn(BaseModel):
     postal_code: str | None = Field(default=None, max_length=50)
     city: str | None = Field(default=None, max_length=500)
     district: str | None = Field(default=None, max_length=200)
+    # E-Rechnung (0.3.8, S-5): Vorgabe für Rechnungen über Erlöse an diesen Kontakt
+    einvoice_format: Literal["xrechnung", "zugferd"] | None = None
+    einvoice_buyer_reference: str | None = Field(default=None, max_length=200)
+    einvoice_email: str | None = Field(default=None, max_length=320)
     phone1: str | None = Field(default=None, max_length=200)
     phone2: str | None = Field(default=None, max_length=200)
     fax: str | None = Field(default=None, max_length=200)
@@ -383,6 +393,8 @@ def _validate(body: ContactIn) -> dict[str, str]:
     errors: dict[str, str] = {}
     if body.email and _clean(body.email) and not _EMAIL.fullmatch(body.email.strip()):
         errors["email"] = "Keine gültige E-Mail-Adresse"
+    if body.einvoice_email and _clean(body.einvoice_email) and not _EMAIL.fullmatch(body.einvoice_email.strip()):
+        errors["einvoice_email"] = "Keine gültige E-Mail-Adresse"
     if body.entry_date and body.exit_date and body.exit_date < body.entry_date:
         errors["exit_date"] = "Austritt liegt vor dem Eintritt"
     if body.active_from and body.active_to and body.active_to < body.active_from:
@@ -456,7 +468,16 @@ def _apply_persons(db: Session, contact: Contact, persons: list[ContactPersonIn]
         )
 
 
-_COMPARED = (*EDITABLE_TEXT, *EDITABLE_DATES, "kind", "is_member", "notes", "number", "custom_values")
+_COMPARED = (
+    *EDITABLE_TEXT,
+    *EDITABLE_DATES,
+    "kind",
+    "is_member",
+    "notes",
+    "number",
+    "custom_values",
+    "einvoice_format",
+)
 
 
 def _persons_key(contact: Contact) -> list[tuple]:
@@ -481,6 +502,7 @@ def _apply(db: Session, contact: Contact, body: ContactIn, actor: Actor) -> list
     for a in EDITABLE_DATES:
         setattr(contact, a, getattr(body, a))
     contact.notes = _clean(body.notes)
+    contact.einvoice_format = body.einvoice_format
     _apply_persons(db, contact, body.contact_persons)
     contact.updated_by = actor.user_id
     if contact not in db:
