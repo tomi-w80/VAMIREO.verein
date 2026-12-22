@@ -51,14 +51,26 @@ die steuerliche Einordnung; die Anwendung bietet nur an, was der Verein hinterle
 
 | Nr. | Antwort | Stand |
 |---|---|---|
-| S-1 | **Zwei Dokumenttypen** plus Storno: **Beitragsrechnung** für Beiträge und Spenden aus dem Pool – ohne Umsatzsteuer, ohne E-Rechnung – und **Rechnung** für selbst hinterlegte Erlöse. Die Überschriften sind umbenennbar. Korrekturen nur über ein **Storno** mit Verweis auf das ursprüngliche Dokument | **entschieden**, Beitragsrechnung und Storno **umgesetzt in 0.3.3**, Rechnung 0.3.5 |
-| S-2 | **Erlöse hinterlegt der Verein selbst** (Bezeichnung, Betrag, Steuersatz bzw. Befreiungshinweis); keine Umsatzsteuerautomatik | **entschieden**, Umsetzung 0.3.5 |
+| S-1 | **Zwei Dokumenttypen** plus Storno: **Beitragsrechnung** für Beiträge und Spenden aus dem Pool – ohne Umsatzsteuer, ohne E-Rechnung – und **Rechnung** für selbst hinterlegte Erlöse. Die Überschriften sind umbenennbar. Korrekturen nur über ein **Storno** mit Verweis auf das ursprüngliche Dokument | **entschieden**, Beitragsrechnung und Storno **umgesetzt in 0.3.3**, Rechnung **umgesetzt in 0.3.5** |
+| S-2 | **Erlöse hinterlegt der Verein selbst** (Bezeichnung, Betrag, Steuersatz bzw. Befreiungshinweis); keine Umsatzsteuerautomatik | **entschieden**, **umgesetzt in 0.3.5** (verein → Beiträge → Erlöse) |
 | S-3 | **Keine Vorgaben** für Nummernkreise. Voreinstellung: ein Kreis je Dokumenttyp mit Jahr, lückenlos (`BR-2027-00001`, `RE-2027-00001`, `ST-2027-00001`); Präfix und Stellen einstellbar | **entschieden**, **umgesetzt in 0.3.3** |
 | S-4 | **Briefkopf und Fuß kommen vom Briefpapier**, das der Verein als PDF hinterlegt (Seite 1, optional Folgeseite); die Anwendung druckt in die einstellbaren freien Bereiche | **entschieden**, **umgesetzt in 0.3.3** (sys → Organisation: Briefpapier, Ränder, Vorschau) |
 
 | S-5 | **E-Rechnung nur für Rechnungen über Erlöse an Unternehmen**; Beitragsrechnungen ohne E-Rechnung. Ob ein Empfänger Unternehmen ist, legt der Verein je Rechnung bzw. Kontakt fest; Ausnahmen (Kleinbetragsrechnungen, Kleinunternehmer) beachtet der Verein selbst | **entschieden** (22.12.2026), Umsetzung 0.3.6 |
 | S-6 | Aufbewahrung **8 Jahre** für Rechnungen, Stornos, Beitragsrechnungen und E-Rechnungs-Originale (Buchungsbelege), **10 Jahre** für Jahresabschlüsse; Frist ab Ende des Kalenderjahres der Erstellung | **entschieden** (22.12.2026); Löschung nach Fristablauf mit dem Löschkonzept (OE-15) |
 | S-7 | **Zuwendungsbestätigungen werden gebraucht**; Form (einzeln oder Sammelbestätigung) und Umsetzung in einer späteren Phase | **entschieden** (22.12.2026), Planung |
+
+**Umsetzungsfestlegungen zu S-2 (0.3.5, bitte bestätigen):** Bei der Umsetzung habe ich folgende Punkte festgelegt.
+Sie lassen sich ändern, solange keine Rechnung über Erlöse festgeschrieben ist.
+
+| Nr. | Festlegung | Grund | Stand |
+|---|---|---|---|
+| R-1 | Preise der Erlöse werden **netto** hinterlegt; die Umsatzsteuer wird je Steuersatz einmal aus der Summe der Positionen berechnet (EN 16931). Der Bruttopreis wird nur angezeigt | Die Rechenregel der E-Rechnung (0.3.6) geht von Nettopreisen aus. Bei Eingabe brutto ließen sich etwa 16 % der Bruttopreise zu 19 % nicht exakt erreichen (Rundung) | umgesetzt, **Bestätigung offen** |
+| R-2 | Die Rechnung übernimmt Preis und steuerliche Behandlung als **Kopie** aus dem Erlös. Im Entwurf lassen sich Bezeichnung, Beschreibung, Menge und Preis je Position ändern, die steuerliche Behandlung nicht | Die Steuer folgt immer der Festlegung des Vereins je Erlös (S-2), nicht einer Eingabe im Einzelfall | umgesetzt, **Bestätigung offen** |
+| R-3 | Festschreiben verlangt die **Steuernummer oder USt-IdNr.** des Vereins und eine vollständige **Anschrift des Empfängers**. Besondere Erleichterungen für Kleinbetragsrechnungen (bis 250 €) nutzt die Anwendung nicht | Pflichtangaben nach § 14 Abs. 4 UStG; die vollständige Form ist auch für Kleinbeträge zulässig | umgesetzt, **Bestätigung offen** |
+| R-4 | **Storno mit Korrekturentwurf:** Wahlweise entsteht nach dem Storno eine Kopie der Rechnung als neuer Entwurf | Entspricht „Zeitraum erneut abrechnen“ bei Beitragsrechnungen | umgesetzt, **Bestätigung offen** |
+| R-5 | Ein Erlös, der in einer Rechnung vorkommt, lässt sich **nicht löschen, nur deaktivieren** | Nachvollziehbarkeit der Rechnungen | umgesetzt, **Bestätigung offen** |
+| R-6 | Das Recht `revenues.write` (Erlöse pflegen) steckt bei Neuinstallation in der Rolle „Abrechnung“; bei einem Update ergänzt es die Administration | Bestehende Rollen werden bei Updates nie verändert | umgesetzt |
 
 Der Verein hat entschieden, dafür keine Steuerberatung einzubeziehen (Antwort zu Teil S, 21.12.2026); für die steuerliche Richtigkeit bleibt der Verein verantwortlich.
 Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.

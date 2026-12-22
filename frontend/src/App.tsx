@@ -15,6 +15,7 @@ import { NotificationsPage } from "./pages/NotificationsPage";
 import { BillingPage } from "./pages/contributions/BillingPage";
 import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
 import { PrintListPage } from "./pages/contributions/PrintListPage";
+import { RevenuesPage } from "./pages/contributions/RevenuesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
@@ -123,6 +124,14 @@ export function App() {
           element={
             <Guard perm="billing.prepare|billing.approve|invoices.cancel|invoices.send">
               <BillingPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="erloese"
+          element={
+            <Guard perm="revenues.write|billing.prepare|billing.approve">
+              <RevenuesPage />
             </Guard>
           }
         />

@@ -25,7 +25,7 @@ Testreport. Die Reihenfolge folgt den Abhängigkeiten von den offenen Entscheidu
 | **0.3.2** (umgesetzt) | Abrechnung **nach Geschäftsjahr** je Pooleintrag mit wählbarer anteiliger Berechnung bei unterjährigem Eintritt (B-4), Anteil in Vorschau und Entwurf sichtbar | V-B-01, V-B-02, V-B-04 (Teil) | AT-02 (anteilige Beträge) | B-4, B-5 (entschieden 21.12.2026) |
 | **0.3.3** (umgesetzt) | **Festschreibung** der Beitragsrechnung mit lückenlosem Nummernkreis je Dokumenttyp, **Storno**, **Briefpapier** als PDF mit freien Bereichen, **PDF** der Beitragsrechnung mit Bankverbindung, Verwendungszweck und **GiroCode**, Bankverbindung in den Vereinsstammdaten | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | S-1, S-3, S-4, B-14 (entschieden 21.12.2026), ADR 0003 |
 | **0.3.4** (umgesetzt) | **Versand**: E-Mail mit PDF über die Sys-Mailwarteschlange (Anhänge), für Empfänger ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF, Versandstatus | V-B-05, V-B-06 | AT-03 | B-13 (entschieden) |
-| **0.3.5** | **Erlöse** und **Rechnungen** (Dokumenttyp „Rechnung“): Erlöse mit Betrag und Steuersatz bzw. Befreiungshinweis, Rechnung von Hand an Mitglied oder Kontakt, Festschreibung, PDF und Versand wie oben | V-B-05 | – | S-1, S-2 (entschieden) |
+| **0.3.5** | **Erlöse** und **Rechnungen** (Dokumenttyp „Rechnung“): Erlöse mit Betrag und Steuersatz bzw. Befreiungshinweis, Rechnung von Hand an Mitglied oder Kontakt, Festschreibung, PDF und Versand wie oben – **umgesetzt** (§3e) | V-B-05 | – | S-1, S-2 (entschieden) |
 | **0.3.6** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
 
 Nicht in Phase 0.3: Zahlungseingang und Ausgleich (kommt mit den Bankumsätzen in 0.4), SEPA-Lastschrift (0.4),
@@ -196,6 +196,29 @@ Festlegung B-13: E-Mail mit PDF, ohne gültige E-Mail-Adresse Druckliste mit Sam
 - **E-Mail-Vorlagen** `rechnung_versand` und `storno_versand` (sys → E-Mail-Vorlagen) mit den Platzhaltern
   `{{name}}`, `{{dokument}}`, `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}`,
   `{{zahlungshinweis}}`, `{{mitgliedsnummer}}`.
+
+## 3e. Erlöse und Rechnungen über Erlöse (umgesetzt in 0.3.5)
+
+Festlegungen S-1 und S-2; Umsetzungsfestlegungen R-1 bis R-6 in `ENTSCHEIDUNGSVORLAGE_0.3.md`.
+
+- **Erlöse** (`revenue_items`) pflegt der Verein selbst: Bezeichnung, Beschreibung, Einheit, Einzelpreis **netto**,
+  steuerliche Behandlung als Kategorie nach EN 16931 (`S` mit Satz, `E` steuerbefreit, `O` nicht steuerbar; bei `E`/`O`
+  Pflichthinweis). Keine Umsatzsteuerautomatik; die Anwendung bietet nur an, was hinterlegt ist.
+- **Rechnung von Hand** (Dokumenttyp `invoice`, Nummernkreis `RE`) an jeden nicht archivierten Kontakt; ohne
+  Beitragszuordnung, Pooleintrag und Intervall. Positionen (`invoice_lines`) kopieren Preis und Steuer aus dem Erlös.
+  Zeitraum = Leistungsdatum bzw. -zeitraum. Texte je Entwurf (`draft_texts`) statt Textbaustein, weil die Textbausteine
+  auf Beiträge zugeschnitten sind; Platzhalter wie in §5, ohne `{tarif}` und `{mandatsreferenz}`.
+- **Berechnung:** Position = round(Menge × Preis); Steuer je Gruppe (Kategorie, Satz, Hinweis) = round(Netto × Satz);
+  Gesamt = Netto + Steuer. Die Oberfläche rechnet dieselbe Regel in ganzen Cent als Vorschau.
+- **Ablauf** wie bei Beitragsrechnungen (Entwurf, Freigabe mit Vier-Augen-Prinzip, Festschreiben, PDF, Versand,
+  Storno). „Neu berechnen“ und „Zeitraum erneut abrechnen“ entfallen; stattdessen „Bearbeiten“ und beim Storno ein
+  Korrekturentwurf. Festschreiben zusätzlich nur mit Steuernummer/USt-IdNr. des Vereins und vollständiger Anschrift
+  des Empfängers (§ 14 Abs. 4 UStG).
+- **Unveränderlichkeit:** Check `document_kind` trennt die beiden Arten in der Datenbank; Trigger sperren nach der
+  Festschreibung Steuerangaben, Texte und Positionen.
+- **PDF:** Positionstabelle mit Steuersatz, Summe netto, „zzgl. x % USt. auf …“ je Satz, Gesamtbetrag, Hinweise zu
+  befreiten Positionen, Leistungsdatum und Steuernummer bzw. USt-IdNr. des Vereins. Storno mit negativen Werten.
+- Nicht enthalten: E-Rechnung (0.3.6, S-5), Rabatte und Zu-/Abschläge auf Belegebene, Fremdwährungen, Teilzahlungen.
 
 ## 4. Prüfen, Freigeben, Festschreiben, Versenden
 

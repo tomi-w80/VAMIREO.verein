@@ -3,6 +3,26 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.5 – 22.12.2026
+
+**Anlass:** Erlöse und Rechnungen über Erlöse (Festlegungen S-1, S-2). Testdaten ausschließlich erfunden (Kontakte,
+Anschriften, Steuernummer `000/000/00000`, USt-IdNr. `DE000000000`, Beispiel-IBAN aus Bankdokumentationen).
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **415 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 11 Unit-Tests der Rechenregel, 10 API-Tests (`TESTPLAN.md` §4h); AD gegen Samba-Test-AD (**Simulation**), ClamAV als Container |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0010 mit Checks `document_kind`, `total_sum`, `tax_total` und Schutz-Trigger für Positionen; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (105 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **49 Unit-Tests** | neu: Vorschau der Berechnung in ganzen Cent |
+| End-to-End mit axe | `playwright test` | **14 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Erlöse anlegen, Rechnung von Hand mit Vorschau, bearbeiten, Vier-Augen-Hinweis, verwerfen |
+
+CI auf GitHub: wird nach dem Lauf nachgetragen.
+
+**Nicht geprüft:** Festschreiben und Versenden einer Rechnung über Erlöse im Browser (im E2E-Stack ist das
+Vier-Augen-Prinzip aus einem vorigen Test eingeschaltet; Festschreiben, PDF und Storno prüfen die API-Tests);
+steuerliche Richtigkeit der vom Verein hinterlegten Sätze und Hinweise (Verantwortung des Vereins, S-2); Darstellung
+sehr vieler Positionen im PDF (geprüft bis drei Positionen).
+
 ## Version 0.3.4 – 22.12.2026
 
 **Anlass:** Versand von Rechnungen und Stornos per E-Mail mit PDF, sonst über die Druckliste (Festlegung B-13).

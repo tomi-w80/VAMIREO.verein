@@ -49,7 +49,7 @@ from app.models import (
     TextTemplate,
 )
 from app.models.invoices import INACTIVE_STATUSES
-from app.services import audit, delivery, notifications
+from app.services import audit, delivery, notifications, revenues
 from app.services.audit import Actor
 from app.services.contributions import (
     TEMPLATE_TEXT_FIELDS,
@@ -364,6 +364,8 @@ def recalculate(db: Session, inv: Invoice, version: int, actor: Actor) -> bool:
     if inv.status != "draft":
         raise bad_request("Nur Entwürfe lassen sich neu berechnen. Bitte zuerst die Freigabe zurücknehmen.")
     a = inv.assignment
+    if inv.is_revenue or a is None or a.contribution_type is None:
+        raise bad_request("Rechnungen über Erlöse werden bearbeitet, nicht neu berechnet.")
     base = dom.rate_at(rates_of(a.contribution_type), inv.invoice_date)
     if base is None:
         raise bad_request(f"„{a.contribution_type.name}“ hat am {inv.invoice_date:%d.%m.%Y} keinen Betrag.")
@@ -462,6 +464,8 @@ def discard(db: Session, inv: Invoice, body: DiscardIn, actor: Actor) -> None:
     if inv.status not in ("draft", "approved"):
         raise bad_request("Festgeschriebene Rechnungen lassen sich nicht verwerfen, nur stornieren.")
     if body.rebill:
+        if inv.is_revenue:
+            raise bad_request("Rechnungen über Erlöse haben keinen Abrechnungszeitraum.", {"rebill": "Nicht möglich"})
         _reset_for_rebill(db, inv, actor)
     inv.status, inv.discarded_at, inv.discarded_by = "discarded", utcnow(), actor.user_id
     inv.discard_reason, inv.updated_by = reason, actor.user_id
@@ -510,6 +514,8 @@ def _address(c: Contact) -> dict[str, Any]:
 
 
 def _template(db: Session, inv: Invoice) -> tuple[str | None, dict[str, str]]:
+    if inv.is_revenue:
+        return None, revenues.texts_for_snapshot(inv)
     tpl = db.get(TextTemplate, inv.text_template_id) if inv.text_template_id else None
     if tpl is None:
         tpl = db.execute(select(TextTemplate).where(TextTemplate.is_default.is_(True))).scalar_one_or_none()
@@ -563,6 +569,8 @@ def _check_finalizable(db: Session, inv: Invoice, texts: dict[str, str]) -> Paym
     recipient = db.get(Contact, inv.recipient_contact_id)
     if recipient is None or recipient.archived_at is not None:
         raise FinalizeProblem("Der Rechnungsempfänger ist archiviert.")
+    if inv.is_revenue and (problems := revenues.finalize_problems(db, inv, get_organization(db))):
+        raise FinalizeProblem(" ".join(problems))
     return term
 
 
@@ -595,7 +603,7 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
         "name": _person_name(recipient),
         "zeitraum_von": format_date(inv.period_start),
         "zeitraum_bis": format_date(inv.period_end),
-        "tarif": inv.contribution_type.name,
+        "tarif": inv.contribution_type.name if inv.contribution_type else "",
         "betrag": format_euro(inv.total),
         "rechnungsnummer": number,
         "faelligkeit": format_date(due),
@@ -637,12 +645,16 @@ def issuer_snapshot(org: Organization) -> dict[str, Any]:
         "iban": org.iban,
         "bic": org.bic,
         "bank_name": org.bank_name,
+        # Steuerliche Angaben (0.3.5): auf Rechnungen über Erlöse Pflicht (§ 14 Abs. 4 Nr. 2 UStG)
+        "tax_number": org.tax_number,
+        "vat_id": org.vat_id,
     }
 
 
 class CancelIn(VersionIn):
     reason: str = Field(min_length=1, max_length=500)
-    #: Zeitraum erneut abrechnen (nur bei der jeweils letzten Rechnung einer Zuordnung)
+    #: Beitragsrechnung: Zeitraum erneut abrechnen (nur bei der jeweils letzten Rechnung einer Zuordnung);
+    #: Rechnung über Erlöse: neuen Entwurf mit denselben Positionen zur Korrektur anlegen
     rebill: bool = False
 
 
@@ -657,7 +669,7 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
         raise bad_request("Die Rechnung ist bereits storniert.")
     if inv.status != "finalized":
         raise bad_request("Nur festgeschriebene Rechnungen lassen sich stornieren; Entwürfe werden verworfen.")
-    if body.rebill:
+    if body.rebill and not inv.is_revenue:
         _reset_for_rebill(db, inv, actor)
     today = berlin_today()
     c = InvoiceCancellation(
@@ -680,13 +692,21 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
     db.flush()
     # Noch nicht hinausgegangener Versand (in Vorbereitung oder auf der Druckliste) entfällt (B-13, 0.3.4)
     withdrawn = delivery.withdraw_open(db, inv, actor, "Rechnung storniert")
+    # Rechnung über Erlöse: „erneut abrechnen“ legt einen Entwurf mit denselben Positionen zur Korrektur an
+    copy = revenues.copy_as_draft(db, inv, actor) if body.rebill and inv.is_revenue else None
     audit.record(
         db,
         "invoice.cancelled",
         actor,
         object_type="invoice",
         object_id=inv.id,
-        details={"number": inv.number, "cancellation": c.number, "rebill": body.rebill, "withdrawn": withdrawn},
+        details={
+            "number": inv.number,
+            "cancellation": c.number,
+            "rebill": body.rebill,
+            "withdrawn": withdrawn,
+            "copy": str(copy.id) if copy else None,
+        },
     )
     return c
 

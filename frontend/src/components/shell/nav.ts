@@ -56,6 +56,7 @@ export const WORK_NAV: NavEntry[] = [
         label: "Rechnungen",
         perm: "billing.prepare|billing.approve|invoices.cancel|invoices.send",
       },
+      { to: "/erloese", label: "Erlöse", perm: "revenues.write|billing.prepare|billing.approve" },
       { to: "/abrechnung/druckliste", label: "Druckliste", perm: "invoices.send" },
       { to: "/abrechnung/einstellungen", label: "Abrechnungseinstellungen", perm: "billing.settings" },
     ],

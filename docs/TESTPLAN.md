@@ -183,6 +183,19 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | WISO-Dateien | `test_sources_expire_after_90_days` (Frist, übernommene behalten Bericht und Zeilen, nie übernommene werden verworfen, Audit ohne Person, wiederholbar) | OE-17, V-I-06 |
 | Sicherung | Auswahl der zu löschenden Sicherungen (Muster, Alter, neue Sicherung ausgenommen) mit Testdateien geprüft; Sicherung und Wiederherstellung im CI-Job e2e | OE-18, V-X-02, TA-B05 |
 
+## 4h. Tests der Phase 0.3.5 (Erlöse und Rechnungen über Erlöse; S-1, S-2)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Rechenregel | `tests/unit/test_revenue_domain.py` (Position gerundet, Steuer je Satz einmal gerundet, Mengen mit Nachkommastellen, Gruppen nach Hinweis, Prüfung der Steuerangaben, Bezeichnungen); `frontend/src/api/revenues.test.ts` (Vorschau rechnet in ganzen Cent wie der Server) | V-B-05, V-K-01 |
+| Erlöse | `tests/api/test_revenue_invoices.py::test_revenue_items_crud_and_validation` (Hinweis bei Befreiung Pflicht, eindeutige Bezeichnung, zwei Nachkommastellen, Versionskonflikt, Löschen unbenutzter), `test_used_item_can_only_be_deactivated` | V-B-05, S-2 |
+| Rechte | `test_revenue_rights` (ohne Abrechnungsrecht 403; Vorbereiten darf Erlöse ansehen, nicht ändern), Rechteabdeckungstest | V-X-01 |
+| Entwurf | `test_draft_totals_lines_and_edit` (Summen, Steuergruppen, eigene Bezeichnung und Preis, Leistungszeitraum, Filter nach Dokumenttyp, kein „Neu berechnen“ und kein „erneut abrechnen“), `test_draft_validation` (Platzhalter ohne Wert, leere Positionen, Zeitraum, Menge 0), `test_four_eyes_applies_to_revenue_drafts` | V-B-04, V-B-05, B-11 |
+| Festschreiben und PDF | `test_finalize_requires_tax_number_and_recipient_address`, `test_finalize_number_snapshot_pdf_and_immutability` (Nummer `RE-…`, Steuernummer im Snapshot, PDF mit Leistungsdatum, Steuerausweis und Befreiungshinweis; Positionen und Steuer per SQL unveränderlich) | V-B-05, V-B-06 |
+| Storno | `test_cancel_with_correction_draft` (Storno `ST-…`, Korrekturentwurf als Kopie, Storno-PDF negativ, Audit) | V-B-06 |
+| Mitgliedsmaske | `test_member_tab_lists_revenue_invoices` | V-M-02 |
+| Oberfläche | E2E „Erlöse und Rechnung von Hand“: Erlös anlegen (mit Fehlermeldung bei fehlendem Hinweis), Rechnung mit Empfängersuche, Vorschau, Bearbeiten, Vier-Augen-Hinweis, Verwerfen ohne „erneut abrechnen“, axe für alle Dialoge | V-B-05, TA-W03 |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |

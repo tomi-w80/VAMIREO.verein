@@ -120,15 +120,42 @@ export interface PrintList {
   pending: number;
 }
 
+/** Position einer Rechnung über Erlöse (0.3.5) */
+export interface InvoiceLine {
+  position: number;
+  revenue_item_id: string;
+  label: string;
+  detail: string | null;
+  quantity: string;
+  unit: string | null;
+  unit_price: string;
+  net_amount: string;
+  tax_category: "S" | "E" | "O";
+  tax_rate: string;
+  tax_note: string | null;
+}
+
+export interface TaxGroup {
+  category: "S" | "E" | "O";
+  rate: string;
+  net: string;
+  tax: string;
+  note: string | null;
+  label: string;
+}
+
 export interface Invoice {
   id: string;
-  member_contribution_id: string;
+  /** null bei Rechnungen über Erlöse */
+  member_contribution_id: string | null;
   contact_id: string;
   contact_name: string;
   recipient_contact_id: string;
   recipient_name: string;
+  /** Beitrag bzw. bei Rechnungen über Erlöse die erste Position („Raummiete (+1)“) */
   contribution_type_name: string;
-  interval: string;
+  interval: string | null;
+  /** Abrechnungszeitraum bzw. Leistungsdatum/-zeitraum (Rechnung über Erlöse) */
   period_start: string;
   period_end: string;
   invoice_date: string;
@@ -159,7 +186,17 @@ export interface Invoice {
   deliveries: Delivery[];
   /** Rechnung bzw. Storno ist noch zu versenden */
   unsent: boolean;
+  /** Rechnungen über Erlöse (0.3.5): base_amount = Summe netto */
+  tax_total: string;
+  tax_groups: TaxGroup[];
+  lines: InvoiceLine[];
+  /** Texte des Entwurfs (Betreff, Einleitung, Schluss, Zahlungshinweis) */
+  texts: Record<"subject" | "intro" | "closing" | "payment_note", string> | null;
+  payment_term_id: string | null;
 }
+
+/** Dokumenttyp „Rechnung“ über selbst hinterlegte Erlöse (S-1, S-2) */
+export const isRevenue = (inv: Invoice) => inv.document_type === "invoice";
 
 export interface InvoicePage {
   items: Invoice[];

@@ -27,6 +27,7 @@ from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
 from app.domain import contributions as dom
+from app.domain import revenue as revdom
 from app.domain import sepa
 from app.models import Invoice, InvoiceCancellation, Letterhead, RenderedDocument
 from app.services.documents import format_date, format_euro
@@ -55,6 +56,20 @@ class Position:
 
 
 @dataclass
+class LineRow:
+    """Position einer Rechnung über Erlöse (0.3.5): Menge × Einzelpreis, Steuer, Betrag netto."""
+
+    position: int
+    label: str
+    detail: str | None
+    quantity: Decimal
+    unit: str | None
+    unit_price: Decimal
+    tax: str
+    amount: Decimal
+
+
+@dataclass
 class DocumentData:
     """Alles, was auf dem Dokument steht – bereits aus der Momentaufnahme aufgelöst."""
 
@@ -75,6 +90,10 @@ class DocumentData:
     transfer_reference: str | None = None
     due_date: date | None = None
     closing: str = ""
+    #: Rechnung über Erlöse (0.3.5): Positionen mit Steuer, Summenzeilen und Steuerhinweise statt ``positions``
+    lines: list[LineRow] = field(default_factory=list)
+    totals: list[tuple[str, Decimal]] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
 
 # ------------------------------------------------------------------------------------------------- Bausteine
@@ -174,6 +193,11 @@ def _css(layout: DocumentLayout, with_letterhead: bool) -> str:
     .positions .num {{ text-align: right; white-space: nowrap; padding-left: 4mm; }}
     .positions .detail {{ font-size: 8.5pt; color: #333; }}
     .positions tfoot td {{ font-weight: bold; border-bottom: none; border-top: 0.6pt solid #000; }}
+    .positions .pos {{ width: 9mm; }}
+    .lines tfoot tr.sub td {{ font-weight: normal; border-top: none; padding: 0.6mm 0; }}
+    .lines tfoot tr.sub:first-child td {{ border-top: 0.6pt solid #000; padding-top: 1.5mm; }}
+    .lines tfoot tr.grand td {{ border-top: 0.6pt solid #000; }}
+    .tax-note {{ font-size: 9pt; }}
     .pay {{ display: table; width: 100%; margin: 4mm 0 5mm 0; page-break-inside: avoid;
             border: 0.4pt solid #666; padding: 3mm; }}
     .pay-text, .pay-qr {{ display: table-cell; vertical-align: top; }}
@@ -216,18 +240,10 @@ def build_html(d: DocumentData, with_letterhead: bool) -> str:
     if d.subject:
         parts.append(f'<p class="subject">{_e(d.subject)}</p>')
     parts.append(_text(d.intro))
-    rows = "".join(
-        f"<tr><td>{_e(p.label)}"
-        + (f'<div class="detail">{_e(p.detail)}</div>' if p.detail else "")
-        + f'</td><td class="num">{_e(format_euro(p.amount))}</td></tr>'
-        for p in d.positions
-    )
-    parts.append(
-        '<table class="positions"><thead><tr><th>Bezeichnung</th><th class="num">Betrag</th></tr></thead>'
-        f"<tbody>{rows}</tbody>"
-        f'<tfoot><tr><td>{_e(d.total_label)}</td><td class="num">{_e(format_euro(d.total))}</td></tr></tfoot>'
-        "</table>"
-    )
+    if d.lines:
+        parts.append(_lines_table(d))
+    else:
+        parts.append(_positions_table(d))
     parts.append(_text(d.payment_note))
     if d.transfer_reference is not None:
         parts.append(_transfer_block(d))
@@ -238,6 +254,55 @@ def build_html(d: DocumentData, with_letterhead: bool) -> str:
         '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">'
         f"<title>{_e(d.title)} {_e(d.number)}</title><style>{css}</style></head>"
         f"<body>{''.join(parts)}</body></html>"
+    )
+
+
+def format_quantity(q: Decimal) -> str:
+    text = f"{q.normalize():f}"
+    if "." in text:
+        whole, frac = text.split(".")
+    else:
+        whole, frac = text, ""
+    groups = f"{int(whole):,}".replace(",", ".")
+    return f"{groups},{frac}" if frac else groups
+
+
+def _lines_table(d: DocumentData) -> str:
+    with_tax = any(t.tax.endswith("USt.") for t in d.lines)
+    rows = []
+    for x in d.lines:
+        calc = f"{format_quantity(x.quantity)}{(' ' + x.unit) if x.unit else ''} × {format_euro(x.unit_price)}"
+        detail = "".join(f'<div class="detail">{_e(t)}</div>' for t in (x.detail, calc) if t)
+        rows.append(
+            f'<tr><td class="pos">{x.position}</td><td>{_e(x.label)}{detail}</td>'
+            f'<td class="num">{_e(x.tax)}</td><td class="num">{_e(format_euro(x.amount))}</td></tr>'
+        )
+    foot = "".join(
+        f'<tr class="{"grand" if i == len(d.totals) - 1 else "sub"}"><td></td><td colspan="2">{_e(label)}</td>'
+        f'<td class="num">{_e(format_euro(amount))}</td></tr>'
+        for i, (label, amount) in enumerate(d.totals)
+    )
+    notes = "".join(f'<p class="tax-note">{_e(n)}</p>' for n in d.notes)
+    amount_head = "Betrag netto" if with_tax else "Betrag"
+    return (
+        '<table class="positions lines"><thead><tr><th class="pos">Pos.</th><th>Bezeichnung</th>'
+        f'<th class="num">Steuer</th><th class="num">{amount_head}</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody><tfoot>{foot}</tfoot></table>{notes}"
+    )
+
+
+def _positions_table(d: DocumentData) -> str:
+    rows = "".join(
+        f"<tr><td>{_e(p.label)}"
+        + (f'<div class="detail">{_e(p.detail)}</div>' if p.detail else "")
+        + f'</td><td class="num">{_e(format_euro(p.amount))}</td></tr>'
+        for p in d.positions
+    )
+    return (
+        '<table class="positions"><thead><tr><th>Bezeichnung</th><th class="num">Betrag</th></tr></thead>'
+        f"<tbody>{rows}</tbody>"
+        f'<tfoot><tr><td>{_e(d.total_label)}</td><td class="num">{_e(format_euro(d.total))}</td></tr></tfoot>'
+        "</table>"
     )
 
 
@@ -325,6 +390,51 @@ def _positions(inv: Invoice, line_label: str) -> list[Position]:
     return positions
 
 
+def tax_groups(inv: Invoice) -> list[revdom.TaxGroup]:
+    return [
+        revdom.TaxGroup(g["category"], Decimal(g["rate"]), Decimal(g["net"]), Decimal(g["tax"]), g.get("note"))
+        for g in inv.tax_summary or []
+    ]
+
+
+def _revenue_parts(
+    inv: Invoice, sign: int, total_label: str
+) -> tuple[list[LineRow], list[tuple[str, Decimal]], list[str]]:
+    """Positionen, Summenzeilen und Steuerhinweise einer Rechnung über Erlöse (``sign`` = -1 für das Storno)."""
+    s = Decimal(sign)
+    lines = [
+        LineRow(
+            x.position,
+            x.label,
+            x.detail,
+            x.quantity,
+            x.unit,
+            x.unit_price,
+            revdom.tax_label(x.tax_category, x.tax_rate),
+            s * x.net_amount,
+        )
+        for x in inv.lines
+    ]
+    groups = tax_groups(inv)
+    totals: list[tuple[str, Decimal]] = []
+    taxed = [g for g in groups if g.category == "S"]
+    if taxed:
+        totals.append(("Summe netto", s * inv.base_amount))
+        totals += [(f"zzgl. {g.label} auf {format_euro(s * g.net)}", s * g.tax) for g in taxed]
+    totals.append((total_label, s * inv.total))
+    notes = list(dict.fromkeys(g.note for g in groups if g.category != "S" and g.note))
+    return lines, totals, notes
+
+
+def _tax_info(issuer: dict[str, Any]) -> list[tuple[str, str]]:
+    info = []
+    if issuer.get("vat_id"):
+        info.append(("USt-IdNr.", str(issuer["vat_id"])))
+    if issuer.get("tax_number"):
+        info.append(("Steuernummer", str(issuer["tax_number"])))
+    return info
+
+
 def invoice_data(inv: Invoice) -> tuple[DocumentData, uuid.UUID | None]:
     if inv.number is None or inv.issue_date is None:
         raise ValueError("Nur festgeschriebene Rechnungen haben ein PDF.")
@@ -338,10 +448,18 @@ def invoice_data(inv: Invoice) -> tuple[DocumentData, uuid.UUID | None]:
         info.append(("Mitglied", " ".join(p for p in (member.get("number"), member.get("name")) if p)))
     elif recipient.get("number"):
         info.append(("Mitgliedsnummer", recipient["number"]))
-    info.append(("Zeitraum", f"{format_date(inv.period_start)} – {format_date(inv.period_end)}"))
+    if not inv.is_revenue:
+        info.append(("Zeitraum", f"{format_date(inv.period_start)} – {format_date(inv.period_end)}"))
+    elif inv.period_start == inv.period_end:
+        info.append(("Leistungsdatum", format_date(inv.period_start)))
+    else:
+        info.append(("Leistungszeitraum", f"{format_date(inv.period_start)} – {format_date(inv.period_end)}"))
     if inv.due_date:
         info.append(("Fällig am", format_date(inv.due_date)))
+    if inv.is_revenue:
+        info += _tax_info(issuer)
     transfer = texts.get("payment_method") == "transfer"
+    lines, totals, notes = _revenue_parts(inv, 1, "Gesamtbetrag") if inv.is_revenue else ([], [], [])
     return (
         DocumentData(
             title=texts.get("document_title") or "Rechnung",
@@ -359,6 +477,9 @@ def invoice_data(inv: Invoice) -> tuple[DocumentData, uuid.UUID | None]:
             transfer_reference=(inv.payment_reference or inv.number) if transfer else None,
             due_date=inv.due_date,
             closing=texts.get("closing", ""),
+            lines=lines,
+            totals=totals,
+            notes=notes,
         ),
         letterhead_id,
     )
@@ -377,6 +498,9 @@ def cancellation_data(inv: Invoice, c: InvoiceCancellation) -> tuple[DocumentDat
         ("zur Rechnung", inv.number),
         ("vom", format_date(inv.issue_date)),
     ]
+    if inv.is_revenue:
+        info += _tax_info(issuer)
+    lines, totals, notes = _revenue_parts(inv, -1, "Stornobetrag") if inv.is_revenue else ([], [], [])
     original_title = (inv.text_snapshot or {}).get("document_title") or "Rechnung"
     return (
         DocumentData(
@@ -392,6 +516,9 @@ def cancellation_data(inv: Invoice, c: InvoiceCancellation) -> tuple[DocumentDat
             positions=[Position(f"{original_title} {inv.number}", -c.total)],
             total_label="Stornobetrag",
             total=-c.total,
+            lines=lines,
+            totals=totals,
+            notes=notes,
         ),
         letterhead_id,
     )

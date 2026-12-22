@@ -3,6 +3,32 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.5] – 2026-12-22
+
+Sechster Schritt der Phase 0.3 nach den Festlegungen S-1 und S-2: **Erlöse, die der Verein selbst hinterlegt, und Rechnungen über Erlöse** (z. B. Vermietung, Kurse, Sponsoring) mit Steuerausweis, auf demselben Weg wie die Beitragsrechnungen: Entwurf, Freigabe, Festschreibung, PDF, Versand, Storno. **Nicht produktionsbereit.**
+
+### Neu
+
+- **Erlöse** (verein → Beiträge → Erlöse; neues Recht `revenues.write`): Bezeichnung, Beschreibung, Mengeneinheit, Einzelpreis **netto** und steuerliche Behandlung – Umsatzsteuer mit Satz, steuerbefreit oder nicht steuerbar mit Pflichthinweis für die Rechnung. Die Liste zeigt zusätzlich den Bruttopreis. Keine Umsatzsteuerautomatik: Die Anwendung bietet nur an, was der Verein hinterlegt. Verwendete Erlöse lassen sich nur deaktivieren, nicht löschen.
+- **Neue Rechnung** (verein → Beiträge → Rechnungen; Recht `billing.prepare`): an Mitglieder und Kontakte, auch Firmen ohne Mitgliedschaft, mit Leistungsdatum bzw. -zeitraum, Zahlungsart, Positionen aus den Erlösen (Menge, Bezeichnung und Preis je Rechnung änderbar), Betreff, Einleitung, Zahlungshinweis und Schluss mit Platzhaltern. Vorschau von Summe netto, Umsatzsteuer je Satz und Gesamtbetrag.
+- **Rechenregel** nach EN 16931: Position = Menge × Preis auf Cent gerundet; Umsatzsteuer je Steuersatz einmal aus der Summe gerundet.
+- **Entwürfe bearbeiten** statt neu berechnen; das Vier-Augen-Prinzip gilt auch hier.
+- **Festschreiben** mit Nummer aus dem Kreis „Rechnung“ (`RE-2027-00001`); zusätzlich Pflicht: Steuernummer oder USt-IdNr. des Vereins und vollständige Anschrift des Empfängers.
+- **PDF** mit Leistungsdatum, Steuernummer bzw. USt-IdNr., Positionstabelle mit Steuersatz, „Summe netto“, „zzgl. 19 % USt. auf …“ je Satz, Gesamtbetrag und Befreiungshinweisen. **Storno** mit negativen Positionen und wahlweise einem **Korrekturentwurf** (Kopie der Rechnung als neuer Entwurf).
+- Liste der Rechnungen mit Filter **Dokumenttyp**, Positionen und „netto … + USt. …“; die Mitgliedsmaske zeigt auch Rechnungen über Erlöse.
+
+### Geändert
+
+- Positionen, Steuerbetrag, Steuerausweis und Texte festgeschriebener Rechnungen sind in der Datenbank gegen Änderungen geschützt (Trigger); ein Check trennt Beitragsrechnungen und Rechnungen über Erlöse.
+- Die Vereinsangaben, die bei der Festschreibung festgehalten werden, enthalten jetzt Steuernummer und USt-IdNr.; auf Beitragsrechnungen erscheinen sie weiterhin nicht.
+
+### Hinweise zum Update
+
+- Migration 0010 legt `revenue_items` und `invoice_lines` an und ergänzt `invoices` um Steuerbetrag (bestehende Rechnungen: 0), Steuerausweis und Texte. Bestehende Beitragsrechnungen bleiben unverändert.
+- Das neue Recht `revenues.write` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt es in der Rolle „Abrechnung“ oder einer eigenen Rolle. Rechnungen über Erlöse anlegen darf bereits, wer `billing.prepare` hat.
+- Für Rechnungen über Erlöse vor dem ersten Festschreiben die Steuernummer oder USt-IdNr. unter sys → Organisation eintragen.
+- Die Umsetzungsfestlegungen R-1 bis R-6 (u. a. Nettopreise) stehen in `docs/ENTSCHEIDUNGSVORLAGE_0.3.md` zur Bestätigung.
+
 ## [0.3.4] – 2026-12-22
 
 Fünfter Schritt der Phase 0.3 nach der Festlegung B-13: **Versand von Rechnungen und Stornos per E-Mail mit PDF, ohne gültige E-Mail-Adresse über eine Druckliste** mit Sammel-PDF für den Postversand. Versendet wird nur auf Anstoß; automatisch verschickt die Anwendung nichts. **Nicht produktionsbereit.**

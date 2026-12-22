@@ -2,17 +2,16 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.3.1 (Phase 0.3.1 – Rechnungsentwürfe) |
-| Stand | 21.12.2026 |
+| Version | 0.3.5 (Phase 0.3.5 – Erlöse und Rechnungen über Erlöse) |
+| Stand | 22.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungsentwürfe |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse |
 
-> **Stand 0.3.1:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
-> die Stammdaten für Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern) und die
-> **Rechnungsentwürfe**: Die fällige Rechnung entsteht automatisch als Entwurf zur Prüfung und Freigabe.
-> **Rechnungsnummer, PDF und Versand fehlen noch** (ab Version 0.3.3); es wird nichts verschickt. Finanzen und
-> Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist
-> **nicht produktionsbereit**.
+> **Stand 0.3.5:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
+> Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern), die automatisch erzeugten
+> **Rechnungsentwürfe** mit Freigabe, Festschreibung, PDF, Storno und Versand sowie die **Erlöse** mit
+> **Rechnungen über Erlöse** (Abschnitt 8.7). E-Rechnung (0.3.6), Finanzen und Auswertungen folgen später und
+> erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
 Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
@@ -326,3 +325,41 @@ Archivierte Kontakte erhalten keine neuen Zuordnungen. Alle Aktionen stehen im A
 **Herausnehmen** entfernt einen Eintrag ohne Versand (z. B. wenn die Anschrift falsch ist); die Rechnung gilt dann wieder als noch zu versenden. Alles bleibt mit Zeit und Person nachvollziehbar.
 
 **Text der E-Mail:** Die Administration pflegt ihn unter sys → E-Mail-Vorlagen („Rechnung per E-Mail“, „Storno per E-Mail“). Bei Überweisung enthält er Bankverbindung, Fälligkeit und Verwendungszweck und den Hinweis auf den GiroCode im PDF.
+
+### 8.7 Erlöse und Rechnungen über Erlöse
+
+Seit 0.3.5 (Festlegungen S-1 und S-2 vom 21.12.2026). Neben den Beitragsrechnungen stellt der Verein **Rechnungen über Erlöse**, z. B. für Vermietung, Kurse oder Sponsoring. Sie haben den Dokumenttyp „Rechnung“ und einen eigenen Nummernkreis (z. B. `RE-2027-00001`).
+
+**Erlöse hinterlegen** (verein → Beiträge → **Erlöse**; ändern mit dem Recht `revenues.write`, ansehen auch mit `billing.prepare` oder `billing.approve`):
+
+| Feld | Bedeutung |
+|---|---|
+| Bezeichnung | erscheint als Position auf der Rechnung; jede Bezeichnung nur einmal |
+| Beschreibung | optional, zweite Zeile unter der Bezeichnung |
+| Einzelpreis netto | Preis ohne Umsatzsteuer, höchstens zwei Nachkommastellen; die Liste zeigt zusätzlich den Bruttopreis |
+| Mengeneinheit | optional, z. B. Stunde, Tag, Teilnahme |
+| Steuerliche Behandlung | **Umsatzsteuer** mit Steuersatz in Prozent (z. B. 19 oder 7), **steuerbefreit** oder **nicht steuerbar**; bei den beiden letzten ist ein **Hinweis** Pflicht, der auf der Rechnung erscheint (z. B. „Steuerfrei nach § 4 Nr. 22 UStG“ oder „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“) |
+| Aktiv | nur aktive Erlöse lassen sich neuen Rechnungen hinzufügen |
+
+Die steuerliche Behandlung legt **der Verein** fest; die Anwendung entscheidet nichts selbst und schlägt nichts vor. Im Zweifel bitte mit der Steuerberatung klären. Rechnungen übernehmen Preis und Steuerangaben als Kopie; spätere Änderungen am Erlös wirken nur auf neue Rechnungen und auf Entwürfe, die danach bearbeitet werden. Ein Erlös, der in einer Rechnung vorkommt, lässt sich nicht mehr löschen, nur deaktivieren.
+
+**Rechnung anlegen** (verein → Beiträge → Rechnungen → **Neue Rechnung**; Recht `billing.prepare`):
+
+1. **Empfänger** suchen (Name oder Mitgliedsnummer). Gefunden werden Mitglieder und Kontakte, auch Firmen ohne Mitgliedschaft; neue Kunden legen Sie vorher unter Mitglieder und Kontakte als Kontakt an.
+2. **Leistungsdatum** angeben, bei einem Zeitraum zusätzlich das Ende.
+3. **Zahlungsart** wählen (sonst gilt die Standard-Zahlungsart, Abschnitt 8.2).
+4. **Positionen** hinzufügen: Erlös wählen, Menge (bis zu drei Nachkommastellen) und bei Bedarf Bezeichnung, Beschreibung und Einzelpreis netto für diese Rechnung ändern. Die steuerliche Behandlung kommt immer aus dem Erlös.
+5. **Texte**: Betreff, Einleitung, Zahlungshinweis und Schluss mit den Platzhaltern aus Abschnitt 8.3. `{tarif}` und `{mandatsreferenz}` haben hier keinen Wert und werden abgelehnt.
+6. **Als Entwurf speichern.**
+
+Unter den Positionen zeigt der Dialog eine **Vorschau** von Summe netto, Umsatzsteuer je Steuersatz und Gesamtbetrag. Gerechnet wird wie folgt: Jede Position ist Menge × Einzelpreis, auf Cent gerundet; die Umsatzsteuer wird **je Steuersatz einmal** aus der Summe der Positionen berechnet und auf Cent gerundet. Maßgeblich ist die Berechnung beim Speichern.
+
+**Danach gilt derselbe Weg wie bei Beitragsrechnungen** (Abschnitt 8.5): freigeben (mit Vier-Augen-Prinzip, wenn eingeschaltet; wer den Entwurf angelegt oder zuletzt bearbeitet hat, gibt ihn dann nicht selbst frei), festschreiben, versenden (Abschnitt 8.6), bei Bedarf stornieren. Unterschiede:
+
+- Entwürfe ändern Sie mit **Bearbeiten** statt „Neu berechnen“. Beim Speichern wird das Rechnungsdatum auf heute gesetzt.
+- **Festschreiben** verlangt zusätzlich die **Steuernummer oder USt-IdNr. des Vereins** (sys → Organisation) und eine vollständige **Anschrift des Empfängers** (Straße, PLZ, Ort); sonst nennt die Meldung den fehlenden Punkt, und es wird keine Nummer verbraucht.
+- Die Liste zeigt die Positionen mit Steuer, das Leistungsdatum und beim Betrag „netto … + USt. …“. Mit dem Filter **Dokumenttyp** lassen sich nur Beitragsrechnungen oder nur Rechnungen über Erlöse anzeigen. Im Reiter „Beiträge & Spenden“ der Mitgliedsmaske erscheinen auch die Rechnungen über Erlöse an diesen Kontakt.
+- Das **PDF** enthält Leistungsdatum bzw. Leistungszeitraum, Steuernummer bzw. USt-IdNr. des Vereins, eine Tabelle der Positionen mit Menge, Einzelpreis, Betrag und Steuersatz, darunter „Summe netto“, „zzgl. 19 % USt. auf …“ je Steuersatz und den Gesamtbetrag sowie die Hinweise zu steuerbefreiten oder nicht steuerbaren Positionen.
+- **Verwerfen** geht ohne „Zeitraum erneut abrechnen“.
+- **Stornieren** mit **Korrekturentwurf anlegen**: Nach dem Storno entsteht eine Kopie der Rechnung als neuer Entwurf, den Sie korrigieren und wieder freigeben. Das Storno-PDF führt Positionen und Umsatzsteuer mit negativem Vorzeichen.
+- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen kommt mit 0.3.6 (Festlegung S-5); bis dahin entsteht nur das PDF.

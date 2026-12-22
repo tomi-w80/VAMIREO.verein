@@ -6,6 +6,7 @@ import {
   INVOICE_BADGE,
   cancellationPdfUrl,
   invoicePdfUrl,
+  isRevenue,
   type BillingIssue,
   type BulkApproveResult,
   type BulkFinalizeResult,
@@ -18,6 +19,8 @@ import {
 import { api } from "../../api/client";
 import { formatEuro } from "../../api/contributions";
 import { useAction } from "../../api/hooks";
+import { rateLabel } from "../../api/revenues";
+import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
 import { Alert, Dialog, ErrorAlert, Loading, TextArea, fieldError, useConfirm } from "../../components/ui";
 import {
@@ -29,6 +32,7 @@ import {
   hasPending,
   type SendTarget,
 } from "./Delivery";
+import { RevenueInvoiceDialog } from "./RevenueInvoice";
 
 const FILTERS = [
   ["draft", "Entwürfe"],
@@ -40,8 +44,13 @@ const FILTERS = [
   ["all", "Alle"],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
+const DOCUMENT_TYPES = [
+  ["", "Alle Dokumenttypen"],
+  ["contribution_invoice", "Beitragsrechnungen"],
+  ["invoice", "Rechnungen über Erlöse"],
+] as const;
 const PAGE_SIZE = 50;
-const INVALIDATE = [
+export const INVALIDATE = [
   ["billing-invoices"],
   ["billing-due"],
   ["billing-counts"],
@@ -50,6 +59,7 @@ const INVALIDATE = [
   ["billing-print-list"],
   ["member-invoices"],
   ["member-contributions"],
+  ["revenue-items"],
 ];
 
 export const useBillingMeta = (enabled = true) =>
@@ -81,6 +91,8 @@ const FINALIZE_TEXT =
 
 export function BillingPage() {
   const meta = useBillingMeta();
+  const { can } = useAuth();
+  const [creating, setCreating] = useState(false);
   if (meta.isLoading) return <Loading />;
   if (meta.error) return <ErrorAlert error={meta.error} />;
   const m = meta.data!;
@@ -96,8 +108,20 @@ export function BillingPage() {
             Storno. Festgeschriebene Rechnungen versenden Sie danach per E-Mail mit PDF; wer keine gültige
             E-Mail-Adresse hat, kommt auf die Druckliste für den Postversand.
           </p>
+          <p className="muted">
+            Rechnungen über Erlöse (z. B. Vermietung, Kurse, Sponsoring) legen Sie mit „Neue Rechnung“ von
+            Hand an; sie durchlaufen denselben Weg.
+          </p>
         </div>
+        {m.can_prepare && can("revenues.write|billing.prepare") && (
+          <button className="btn primary" type="button" onClick={() => setCreating(true)}>
+            Neue Rechnung
+          </button>
+        )}
       </div>
+      {creating && (
+        <RevenueInvoiceDialog invoice={null} onClose={() => setCreating(false)} invalidate={INVALIDATE} />
+      )}
       {m.can_approve && m.finalize_problems.length > 0 && (
         <Alert kind="info">Festschreiben ist noch nicht möglich: {m.finalize_problems.join(" ")}</Alert>
       )}
@@ -229,6 +253,8 @@ function IssueTable({ meta, issues }: { meta: BillingMeta; issues: BillingIssue[
 
 function InvoiceList({ meta }: { meta: BillingMeta }) {
   const [filter, setFilter] = useState<Filter>("draft");
+  const [docType, setDocType] = useState("");
+  const [editing, setEditing] = useState<Invoice | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -241,8 +267,9 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
   });
   if (filter === "unsent") params.set("unsent", "true");
   if (q.trim()) params.set("q", q.trim());
+  if (docType) params.set("document_type", docType);
   const list = useQuery({
-    queryKey: ["billing-invoices", filter, q.trim(), page],
+    queryKey: ["billing-invoices", filter, docType, q.trim(), page],
     queryFn: () => api.get<InvoicePage>(`/billing/invoices?${params}`),
     refetchInterval: (query) => (hasPending(query.state.data?.items) ? PENDING_POLL_MS : false),
   });
@@ -310,6 +337,24 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
               setPage(1);
             }}
           />
+        </div>
+        <div className="field">
+          <label htmlFor="invoice-doctype">Dokumenttyp</label>
+          <select
+            id="invoice-doctype"
+            value={docType}
+            onChange={(e) => {
+              setDocType(e.target.value);
+              setPage(1);
+              setSelected(new Set());
+            }}
+          >
+            {DOCUMENT_TYPES.map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </select>
         </div>
         {meta.can_approve && filter === "draft" && (
           <button
@@ -385,7 +430,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                   </th>
                 )}
                 <th>Mitglied / Empfänger</th>
-                <th>Beitrag/Spende und Zeitraum</th>
+                <th>Beitrag/Spende bzw. Positionen und Zeitraum</th>
                 <th>Nummer / Datum / fällig</th>
                 <th>Betrag</th>
                 <th>Status</th>
@@ -414,16 +459,18 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                     )}
                   </td>
                   <td>
-                    {inv.contribution_type_name}
-                    <div className="small muted">
-                      {formatDate(inv.period_start)} bis {formatDate(inv.period_end)}
-                    </div>
+                    <InvoiceSubject inv={inv} />
                   </td>
                   <td>
                     <InvoiceNumber inv={inv} />
                   </td>
                   <td>
                     <strong>{formatEuro(inv.total)}</strong>
+                    {inv.tax_total !== "0.00" && (
+                      <div className="small muted">
+                        netto {formatEuro(inv.base_amount)} + USt. {formatEuro(inv.tax_total)}
+                      </div>
+                    )}
                     {inv.additional_amount !== "0.00" && (
                       <div className="small muted">
                         {formatEuro(inv.base_amount)} + {formatEuro(inv.additional_amount)}
@@ -446,6 +493,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                       onDiscard={setDiscarding}
                       onCancel={setCancelling}
                       onSend={setSending}
+                      onEdit={setEditing}
                     />
                   </td>
                 </tr>
@@ -487,9 +535,43 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
       )}
       {discarding && <DiscardDialog inv={discarding} onClose={() => setDiscarding(null)} />}
       {cancelling && <CancelDialog inv={cancelling} onClose={() => setCancelling(null)} />}
+      {editing && (
+        <RevenueInvoiceDialog invoice={editing} onClose={() => setEditing(null)} invalidate={INVALIDATE} />
+      )}
       {sending && <SendDialog target={sending} meta={meta} onClose={() => setSending(null)} />}
       {actions.confirmElement}
     </section>
+  );
+}
+
+/** Beitrag und Zeitraum bzw. bei Rechnungen über Erlöse die Positionen und das Leistungsdatum. */
+export function InvoiceSubject({ inv }: { inv: Invoice }) {
+  if (!isRevenue(inv))
+    return (
+      <>
+        {inv.contribution_type_name}
+        <div className="small muted">
+          {formatDate(inv.period_start)} bis {formatDate(inv.period_end)}
+        </div>
+      </>
+    );
+  return (
+    <>
+      {inv.texts?.subject && <strong>{inv.texts.subject}</strong>}
+      <ul className="invoice-lines small">
+        {inv.lines.map((l) => (
+          <li key={l.position}>
+            {l.quantity.replace(/\.?0+$/, "").replace(".", ",")} × {l.label} ({formatEuro(l.net_amount)}{" "}
+            netto, {l.tax_category === "S" ? `${rateLabel(l.tax_rate)} USt.` : (l.tax_note ?? "ohne USt.")})
+          </li>
+        ))}
+      </ul>
+      <div className="small muted">
+        {inv.period_end !== inv.period_start
+          ? `Leistungszeitraum ${formatDate(inv.period_start)} bis ${formatDate(inv.period_end)}`
+          : `Leistungsdatum ${formatDate(inv.period_start)}`}
+      </div>
+    </>
   );
 }
 
@@ -544,6 +626,7 @@ export function InvoiceButtons({
   onDiscard,
   onCancel,
   onSend,
+  onEdit,
 }: {
   meta: BillingMeta;
   inv: Invoice;
@@ -551,6 +634,8 @@ export function InvoiceButtons({
   onDiscard: (inv: Invoice) => void;
   onCancel: (inv: Invoice) => void;
   onSend?: (target: SendTarget) => void;
+  /** Rechnung über Erlöse als Entwurf bearbeiten */
+  onEdit?: (inv: Invoice) => void;
 }) {
   return (
     <>
@@ -565,9 +650,14 @@ export function InvoiceButtons({
           Freigabe durch andere Person
         </span>
       )}
-      {meta.can_prepare && inv.status === "draft" && (
+      {meta.can_prepare && inv.status === "draft" && !isRevenue(inv) && (
         <button className="btn small" type="button" onClick={() => actions.recalculate.mutate(inv)}>
           Neu berechnen
+        </button>
+      )}
+      {meta.can_prepare && inv.status === "draft" && isRevenue(inv) && onEdit && (
+        <button className="btn small" type="button" onClick={() => onEdit(inv)}>
+          Bearbeiten
         </button>
       )}
       {meta.can_approve && inv.status === "approved" && meta.finalize_problems.length === 0 && (
@@ -601,6 +691,15 @@ export function InvoiceButtons({
   );
 }
 
+function InvoiceSummary({ inv }: { inv: Invoice }) {
+  return (
+    <p>
+      {inv.contact_name}: {inv.texts?.subject || inv.contribution_type_name}, {formatDate(inv.period_start)}
+      {inv.period_end !== inv.period_start && <> bis {formatDate(inv.period_end)}</>}, {formatEuro(inv.total)}
+    </p>
+  );
+}
+
 export function DiscardDialog({ inv, onClose }: { inv: Invoice; onClose: () => void }) {
   const [reason, setReason] = useState("");
   const [rebill, setRebill] = useState(false);
@@ -629,10 +728,7 @@ export function DiscardDialog({ inv, onClose }: { inv: Invoice; onClose: () => v
       }
     >
       <form id="discard-form" onSubmit={submit} noValidate>
-        <p>
-          {inv.contact_name}: {inv.contribution_type_name}, {formatDate(inv.period_start)} bis{" "}
-          {formatDate(inv.period_end)}, {formatEuro(inv.total)}
-        </p>
+        <InvoiceSummary inv={inv} />
         <ErrorAlert error={discard.error} />
         <TextArea
           label="Grund"
@@ -642,19 +738,21 @@ export function DiscardDialog({ inv, onClose }: { inv: Invoice; onClose: () => v
           required
           maxLength={500}
         />
-        <label className="check">
-          <input type="checkbox" checked={rebill} onChange={(e) => setRebill(e.target.checked)} />
-          <span>
-            Zeitraum erneut abrechnen („Nächste Rechnung“ wird auf den {formatDate(inv.period_start)}{" "}
-            zurückgesetzt; der Entwurf entsteht nach Korrektur der Zuordnung neu)
-          </span>
-        </label>
+        {!isRevenue(inv) && (
+          <label className="check">
+            <input type="checkbox" checked={rebill} onChange={(e) => setRebill(e.target.checked)} />
+            <span>
+              Zeitraum erneut abrechnen („Nächste Rechnung“ wird auf den {formatDate(inv.period_start)}{" "}
+              zurückgesetzt; der Entwurf entsteht nach Korrektur der Zuordnung neu)
+            </span>
+          </label>
+        )}
         {fieldError(discard.error, "rebill") && (
           <Alert kind="error">{fieldError(discard.error, "rebill")}</Alert>
         )}
         <p className="small muted">
-          Der verworfene Eintrag bleibt mit Grund sichtbar. Ohne erneute Abrechnung bleibt der Zeitraum
-          unberechnet.
+          Der verworfene Eintrag bleibt mit Grund sichtbar.
+          {!isRevenue(inv) && " Ohne erneute Abrechnung bleibt der Zeitraum unberechnet."}
         </p>
       </form>
     </Dialog>
@@ -689,10 +787,7 @@ export function CancelDialog({ inv, onClose }: { inv: Invoice; onClose: () => vo
       }
     >
       <form id="cancel-form" onSubmit={submit} noValidate>
-        <p>
-          {inv.contact_name}: {inv.contribution_type_name}, {formatDate(inv.period_start)} bis{" "}
-          {formatDate(inv.period_end)}, {formatEuro(inv.total)}
-        </p>
+        <InvoiceSummary inv={inv} />
         <ErrorAlert error={cancel.error} />
         <TextArea
           label="Grund"
@@ -705,8 +800,14 @@ export function CancelDialog({ inv, onClose }: { inv: Invoice; onClose: () => vo
         <label className="check">
           <input type="checkbox" checked={rebill} onChange={(e) => setRebill(e.target.checked)} />
           <span>
-            Zeitraum erneut abrechnen („Nächste Rechnung“ wird auf den {formatDate(inv.period_start)}{" "}
-            zurückgesetzt; ein neuer Entwurf entsteht beim nächsten Lauf)
+            {isRevenue(inv) ? (
+              "Korrekturentwurf anlegen (Kopie der Rechnung als neuer Entwurf zum Bearbeiten)"
+            ) : (
+              <>
+                Zeitraum erneut abrechnen („Nächste Rechnung“ wird auf den {formatDate(inv.period_start)}{" "}
+                zurückgesetzt; ein neuer Entwurf entsteht beim nächsten Lauf)
+              </>
+            )}
           </span>
         </label>
         {fieldError(cancel.error, "rebill") && (

@@ -632,3 +632,102 @@ test("Festschreiben, Versand und Storno: Nummernkreis, Bankverbindung, Drucklist
   await expect(cancelled).toContainText("auf der Druckliste");
   expect(problems).toEqual([]);
 });
+
+test("Erlöse und Rechnung von Hand: Erlös anlegen, Entwurf mit Steuerausweis, bearbeiten, verwerfen (V-B-05, S-2)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Erlöse" }).click();
+  await expect(page.getByRole("heading", { name: "Erlöse", level: 1 })).toBeVisible();
+  await expect(page.getByText("Noch keine Erlöse hinterlegt.")).toBeVisible();
+  // Erlös mit Umsatzsteuer
+  await page.getByRole("button", { name: "Neuer Erlös" }).click();
+  let dlg = page.getByRole("dialog", { name: "Neuer Erlös" });
+  await dlg.getByLabel("Bezeichnung", { exact: true }).fill("Raummiete");
+  await dlg.getByLabel("Einzelpreis netto in €").fill("40,00");
+  await dlg.getByLabel("Mengeneinheit (optional)").fill("Stunde");
+  await axe(page, "Erlös anlegen");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+  // Steuerbefreiter Erlös braucht den Hinweis
+  await page.getByRole("button", { name: "Neuer Erlös" }).click();
+  dlg = page.getByRole("dialog", { name: "Neuer Erlös" });
+  await dlg.getByLabel("Bezeichnung", { exact: true }).fill("Kursgebühr");
+  await dlg.getByLabel("Einzelpreis netto in €").fill("50");
+  await dlg.getByLabel("Steuerliche Behandlung").selectOption("E");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg.getByText("Die steuerlichen Angaben sind unvollständig.")).toBeVisible();
+  await dlg.getByLabel("Hinweis auf der Rechnung").fill("Steuerfrei nach § 4 Nr. 22 UStG");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+  const room = page.getByRole("row", { name: /Raummiete/ });
+  await expect(room).toContainText("19 % USt.");
+  await expect(room).toContainText("47,60 €");
+  await expect(page.getByRole("row", { name: /Kursgebühr/ })).toContainText("steuerbefreit");
+  await axe(page, "Erlöse");
+
+  // Rechnung von Hand
+  await work.getByRole("link", { name: "Rechnungen", exact: true }).click();
+  await page.getByRole("button", { name: "Neue Rechnung" }).click();
+  dlg = page.getByRole("dialog", { name: "Neue Rechnung über Erlöse" });
+  await dlg.getByLabel("Empfänger suchen (Name oder Mitgliedsnummer)").fill("Neumitglied");
+  await dlg.getByRole("button", { name: /Nora Neumitglied/ }).click();
+  await expect(dlg.getByText("Anderen Empfänger wählen")).toBeVisible();
+  await dlg.getByLabel("Erlös hinzufügen").selectOption({ label: "Raummiete" });
+  await dlg.getByRole("button", { name: "Position hinzufügen" }).click();
+  await dlg
+    .getByRole("group", { name: "Position 1" })
+    .getByLabel(/^Menge/)
+    .fill("2");
+  await dlg.getByLabel("Erlös hinzufügen").selectOption({ label: "Kursgebühr" });
+  await dlg.getByRole("button", { name: "Position hinzufügen" }).click();
+  await dlg.getByLabel("Betreff (optional)").fill("Raummiete und Kurs");
+  // Vorschau: 80,00 netto zu 19 % (15,20 USt.) + 50,00 steuerfrei = 145,20
+  await expect(dlg.getByText("zzgl. 19 % USt. auf 80,00 €")).toBeVisible();
+  await expect(dlg.getByRole("row", { name: /Gesamtbetrag/ })).toContainText("145,20 €");
+  await axe(page, "Rechnung über Erlöse anlegen");
+  await dlg.getByRole("button", { name: "Als Entwurf speichern" }).click();
+  await expect(dlg).toBeHidden();
+
+  await page.getByLabel("Dokumenttyp").selectOption("invoice");
+  const row = page.getByRole("row", { name: /Raummiete und Kurs/ });
+  await expect(row).toContainText("145,20 €");
+  await expect(row).toContainText("netto 130,00 € + USt. 15,20 €");
+  await expect(row).toContainText("Steuerfrei nach § 4 Nr. 22 UStG");
+  await expect(row.getByRole("button", { name: "Neu berechnen" })).toHaveCount(0);
+  // Vier-Augen-Prinzip (aus dem Test zuvor eingeschaltet): eigener Entwurf nicht selbst freigeben
+  await expect(row).toContainText("Freigabe durch andere Person");
+  await axe(page, "Rechnungen über Erlöse");
+
+  await row.getByRole("button", { name: "Bearbeiten" }).click();
+  dlg = page.getByRole("dialog", { name: "Rechnung über Erlöse bearbeiten" });
+  await dlg
+    .getByRole("group", { name: "Position 1" })
+    .getByLabel(/^Menge/)
+    .fill("3");
+  await expect(dlg.getByRole("row", { name: /Gesamtbetrag/ })).toContainText("192,80 €");
+  await axe(page, "Rechnung über Erlöse bearbeiten");
+  await dlg.getByRole("button", { name: "Als Entwurf speichern" }).click();
+  await expect(dlg).toBeHidden();
+  await expect(row).toContainText("192,80 €");
+
+  await row.getByRole("button", { name: "Verwerfen" }).click();
+  const discard = page.getByRole("dialog", { name: "Rechnung verwerfen" });
+  await expect(discard.getByText("Zeitraum erneut abrechnen")).toHaveCount(0);
+  await discard.getByLabel("Grund").fill("E2E-Test, fiktive Daten");
+  await discard.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(discard).toBeHidden();
+  await page.getByRole("button", { name: "Verworfen", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Raummiete und Kurs/ })).toContainText(
+    "E2E-Test, fiktive Daten",
+  );
+  // In Rechnungen verwendet: nur noch deaktivieren, nicht löschen
+  await work.getByRole("link", { name: "Erlöse" }).click();
+  await expect(
+    page.getByRole("row", { name: /Raummiete/ }).getByRole("button", { name: "Löschen" }),
+  ).toHaveCount(0);
+  expect(problems).toEqual([]);
+});

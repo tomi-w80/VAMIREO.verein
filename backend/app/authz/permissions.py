@@ -52,7 +52,8 @@ CATALOG: tuple[PermissionDef, ...] = (
     _p(
         "billing.prepare",
         _BILLING,
-        "Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen",
+        "Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen; Rechnungen "
+        "über Erlöse anlegen und als Entwurf bearbeiten",
     ),
     _p(
         "billing.approve",
@@ -70,6 +71,11 @@ CATALOG: tuple[PermissionDef, ...] = (
         _BILLING,
         "Festgeschriebene Rechnungen und Stornos versenden (E-Mail, sonst Druckliste), erneut versenden und die "
         "Druckliste bearbeiten (Sammel-PDF, als versendet markieren)",
+    ),
+    _p(
+        "revenues.write",
+        _BILLING,
+        "Erlöse (z. B. Vermietung, Kurse, Sponsoring) mit Einzelpreis und steuerlicher Behandlung pflegen",
     ),
     _p(
         "billing.settings",
@@ -201,7 +207,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "billing",
         "Abrechnung",
         "Rechnungsentwürfe prüfen, neu berechnen, verwerfen, freigeben und festschreiben, Rechnungen stornieren und "
-        "versenden; Beiträge und Mitglieder ansehen. Für ein Vier-Augen-Prinzip lassen sich Vorbereiten und "
+        "versenden, Erlöse pflegen und Rechnungen über Erlöse anlegen; Beiträge und Mitglieder ansehen. Für ein "
+        "Vier-Augen-Prinzip lassen sich Vorbereiten und "
         "Freigeben auf getrennte Rollen verteilen. Die Abrechnungseinstellungen (billing.settings) gehören bewusst "
         "nicht dazu.",
         frozenset(
@@ -210,6 +217,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
                 "billing.approve",
                 "invoices.cancel",
                 "invoices.send",
+                "revenues.write",
                 "contributions.read",
                 "members.read",
             }

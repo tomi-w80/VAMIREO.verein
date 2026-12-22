@@ -17,6 +17,11 @@ Festschreibung (0.3.3, Festlegungen S-1/S-3 vom 21.12.2026): Eine freigegebene R
 eine lückenlose Nummer aus dem Nummernkreis ihres Dokumenttyps (``number_counters``) und hält Empfänger, Verein,
 Texte und Verwendungszweck als Momentaufnahme fest. Danach ist sie unveränderlich (Datenbank-Trigger, Migration
 0007); korrigiert wird nur über ein **Storno** (``invoice_cancellations``) mit eigener Nummer.
+
+Rechnungen über Erlöse (0.3.5, S-2): Dokumenttyp ``invoice`` ohne Beitragszuordnung, von Hand angelegt, mit
+Positionen (``invoice_lines``) aus den hinterlegten Erlösen. ``base_amount`` ist dort die Summe netto,
+``tax_total`` die Umsatzsteuer und ``tax_summary`` der Steuerausweis je Satz; ``period_*`` ist der
+Leistungszeitraum (bei einem Leistungstag Beginn = Ende). Bei Beitragsrechnungen ist ``tax_total`` immer 0.
 """
 
 import uuid
@@ -39,6 +44,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.domain.revenue import TAX_CATEGORIES
 from app.models._types import check_in, created_at, updated_at, uuid_pk
 from app.models.contributions import ContributionType, MemberContribution
 
@@ -47,6 +53,8 @@ INVOICE_STATUSES = ("draft", "approved", "finalized", "cancelled", "discarded")
 INACTIVE_STATUSES = ("discarded", "cancelled")
 #: Dokumenttypen (S-1): Beitragsrechnung für den Pool, Rechnung für Erlöse (ab 0.3.5), Storno
 DOCUMENT_TYPES = ("contribution_invoice", "invoice", "cancellation")
+#: Rechnungen über Erlöse (0.3.5)
+REVENUE_DOCUMENT = "invoice"
 INVOICE_ORIGINS = ("automatic", "manual")
 SHARE_UNITS = ("month", "day")
 RENDERED_KINDS = ("invoice", "cancellation")
@@ -65,7 +73,16 @@ class Invoice(Base):
         CheckConstraint(check_in("origin", INVOICE_ORIGINS), name="origin"),
         CheckConstraint("period_end >= period_start", name="period_range"),
         CheckConstraint("base_amount >= 0 AND additional_amount >= 0", name="amounts_not_negative"),
-        CheckConstraint("total = base_amount + additional_amount", name="total_sum"),
+        CheckConstraint("total = base_amount + additional_amount + tax_total", name="total_sum"),
+        CheckConstraint(
+            "(document_type = 'contribution_invoice' AND member_contribution_id IS NOT NULL AND "
+            "contribution_type_id IS NOT NULL AND interval IS NOT NULL AND tax_total = 0) OR "
+            "(document_type = 'invoice' AND member_contribution_id IS NULL AND contribution_type_id IS NULL AND "
+            "interval IS NULL AND additional_amount = 0 AND share_numerator IS NULL AND tax_summary IS NOT NULL "
+            "AND contact_id = recipient_contact_id AND origin = 'manual')",
+            name="document_kind",
+        ),
+        CheckConstraint("tax_total >= 0", name="tax_total"),
         CheckConstraint(
             "(share_numerator IS NULL AND share_denominator IS NULL AND share_unit IS NULL) OR "
             "(share_numerator >= 0 AND share_denominator > 0 AND share_numerator < share_denominator AND "
@@ -98,19 +115,20 @@ class Invoice(Base):
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    member_contribution_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("member_contributions.id", ondelete="RESTRICT"), nullable=False
+    #: Beitragszuordnung (nur Beitragsrechnungen)
+    member_contribution_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("member_contributions.id", ondelete="RESTRICT")
     )
-    #: Mitglied, für das der Beitrag anfällt
+    #: Mitglied, für das der Beitrag anfällt; bei Rechnungen über Erlöse der Empfänger
     contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False)
     #: Rechnungsempfänger: der abweichende Zahler der Zuordnung, sonst das Mitglied
     recipient_contact_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False
     )
-    contribution_type_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("contribution_types.id", ondelete="RESTRICT"), nullable=False
+    contribution_type_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("contribution_types.id", ondelete="RESTRICT")
     )
-    interval: Mapped[str] = mapped_column(String(20), nullable=False)
+    interval: Mapped[str | None] = mapped_column(String(20))
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
     invoice_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -118,6 +136,14 @@ class Invoice(Base):
     base_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     additional_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    #: Umsatzsteuer (nur Rechnungen über Erlöse, sonst 0)
+    tax_total: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    #: Steuerausweis je Kategorie und Satz, siehe ``app.domain.revenue.TaxGroup.as_dict``
+    tax_summary: Mapped[list | None] = mapped_column(JSONB)
+    #: Texte eines Entwurfs über Erlöse (Betreff, Einleitung, Schluss; mit Platzhaltern)
+    draft_texts: Mapped[dict | None] = mapped_column(JSONB)
     #: Angewandter Anteil bei unterjährigem Beginn (None: voller Betrag)
     share_numerator: Mapped[int | None] = mapped_column(Integer)
     share_denominator: Mapped[int | None] = mapped_column(Integer)
@@ -156,8 +182,49 @@ class Invoice(Base):
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     __mapper_args__ = {"version_id_col": version}
 
-    contribution_type: Mapped[ContributionType] = relationship(lazy="joined")
-    assignment: Mapped[MemberContribution] = relationship(lazy="select")
+    contribution_type: Mapped[ContributionType | None] = relationship(lazy="joined")
+    assignment: Mapped[MemberContribution | None] = relationship(lazy="select")
+    lines: Mapped[list["InvoiceLine"]] = relationship(
+        lazy="selectin", order_by="InvoiceLine.position", cascade="all, delete-orphan"
+    )
+
+    @property
+    def is_revenue(self) -> bool:
+        return self.document_type == REVENUE_DOCUMENT
+
+
+class InvoiceLine(Base):
+    """Position einer Rechnung über Erlöse (0.3.5). Bezeichnung, Preis und steuerliche Behandlung sind eine Kopie des
+    Erlöses zum Zeitpunkt der Erfassung. Nach der Festschreibung unveränderlich (Trigger, Migration 0010)."""
+
+    __tablename__ = "invoice_lines"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity"),
+        CheckConstraint("unit_price >= 0 AND net_amount >= 0", name="amounts"),
+        CheckConstraint(check_in("tax_category", TAX_CATEGORIES), name="tax_category"),
+        CheckConstraint(
+            "(tax_category = 'S' AND tax_rate > 0 AND tax_rate < 100) OR "
+            "(tax_category <> 'S' AND tax_rate = 0 AND tax_note IS NOT NULL)",
+            name="tax_consistent",
+        ),
+        Index("uq_invoice_lines_position", "invoice_id", "position", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    revenue_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("revenue_items.id", ondelete="RESTRICT"), nullable=False
+    )
+    label: Mapped[str] = mapped_column(String(200), nullable=False)
+    detail: Mapped[str | None] = mapped_column(String(500))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
+    unit: Mapped[str | None] = mapped_column(String(30))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    net_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    tax_category: Mapped[str] = mapped_column(String(1), nullable=False)
+    tax_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    tax_note: Mapped[str | None] = mapped_column(String(300))
 
 
 class NumberCounter(Base):

@@ -29,7 +29,7 @@ from app.domain.contributions import MAX_BACKLOG
 from app.models import Contact, Invoice, InvoiceCancellation, InvoiceDelivery, RenderedDocument
 from app.services import billing as svc
 from app.services import delivery as dlv
-from app.services import document_pdf, documents
+from app.services import document_pdf, documents, revenues
 from app.services import members as members_svc
 from app.workers.trigger import DELIVERIES, MAIL, trigger
 
@@ -181,15 +181,40 @@ def _delivery_out(d: InvoiceDelivery, state: str) -> DeliveryOut:
     )
 
 
+class InvoiceLineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    position: int
+    revenue_item_id: uuid.UUID
+    label: str
+    detail: str | None
+    quantity: Decimal
+    unit: str | None
+    unit_price: Decimal
+    net_amount: Decimal
+    tax_category: str
+    tax_rate: Decimal
+    tax_note: str | None
+
+
+class TaxGroupOut(BaseModel):
+    category: str
+    rate: Decimal
+    net: Decimal
+    tax: Decimal
+    note: str | None
+    label: str
+
+
 class InvoiceOut(BaseModel):
     id: uuid.UUID
-    member_contribution_id: uuid.UUID
+    member_contribution_id: uuid.UUID | None
     contact_id: uuid.UUID
     contact_name: str
     recipient_contact_id: uuid.UUID
     recipient_name: str
+    #: Beitrag (Beitragsrechnung) bzw. Bezeichnung der ersten Position (Rechnung über Erlöse)
     contribution_type_name: str
-    interval: str
+    interval: str | None
     period_start: date
     period_end: date
     invoice_date: date
@@ -218,6 +243,12 @@ class InvoiceOut(BaseModel):
     # Versand (0.3.4): alle Versände, älteste zuerst; unsent = Rechnung bzw. Storno ist noch zu versenden
     deliveries: list[DeliveryOut] = []
     unsent: bool = False
+    # Rechnungen über Erlöse (0.3.5)
+    tax_total: Decimal = Decimal("0.00")
+    tax_groups: list[TaxGroupOut] = []
+    lines: list[InvoiceLineOut] = []
+    texts: dict[str, str] | None = None
+    payment_term_id: uuid.UUID | None = None
     version: int
 
 
@@ -257,7 +288,13 @@ def _out(
         contact_name=contact_label(member),
         recipient_contact_id=inv.recipient_contact_id,
         recipient_name=contact_label(recipient),
-        contribution_type_name=inv.contribution_type.name,
+        contribution_type_name=(
+            inv.contribution_type.name
+            if inv.contribution_type
+            else (inv.lines[0].label + (f" (+{len(inv.lines) - 1})" if len(inv.lines) > 1 else ""))
+            if inv.lines
+            else ""
+        ),
         interval=inv.interval,
         period_start=inv.period_start,
         period_end=inv.period_end,
@@ -297,6 +334,14 @@ def _out(
         ),
         deliveries=[_delivery_out(d, state) for d, state in deliveries],
         unsent=unsent,
+        tax_total=inv.tax_total,
+        tax_groups=[
+            TaxGroupOut(category=g.category, rate=g.rate, net=g.net, tax=g.tax, note=g.note, label=g.label)
+            for g in document_pdf.tax_groups(inv)
+        ],
+        lines=[InvoiceLineOut.model_validate(x) for x in inv.lines],
+        texts=dict(inv.draft_texts) if inv.draft_texts is not None else None,
+        payment_term_id=inv.payment_term_id,
         version=inv.version,
     )
 
@@ -340,6 +385,8 @@ def _with_names(db: Session, principal: Principal, inv: Invoice) -> InvoiceOut:
 def list_invoices(
     status: str | None = Query(default="draft", pattern="^(draft|approved|finalized|cancelled|discarded|all)$"),
     q: str | None = Query(default=None, max_length=200),
+    #: contribution_invoice = Beitragsrechnungen, invoice = Rechnungen über Erlöse (0.3.5)
+    document_type: str | None = Query(default=None, pattern="^(contribution_invoice|invoice)$"),
     #: nur noch zu versendende Rechnungen und Stornos (0.3.4)
     unsent: bool = False,
     page: int = Query(default=1, ge=1),
@@ -352,6 +399,8 @@ def list_invoices(
         stmt = stmt.where(Invoice.status == status)
     if unsent:
         stmt = stmt.where(dlv.unsent_filter())
+    if document_type:
+        stmt = stmt.where(Invoice.document_type == document_type)
     if q and q.strip():
         like = f"%{q.strip()}%"
         stmt = stmt.where(
@@ -446,6 +495,46 @@ def cancellation_pdf(
     doc = document_pdf.archived_pdf(db, inv, "cancellation")
     _commit(db)
     return _pdf(doc)
+
+
+@router.get("/invoices/{invoice_id}", response_model=InvoiceOut)
+def get_invoice(
+    invoice_id: uuid.UUID, principal: Principal = Depends(_view), db: Session = Depends(get_db)
+) -> InvoiceOut:
+    inv = _invoice(db, principal, invoice_id, _view_perm(principal))
+    return _with_names(db, principal, inv)
+
+
+def _recipient_visible(db: Session, principal: Principal, contact_id: uuid.UUID) -> None:
+    visible_or_404(principal, _PREPARE, db.get(Contact, contact_id))
+
+
+@router.post("/invoices", response_model=InvoiceOut, status_code=201)
+def create_revenue_invoice(
+    body: revenues.RevenueInvoiceIn, principal: Principal = Depends(_prepare), db: Session = Depends(get_db)
+) -> InvoiceOut:
+    """Rechnung über Erlöse von Hand als Entwurf anlegen (0.3.5, S-2)."""
+    _recipient_visible(db, principal, body.recipient_contact_id)
+    inv = revenues.create_draft(db, body, principal.actor)
+    _commit(db)
+    db.refresh(inv)
+    return _with_names(db, principal, inv)
+
+
+@router.put("/invoices/{invoice_id}", response_model=InvoiceOut)
+def update_revenue_invoice(
+    invoice_id: uuid.UUID,
+    body: revenues.RevenueInvoiceUpdate,
+    principal: Principal = Depends(_prepare),
+    db: Session = Depends(get_db),
+) -> InvoiceOut:
+    """Entwurf einer Rechnung über Erlöse bearbeiten (Empfänger, Leistungszeitraum, Texte, Positionen)."""
+    inv = _invoice(db, principal, invoice_id, _PREPARE)
+    _recipient_visible(db, principal, body.recipient_contact_id)
+    revenues.update_draft(db, inv, body, principal.actor)
+    _commit(db)
+    db.refresh(inv)
+    return _with_names(db, principal, inv)
 
 
 @router.post("/invoices/{invoice_id}/recalculate", response_model=InvoiceOut)

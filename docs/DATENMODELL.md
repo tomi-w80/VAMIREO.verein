@@ -163,6 +163,18 @@ beim Löschen des Kontos). Zusammen mit `created_by` (bei Herkunft „manual“)
 es, wer bei eingeschaltetem Vier-Augen-Prinzip nicht freigeben darf. Die Einstellung selbst steht in `settings`,
 Schlüssel `billing` (`four_eyes`, Voreinstellung `false`; `billing_start`, Abrechnungsbeginn nach B-15, Voreinstellung leer).
 
+Ab 0.3.5 (Migration 0010, Festlegungen S-1 und S-2): **Erlöse und Rechnungen über Erlöse.**
+
+| Tabelle / Feld | Inhalt | Regeln |
+|---|---|---|
+| `revenue_items` | Bezeichnung, Beschreibung, Mengeneinheit, Einzelpreis **netto** (`numeric(12,2)`), Steuerkategorie (`S` Umsatzsteuer, `E` steuerbefreit, `O` nicht steuerbar), Steuersatz (`numeric(5,2)`), Hinweis, aktiv, erstellt/geändert, `version` | Bezeichnung eindeutig ohne Groß-/Kleinschreibung; Check `tax_consistent`: `S` mit Satz zwischen 0 und 100 (ausschließlich 0) und ohne Hinweis, `E`/`O` mit Satz 0 und Pflichthinweis; nur löschbar, solange keine Position darauf verweist |
+| `invoice_lines` | Rechnung, Position, Erlös, Bezeichnung, Beschreibung, Menge (`numeric(10,3)` > 0), Einheit, Einzelpreis netto, Positionsbetrag netto, Steuerkategorie, Steuersatz, Hinweis (Kopie aus dem Erlös) | Position je Rechnung eindeutig; Erlös `RESTRICT`; **Trigger `invoice_lines_protect_finalized`:** Positionen einer Rechnung mit Nummer lassen sich weder anlegen, ändern noch löschen |
+| `invoices`: `tax_total`, `tax_summary` (JSONB: Kategorie, Satz, Netto, Steuer, Hinweis je Gruppe), `draft_texts` (JSONB: Betreff, Einleitung, Schluss, Zahlungshinweis) | Steuerausweis und Texte der Rechnung über Erlöse | Check `total_sum`: Summe = Betrag + zzgl. Betrag + Steuer; `tax_total ≥ 0`. Check `document_kind`: Beitragsrechnung ⇔ Zuordnung, Pooleintrag und Intervall gesetzt, Steuer 0; Rechnung über Erlöse ⇔ diese drei leer, kein zzgl. Betrag und Anteil, Steuerausweis vorhanden, Kontakt = Empfänger, Herkunft „manual“. Der Schutz-Trigger sperrt nach der Festschreibung zusätzlich Steuer, Steuerausweis und Texte |
+
+Berechnung (EN 16931): Positionsbetrag = Menge × Einzelpreis, kaufmännisch auf Cent gerundet; Steuer je Gruppe
+(Kategorie, Satz, Hinweis) = Summe der Positionsbeträge × Satz, einmal auf Cent gerundet; `base_amount` = Summe netto.
+Bei Rechnungen über Erlöse bedeutet `period_start`/`period_end` Leistungsdatum bzw. -zeitraum.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
