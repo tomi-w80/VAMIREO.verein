@@ -497,3 +497,36 @@ def test_sources_expire_after_90_days(db, mv):  # noqa: ANN001
     actions = set(db.execute(select(AuditEntry.action).where(AuditEntry.actor_user_id.is_(None))).scalars())
     assert {"members.import.expired", "members.import.source_deleted"} <= actions
     assert expire_sources(db) == {"source_deleted": 0, "discarded": 0}  # wiederholbar
+
+
+@pytest.mark.parametrize("final_newline", [True, False])
+def test_raw_export_keeps_line_ending_and_end_of_file_of_source(mv, final_newline):  # noqa: ANN001
+    """Rundlauf Byte für Byte auch bei LF-Zeilenenden und mit oder ohne Zeilenende nach der letzten Zeile."""
+    data = FIXTURE.with_name("mitglieder_wiso_schreibweise.csv").read_bytes().replace(b"\r\n", b"\n")
+    if not final_newline:
+        data = data.rstrip(b"\n")
+    batch = _upload(mv, data, "export.csv", encoding="cp1252")
+    assert batch["counts"]["error"] == 0
+    _apply(mv, batch)
+    raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all", "encoding": "cp1252"})
+    assert raw.status_code == 200 and raw.content == data
+    # Der Export für Tabellenprogramme bleibt bei CRLF mit Zeilenende am Schluss
+    safe = mv.client.get(f"{MEMBERS}/export/wiso", params={"scope": "all"}).content
+    assert safe.endswith(b"\r\n")
+
+
+def test_raw_export_of_entries_imported_before_0_3_6_uses_stored_batch(db, mv):  # noqa: ANN001
+    """Einträge aus Importen vor 0.3.6 haben Zeilen- und Dateiende nicht in den Originalwerten: Der Export
+    nimmt beides aus dem gespeicherten Import, solange dessen Originaldatei vorliegt."""
+    from app.models import ExternalIdentity
+    from app.services.member_export import FINAL_NEWLINE_KEY, LINE_ENDING_KEY
+
+    data = FIXTURE.with_name("mitglieder_wiso_schreibweise.csv").read_bytes().replace(b"\r\n", b"\n").rstrip(b"\n")
+    _apply(mv, _upload(mv, data, "export.csv", encoding="cp1252"))
+    for ident in db.execute(select(ExternalIdentity)).scalars():
+        ident.source_values = {
+            k: v for k, v in ident.source_values.items() if k not in (LINE_ENDING_KEY, FINAL_NEWLINE_KEY)
+        }
+    db.commit()
+    raw = mv.client.get(f"{MEMBERS}/export/wiso", params={"mode": "raw", "scope": "all", "encoding": "cp1252"})
+    assert raw.content == data

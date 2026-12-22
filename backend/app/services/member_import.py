@@ -40,6 +40,8 @@ from app.services import members as svc
 from app.services.audit import Actor
 from app.services.member_export import (
     DATE_PROFILE_KEY,
+    FINAL_NEWLINE_KEY,
+    LINE_ENDING_KEY,
     LINE_KEY,
     NOT_IMPORTED,
     QUOTING_KEY,
@@ -493,6 +495,8 @@ def _source_values(batch: ImportBatch, p: RowPlan, quoting: str) -> dict[str, st
     values[DATE_PROFILE_KEY] = batch.date_profile
     values[QUOTING_KEY] = quoting
     values[LINE_KEY] = str(p.line)
+    values[LINE_ENDING_KEY] = batch.line_ending if batch.line_ending in ("\r\n", "\n") else "\r\n"
+    values[FINAL_NEWLINE_KEY] = "0" if batch.source_data and not batch.source_data.endswith(b"\n") else "1"
     return values
 
 

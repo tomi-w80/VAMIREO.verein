@@ -60,7 +60,7 @@ gespeichert noch als Test verwendet (V-X-04). Übernommen wurden nur die folgend
 | Kodierung | Windows-1252 (Umlaute und „ß“ als Einzelbyte), keine BOM | Voreinstellung beim Import und beim Rohdatenexport: Windows-1252 |
 | Anführungszeichen | jeder Wert in Anführungszeichen, auch leere; **Anführungszeichen im Wert werden nicht verdoppelt** (z. B. Vereinsname mit Zusatz in Anführungszeichen) | Der Import liest diese Schreibweise; vorher wurde die ganze Datei abgelehnt. Der Rohdatenexport schreibt wieder so |
 | Datumsformat | TT.MM.JJJJ | unverändert |
-| Zeilenenden | nicht geprüft | CRLF und LF werden gelesen; Export CRLF |
+| Zeilenenden | nicht geprüft | CRLF und LF werden gelesen; der Rohdatenexport übernimmt Zeilenende und Dateiende (mit oder ohne Zeilenende nach der letzten Zeile) der Quelldatei (0.3.6) |
 | NUMMER | fünfstellige Nummern mit Tausenderpunkt (Muster `10.000`) | bleibt Text; die automatische Vergabe erzeugt dieselbe Schreibweise und setzt oberhalb der höchsten Nummer fort (OE-08, 0.2.2) |
 | ART | nur die Werte `0` und `1`; bei `1` Anrede und Vorname, bei `0` Firmen und Einrichtungen | bestätigt: 1 = natürliche Person, 0 = juristische Person; im Import vorbelegt und änderbar (0.2.2) |
 | Mitgliedschaft | auch Organisationen haben Mitgliedsnummer und Eintrittsdatum | bestätigt: alle Einträge sind Mitglieder (0.2.2) |
@@ -71,7 +71,7 @@ gespeichert noch als Test verwendet (V-X-04). Übernommen wurden nur die folgend
 
 | INDIVIDUELL1–20 | alle leer | werden nicht übernommen (Vorgabe des Vereins); vorhandene Werte meldet der Probelauf als Hinweis, sie bleiben in der Importquelle und gehen in den Rückexport ein, solange in der Anwendung kein eigener Wert gepflegt ist (0.2.2) |
 
-**Noch offen:** Zeilenenden des Originalexports (beide werden gelesen); eine Regel, wie AKTIVVON/AKTIVBIS
+**Noch offen:** Abnahme auf dem System des Vereins nach `ABNAHME_AT-01.md`; eine Regel, wie AKTIVVON/AKTIVBIS
 ausgewertet werden sollen, sobald der Verein sie braucht.
 
 ## 3. Vom Auftraggeber benötigte Exporte (OE-05)

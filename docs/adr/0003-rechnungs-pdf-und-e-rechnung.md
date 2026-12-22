@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Angenommen** – vom Auftraggeber freigegeben am 21.12.2026 (Entscheidungsvorlage 0.3, C-3) |
-| Umsetzung | Rechnungs-PDF umgesetzt in 0.3.3 (ohne PDF/A), E-Rechnung ab 0.3.6. Versionen und Lizenzen werden vor dem Einbau erneut geprüft. Keine E-Rechnung für Beitragsanforderungen, solange S-1/S-5 nichts anderes festlegen |
+| Umsetzung | Rechnungs-PDF umgesetzt in 0.3.3 (ohne PDF/A), E-Rechnung ab 0.3.7. Versionen und Lizenzen werden vor dem Einbau erneut geprüft. Keine E-Rechnung für Beitragsanforderungen, solange S-1/S-5 nichts anderes festlegen |
 | Datum | 21.12.2026 |
 | Anforderungen | V-B-05, V-B-03, V-G-04, TA-O03, AT-04 |
 
@@ -41,7 +41,7 @@ zu prüfen.
 | Pango, HarfBuzz, Schrift DejaVu (Debian-Pakete im Backend-Image) | Textsatz und Schrift | LGPL-2.1+, MIT, freie DejaVu-Lizenz | ja |
 
 Die Rechnungs-PDFs von 0.3.3 sind **kein PDF/A**: Das Briefpapier des Vereins ist ein beliebiges PDF und erfüllt die
-Archivregeln nicht zwingend. PDF/A-3 entsteht erst mit der E-Rechnung (0.3.6); dafür muss das Briefpapier geprüft
+Archivregeln nicht zwingend. PDF/A-3 entsteht erst mit der E-Rechnung (0.3.7); dafür muss das Briefpapier geprüft
 bzw. umgewandelt werden.
 
 ## Entscheidung
@@ -76,7 +76,7 @@ bzw. umgewandelt werden.
 - Zusätzlicher Container mit Java-Laufzeit (Größe, Sicherheitsupdates, Trivy-Scan in der CI).
 - WeasyPrint benötigt Systembibliotheken (Pango) im Backend-Image; das Image wird größer.
 - Lizenzhinweise der Bausteine kommen in die Software-Info (Drittanbieter) und in `README.md`.
-- Vor dem Einbau (0.3.6): Spike mit einer erfundenen Rechnung – Erzeugung, Prüfung mit dem Werkzeug, Vergleich
+- Vor dem Einbau (0.3.7): Spike mit einer erfundenen Rechnung – Erzeugung, Prüfung mit dem Werkzeug, Vergleich
   XML/PDF, PDF/A-Prüfung; Ergebnis in diesem ADR nachtragen.
 - Nach B-14 (21.12.2026) trägt die Rechnung einen GiroCode (EPC-QR-Code). Er entsteht mit segno (BSD, oben), das
   bereits für die QR-Codes der Zwei-Faktor-Anmeldung enthalten war; keine zusätzliche Bibliothek.

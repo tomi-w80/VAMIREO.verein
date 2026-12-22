@@ -344,7 +344,7 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
 - Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
-- Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.6). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
+- Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.7). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.
 
 Betriebsaufgaben (Datensicherung, Wiederherstellung, Update, Deinstallation) beschreibt `INSTALLATION.md` §5.

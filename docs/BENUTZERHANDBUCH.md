@@ -7,10 +7,10 @@
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
 | Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse |
 
-> **Stand 0.3.5:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
+> **Stand 0.3.6:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
 > Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern), die automatisch erzeugten
 > **Rechnungsentwürfe** mit Freigabe, Festschreibung, PDF, Storno und Versand sowie die **Erlöse** mit
-> **Rechnungen über Erlöse** (Abschnitt 8.7). E-Rechnung (0.3.6), Finanzen und Auswertungen folgen später und
+> **Rechnungen über Erlöse** (Abschnitt 8.7). E-Rechnung (0.3.7), Finanzen und Auswertungen folgen später und
 > erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
@@ -167,7 +167,8 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 **Gut zu wissen:**
 
 - Fehlerhafte Zeilen (z. B. Austritt vor Eintritt, zu lange Werte, doppelte Nummer oder doppelter DBINDEX in der Datei, nicht lesbare Zeichen) werden nicht übernommen; alle anderen schon.
-- Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen.
+- Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen. Der Export „Rohdaten, verlustfrei“ übernimmt auch Reihenfolge, Schreibweise der Anführungszeichen, Zeilenende und Dateiende der importierten Datei; ohne Änderungen in der Anwendung entsteht eine Datei, die dem Original Byte für Byte gleicht.
+- **Abnahme des Imports** auf dem eigenen System: Prüfliste `docs/ABNAHME_AT-01.md`.
 - Ein erneuter Import derselben Datei erzeugt keine Dubletten, sondern meldet die Einträge als „unverändert“.
 - **Verwerfen** löscht Probelauf und hochgeladene Datei. Nach der Übernahme bleibt die Originaldatei geschützt gespeichert, bis Sie sie mit **Originaldatei löschen** entfernen; der Bericht bleibt erhalten.
 - **Automatische Löschung** (Entscheidung OE-17): Die Originaldatei wird **90 Tage nach dem Hochladen** automatisch gelöscht; die Importseite nennt das Datum. Ein bis dahin nicht übernommener Import wird dabei verworfen, weil sich die Vorschau ohne Datei nicht mehr übernehmen lässt – laden Sie die Datei in diesem Fall neu hoch. Bericht und übernommene Daten bleiben erhalten.
@@ -362,4 +363,4 @@ Unter den Positionen zeigt der Dialog eine **Vorschau** von Summe netto, Umsatzs
 - Das **PDF** enthält Leistungsdatum bzw. Leistungszeitraum, Steuernummer bzw. USt-IdNr. des Vereins, eine Tabelle der Positionen mit Menge, Einzelpreis, Betrag und Steuersatz, darunter „Summe netto“, „zzgl. 19 % USt. auf …“ je Steuersatz und den Gesamtbetrag sowie die Hinweise zu steuerbefreiten oder nicht steuerbaren Positionen.
 - **Verwerfen** geht ohne „Zeitraum erneut abrechnen“.
 - **Stornieren** mit **Korrekturentwurf anlegen**: Nach dem Storno entsteht eine Kopie der Rechnung als neuer Entwurf, den Sie korrigieren und wieder freigeben. Das Storno-PDF führt Positionen und Umsatzsteuer mit negativem Vorzeichen.
-- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen kommt mit 0.3.6 (Festlegung S-5); bis dahin entsteht nur das PDF.
+- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen kommt mit 0.3.7 (Festlegung S-5); bis dahin entsteht nur das PDF.

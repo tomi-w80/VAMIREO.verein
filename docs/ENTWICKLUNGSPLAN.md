@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.5 umgesetzt** (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert; neu in 0.3.4 nach B-13: **Versand** per E-Mail mit PDF, ohne gültige E-Mail-Adresse **Druckliste** mit Sammel-PDF, Versandstand je Rechnung, Storno-Versand; neu in 0.3.5 nach S-1/S-2: selbst hinterlegte **Erlöse** mit Nettopreis und steuerlicher Behandlung und **Rechnungen über Erlöse** von Hand an Mitglieder und Kontakte, mit Steuerausweis je Satz, Festschreibung, PDF, Versand und Storno mit Korrekturentwurf). Nächster Schritt: 0.3.6 – E-Rechnung für Rechnungen über Erlöse an Unternehmen (S-5). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.3 – Beiträge und Rechnungen: Version 0.3.6 umgesetzt** (0.3.6: Rückexport mit Zeilen- und Dateiende der Quelldatei, Prüfliste `ABNAHME_AT-01.md` für die Abnahme des WISO-Imports auf dem System des Vereins; Erstinstallation beim Verein am 22.12.2026) (seit 0.3.0: Pool der Beiträge und Spenden, Zahlungsarten, Textbausteine, Zuordnung je Mitglied; seit 0.3.1 nach der Festlegung B-12: die nächste Rechnung entsteht täglich automatisch als **Entwurf mit Freigabe**, Schutz gegen Doppelabrechnung, Rolle Abrechnung; neu in 0.3.2 nach B-4/B-5: Abrechnung je Pooleintrag wahlweise **nach Geschäftsjahr** mit anteiliger Berechnung bei unterjährigem Eintritt, keine Erstattung beim Austritt; nach B-11 einschaltbares **Vier-Augen-Prinzip** bei der Freigabe mit eigenem Recht; nach B-15 **Abrechnungsbeginn** als Stichtag für den Übergang aus WISO; neu in 0.3.3 nach S-1, S-3, S-4 und B-14: **Festschreibung** mit lückenloser Rechnungsnummer je Dokumenttyp, **Storno**, **Briefpapier** als PDF und **Rechnungs-PDF mit GiroCode**, archiviert; neu in 0.3.4 nach B-13: **Versand** per E-Mail mit PDF, ohne gültige E-Mail-Adresse **Druckliste** mit Sammel-PDF, Versandstand je Rechnung, Storno-Versand; neu in 0.3.5 nach S-1/S-2: selbst hinterlegte **Erlöse** mit Nettopreis und steuerlicher Behandlung und **Rechnungen über Erlöse** von Hand an Mitglieder und Kontakte, mit Steuerausweis je Satz, Festschreibung, PDF, Versand und Storno mit Korrekturentwurf). Nächster Schritt: 0.3.7 – E-Rechnung für Rechnungen über Erlöse an Unternehmen (S-5). Phase 0.2 (Versionen 0.2.0–0.2.2) ist abgeschlossen; offen sind dort OE-12 und die Abnahme AT-01 auf dem System des Vereins. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 
@@ -117,7 +117,7 @@ flowchart LR
 | Festschreibung | lückenlose Nummer je Dokumenttyp und Jahr unter Zeilensperre, Momentaufnahme von Empfänger, Verein, Texten, Briefpapier und Rändern; unveränderlich auch gegen direkte Datenbankänderungen |
 | Dokumente | PDF lokal mit WeasyPrint, Briefpapier mit pypdf darübergelegt, GiroCode mit segno (ADR 0003); kein Nachladen externer Inhalte; beim ersten Abruf unveränderlich archiviert |
 | Briefpapier | sys → Organisation: Prüfung von Format, Seiten, Verschlüsselung und aktiven Inhalten, Virenprüfung, Ränder nach DIN 5008 einstellbar, Vorschau mit erfundenen Angaben |
-| Zuschnitt | Versand 0.3.4, Erlöse und Rechnungen 0.3.5, E-Rechnung 0.3.6 |
+| Zuschnitt | Versand 0.3.4, Erlöse und Rechnungen 0.3.5, E-Rechnung 0.3.7 |
 | Offen beim Verein | S-5 bis S-7, Lieferung E-04–E-07, OE-12, OE-17, OE-18, Abnahme AT-01 |
 
 ## 4e. Phase 0.3.4 – Ergebnis
@@ -143,7 +143,7 @@ flowchart LR
 | Oberfläche | verein → Beiträge → Erlöse; „Neue Rechnung“ mit Empfängersuche, Positionen und Vorschau; „Bearbeiten“ für Entwürfe; Filter nach Dokumenttyp; Positionen und Steuer in Liste und Mitgliedsmaske |
 | Festschreiben, PDF, Storno | Pflicht: Steuernummer/USt-IdNr. des Vereins und Anschrift des Empfängers; PDF mit Steuerausweis, Leistungsdatum und Befreiungshinweisen; Storno mit Korrekturentwurf |
 | Recht | `revenues.write` (Standardrolle „Abrechnung“ bei Neuinstallation) |
-| Offen beim Verein | Bestätigung der Umsetzungsfestlegungen R-1 bis R-6; Lieferung E-04–E-07, Abnahme AT-01 |
+| Offen beim Verein | Lieferung E-04–E-07; R-1 bis R-6 am 22.12.2026 bestätigt |
 
 ## 5. Risiken
 

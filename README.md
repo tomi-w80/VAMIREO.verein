@@ -4,7 +4,7 @@ Eigenständige, selbst gehostete Vereinsverwaltung der VAMIREO-Familie: Mitglied
 Vereinsfinanzen mit Bankabruf und nachvollziehbare Mittelverwendung bei Förderprojekten. Nachfolger von
 WISO MeinVerein Desktop.
 
-> **Version 0.3.5 – Phase 0.3 (Beiträge und Spenden, Teil 6).**
+> **Version 0.3.6 – Phase 0.3 (Beiträge und Spenden, Teil 6; Vorbereitung der Abnahme des WISO-Imports).**
 > Umgesetzt ist die Grundausstattung nach der VAMIREO-Systemvorgabe: Anmeldung (lokal mit Zwei-Faktor, AD/LDAP,
 > Windows-Anmeldung), Benutzer, Rollen und Rechte, Sys → Organisation mit Vereinsstammdaten, E-Mail-Versand mit
 > Warteschlange, Vorlagen und Versandprotokoll, Benachrichtigungen, Einstellungen mit Links zu den übrigen
@@ -22,7 +22,7 @@ WISO MeinVerein Desktop.
 > 0.3.3: Festschreibung mit lückenloser Rechnungsnummer, Storno, Briefpapier des Vereins als PDF und
 > Rechnungs-PDF mit GiroCode. Neu in 0.3.4: **Versand** von Rechnungen und Stornos per E-Mail mit PDF, ohne
 > gültige E-Mail-Adresse über eine **Druckliste** mit Sammel-PDF für den Postversand. Neu in 0.3.5: selbst
-> hinterlegte **Erlöse** und **Rechnungen über Erlöse** mit Steuerausweis je Satz. E-Rechnung (0.3.6) und die
+> hinterlegte **Erlöse** und **Rechnungen über Erlöse** mit Steuerausweis je Satz. E-Rechnung (0.3.7) und die
 > Finanzen fehlen noch. Der WISO-Import ist nur mit künstlichen Dateien geprüft. Die Anwendung ist **nicht produktionsbereit**.
 
 ## Dokumentation

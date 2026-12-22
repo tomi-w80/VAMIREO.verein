@@ -34,6 +34,16 @@ bereitgestellten Version gekennzeichnet, `INSTALLATION.md` korrigiert.
 CI auf GitHub ([Lauf 51013108455](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51013108455), Commit `f2c14c1`):
 **alle vier Jobs bestanden** (backend, frontend, e2e mit Compose-Stack über nginx, Sicherung und Wiederherstellung, images mit Trivy).
 
+**Version 0.3.6 (22.12.2026): Rückexport mit Zeilen- und Dateiende der Quelle, Prüfliste AT-01**
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **421 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: Rundlauf Byte für Byte mit LF-Zeilenenden, mit und ohne Zeilenende am Dateiende, und für Einträge aus Importen vor 0.3.6 (Rückfall auf den gespeicherten Import); Gegenprobe: ohne Rückfallregel schlägt der Test fehl |
+| Lint / Typen | `ruff check .`, `ruff format --check .`, `mypy app`, `npm run lint`, `tsc -b` | bestanden | |
+| Frontend | `vitest run`, `vite build` | **49 bestanden** | |
+| End-to-End mit axe | `playwright test` | **14 bestanden** | |
+| Abnahme AT-01 auf dem System des Vereins | `docs/ABNAHME_AT-01.md` | **nicht ausgeführt** | Durchführung durch den Verein mit dem echten Export |
+
 **Erstinstallation beim Auftraggeber (22.12.2026, Angabe des Auftraggebers, nicht von der Entwicklung geprüft):**
 Version 0.3.5 mit `scripts/install.sh` auf dem Server des Vereins installiert; Anmeldung des Administrators,
 Anmeldung über das **echte Active Directory** und **Mailversand über den Mailserver des Vereins** funktionieren.

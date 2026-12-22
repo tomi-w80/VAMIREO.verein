@@ -2,7 +2,7 @@
 
 Der Verein hinterlegt je Erlös Bezeichnung, Nettopreis und die steuerliche Behandlung; die Anwendung entscheidet
 nichts selbst (keine Umsatzsteuerautomatik). Steuerliche Behandlung nach den Kategorien der E-Rechnung (EN 16931,
-UNTDID 5305), damit die E-Rechnung (0.3.6) dieselben Zahlen verwendet:
+UNTDID 5305), damit die E-Rechnung (0.3.7) dieselben Zahlen verwendet:
 
 * ``S`` – Umsatzsteuer zum hinterlegten Satz (z. B. 19 % oder 7 %),
 * ``E`` – steuerbefreit, mit Pflichthinweis (z. B. „Steuerfrei nach § 4 Nr. 22 UStG“ oder Kleinunternehmer § 19 UStG),

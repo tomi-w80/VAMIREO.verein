@@ -3,6 +3,30 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.6] – 2026-12-22
+
+Vorbereitung der Abnahme des WISO-Imports (AT-01) auf dem System des Vereins.
+
+### Geändert
+
+- Der WISO-Export „Rohdaten, verlustfrei“ übernimmt jetzt auch **Zeilenende** (CRLF oder LF) und **Dateiende** (mit oder
+  ohne Zeilenende nach der letzten Zeile) der importierten Datei. Bisher schrieb er immer CRLF mit abschließendem
+  Zeilenende; wich der WISO-Export davon ab, war der Rückexport nicht Byte für Byte gleich, obwohl kein Wert fehlte.
+  Der Export für Tabellenprogramme bleibt unverändert.
+- Die Umsetzungsfestlegungen R-1 bis R-6 zu den Erlösen sind vom Verein bestätigt.
+- Die E-Rechnung kommt jetzt mit 0.3.7.
+
+### Neu
+
+- Prüfliste `docs/ABNAHME_AT-01.md` für den Testimport auf dem System des Vereins: Schritte, erwartete Ergebnisse,
+  Prüfsummenvergleich des Rückexports; zurückgemeldet werden nur Ergebnisse, keine Personendaten.
+
+### Hinweise zum Update
+
+- Keine Datenbankmigration. Für Einträge, die schon mit 0.3.5 importiert wurden, nimmt der Rohdatenexport Zeilenende
+  und Dateiende aus dem gespeicherten Import; das Dateiende nur, solange dessen Originaldatei noch vorliegt
+  (90 Tage, OE-17).
+
 ## [0.3.5] – 2026-12-22
 
 Sechster Schritt der Phase 0.3 nach den Festlegungen S-1 und S-2: **Erlöse, die der Verein selbst hinterlegt, und Rechnungen über Erlöse** (z. B. Vermietung, Kurse, Sponsoring) mit Steuerausweis, auf demselben Weg wie die Beitragsrechnungen: Entwurf, Freigabe, Festschreibung, PDF, Versand, Storno. **Nicht produktionsbereit.**

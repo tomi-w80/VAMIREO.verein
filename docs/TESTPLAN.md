@@ -95,7 +95,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 |---|---|---|
 | Mitgliederrechte | `test_members.py`: ohne Recht alles 403, Leserolle, Begründungspflicht, Rohdatenexport nur mit Importrecht, Vereinseinstellungen nur mit Systemrecht | V-R-02, TA-A04, AT-13 (Teil) |
 | Mitglieder | `test_members.py`: Anlegen/Ändern mit Ansprechpartnern und Zusatzfeldern, Feldfehler, Nummern eindeutig und nie wiederverwendet, Nummernkreis mit Tausenderpunkt oberhalb der höchsten Nummer und Sortierung, Familienstatus-Schlüssel, Aktiv von/bis mit Prüfung, Stichtagsfilter und Export, Status, Archiv/Wiederherstellen mit Historie, Audit ohne Personendaten, Zusatzfeldtypen, Liste, CSV-Formelschutz | V-M-01–V-M-03, V-X-03, TA-G07 |
-| WISO-Import | `test_member_import.py` (17 Tests): AT-01 mit beiden künstlichen Dateien (RFC- und WISO-Schreibweise) byte-gleich, ART-Vorbelegung, INDIVIDUELL nicht übernommen und im Rückexport erhalten, Familienstatus und Aktiv von/bis als Warnung, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
+| WISO-Import | `test_member_import.py` (21 Tests; ab 0.3.6 Rundlauf auch mit LF, ohne Zeilenende am Dateiende und für Einträge aus Importen vor 0.3.6): AT-01 mit beiden künstlichen Dateien (RFC- und WISO-Schreibweise) byte-gleich, ART-Vorbelegung, INDIVIDUELL nicht übernommen und im Rückexport erhalten, Familienstatus und Aktiv von/bis als Warnung, Kodierung, Zeilenfehler, Spaltenfehler, Modi, Nummernabgleich nur mit Bestätigung, Hinweise ohne Zusammenführung, Übernahme nach Datenänderung abgelehnt, Auto-Nummer, archivierte Ziele, Verwerfen und Löschen der Quelle, Rundlauf mit Änderungen | V-I-01–V-I-04, V-I-06, AT-01 |
 | Oberfläche | E2E: Vereinseinstellungen (Tausenderpunkt voreingestellt), Familienstatus-Auswahl, Rollenvergabe mit Begründung, WISO-Import mit ART-Zuordnung und Wiederholimport, WISO-Export, Mitgliederliste und -maske mit axe auf allen Reitern, dunkler Modus | V-M-01, V-M-02, TA-F01 |
 | Sicherung und Wiederherstellung | CI-Schritt im Compose-Stack: Sicherung, Daten und Dokumente ändern, Wiederherstellung, Prüfsumme der Kontakte und Dokumente vergleichen, Bereitschaft prüfen; lokal zusätzlich falscher Schlüssel und Abbruch ohne Terminal | TA-B05, TA-B06, V-X-02 (Teil) |
 
@@ -201,7 +201,7 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
-| 0.3.5–0.3.6 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
+| 0.3.5–0.3.7 | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum), AT-04 (XRechnung/ZUGFeRD mit Validator) |
 | 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
 | 0.5 | AT-07 bis AT-11 |
 | 0.6 | AT-12, Portal-Sicherheitstests |
