@@ -3,6 +3,25 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.3.7 – 22.12.2026
+
+**Anlass:** Funktionen im Verein, Bankverbindungen mit verschlüsselter IBAN, Ortsteil, Import „Mitgliederliste (CSV)“
+(Vorgaben des Vereins vom 22.12.2026, OE-20). Testdaten ausschließlich erfunden: Datei
+`backend/tests/fixtures/mitgliederliste/mitgliederliste_fiktiv.csv` (Nummern T100001–T100005, Beispielnamen),
+IBAN nur aus Bankdokumentationen (z. B. `DE89 3704 0044 0532 0130 00`). Die vom Verein genannte Beispielzeile wurde
+nur für Spaltennamen und Formate verwendet, nicht als Testdatum.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **439 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 4 Unit-Tests (IBAN, Listenformat), 8 API-Tests Funktionen/Bankverbindung/Ortsteil, 6 API-Tests Import Mitgliederliste inkl. Rechteprüfung der Nebenwirkungen (`TESTPLAN.md` §4i); AD gegen Samba-Test-AD (**Simulation**), ClamAV als Container |
+| Migration | `alembic upgrade head` auf leerer Datenbank, `alembic check` | bestanden | Migration 0011 nur ergänzend; Modell und Migration stimmen überein |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (111 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **49 Unit-Tests** | |
+| End-to-End mit axe | `playwright test` | **15 bestanden** | gegen uvicorn und `vite preview`, nicht über nginx; neu: Import Mitgliederliste mit Kategorie-Zuordnung, Reiter Funktionen und Bankverbindung mit IBAN-Abruf, Seite Funktionen, Filter „Funktion (heute)“ |
+
+**Nicht geprüft:** Import einer echten Mitgliederliste des Vereins (nur auf dem System des Vereins zulässig,
+V-X-04); Excel-Dateien in Windows-1252 außer über den Unit-Test der Kodierung; große Dateien über 1.000 Zeilen.
+
 ## Version 0.3.5 – 22.12.2026
 
 **Anlass:** Erlöse und Rechnungen über Erlöse (Festlegungen S-1, S-2). Testdaten ausschließlich erfunden (Kontakte,

@@ -2,15 +2,16 @@
 
 | Merkmal | Wert |
 |---|---|
-| Version | 0.3.5 (Phase 0.3.5 – Erlöse und Rechnungen über Erlöse) |
+| Version | 0.3.7 (Phase 0.3.7 – Funktionen, Bankverbindungen, Import Mitgliederliste) |
 | Stand | 22.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte, WISO-Import und -Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte mit Funktionen und Bankverbindungen, Import (WISO und Mitgliederliste) und WISO-Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse |
 
-> **Stand 0.3.6:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung, den WISO-Import,
+> **Stand 0.3.7:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung mit **Funktionen** und
+> **Bankverbindungen**, den Import aus WISO und aus einer **Mitgliederliste (CSV)**,
 > Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern), die automatisch erzeugten
 > **Rechnungsentwürfe** mit Freigabe, Festschreibung, PDF, Storno und Versand sowie die **Erlöse** mit
-> **Rechnungen über Erlöse** (Abschnitt 8.7). E-Rechnung (0.3.7), Finanzen und Auswertungen folgen später und
+> **Rechnungen über Erlöse** (Abschnitt 8.7). E-Rechnung (0.3.8), Finanzen und Auswertungen folgen später und
 > erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
@@ -102,8 +103,8 @@ VAMIREO.verein führt **Mitglieder** und **Kontakte ohne Mitgliedschaft** (z. B.
 ### 6.1 Liste
 
 - Oben wählen Sie **Mitglieder**, **Kontakte** oder **Alle**.
-- **Suche** findet Name, Vorname, „Vorname Nachname“, Nummer, Debitorennummer, Ort und E-Mail-Adresse; Groß- und Kleinschreibung spielen keine Rolle.
-- **Filter:** Status (mehrfach wählbar; ohne Auswahl „Alle außer archiviert“), **Fehlende Angaben** (E-Mail-Adresse, Anschrift, Geburtsdatum, Eintrittsdatum, Nummer), **Geburtstag im Monat**, **Eintritt ab/bis**. Die Filter stehen in der Adresszeile; ein Lesezeichen merkt sich also die Auswahl.
+- **Suche** findet Name, Vorname, „Vorname Nachname“, Nummer, Debitorennummer, Ort, Ortsteil und E-Mail-Adresse; Groß- und Kleinschreibung spielen keine Rolle.
+- **Filter:** Status (mehrfach wählbar; ohne Auswahl „Alle außer archiviert“), **Fehlende Angaben** (E-Mail-Adresse, Anschrift, Geburtsdatum, Eintrittsdatum, Nummer), **Geburtstag im Monat**, **Eintritt ab/bis**, **Funktion (heute)** (Einträge mit dieser Funktion am heutigen Tag, siehe 6.5). Die Filter stehen in der Adresszeile; ein Lesezeichen merkt sich also die Auswahl.
 - Ein Klick auf eine Spaltenüberschrift sortiert, ein zweiter Klick kehrt die Reihenfolge um. Je Seite erscheinen 50 Einträge.
 - **Spalten** legt fest, welche Spalten Liste und CSV-Export zeigen (gespeichert in diesem Browser).
 - Über die Kästchen links wählen Sie einzelne Einträge oder alle Einträge der Seite aus.
@@ -127,11 +128,13 @@ Sortieren nach **Nummer** ordnet Nummern wie `9.950` vor `10.081`; Nummern in an
 
 Ein Klick auf den Namen öffnet die Maske, **Neu anlegen** eine leere Maske (Recht `members.write`). Die Reiter:
 
-- **Stammdaten:** Art (Person/Organisation), Anrede, Titel, Name, Zusatz, Anschrift, Telefon, E-Mail, Webseite, Geburtsdatum, **Familienstatus**, Debitorennummer, Notizen. Die Postleitzahl bleibt Text (führende Null). Der Familienstatus wird wie in WISO als Schlüssel gespeichert: 0 keine Angabe, 1 ledig, 2 verheiratet, 3 geschieden, 4 verwitwet. Ein importierter Wert ohne bekannte Bedeutung erscheint als „Unbekannter Wert“ und bleibt erhalten, bis Sie einen anderen wählen.
+- **Stammdaten:** Art (Person/Organisation), Anrede, Titel, Name, Zusatz, Anschrift mit **Ortsteil** (z. B. „OT Probedorf“; erscheint auf Rechnungen hinter dem Ort), Telefon, E-Mail, Webseite, Geburtsdatum, **Familienstatus**, Debitorennummer, Notizen. Die Postleitzahl bleibt Text (führende Null). Der Familienstatus wird wie in WISO als Schlüssel gespeichert: 0 keine Angabe, 1 ledig, 2 verheiratet, 3 geschieden, 4 verwitwet. Ein importierter Wert ohne bekannte Bedeutung erscheint als „Unbekannter Wert“ und bleibt erhalten, bis Sie einen anderen wählen.
 - **Mitgliedschaft:** Mitglied ja/nein, **Nummer**, Eintritt, Austritt, Aktiv von/bis („Aktiv bis“ darf nicht vor „Aktiv von“ liegen). Bei Einträgen aus WISO steht der Originalwert von ART dabei.
 - **Ansprechpartner:** beliebig viele, höchstens einer ist der **primäre Ansprechpartner**.
 - **Zusatzfelder:** die vom Verein eingerichteten Felder (bis zu 20, beim WISO-Export als INDIVIDUELL1–20) mit Typprüfung (Text, Datum, Zahl, Auswahl, Ja/Nein); Pflichtfelder sind gekennzeichnet. Der WISO-Import füllt sie nicht.
 - **Beiträge & Spenden:** nur mit dem Recht `contributions.read`; siehe Abschnitt 8.4.
+- **Funktionen:** die Funktionen im Verein mit Zeitraum, siehe 6.5.
+- **Bankverbindung:** nur mit dem Recht `members.bank.read`, siehe 6.6.
 - **Historie:** jede Änderung an Mitgliedschaft, Nummer und Status mit Zeitpunkt, Person, vorher, nachher und Begründung.
 
 **Nummern** sind eindeutig und werden **nie wieder vergeben**, auch nicht nach dem Archivieren. Sie behalten die Schreibweise aus WISO mit Tausenderpunkt (z. B. `10.081`). Ist die automatische Vergabe eingeschaltet, setzt das Kästchen **„Nummer automatisch aus dem Nummernkreis vergeben“** die nächste Nummer oberhalb der höchsten vergebenen.
@@ -153,9 +156,39 @@ Recht `members.export`; jeder Export wird im Audit-Protokoll vermerkt (ohne Inha
 
 Ein PDF-Export der Liste ist noch nicht enthalten.
 
-## 7. WISO-Import
+### 6.5 Funktionen im Verein (ab 0.3.7)
 
-**verein → Mitglieder → WISO-Import** (Recht `members.import`). Der Import liest den Mitgliederexport aus WISO Mein Verein (CSV mit den WISO-Spaltennamen). Er ändert nichts, bevor Sie ausdrücklich übernehmen.
+Funktionen wie **Vorstand**, **Ehrenmitglied**, **Kassenprüfer** oder **Mitglied** legt der Verein selbst an:
+**verein → Mitglieder → Funktionen** (Recht `members.functions`). Jede Funktion hat eine Bezeichnung, eine
+Reihenfolge und kann deaktiviert werden; eine Funktion, die noch einem Mitglied zugeordnet ist, lässt sich nicht
+löschen, nur deaktivieren.
+
+Im Reiter **Funktionen** eines Mitglieds ordnen Sie beliebig viele Funktionen zu, jeweils mit **von** und **bis**
+(beides freiwillig). Abgelaufene und künftige Funktionen bleiben als Verlauf sichtbar und sind als „nicht aktuell“ gekennzeichnet; so
+lässt sich z. B. „Vorstand 2022–2026, seit 2010 Ehrenmitglied“ abbilden. Jede Änderung steht in der Historie. Der
+Filter **Funktion (heute)** der Liste zeigt alle, die die Funktion am heutigen Tag innehaben.
+
+### 6.6 Bankverbindung (ab 0.3.7)
+
+Im Reiter **Bankverbindung** stehen IBAN, BIC, Kontoinhaber, Bank und Gültigkeit. Die **IBAN wird geprüft**
+(Länge je Land und Prüfziffer) und **nur verschlüsselt gespeichert**; Liste und Maske zeigen sie gekürzt, z. B.
+`DE89 … 3000`.
+
+- **Ansehen** (gekürzt) mit dem Recht `members.bank.read`. **IBAN anzeigen** zeigt die vollständige IBAN; jeder
+  Abruf steht im Audit-Protokoll.
+- **Anlegen, ändern, löschen** mit dem Recht `members.bank.write`. Beim Ändern bleibt die IBAN unverändert, wenn Sie
+  das Feld leer lassen.
+- Lastschriften (SEPA-Mandate) kommen mit Phase 0.4; bis dahin wird die Bankverbindung nur gespeichert.
+
+## 7. Import
+
+**verein → Mitglieder → Import** (Recht `members.import`). Unter **Importformat** wählen Sie:
+
+- **WISO MeinVerein Desktop – Mitgliederstammdaten:** der Mitgliederexport aus WISO Mein Verein (CSV mit den
+  WISO-Spaltennamen), beschrieben in diesem Abschnitt;
+- **Mitgliederliste (CSV mit Kopfzeile):** eine einfache Liste mit 16 Spalten, siehe 7.1.
+
+Beide Importe ändern nichts, bevor Sie ausdrücklich übernehmen.
 
 1. **Datei hochladen:** CSV-Datei (höchstens 20 MB), **Zeichenkodierung** und **Datumsformat** wählen. WISO MeinVerein exportiert in **Windows-1252** (Voreinstellung). Beginnt die Datei mit einer UTF-8-Kennung (BOM), wird sie unabhängig von der Auswahl als UTF-8 gelesen. Die WISO-Schreibweise, in der Anführungszeichen innerhalb eines Werts nicht verdoppelt sind, wird erkannt und im Probelauf als Hinweis genannt.
 2. **Probelauf:** Die Seite zeigt Dateiname, Prüfsumme, Zeilenzahl und Hinweise zur Datei, darunter die Zählung **neu anlegen, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft**. Ein Klick auf eine Zahl zeigt die betroffenen Zeilen mit Meldungen und den geplanten Änderungen (vorher/nachher).
@@ -175,6 +208,53 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 - Fehlt im Import eine Nummer und ist die automatische Vergabe eingeschaltet, vergibt der Import die nächste Nummer und weist im Probelauf darauf hin.
 - Die WISO-Zusatzfelder **INDIVIDUELL1–20 werden nicht übernommen** (Festlegung des Vereins; benötigte Felder legt der Verein in der Anwendung an). Enthält die Datei dort Werte, nennt der Probelauf sie als Hinweis. Die Werte bleiben in der Importquelle erhalten und gehen beim Rohdatenexport wieder hinaus, solange in der Anwendung für dieses Feld kein eigener Wert gepflegt ist.
 - Ein unbekannter **Familienstatus** oder ein **AKTIVBIS vor AKTIVVON** wird als Warnung gemeldet und unverändert übernommen.
+
+### 7.1 Mitgliederliste (CSV, ab 0.3.7)
+
+Erwartet wird eine CSV-Datei mit **Semikolon** und einer **Kopfzeile** mit diesen Spalten (Reihenfolge beliebig,
+Groß- und Kleinschreibung egal; nur **Name** ist Pflicht):
+
+`Mitgliedsnummer;Anrede;Name;Vorname;Straße;PLZ;Ort;Ortsteil;Telefon;E-Mail;Geb.Datum;Kategorie;Beginn der Mitgliedschaft;Ende der Mitgliedschaft;IBAN;Spende`
+
+| Spalte | Wird zu | Regeln |
+|---|---|---|
+| Mitgliedsnummer | Nummer des Mitglieds | Schreibweise bleibt erhalten; leer: automatische Vergabe, wenn eingeschaltet |
+| Anrede | Anrede | „Firma“, „Verein“ oder „Organisation“ legen eine **Organisation** an, alles andere eine Person |
+| Name, Vorname, Straße, PLZ, Ort, **Ortsteil**, Telefon, E-Mail | Stammdaten | PLZ bleibt Text (führende Null) |
+| Geb.Datum, Beginn/Ende der Mitgliedschaft | Geburtsdatum, Eintritt, Austritt | `TT.MM.JJJJ` (auch `T.M.JJJJ`); Ende nicht vor Beginn |
+| **Kategorie** | **Funktionen** (6.5) | mehrere durch Komma getrennt, z. B. „Vorstand, Mitglied“ |
+| **IBAN** | **Bankverbindung** (6.6) | wird geprüft und verschlüsselt gespeichert; eine ungültige IBAN ist eine Warnung, die übrigen Angaben werden übernommen, die Bankverbindung nicht |
+| **Spende** | **zzgl. Betrag** der Beitragszuordnung | z. B. `12,50`; nicht negativ |
+
+Alle Zeilen werden als **Mitglieder** angelegt. Excel „CSV UTF-8“ wird automatisch erkannt (Voreinstellung UTF-8);
+für „CSV (Trennzeichen-getrennt)“ wählen Sie Windows-1252. Unbekannte Spalten werden als Hinweis genannt und nicht
+übernommen.
+
+**Einstellungen im Probelauf:**
+
+1. **Kategorie → Funktion:** Jeder vorkommende Wert wird einer vorhandenen Funktion zugeordnet, als **neue Funktion
+   angelegt** oder **nicht übernommen**. Vorbelegt ist eine Funktion gleichen Namens, sonst „neu anlegen“. Die
+   Funktionen erhalten beim Import kein Von-/Bis-Datum; vorhandene Funktionen eines Mitglieds bleiben unberührt.
+2. **Eintrag aus dem Pool (Tarif)** und **Datum der ersten Rechnung:** Neue Mitglieder **ohne** bestehende
+   Beitragszuordnung erhalten diesen Tarif; die Spalte „Spende“ wird ihr zzgl. Betrag. Die Zuordnung beginnt mit dem
+   Eintritt (ohne Eintrittsdatum mit dem gewählten Datum, sonst heute); die erste Rechnung kommt zum gewählten
+   Datum, frühestens zum Beginn der Zuordnung (leer: zum Beginn). Ein Abrechnungsbeginn (Stichtag, §8.5) gilt
+   zusätzlich. Wer schon
+   ausgetreten ist, erhält keine Zuordnung. Abweichende Tarife (z. B. ermäßigt) ändern Sie danach in der
+   Mitgliedsmaske. **Ohne Auswahl entsteht keine Zuordnung;** stehen Spenden in der Datei, weist der Probelauf
+   darauf hin. Bestehende Zuordnungen ändert der Import nie; weicht die Spende ab, erscheint eine Warnung.
+3. **Vorhandene Einträge:** Vorhanden ist ein Eintrag, den ein früherer Import dieser Liste mit derselben
+   Mitgliedsnummer angelegt hat. Gehört die Nummer einem anderen Eintrag (z. B. aus dem WISO-Import), bleibt die
+   Zeile „zu prüfen“, bis Sie die **Zuordnung über die Mitgliedsnummer** ausdrücklich ankreuzen. Für Abweichungen
+   gelten dieselben Modi wie beim WISO-Import.
+
+**Rechte:** Für die Übernahme braucht es neben `members.import` auch die Rechte für das, was der Import anlegt:
+`members.functions` für neue Funktionen, `members.bank.write` für IBAN, `contributions.write` für
+Beitragszuordnungen. Fehlt eines, nennt die Seite es, und die Übernahme ist gesperrt.
+
+**Datenschutz:** Die hochgeladene Datei wird verschlüsselt gespeichert und wie beim WISO-Import nach 90 Tagen
+gelöscht. Probelauf, Bericht und Audit-Protokoll zeigen die IBAN nur gekürzt. Für Tests nur erfundene Dateien
+verwenden.
 
 ## 8. Beiträge und Spenden
 
@@ -363,4 +443,4 @@ Unter den Positionen zeigt der Dialog eine **Vorschau** von Summe netto, Umsatzs
 - Das **PDF** enthält Leistungsdatum bzw. Leistungszeitraum, Steuernummer bzw. USt-IdNr. des Vereins, eine Tabelle der Positionen mit Menge, Einzelpreis, Betrag und Steuersatz, darunter „Summe netto“, „zzgl. 19 % USt. auf …“ je Steuersatz und den Gesamtbetrag sowie die Hinweise zu steuerbefreiten oder nicht steuerbaren Positionen.
 - **Verwerfen** geht ohne „Zeitraum erneut abrechnen“.
 - **Stornieren** mit **Korrekturentwurf anlegen**: Nach dem Storno entsteht eine Kopie der Rechnung als neuer Entwurf, den Sie korrigieren und wieder freigeben. Das Storno-PDF führt Positionen und Umsatzsteuer mit negativem Vorzeichen.
-- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen kommt mit 0.3.7 (Festlegung S-5); bis dahin entsteht nur das PDF.
+- Eine **E-Rechnung** (XRechnung/ZUGFeRD) für Rechnungen an Unternehmen kommt mit 0.3.8 (Festlegung S-5); bis dahin entsteht nur das PDF.

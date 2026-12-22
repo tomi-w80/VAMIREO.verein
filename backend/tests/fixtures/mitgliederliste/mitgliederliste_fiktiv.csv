@@ -1,0 +1,7 @@
+﻿Mitgliedsnummer;Anrede;Name;Vorname;Straße;PLZ;Ort;Ortsteil;Telefon;E-Mail;Geb.Datum;Kategorie;Beginn der Mitgliedschaft;Ende der Mitgliedschaft;IBAN;Spende
+T100001;Frau;Beispiel;Berta;Am Testweg 3;01234;Teststadt;OT Probedorf;;berta.beispiel@example.org;07.02.1980;Vorstand, Mitglied;01.04.2015;;DE89 3704 0044 0532 0130 00;5,00
+T100002;Herr;Muster;Max;Musterstraße 1a;06999;Musterhausen;;0123 456789;;1.3.1975;Ehrenmitglied;15.06.2001;;;
+T100003;;Probe;Erika;Probegasse 7;09876;Probestadt;OT Weiler;;;;Mitglied;01.01.2020;31.12.2023;DE02120300000000202051;12.50
+T100004;Frau;Fehler;Fiona;Fehlerweg 2;01111;Teststadt;;;;31.02.1990;Mitglied;01.01.2021;;;
+T100005;Herr;Zahl;Zacharias;Zahlenweg 9;02222;Teststadt;;;;;Mitglied;01.01.2022;;DE00 1234;
+;Firma;Beispiel GmbH;;Industriestraße 5;03333;Teststadt;;;info@example.com;;Fördermitglied;01.01.2024;;;20

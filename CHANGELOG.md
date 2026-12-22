@@ -3,6 +3,44 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.3.7] – 2026-12-22
+
+Funktionen im Verein, Bankverbindungen und ein zweites Importformat „Mitgliederliste (CSV)“ nach den Vorgaben des
+Vereins vom 22.12.2026. **Nicht produktionsbereit.**
+
+### Neu
+
+- **Ortsteil** als eigenes Feld der Anschrift (z. B. „OT Probedorf“): in Maske, Suche, CSV-Export und hinter dem
+  Ort in Rechnungsanschrift und PDF.
+- **Funktionen im Verein** (Vorstand, Ehrenmitglied, Mitglied …): Liste unter verein → Mitglieder → Funktionen, vom
+  Verein frei anlegbar; je Mitglied mehrere Funktionen mit von/bis, Verlauf, Filter „Funktion (heute)“ in der
+  Mitgliederliste. Neues Recht `members.functions`.
+- **Bankverbindungen der Mitglieder:** Reiter „Bankverbindung“ mit IBAN, BIC, Kontoinhaber, Bank und Gültigkeit. Die
+  IBAN wird geprüft (Länge je Land, Prüfziffer) und **nur verschlüsselt** gespeichert; angezeigt wird sie gekürzt,
+  vollständig nur auf ausdrücklichen Abruf mit Eintrag im Audit-Protokoll. Neue Rechte `members.bank.read` und
+  `members.bank.write`. SEPA-Mandate folgen mit Phase 0.4.
+- **Import „Mitgliederliste (CSV)“** mit den 16 Spalten Mitgliedsnummer, Anrede, Name, Vorname, Straße, PLZ, Ort,
+  Ortsteil, Telefon, E-Mail, Geb.Datum, Kategorie, Beginn/Ende der Mitgliedschaft, IBAN und Spende – mit Probelauf
+  wie beim WISO-Import: **Kategorie → Funktion** (vorhandene Funktion, neu anlegen oder ignorieren), **Tarif aus dem
+  Pool** und Datum der ersten Rechnung im Probelauf wählbar, **Spende → zzgl. Betrag** der neuen
+  Beitragszuordnung, IBAN verschlüsselt, Wiederholimport ohne Dubletten, Zuordnung zu vorhandenen Einträgen über die
+  Mitgliedsnummer nur nach Bestätigung. Die hochgeladene Liste wird verschlüsselt gespeichert; Probelauf, Bericht und
+  Audit-Protokoll zeigen die IBAN nur gekürzt.
+
+### Geändert
+
+- Menüpunkt und Seite „WISO-Import“ heißen jetzt **„Import“**; das Format wählen Sie beim Hochladen.
+- Die Übernahme einer Mitgliederliste verlangt zusätzlich die Rechte für das, was sie anlegt (`members.functions`,
+  `members.bank.write`, `contributions.write`); fehlt eines, nennt die Seite es.
+- Die E-Rechnung kommt jetzt mit 0.3.8.
+
+### Hinweise zum Update
+
+- Datenbankmigration 0011, nur ergänzend (neue Tabellen und Spalten, keine Datenänderung).
+- Bestehende Rollen bekommen die neuen Rechte nicht automatisch: Die Administration ergänzt `members.functions`,
+  `members.bank.read` und `members.bank.write` bei Bedarf in der Rolle „Mitgliederverwaltung“ (Administrationshandbuch §3).
+- Update über den Tag: `git fetch --tags origin`, `git checkout v0.3.7`, `scripts/update.sh`.
+
 ## [0.3.6] – 2026-12-22
 
 Vorbereitung der Abnahme des WISO-Imports (AT-01) auf dem System des Vereins.

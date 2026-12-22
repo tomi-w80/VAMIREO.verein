@@ -148,6 +148,10 @@ const MV_USER = "mv.e2e";
 const MV_START = "Start-Passwort-E2E-2026";
 const MV_PW = "Mitglieder-Passwort-E2E-2026";
 const WISO_FIXTURE = new URL("../../backend/tests/fixtures/wiso/mitglieder_fiktiv.csv", import.meta.url);
+const LIST_FIXTURE = new URL(
+  "../../backend/tests/fixtures/mitgliederliste/mitgliederliste_fiktiv.csv",
+  import.meta.url,
+);
 // Frei erfundenes Briefpapier (mit WeasyPrint erzeugt, keine Vereinsdaten)
 const LETTERHEAD_FIXTURE = new URL("../../backend/tests/fixtures/briefpapier/briefpapier_fiktiv.pdf", import.meta.url);
 
@@ -221,8 +225,8 @@ test("WISO-Import: Probelauf, ART-Zuordnung, Übernahme, Wiederholimport ohne Du
 
   const work = page.getByRole("navigation", { name: "Hauptnavigation" });
   await work.getByRole("button", { name: "Mitglieder" }).click();
-  await work.getByRole("link", { name: "WISO-Import" }).click();
-  await expect(page.getByRole("heading", { name: "WISO-Import" })).toBeVisible();
+  await work.getByRole("link", { name: "Import", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
   await axe(page, "Import-Übersicht");
   await page.getByLabel("CSV-Datei").setInputFiles({
     name: "mitglieder_fiktiv.csv",
@@ -243,7 +247,7 @@ test("WISO-Import: Probelauf, ART-Zuordnung, Übernahme, Wiederholimport ohne Du
   await expect(page.getByText(/Übernommen am/)).toBeVisible();
 
   // Wiederholimport derselben Datei: alles unverändert
-  await work.getByRole("link", { name: "WISO-Import" }).click();
+  await work.getByRole("link", { name: "Import", exact: true }).click();
   await page.getByLabel("CSV-Datei").setInputFiles({
     name: "mitglieder_fiktiv.csv",
     mimeType: "text/csv",
@@ -279,7 +283,7 @@ test("Mitgliederliste und Mitgliedsmaske: Suche, Reiter, Speichern, Archivieren 
   await expect(page.getByText("1 Eintrag")).toBeVisible();
   await page.getByRole("link", { name: "Ängström" }).click();
   await expect(page.getByRole("heading", { name: "Ängström, Jörg-Søren" })).toBeVisible();
-  await page.getByLabel("Ort").fill("Graz");
+  await page.getByLabel("Ort", { exact: true }).fill("Graz");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   for (const tab of ["Mitgliedschaft", "Ansprechpartner", "Zusatzfelder", "Historie"]) {
@@ -522,7 +526,7 @@ test("Festschreiben, Versand und Storno: Nummernkreis, Bankverbindung, Drucklist
   await page.goto("/app/admin/organisation");
   await page.getByLabel("Straße und Hausnummer").fill("Musterweg 1");
   await page.getByLabel("PLZ").fill("01234");
-  await page.getByLabel("Ort").fill("Testhausen");
+  await page.getByLabel("Ort", { exact: true }).fill("Testhausen");
   await page.getByLabel("IBAN").fill("DE00 0000 0000 0000 0000 00");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Die IBAN ist ungültig", { exact: false })).toBeVisible();
@@ -735,5 +739,53 @@ test("Erlöse und Rechnung von Hand: Erlös anlegen, Entwurf mit Steuerausweis, 
   await expect(
     page.getByRole("row", { name: /Raummiete/ }).getByRole("button", { name: "Löschen" }),
   ).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("Mitgliederliste (CSV): Import mit Funktionen und IBAN, Reiter Funktionen und Bankverbindung (0.3.7)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Import", exact: true }).click();
+  await page.getByLabel("Importformat").selectOption({ label: "Mitgliederliste (CSV mit Kopfzeile)" });
+  await page.getByLabel("CSV-Datei").setInputFiles({
+    name: "mitgliederliste_fiktiv.csv",
+    mimeType: "text/csv",
+    buffer: readFileSync(LIST_FIXTURE),
+  });
+  await page.getByRole("button", { name: "Hochladen und prüfen" }).click();
+  await expect(page.getByRole("heading", { name: "mitgliederliste_fiktiv.csv" })).toBeVisible();
+  await expect(page.getByLabel(/Kategorie „Vorstand“/)).toHaveValue("create");
+  await page.getByLabel(/Kategorie „Fördermitglied“/).selectOption({ label: "Nicht übernehmen" });
+  await page.getByRole("button", { name: "Probelauf aktualisieren" }).click();
+  await expect(page.getByRole("button", { name: "5 Einträge übernehmen" })).toBeEnabled();
+  await axe(page, "Import Mitgliederliste");
+  await page.getByRole("button", { name: "5 Einträge übernehmen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.getByText(/Übernommen am/)).toBeVisible();
+
+  // Mitglied öffnen: Ortsteil, Funktionen und Bankverbindung (IBAN maskiert, Anzeige auf Anforderung)
+  await page.getByRole("link", { name: "Beispiel, Berta" }).click();
+  await expect(page.getByLabel("Ortsteil")).toHaveValue("OT Probedorf");
+  await page.getByRole("button", { name: "Funktionen", exact: true }).click();
+  await expect(page.getByRole("cell", { name: "Vorstand" })).toBeVisible();
+  await axe(page, "Reiter Funktionen");
+  await page.getByRole("button", { name: "Bankverbindung", exact: true }).click();
+  await expect(page.getByText("DE89 … 3000")).toBeVisible();
+  await page.getByRole("button", { name: "IBAN anzeigen" }).click();
+  await expect(page.getByText("DE89 3704 0044 0532 0130 00")).toBeVisible();
+  await axe(page, "Reiter Bankverbindung");
+
+  // Liste der Funktionen und Filter der Mitgliederliste
+  await work.getByRole("link", { name: "Funktionen", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Funktionen", exact: true })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Ehrenmitglied/ })).toBeVisible();
+  await axe(page, "Funktionen");
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Funktion (heute)").selectOption({ label: "Ehrenmitglied" });
+  await expect(page.getByRole("status").filter({ hasText: /Eintr/ })).toHaveText(/^1 Eintrag\b/);
   expect(problems).toEqual([]);
 });

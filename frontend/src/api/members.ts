@@ -1,4 +1,4 @@
-// Typen und Hilfen für Mitglieder, Kontakte und den WISO-Import (Phase 0.2).
+// Typen und Hilfen für Mitglieder, Kontakte und den Import (WISO ab 0.2, Mitgliederliste ab 0.3.7).
 
 export type MemberStatus = "active" | "future" | "exited" | "unknown" | "archived" | "contact";
 export type Kind = "person" | "organization";
@@ -292,6 +292,10 @@ export interface ImportBatch {
   confirm_number_matches: boolean;
   art_mapping: Record<string, ArtTarget>;
   art_values: Record<string, number>;
+  /** Mitgliederliste: Zuordnung der Kategorien, Tarif und erste Rechnung */
+  options: Partial<ListImportOptions>;
+  /** Mitgliederliste: Fachrechte, die für die Übernahme fehlen */
+  missing_permissions: string[];
   file_issues: ImportMessage[];
   counts: Partial<Record<RowAction | "rows", number>>;
   analysis_hash: string | null;
@@ -302,8 +306,24 @@ export interface ImportBatch {
   applied_by: string | null;
 }
 
+export const PROFILE_WISO = "wiso_members";
+export const PROFILE_LIST = "member_list";
+
+export interface CategoryTarget {
+  action: "function" | "create" | "ignore";
+  function_id?: string | null;
+}
+
+export interface ListImportOptions {
+  category_mapping: Record<string, CategoryTarget>;
+  contribution_type_id: string | null;
+  next_invoice_date: string | null;
+}
+
 export interface ImportBatchListItem {
   id: string;
+  profile: string;
+  profile_name: string;
   file_name: string;
   status: ImportBatch["status"];
   created_at: string;

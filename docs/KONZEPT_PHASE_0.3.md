@@ -26,7 +26,7 @@ Testreport. Die Reihenfolge folgt den Abhängigkeiten von den offenen Entscheidu
 | **0.3.3** (umgesetzt) | **Festschreibung** der Beitragsrechnung mit lückenlosem Nummernkreis je Dokumenttyp, **Storno**, **Briefpapier** als PDF mit freien Bereichen, **PDF** der Beitragsrechnung mit Bankverbindung, Verwendungszweck und **GiroCode**, Bankverbindung in den Vereinsstammdaten | V-B-05 (PDF), V-B-06 | AT-03 (Nummern) | S-1, S-3, S-4, B-14 (entschieden 21.12.2026), ADR 0003 |
 | **0.3.4** (umgesetzt) | **Versand**: E-Mail mit PDF über die Sys-Mailwarteschlange (Anhänge), für Empfänger ohne E-Mail-Adresse eine Druckliste mit Sammel-PDF, Versandstatus | V-B-05, V-B-06 | AT-03 | B-13 (entschieden) |
 | **0.3.5** | **Erlöse** und **Rechnungen** (Dokumenttyp „Rechnung“): Erlöse mit Betrag und Steuersatz bzw. Befreiungshinweis, Rechnung von Hand an Mitglied oder Kontakt, Festschreibung, PDF und Versand wie oben – **umgesetzt** (§3e) | V-B-05 | – | S-1, S-2 (entschieden) |
-| **0.3.7** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
+| **0.3.8** | E-Rechnung: XRechnung (XML) und ZUGFeRD EN 16931 (PDF/A-3 mit XML), lokale Validierung, Archiv von Original und Prüfbericht, Eingang von E-Rechnungen als Beleg | V-B-05 (E-Rechnung) | AT-04 | ADR 0003 angenommen, S-5 (E-Rechnungs-Fälle) |
 
 Nicht in Phase 0.3: Zahlungseingang und Ausgleich (kommt mit den Bankumsätzen in 0.4), SEPA-Lastschrift (0.4),
 Mahnwesen V-B-07 (SOLL, Priorisierung OE-11), Kategorien und Kosten-/Erlösarten (0.5, OE-10). Die Tarife
@@ -66,7 +66,7 @@ entfallen; die Eindeutigkeit je Zuordnung und Zeitraum sichert `invoices` selbst
 | `invoices` (Ergänzung 0.3.3) | `document_type`, `number`, `number_range_id`, `status`, `issue_date`, `service_period`, `due_date`, `payment_method`, `payment_reference`, `recipient_snapshot`, `issuer_snapshot`, `text_snapshot`, `total`, `corrects_invoice_id`, `finalized_at`, `send_status` | nach Festschreibung unveränderlich (Datenbank-Trigger); Korrektur nur über Storno-/Korrekturdokument mit Verweis; Versandstatus getrennt vom Rechnungsstatus |
 | `invoice_lines` | `invoice_id`, `claim_id`, `label`, `period`, `quantity`, `unit_amount`, `amount`, `tax_rate`, `tax_category` | Summe der Positionen = `total` (Prüfung vor Festschreibung) |
 | `number_ranges` | `document_type`, `prefix`, `year`, `next_value`, `width` | **lückenlose** Vergabe unter Zeilensperre in derselben Transaktion wie die Festschreibung (keine Datenbank-Sequenz, die bei Abbruch Lücken lässt) |
-| `invoice_files` (0.3.7) | `invoice_id`, `kind` (`pdf`/`xrechnung`/`zugferd`/`validation_report`), `sha256`, `content`, `created_at` | Originaldateien unveränderlich archiviert; Prüfbericht zur E-Rechnung gehört dazu |
+| `invoice_files` (0.3.8) | `invoice_id`, `kind` (`pdf`/`xrechnung`/`zugferd`/`validation_report`), `sha256`, `content`, `created_at` | Originaldateien unveränderlich archiviert; Prüfbericht zur E-Rechnung gehört dazu |
 
 ## 3. Perioden und Berechnung (umgesetzt in 0.3.0)
 
@@ -169,7 +169,7 @@ Die Umsetzung weicht in den Namen von der Tabelle in §2.2 ab; maßgeblich ist `
   Kopf mit Vereinsname und eine Fußzeile mit Anschrift und Bankverbindung.
 - **Archiv** (`rendered_documents`): Das PDF entsteht beim ersten Abruf und wird mit Prüfsumme unveränderlich
   gespeichert (Trigger); gleichzeitige Erstabrufe speichern nur das erste Ergebnis. Die Rechnungs-PDFs sind kein
-  PDF/A; PDF/A-3 kommt mit der E-Rechnung (0.3.7, ADR 0003).
+  PDF/A; PDF/A-3 kommt mit der E-Rechnung (0.3.8, ADR 0003).
 
 ## 3d. Versand (umgesetzt in 0.3.4)
 
@@ -218,7 +218,7 @@ Festlegungen S-1 und S-2; Umsetzungsfestlegungen R-1 bis R-6 in `ENTSCHEIDUNGSVO
   Festschreibung Steuerangaben, Texte und Positionen.
 - **PDF:** Positionstabelle mit Steuersatz, Summe netto, „zzgl. x % USt. auf …“ je Satz, Gesamtbetrag, Hinweise zu
   befreiten Positionen, Leistungsdatum und Steuernummer bzw. USt-IdNr. des Vereins. Storno mit negativen Werten.
-- Nicht enthalten: E-Rechnung (0.3.7, S-5), Rabatte und Zu-/Abschläge auf Belegebene, Fremdwährungen, Teilzahlungen.
+- Nicht enthalten: E-Rechnung (0.3.8, S-5), Rabatte und Zu-/Abschläge auf Belegebene, Fremdwährungen, Teilzahlungen.
 
 ## 4. Prüfen, Freigeben, Festschreiben, Versenden
 

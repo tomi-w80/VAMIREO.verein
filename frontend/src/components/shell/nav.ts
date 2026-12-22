@@ -43,7 +43,7 @@ export const WORK_NAV: NavEntry[] = [
       { to: "/mitglieder/funktionen", label: "Funktionen", perm: "members.read" },
       {
         to: "/mitglieder/import",
-        label: "WISO-Import",
+        label: "Import",
         perm: "members.import",
         match: (p) => p.startsWith("/mitglieder/import/"),
       },

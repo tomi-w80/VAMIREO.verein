@@ -27,9 +27,11 @@
 | Benachrichtigungen | kurzer Text mit Link, gelesen am | 0.1 | `notifications` |
 | Audit-Protokoll | wer, wann, was, Objektverweis | 0.1 | `audit_log` |
 | Mitglieder und Kontakte | Stammdaten, Geburtsdatum, Familienstatus, Ein-/Austritt, Zusatzfelder, Ansprechpartner, Notizen, Historie | 0.2 | `contacts`, `contact_persons`, `member_status_history`, `number_history` |
-| WISO-Importe | Originaldatei, Zeilenwerte, Ergebnis je Zeile, Originalwerte der letzten Übernahme | 0.2 | `import_batches`, `import_rows`, `external_identities` |
+| Importe (WISO, Mitgliederliste) | Originaldatei, Zeilenwerte, Ergebnis je Zeile, Originalwerte der letzten Übernahme; bei der Mitgliederliste ist die Originaldatei verschlüsselt (AES-256-GCM) und Zeilenwerte enthalten die IBAN nur gekürzt | 0.2 / 0.3.7 | `import_batches`, `import_rows`, `external_identities` |
+| Funktionen im Verein | Funktion je Kontakt mit Zeitraum (z. B. Vorstand, Ehrenmitglied) | 0.3.7 | `member_functions` (ohne Personenbezug), `contact_functions`; Zugriff mit `members.read`, Pflege mit `members.functions` |
 | Datensicherungen | vollständige Kopie von Datenbank und Dokumenten, verschlüsselt | 0.2 | Verzeichnis `backups/` bzw. `VEREIN_BACKUP_DIR` auf dem Host |
-| Bankdaten | IBAN, BIC, Kontoinhaber, SEPA-Mandate | 0.4 | geplant |
+| Bankverbindungen der Mitglieder | IBAN (verschlüsselt, AES-256-GCM mit dem Master-Key; zusätzlich gekürzt und als HMAC für den Abgleich ohne Entschlüsselung), BIC, Kontoinhaber, Bank, Gültigkeit | 0.3.7 | `member_bank_accounts`; gekürzt sichtbar mit `members.bank.read`, vollständige IBAN nur auf ausdrücklichen Abruf mit Audit-Eintrag; Pflege mit `members.bank.write`; Audit-Protokoll und Historie nur mit gekürzter IBAN |
+| SEPA-Mandate | Mandatsreferenz, Datum, Art | 0.4 | geplant |
 | Beiträge und Spenden | Zuordnung je Kontakt: Pooleintrag, persönlicher zzgl. Betrag, Intervall, Zeitraum, nächste Rechnung, abweichender Zahler (Bezug zwischen zwei Personen, z. B. Elternteil), Notiz, Begründung einer Überschneidung | 0.3.0 | `member_contributions` (Pool, Zahlungsarten, Textbausteine ohne Personenbezug) |
 | Rechnungsentwürfe | Mitglied und Empfänger (Zahler), Beitrag, Zeitraum, Beträge, Fälligkeit, Status, freigebende bzw. verwerfende Person mit Zeit und Grund | 0.3.1 | `invoices`; Zugriff nur mit `billing.prepare` oder `billing.approve` (Vergabe mit Begründung); Aufbewahrung nach den Fristen für Rechnungen, sobald festgeschrieben (Löschkonzept OE-15) |
 | Festgeschriebene Rechnungen und Stornos | Nummer, Momentaufnahme von Empfänger und Anschrift (bei abweichendem Zahler auch Name und Nummer des Mitglieds), Beträge, Verwendungszweck; erzeugte PDFs | 0.3.3 | `invoices`, `invoice_cancellations`, `rendered_documents`; unveränderlich (Aufbewahrungspflicht); Zugriff nur mit `billing.prepare`, `billing.approve` oder `invoices.cancel`; Löschung nach Ablauf der Fristen über das Löschkonzept (OE-15, S-6) |
@@ -53,6 +55,7 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Integrität | Audit-Protokoll nur anfügbar mit Hash-Kette |
 | Uploads | Typprüfung nach Inhalt, Größenbegrenzung, Virenprüfung (ab Belegen, Phase 0.5) |
 | Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); täglich, Aufbewahrung 30 Tage, Kopie auf getrenntem System, Schlüssel im Tresor (OE-18) |
+| Bankverbindungen | IBAN verschlüsselt gespeichert, Anzeige gekürzt, vollständige IBAN nur mit eigenem Recht und Audit-Eintrag; nie in Logs, Berichten oder Audit-Protokoll im Klartext (ab 0.3.7) |
 | Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
 
 ## 4. Aufbewahrung und Löschung (Entwurf)
@@ -65,7 +68,7 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Ausgetretene Mitglieder ohne offene Vorgänge | Archivierung, Anonymisierung nach Frist | offen – OE-15 |
 | Rechnungen, Buchungen, Belege | steuer- und handelsrechtliche Aufbewahrungsfristen | offen – OE-09, OE-15 |
 | SEPA-Mandate | nach letzter Nutzung entsprechend den Vorgaben des Lastschriftverfahrens | offen – OE-15 |
-| Importquelldateien | geschützt in der Datenbank; Löschung von Hand nach Abstimmung, automatisch 90 Tage nach dem Hochladen (nie übernommene Importe werden dabei samt Vorschau verworfen) | umgesetzt (0.3.4) – OE-17 |
+| Importquelldateien | geschützt in der Datenbank (Mitgliederliste verschlüsselt); Löschung von Hand nach Abstimmung, automatisch 90 Tage nach dem Hochladen (nie übernommene Importe werden dabei samt Vorschau verworfen) | umgesetzt (0.3.4) – OE-17 |
 | Datensicherungen | 30 Tage, Kopie auf getrenntem System mit derselben Frist | umgesetzt (0.3.4, `scripts/backup.sh`) – OE-18 |
 
 Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nach bestätigtem Löschkonzept (V-X-03).

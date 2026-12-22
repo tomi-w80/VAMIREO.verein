@@ -160,7 +160,7 @@ export function MembersPage() {
         <div className="row">
           {meta.data?.can_import && (
             <Link className="btn" to="/mitglieder/import">
-              WISO-Import
+              Import
             </Link>
           )}
           {meta.data?.can_write && (

@@ -47,7 +47,10 @@
 | `members.write` | Mitglieder | Mitglieder und Kontakte anlegen und ändern | nein |
 | `members.archive` | Mitglieder | archivieren und wiederherstellen | nein |
 | `members.export` | Mitglieder | CSV-Export, WISO-Export mit Formelschutz | nein |
-| `members.import` | Mitglieder | WISO-Import (Probelauf, Übernahme, Bericht), WISO-Rohdatenexport | nein |
+| `members.import` | Mitglieder | Import WISO und Mitgliederliste (Probelauf, Übernahme, Bericht), WISO-Rohdatenexport | nein |
+| `members.functions` | Mitglieder | Funktionen im Verein pflegen, Mitgliedern Funktionen mit Zeitraum zuordnen (ab 0.3.7) | nein |
+| `members.bank.read` | Mitglieder | Bankverbindungen gekürzt sehen, vollständige IBAN abrufen (mit Audit-Eintrag) (ab 0.3.7) | nein |
+| `members.bank.write` | Mitglieder | Bankverbindungen anlegen, ändern, löschen (ab 0.3.7) | nein |
 | `contributions.read` | Beiträge | Pool, Zahlungsarten, Textbausteine und Beiträge eines Mitglieds ansehen (ab 0.3.0) | nein |
 | `contributions.write` | Beiträge | Pool mit Beträgen, Zahlungsarten und Textbausteine pflegen; Beiträge zuordnen, ändern, beenden (ab 0.3.0) | nein |
 | `billing.prepare` | Abrechnung | Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen (ab 0.3.1); Rechnungen über Erlöse anlegen und als Entwurf bearbeiten (ab 0.3.5) | nein |

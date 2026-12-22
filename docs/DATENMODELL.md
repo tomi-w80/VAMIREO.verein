@@ -87,6 +87,19 @@ erDiagram
 Mitgliedschaftsangaben und Zusatzfeldwerte in `contacts`. Das hält den WISO-Rundlauf einfach (eine Zeile je
 Kontakt) und verhindert Mitglieder ohne Kontakt. Bankverbindungen und Mandate (0.4) bekommen eigene Tabellen.
 
+## 3c. Funktionen, Bankverbindungen, Ortsteil (umgesetzt in 0.3.7, Migration 0011)
+
+| Tabelle / Feld | Inhalt | Regeln |
+|---|---|---|
+| `contacts.district` | Ortsteil (Text, höchstens 200 Zeichen) | erscheint in Rechnungsanschrift und Momentaufnahme hinter dem Ort |
+| `member_functions` | Funktionen im Verein: Bezeichnung, aktiv, Reihenfolge, `version` | Bezeichnung eindeutig ohne Groß-/Kleinschreibung; löschbar nur, wenn nicht zugeordnet |
+| `contact_functions` | Funktion je Kontakt mit `valid_from`/`valid_to` (beides freiwillig), `version` | bis nicht vor von (Check); mehrere je Kontakt, auch dieselbe Funktion in verschiedenen Zeiträumen; Änderungen in `member_status_history` |
+| `member_bank_accounts` | `iban_encrypted` (AES-256-GCM, Kontext je Datensatz), `iban_masked`, `iban_hmac` (Abgleich ohne Entschlüsselung), BIC, Kontoinhaber, Bank, Gültigkeit, Herkunft (manuell/Import), `version` | IBAN nie im Klartext gespeichert; SEPA-Mandate (0.4) verweisen später auf diese Tabelle |
+| `import_batches.options` | Einstellungen des Probelaufs der Mitgliederliste: Zuordnung der Kategorien, Tarif, Datum der ersten Rechnung | Teil der Prüfsumme des Probelaufs; Originaldatei der Mitgliederliste verschlüsselt in `source_data` |
+
+**Profil** in `import_batches.profile`: `wiso_members` (0.2) oder `member_list` (0.3.7). Kontakte aus der
+Mitgliederliste tragen in `external_identities` die Quelle `mitgliederliste` mit der Mitgliedsnummer als externer ID.
+
 ## 3a. Beiträge und Spenden (umgesetzt in 0.3.0)
 
 ```mermaid

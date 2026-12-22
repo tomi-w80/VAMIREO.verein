@@ -52,14 +52,14 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 ### 3.1 Repository und Konfiguration
 
 Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
-(z. B. `v0.3.6`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+(z. B. `v0.3.7`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
 
 ```bash
 git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && git checkout v0.3.6
+cd vamireo-verein && git checkout v0.3.7
 ```
 
 ```bash
@@ -241,10 +241,12 @@ git fetch --tags origin
 ```
 
 ```bash
-git checkout v0.3.6
+git checkout v0.3.7
 ```
 
-Die Versionsnummer ersetzen Sie durch die gewünschte Version. `git checkout` meldet dabei „detached HEAD“; das ist
+Die Versionsnummer ersetzen Sie durch die gewünschte Version. Den Tag setzt der Auftraggeber auf GitHub, bevor er
+aktualisiert (Releases → „Draft a new release“ → Tag `vX.Y.Z` auf `main`); den passenden Commit nennt die
+Entwicklung mit jeder Version. Liefert `git checkout` „did not match any file(s)“, ist der Tag noch nicht gesetzt. `git checkout` meldet dabei „detached HEAD“; das ist
 bei einer Installation über Tags so gewollt. Eine Installation, die bisher einem Entwicklungszweig folgte, wechselt
 mit denselben zwei Befehlen auf die Tags. Danach:
 
@@ -273,5 +275,5 @@ Das Test-AD ist ein Samba-Container mit fiktiven Konten und einer eigenen Test-C
 
 ## 7. Noch nicht enthalten (folgt laut Entwicklungsplan)
 
-- E-Rechnung (0.3.7), Banken und Finanzen (ab Phase 0.4), Mitgliederportal.
+- E-Rechnung (0.3.8), Banken und Finanzen (ab Phase 0.4), Mitgliederportal.
 - Keine Verbindung zu Banken: Die Architektur nach ADR 0001 ist freigegeben; die Anbindung folgt in Phase 0.4, Echtbanktests nur nach gesonderter Freigabe.

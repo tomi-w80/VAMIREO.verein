@@ -618,7 +618,7 @@ function History({ id }: { id: string }) {
                   <td>{HISTORY_FIELDS[h.field] ?? h.field}</td>
                   <td>{show(h.field, h.old_value)}</td>
                   <td>{show(h.field, h.new_value)}</td>
-                  <td>{h.from_import ? "WISO-Import" : (h.changed_by ?? "–")}</td>
+                  <td>{h.from_import ? "Import" : (h.changed_by ?? "–")}</td>
                   <td>{h.reason ?? ""}</td>
                 </tr>
               ))}

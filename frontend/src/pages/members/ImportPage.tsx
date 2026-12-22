@@ -7,15 +7,30 @@ import {
   ACTION_BADGE,
   ACTION_LABELS,
   BATCH_STATUS,
+  PROFILE_LIST,
+  PROFILE_WISO,
   downloadUrl,
   type ArtTarget,
+  type CategoryTarget,
+  type ListImportOptions,
   type ImportBatch,
   type ImportBatchListItem,
   type ImportRow,
   type RowAction,
 } from "../../api/members";
+import { useAuth } from "../../auth/AuthContext";
+import { useContributionTypes } from "../contributions/ContributionsPage";
 import { formatBytes, formatDate, formatDateTime } from "../../components/format";
-import { Alert, ErrorAlert, Loading, SelectField, useConfirm } from "../../components/ui";
+import { Alert, ErrorAlert, Field, Loading, SelectField, useConfirm } from "../../components/ui";
+import { useMemberFunctions } from "./MemberDetails";
+
+const PROFILES = [
+  { value: PROFILE_WISO, label: "WISO MeinVerein Desktop – Mitgliederstammdaten" },
+  { value: PROFILE_LIST, label: "Mitgliederliste (CSV mit Kopfzeile)" },
+];
+const LIST_HEADER =
+  "Mitgliedsnummer;Anrede;Name;Vorname;Straße;PLZ;Ort;Ortsteil;Telefon;E-Mail;Geb.Datum;Kategorie;" +
+  "Beginn der Mitgliedschaft;Ende der Mitgliedschaft;IBAN;Spende";
 
 const ENCODINGS = [
   { value: "cp1252", label: "Windows-1252 (WISO MeinVerein)" },
@@ -50,6 +65,7 @@ const parseTarget = (v: string): ArtTarget | undefined => {
 export function ImportListPage() {
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
+  const [profile, setProfile] = useState(PROFILE_WISO);
   const [encoding, setEncoding] = useState("cp1252");
   const [dateProfile, setDateProfile] = useState("de");
   const batches = useQuery({
@@ -61,6 +77,7 @@ export function ImportListPage() {
     fd.append("file", file!);
     fd.append("encoding", encoding);
     fd.append("date_profile", dateProfile);
+    fd.append("profile", profile);
     return api.post<ImportBatch>("/member-imports", fd);
   }, [["member-imports"]]);
 
@@ -77,10 +94,10 @@ export function ImportListPage() {
           <p className="small">
             <Link to="/mitglieder">Mitglieder und Kontakte</Link>
           </p>
-          <h1>WISO-Import</h1>
+          <h1>Import</h1>
           <p className="muted">
-            Profil „WISO MeinVerein Desktop – Mitgliederstammdaten“. Nach dem Hochladen erstellt die Anwendung
-            einen rein lesenden Probelauf; übernommen wird erst nach Ihrer Bestätigung.
+            Mitglieder aus WISO MeinVerein oder aus einer Mitgliederliste (CSV) übernehmen. Nach dem Hochladen
+            erstellt die Anwendung einen rein lesenden Probelauf; übernommen wird erst nach Ihrer Bestätigung.
           </p>
         </div>
       </div>
@@ -91,6 +108,22 @@ export function ImportListPage() {
           „backup.sh“). Für Tests nur künstliche Dateien verwenden.
         </Alert>
         <ErrorAlert error={upload.error} />
+        <SelectField
+          label="Importformat"
+          value={profile}
+          onChange={(v) => {
+            setProfile(v);
+            setEncoding(v === PROFILE_LIST ? "utf-8" : "cp1252");
+          }}
+          options={PROFILES}
+        />
+        {profile === PROFILE_LIST && (
+          <p className="muted small">
+            Erwartet wird eine Kopfzeile mit Semikolon (Reihenfolge beliebig, nur „Name“ ist Pflicht):{" "}
+            <span className="mono">{LIST_HEADER}</span>. Datum als TT.MM.JJJJ, Spende z. B. „12,50“. Die IBAN
+            wird geprüft und nur verschlüsselt gespeichert.
+          </p>
+        )}
         <div className="grid-3">
           <div className="field">
             <label htmlFor="import-file">CSV-Datei</label>
@@ -107,14 +140,20 @@ export function ImportListPage() {
             value={encoding}
             onChange={setEncoding}
             options={ENCODINGS}
-            hint="WISO MeinVerein exportiert in Windows-1252. Bei falscher Wahl bricht das Lesen mit Zeilenangabe ab."
+            hint={
+              profile === PROFILE_LIST
+                ? "Excel „CSV UTF-8“ wird automatisch erkannt; für „CSV (Trennzeichen-getrennt)“ Windows-1252 wählen."
+                : "WISO MeinVerein exportiert in Windows-1252. Bei falscher Wahl bricht das Lesen mit Zeilenangabe ab."
+            }
           />
-          <SelectField
-            label="Datumsformat"
-            value={dateProfile}
-            onChange={setDateProfile}
-            options={DATE_PROFILES}
-          />
+          {profile === PROFILE_WISO && (
+            <SelectField
+              label="Datumsformat"
+              value={dateProfile}
+              onChange={setDateProfile}
+              options={DATE_PROFILES}
+            />
+          )}
         </div>
         <button className="btn primary" type="submit" disabled={!file || upload.isPending}>
           {upload.isPending ? "Wird geprüft …" : "Hochladen und prüfen"}
@@ -132,6 +171,7 @@ export function ImportListPage() {
               <thead>
                 <tr>
                   <th>Datei</th>
+                  <th>Format</th>
                   <th>Hochgeladen</th>
                   <th>Status</th>
                   <th>Ergebnis</th>
@@ -143,6 +183,7 @@ export function ImportListPage() {
                     <td>
                       <Link to={`/mitglieder/import/${b.id}`}>{b.file_name}</Link>
                     </td>
+                    <td className="small">{b.profile_name}</td>
                     <td>
                       {formatDateTime(b.created_at)}
                       {b.created_by ? ` · ${b.created_by}` : ""}
@@ -159,7 +200,7 @@ export function ImportListPage() {
                 ))}
                 {batches.data?.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="muted">
+                    <td colSpan={5} className="muted">
                       Noch keine Importe.
                     </td>
                   </tr>
@@ -187,7 +228,14 @@ interface Settings {
   mode: string;
   confirmNumbers: boolean;
   mapping: Record<string, ArtTarget>;
+  options: ListImportOptions;
 }
+
+const listOptions = (o: Partial<ListImportOptions>): ListImportOptions => ({
+  category_mapping: o.category_mapping ?? {},
+  contribution_type_id: o.contribution_type_id ?? null,
+  next_invoice_date: o.next_invoice_date ?? null,
+});
 
 /** Assistent für einen Import: Einstellungen, Probelauf, Übernahme, Bericht. */
 export function ImportBatchPage() {
@@ -224,6 +272,7 @@ export function ImportBatchPage() {
         mode: s.mode,
         confirm_number_matches: s.confirmNumbers,
         art_mapping: s.mapping,
+        options: s.options,
       }),
     [["member-imports"]],
   );
@@ -248,9 +297,16 @@ export function ImportBatchPage() {
   if (batch.error || !batch.data) return <ErrorAlert error={batch.error} />;
   const b = batch.data;
   const open = b.status === "analyzed";
-  const saved: Settings = { mode: b.mode, confirmNumbers: b.confirm_number_matches, mapping: b.art_mapping };
+  const isList = b.profile === PROFILE_LIST;
+  const saved: Settings = {
+    mode: b.mode,
+    confirmNumbers: b.confirm_number_matches,
+    mapping: b.art_mapping,
+    options: listOptions(b.options),
+  };
   const settings = draft ?? saved;
   const { mode, confirmNumbers, mapping } = settings;
+  const setOptions = (v: ListImportOptions) => setDraft({ ...settings, options: v });
   const setMode = (v: string) => setDraft({ ...settings, mode: v });
   const setConfirmNumbers = (v: boolean) => setDraft({ ...settings, confirmNumbers: v });
   const setMapping = (v: Record<string, ArtTarget>) => setDraft({ ...settings, mapping: v });
@@ -276,15 +332,15 @@ export function ImportBatchPage() {
       <div className="page-head">
         <div>
           <p className="small">
-            <Link to="/mitglieder/import">WISO-Import</Link>
+            <Link to="/mitglieder/import">Import</Link>
           </p>
           <h1>{b.file_name}</h1>
           <p className="muted small">
             {b.profile_name} · {formatBytes(b.file_size)} ·{" "}
             {ENCODINGS.find((e) => e.value === b.encoding)?.label}
-            {b.had_bom ? " mit BOM" : ""} · Zeilenende {b.line_ending} · Datum{" "}
-            {DATE_PROFILES.find((d) => d.value === b.date_profile)?.label} · SHA-256{" "}
-            <span className="mono">{b.file_sha256.slice(0, 16)}…</span>
+            {b.had_bom ? " mit BOM" : ""} · Zeilenende {b.line_ending}
+            {isList ? "" : ` · Datum ${DATE_PROFILES.find((d) => d.value === b.date_profile)?.label}`} ·
+            SHA-256 <span className="mono">{b.file_sha256.slice(0, 16)}…</span>
           </p>
         </div>
         <span className={`badge ${BATCH_STATUS[b.status].kind}`}>{BATCH_STATUS[b.status].label}</span>
@@ -332,35 +388,45 @@ export function ImportBatchPage() {
         <div className="card">
           <h2 className="h4">Einstellungen für den Probelauf</h2>
           <ErrorAlert error={analyze.error} />
-          <h3 className="h4">Zuordnung der ART-Werte</h3>
-          <p className="muted small">
-            Die Bedeutung von ART ist je Verein unterschiedlich. Jeder vorkommende Wert muss einmal zugeordnet
-            werden; der Originalwert bleibt am Eintrag erhalten.
-          </p>
-          <div className="grid-2">
-            {Object.entries(b.art_values).map(([art, n]) => (
-              <SelectField
-                key={art}
-                label={`ART „${art || "(leer)"}“ – ${n} ${n === 1 ? "Zeile" : "Zeilen"}`}
-                value={targetValue(mapping[art])}
-                options={TARGETS}
-                onChange={(v) => {
-                  const next = { ...mapping };
-                  const t = parseTarget(v);
-                  if (t) next[art] = t;
-                  else delete next[art];
-                  setMapping(next);
-                }}
-              />
-            ))}
-          </div>
+          {isList ? (
+            <ListSettings categories={b.art_values} options={settings.options} onChange={setOptions} />
+          ) : (
+            <>
+              <h3 className="h4">Zuordnung der ART-Werte</h3>
+              <p className="muted small">
+                Die Bedeutung von ART ist je Verein unterschiedlich. Jeder vorkommende Wert muss einmal
+                zugeordnet werden; der Originalwert bleibt am Eintrag erhalten.
+              </p>
+              <div className="grid-2">
+                {Object.entries(b.art_values).map(([art, n]) => (
+                  <SelectField
+                    key={art}
+                    label={`ART „${art || "(leer)"}“ – ${n} ${n === 1 ? "Zeile" : "Zeilen"}`}
+                    value={targetValue(mapping[art])}
+                    options={TARGETS}
+                    onChange={(v) => {
+                      const next = { ...mapping };
+                      const t = parseTarget(v);
+                      if (t) next[art] = t;
+                      else delete next[art];
+                      setMapping(next);
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
           <div className="grid-2">
             <SelectField
               label="Bereits vorhandene Einträge mit Abweichungen"
               value={mode}
               onChange={setMode}
               options={MODES}
-              hint="Vorhanden heißt: gleiche Quelle und gleicher DBINDEX, oder bestätigte gleiche Nummer."
+              hint={
+                isList
+                  ? "Vorhanden heißt: bei einem früheren Import dieser Liste mit derselben Mitgliedsnummer angelegt, oder bestätigte gleiche Nummer."
+                  : "Vorhanden heißt: gleiche Quelle und gleicher DBINDEX, oder bestätigte gleiche Nummer."
+              }
             />
           </div>
           <label className="check">
@@ -370,8 +436,9 @@ export function ImportBatchPage() {
               onChange={(e) => setConfirmNumbers(e.target.checked)}
             />
             <span>
-              Zeilen ohne DBINDEX-Treffer über eine bereits vergebene Nummer zuordnen (nur nach Prüfung der
-              betroffenen Zeilen)
+              {isList
+                ? "Zeilen über eine bereits vergebene Mitgliedsnummer einem vorhandenen Eintrag zuordnen (z. B. aus dem WISO-Import; nur nach Prüfung der betroffenen Zeilen)"
+                : "Zeilen ohne DBINDEX-Treffer über eine bereits vergebene Nummer zuordnen (nur nach Prüfung der betroffenen Zeilen)"}
             </span>
           </label>
           <p className="muted small">
@@ -408,6 +475,12 @@ export function ImportBatchPage() {
               Die Einstellungen wurden geändert. Bitte zuerst den Probelauf aktualisieren.
             </Alert>
           )}
+          {b.missing_permissions.length > 0 && (
+            <Alert kind="warn">
+              Für die Übernahme fehlt Ihnen das Recht {b.missing_permissions.join(", ")}. Bitten Sie eine
+              berechtigte Person um die Übernahme oder passen Sie die Einstellungen an.
+            </Alert>
+          )}
           <p className="muted">
             Die Übernahme erfolgt in einem Schritt: entweder alle neuen und zu aktualisierenden Zeilen oder
             keine. Hat sich der Datenbestand seit dem Probelauf geändert, wird sie abgelehnt und der Probelauf
@@ -417,7 +490,7 @@ export function ImportBatchPage() {
             <button
               className="btn primary"
               type="button"
-              disabled={dirty || changing === 0 || apply.isPending}
+              disabled={dirty || changing === 0 || apply.isPending || b.missing_permissions.length > 0}
               onClick={runApply}
             >
               {changing} Einträge übernehmen
@@ -475,7 +548,7 @@ export function ImportBatchPage() {
               <thead>
                 <tr>
                   <th>Zeile</th>
-                  <th>DBINDEX</th>
+                  {!isList && <th>DBINDEX</th>}
                   <th>Nummer</th>
                   <th>Name</th>
                   <th>Ergebnis</th>
@@ -486,15 +559,13 @@ export function ImportBatchPage() {
                 {rows.data?.items.map((r) => (
                   <tr key={r.line}>
                     <td className="num">{r.line}</td>
-                    <td>{r.external_id ?? ""}</td>
-                    <td>{r.values.NUMMER ?? ""}</td>
+                    {!isList && <td>{r.external_id ?? ""}</td>}
+                    <td>{(isList ? r.values.Mitgliedsnummer : r.values.NUMMER) ?? ""}</td>
                     <td>
                       {r.contact_id && b.status === "applied" ? (
-                        <Link to={`/mitglieder/${r.contact_id}`}>
-                          {[r.values.NACHNAMEFIRMA, r.values.VORNAME].filter(Boolean).join(", ")}
-                        </Link>
+                        <Link to={`/mitglieder/${r.contact_id}`}>{rowName(r, isList)}</Link>
                       ) : (
-                        [r.values.NACHNAMEFIRMA, r.values.VORNAME].filter(Boolean).join(", ")
+                        rowName(r, isList)
                       )}
                     </td>
                     <td>
@@ -515,7 +586,7 @@ export function ImportBatchPage() {
                 ))}
                 {rows.data?.items.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="muted">
+                    <td colSpan={isList ? 5 : 6} className="muted">
                       Keine Zeilen.
                     </td>
                   </tr>
@@ -564,6 +635,103 @@ export function ImportBatchPage() {
           >
             Originaldatei löschen
           </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+const rowName = (r: ImportRow, isList: boolean) =>
+  (isList ? [r.values.Name, r.values.Vorname] : [r.values.NACHNAMEFIRMA, r.values.VORNAME])
+    .filter(Boolean)
+    .join(", ");
+
+const categoryValue = (t?: CategoryTarget) =>
+  !t ? "" : t.action === "function" ? `function:${t.function_id}` : t.action;
+const parseCategory = (v: string): CategoryTarget | undefined =>
+  v.startsWith("function:")
+    ? { action: "function", function_id: v.slice("function:".length) }
+    : v === "create" || v === "ignore"
+      ? { action: v }
+      : undefined;
+
+/** Einstellungen für die Mitgliederliste: Kategorien → Funktionen, Tarif und erste Rechnung (0.3.7). */
+function ListSettings({
+  categories,
+  options,
+  onChange,
+}: {
+  categories: Record<string, number>;
+  options: ListImportOptions;
+  onChange: (o: ListImportOptions) => void;
+}) {
+  const { can } = useAuth();
+  const functions = useMemberFunctions(false);
+  const canPool = can("contributions.read");
+  const types = useContributionTypes(canPool);
+  const names = Object.keys(categories);
+  return (
+    <>
+      <h3 className="h4">Kategorie → Funktion im Verein</h3>
+      {names.length === 0 ? (
+        <p className="muted small">Die Datei enthält keine Kategorien.</p>
+      ) : (
+        <>
+          <p className="muted small">
+            Jeder Wert der Spalte „Kategorie“ wird einer Funktion zugeordnet, neu als Funktion angelegt oder
+            ignoriert. Mehrere Funktionen in einer Zelle trennen Sie durch Komma. Vorhandene Funktionen eines
+            Mitglieds bleiben unberührt.
+          </p>
+          <div className="grid-2">
+            {names.map((name) => (
+              <SelectField
+                key={name}
+                label={`Kategorie „${name}“ – ${categories[name]} ${categories[name] === 1 ? "Zeile" : "Zeilen"}`}
+                value={categoryValue(options.category_mapping[name])}
+                onChange={(v) => {
+                  const next = { ...options.category_mapping };
+                  const t = parseCategory(v);
+                  if (t) next[name] = t;
+                  else delete next[name];
+                  onChange({ ...options, category_mapping: next });
+                }}
+                options={[
+                  { value: "", label: "– bitte zuordnen –" },
+                  { value: "create", label: `Neue Funktion „${name}“ anlegen` },
+                  ...(functions.data ?? []).map((f) => ({ value: `function:${f.id}`, label: f.name })),
+                  { value: "ignore", label: "Nicht übernehmen" },
+                ]}
+              />
+            ))}
+          </div>
+        </>
+      )}
+      <h3 className="h4">Beitrag und Spende</h3>
+      <p className="muted small">
+        Neue Mitglieder ohne Beitragszuordnung erhalten den gewählten Eintrag aus dem Pool; die Spalte
+        „Spende“ wird zum zzgl. Betrag. Bestehende Zuordnungen werden nicht geändert, beendete
+        Mitgliedschaften erhalten keine Zuordnung. Ohne Auswahl entsteht keine Zuordnung.
+      </p>
+      {!canPool ? (
+        <Alert kind="info">Für die Wahl des Tarifs ist das Recht „Beiträge ansehen“ nötig.</Alert>
+      ) : (
+        <div className="grid-2">
+          <SelectField
+            label="Eintrag aus dem Pool (Tarif)"
+            value={options.contribution_type_id ?? ""}
+            onChange={(v) => onChange({ ...options, contribution_type_id: v || null })}
+            options={[
+              { value: "", label: "– keine Beitragszuordnung –" },
+              ...(types.data ?? []).filter((t) => t.active).map((t) => ({ value: t.id, label: t.name })),
+            ]}
+          />
+          <Field
+            label="Datum der ersten Rechnung"
+            type="date"
+            hint="Leer: ab Beginn der Mitgliedschaft. Ein Stichtag in den Abrechnungseinstellungen gilt zusätzlich."
+            value={options.next_invoice_date ?? ""}
+            onChange={(e) => onChange({ ...options, next_invoice_date: e.target.value || null })}
+          />
         </div>
       )}
     </>
