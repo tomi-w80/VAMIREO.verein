@@ -16,6 +16,8 @@ import { BillingPage } from "./pages/contributions/BillingPage";
 import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
 import { PrintListPage } from "./pages/contributions/PrintListPage";
 import { RevenuesPage } from "./pages/contributions/RevenuesPage";
+import { AccountTransactionsPage, AccountsPage } from "./pages/finance/AccountsPage";
+import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
@@ -157,6 +159,30 @@ export function App() {
           element={
             <Guard perm="billing.settings">
               <BillingSettingsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/konten"
+          element={
+            <Guard perm="finance.read">
+              <AccountsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/konten/:id"
+          element={
+            <Guard perm="finance.read">
+              <AccountTransactionsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/offene-posten"
+          element={
+            <Guard perm="receivables.read|receivables.manage">
+              <ReceivablesPage />
             </Guard>
           }
         />

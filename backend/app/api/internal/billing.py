@@ -29,7 +29,7 @@ from app.domain.contributions import MAX_BACKLOG
 from app.models import Contact, EInvoiceDocument, Invoice, InvoiceCancellation, InvoiceDelivery, RenderedDocument
 from app.services import billing as svc
 from app.services import delivery as dlv
-from app.services import document_pdf, documents, einvoice, revenues
+from app.services import document_pdf, documents, einvoice, finance, revenues
 from app.services import members as members_svc
 from app.workers.trigger import DELIVERIES, MAIL, trigger
 
@@ -265,6 +265,10 @@ class InvoiceOut(BaseModel):
     buyer_reference: str | None = None
     einvoice_email: str | None = None
     einvoices: list[EInvoiceOut] = []
+    # Zahlungsstatus (0.4.0): nur bei festgeschriebenen Rechnungen (open, partial, paid); sonst None
+    payment_status: str | None = None
+    open_amount: Decimal | None = None
+    overdue: bool = False
     version: int
 
 
@@ -289,6 +293,7 @@ def _out(
     *,
     blocked: bool = False,
     deliveries: list[tuple[InvoiceDelivery, str]] | None = None,
+    payments: finance.Receivable | None = None,
 ) -> InvoiceOut:
     deliveries = deliveries or []
     invoice_tried = any(d.kind == "invoice" and d.status not in dlv.NOT_COUNTING for d, _ in deliveries)
@@ -297,6 +302,7 @@ def _out(
     unsent = (inv.status == "finalized" and not invoice_tried) or (
         inv.status == "cancelled" and invoice_sent and not storno_tried
     )
+    paid = finance.payment_status(inv, payments) if payments is not None and inv.status == "finalized" else None
     return InvoiceOut(
         id=inv.id,
         member_contribution_id=inv.member_contribution_id,
@@ -361,6 +367,9 @@ def _out(
         einvoice_format=inv.einvoice_format,
         buyer_reference=inv.buyer_reference,
         einvoice_email=inv.einvoice_email,
+        payment_status=paid[0] if paid else None,
+        open_amount=paid[1] if paid else None,
+        overdue=paid[2] if paid else False,
         version=inv.version,
     )
 
@@ -397,6 +406,7 @@ def _with_names(db: Session, principal: Principal, inv: Invoice) -> InvoiceOut:
         cancellation,
         blocked=_blocked(db, principal, inv, four_eyes),
         deliveries=dlv.deliveries_for(db, [inv.id]).get(inv.id),
+        payments=finance.receivable_sums(db, [inv.id])[inv.id],
     )
     docs = db.execute(
         select(EInvoiceDocument).where(EInvoiceDocument.invoice_id == inv.id).order_by(EInvoiceDocument.created_at)
@@ -457,9 +467,18 @@ def list_invoices(
     rows = db.execute(stmt.order_by(*order).limit(page_size).offset((page - 1) * page_size)).all()
     four_eyes = svc.get_settings(db).four_eyes
     sent = dlv.deliveries_for(db, [row[0].id for row in rows])
+    paid = finance.receivable_sums(db, [row[0].id for row in rows])
     return InvoicePage(
         items=[
-            _out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes), deliveries=sent.get(inv.id))
+            _out(
+                inv,
+                m,
+                r,
+                c,
+                blocked=_blocked(db, principal, inv, four_eyes),
+                deliveries=sent.get(inv.id),
+                payments=paid.get(inv.id),
+            )
             for inv, m, r, c in rows
         ],
         total_count=count,
@@ -482,8 +501,17 @@ def member_invoices(
     ).all()
     four_eyes = svc.get_settings(db).four_eyes
     sent = dlv.deliveries_for(db, [row[0].id for row in rows])
+    paid = finance.receivable_sums(db, [row[0].id for row in rows])
     return [
-        _out(inv, m, r, c, blocked=_blocked(db, principal, inv, four_eyes), deliveries=sent.get(inv.id))
+        _out(
+            inv,
+            m,
+            r,
+            c,
+            blocked=_blocked(db, principal, inv, four_eyes),
+            deliveries=sent.get(inv.id),
+            payments=paid.get(inv.id),
+        )
         for inv, m, r, c in rows
     ]
 

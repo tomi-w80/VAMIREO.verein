@@ -188,6 +188,10 @@ export interface Invoice {
   deliveries: Delivery[];
   /** Rechnung bzw. Storno ist noch zu versenden */
   unsent: boolean;
+  /** Zahlungsstand (0.4.0), nur bei festgeschriebenen Rechnungen */
+  payment_status: "open" | "partial" | "paid" | null;
+  open_amount: string | null;
+  overdue: boolean;
   /** Rechnungen über Erlöse (0.3.5): base_amount = Summe netto */
   tax_total: string;
   tax_groups: TaxGroup[];

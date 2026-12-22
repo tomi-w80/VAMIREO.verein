@@ -21,6 +21,7 @@ import {
 } from "../../api/billing";
 import { api } from "../../api/client";
 import { formatEuro } from "../../api/contributions";
+import { paymentBadge, paymentLabel } from "../../api/finance";
 import { useAction } from "../../api/hooks";
 import { rateLabel } from "../../api/revenues";
 import { useAuth } from "../../auth/AuthContext";
@@ -487,6 +488,7 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
                     {inv.discard_reason && <div className="small">Grund: {inv.discard_reason}</div>}
                     <CancellationNote inv={inv} />
                     <DeliveryNote inv={inv} meta={meta} />
+                    <PaymentNote inv={inv} />
                   </td>
                   <td className="actions">
                     <InvoiceButtons
@@ -544,6 +546,19 @@ function InvoiceList({ meta }: { meta: BillingMeta }) {
       {sending && <SendDialog target={sending} meta={meta} onClose={() => setSending(null)} />}
       {actions.confirmElement}
     </section>
+  );
+}
+
+/** Zahlungsstand festgeschriebener Rechnungen (0.4.0); Details unter Finanzen → Offene Posten. */
+export function PaymentNote({ inv }: { inv: Invoice }) {
+  if (!inv.payment_status) return null;
+  return (
+    <div className="small">
+      <span className={`badge ${paymentBadge(inv.payment_status, inv.overdue)}`}>
+        {paymentLabel(inv.payment_status, inv.overdue)}
+      </span>
+      {inv.payment_status === "partial" && <> offen {formatEuro(inv.open_amount)}</>}
+    </div>
   );
 }
 

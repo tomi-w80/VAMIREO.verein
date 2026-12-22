@@ -65,6 +65,21 @@ export const WORK_NAV: NavEntry[] = [
       { to: "/abrechnung/einstellungen", label: "Abrechnungseinstellungen", perm: "billing.settings" },
     ],
   },
+  {
+    // 0.4.0: Konten, Kassenbuch und offene Posten; Bankimport, SEPA und Abruf folgen mit 0.4.1 bis 0.4.4
+    id: "finanzen",
+    label: "Finanzen",
+    icon: "wallet",
+    items: [
+      {
+        to: "/finanzen/konten",
+        label: "Konten und Kassen",
+        perm: "finance.read",
+        match: (p) => p.startsWith("/finanzen/konten/"),
+      },
+      { to: "/finanzen/offene-posten", label: "Offene Posten", perm: "receivables.read|receivables.manage" },
+    ],
+  },
 ];
 
 /**

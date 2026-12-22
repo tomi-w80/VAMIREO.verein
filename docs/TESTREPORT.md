@@ -3,6 +3,30 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.4.0 – 22.12.2026
+
+**Anlass:** Vereinskonten, Kassenbuch und offene Posten mit Zahlungszuordnung (Phase 0.4.0, Festlegungen K-1 bis K-8).
+Testdaten ausschließlich erfunden (Beispiel-IBAN aus Bankdokumentationen). **Keine Verbindung zu einer Bank**,
+keine Simulation nötig: In 0.4.0 entstehen Umsätze nur als Kassenbuchungen.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 459 bestanden (lokal) |
+| Davon neu (`test_finance.py`) | Rechte und Rolle, Konten, Kassenbuch mit Storno und Triggern, Zuordnung mit Teil- und Überzahlung und Storno-Sperre, Ausgleich ohne Umsatz mit Filtern und Altersstruktur, Leserolle |
+| Migration 0014 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (117 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 52 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 16 bestanden (neu: Finanzen) |
+| CI auf GitHub | wird nach dem Lauf nachgetragen |
+
+**Nicht geprüft:** Zuordnen und Ausgleichen **im Browser** – im Browser-Testablauf gibt es zu diesem Zeitpunkt keine
+festgeschriebene, nicht stornierte Rechnung, und das eingeschaltete Vier-Augen-Prinzip verhindert die eigene Freigabe;
+abgedeckt durch die Backend-Tests. Gleichzeitige Zuordnungen werden durch Zeilensperren verhindert; einen eigenen
+Paralleltest dafür gibt es noch nicht.
+
+**Rückmeldung des Vereins zu 0.3.9** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.3.9` am
+22.12.2026 ohne Fehler durchgelaufen.
+
 ## Version 0.3.9 – 22.12.2026
 
 **Anlass:** ZUGFeRD als Voreinstellung für Rechnungen über Erlöse (OE-22). Testdaten ausschließlich erfunden.

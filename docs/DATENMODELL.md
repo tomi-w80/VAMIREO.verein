@@ -196,6 +196,22 @@ Bei Rechnungen über Erlöse bedeutet `period_start`/`period_end` Leistungsdatum
 | `invoices`: `einvoice_format`, `buyer_reference`, `einvoice_email` | Kopie der Vorgabe in die Rechnung, im Entwurf änderbar | Check `einvoice_revenue_only`: nur bei Dokumenttyp „Rechnung“; nach der Festschreibung durch den Trigger `invoices_protect_finalized` gesperrt |
 | `einvoice_documents` | Rechnung, Art (`invoice` = Rechnung, `cancellation` = Gutschrift zum Storno), Format, Nummer, XML, SHA-256, Prüfbericht der KoSIT, Name und Version des Prüfwerkzeugs, Zeitpunkt, Person | je Rechnung und Art eindeutig; Rechnung `RESTRICT`; **Trigger `einvoice_documents_immutable`:** weder änderbar noch löschbar |
 
+## 3e. Konten, Kassenbuch und offene Posten (umgesetzt in 0.4.0, Migration 0014)
+
+Konzept und Festlegungen K-1 bis K-8: `KONZEPT_PHASE_0.4.md`. Statt der geplanten Tabellen `bank_accounts` und
+`bank_transactions` heißen die Tabellen `finance_accounts` und `account_transactions`, weil sie auch die Kasse abbilden.
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `finance_accounts` | Art (`bank`, `cash`), Bezeichnung, IBAN, BIC, Bank, Kontoinhaber, Währung, Anfangssaldo, Anfangsdatum, aktiv, Notiz, Version | Währung nur EUR (K-8); IBAN genau bei Bankkonten, per Prüfziffer geprüft, eindeutig; Bezeichnung eindeutig (ohne Groß-/Kleinschreibung); Art nach der ersten Buchung fest |
+| `account_transactions` | Konto, Buchungs- und Wertstellungsdatum, Betrag mit Vorzeichen (≠ 0), Gegenseite, Verwendungszweck, Quelle (0.4.0 nur `manual`), Bezug auf die stornierte Buchung mit Grund | **Trigger `account_transactions_immutable`:** weder änderbar noch löschbar (nur `created_by` darf beim Löschen eines Benutzers leer werden); höchstens ein Storno je Buchung (eindeutiger Index) |
+| `payment_allocations` | Umsatz, Rechnung, Betrag (> 0), Notiz, angelegt; gelöst am/von/Grund | Summe je Umsatz ≤ Betrag des Umsatzes, Summe je Rechnung (mit Ausgleichen) ≤ Rechnungsbetrag, geprüft unter Zeilensperre; **Trigger `payment_allocations_protect`:** nur einmal lösbar, nicht löschbar |
+| `receivable_settlements` | Rechnung, Art (`external_payment`, `waiver`, `write_off`), Betrag, Datum, Begründung; zurückgenommen am/von/Grund | **Trigger `receivable_settlements_protect`:** nur einmal zurücknehmbar, nicht löschbar |
+
+Der Zahlungsstatus einer festgeschriebenen Rechnung wird nicht gespeichert, sondern aus den aktiven Zuordnungen und
+Ausgleichen berechnet (offen, teilweise bezahlt, ausgeglichen; überfällig nach Fälligkeitsdatum). Eine Rechnung mit
+aktiven Zuordnungen oder Ausgleichen lässt sich nicht stornieren (K-5).
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
@@ -228,7 +244,7 @@ erDiagram
 |---|---|---|---|
 | Beiträge | umgesetzt in 0.3.0, siehe §3a (Pool statt Tarifversionen) | – | 0.3.0 |
 | Abrechnung | `invoices` (Entwürfe umgesetzt in 0.3.1, Festschreibung und Storno in 0.3.3, §3b), `number_counters`, `invoice_cancellations`, `letterheads`, `rendered_documents` (0.3.3), `invoice_lines` (0.3.5) | Eindeutigkeit (Zuordnung, Periode); Nummernvergabe unter Sperre; festgeschriebene Rechnungen unveränderlich, Korrektur per Storno | 0.3 |
-| Bank und SEPA | `bank_accounts` (inkl. Kasse als Kontotyp), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts`, `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
+| Bank und SEPA | `finance_accounts` (inkl. Kasse als Kontotyp; umgesetzt in 0.4.0, §3e), `banking_connections` (je Person, ohne PIN), `bank_sync_runs`, `bank_transactions` (unverändert, Quelle, Hash), `member_bank_accounts` (0.3.7), `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `payment_allocations` (n:m Forderung ↔ Umsatz; umgesetzt in 0.4.0 mit `account_transactions` und `receivable_settlements`) | Bankreferenz je Konto eindeutig; Vormerkungen getrennt; Stapel nie blind wiederholen | 0.4 |
 | Buchung und Klassifikation | `categories`, `cost_revenue_types`, `purposes`, `funding_projects`, `bookings`, `booking_splits` (Betrag, Klassifikation, Projekt), `period_locks` | Summe der Teilbeträge = Originalbetrag (Prüfung vor Festschreibung); gültige Kombination Kategorie → Art → Verwendung serverseitig | 0.5 |
 | Dokumente | `documents` (Original, Hash, MIME, Größe, Virenstatus), `document_links` (an Buchung, Teilbuchung, Rechnung, Mitglied), `bank_statements`, `statement_transactions` | ein Original, mehrere Verknüpfungen; gebundene Originale nicht löschbar | 0.5 |
 | Portal | `portal_identities` (getrennt von `users`), `membership_applications`, `contribution_change_requests` | keine Verbindung zu internen Konten oder Sys | 0.6 |

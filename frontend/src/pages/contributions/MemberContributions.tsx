@@ -29,6 +29,7 @@ import {
   DiscardDialog,
   INVALIDATE,
   InvoiceButtons,
+  PaymentNote,
   InvoiceNumber,
   InvoiceSubject,
   useBillingMeta,
@@ -257,6 +258,7 @@ export function MemberInvoices({ contactId }: { contactId: string }) {
                   {inv.discard_reason && <div className="small">Grund: {inv.discard_reason}</div>}
                   <CancellationNote inv={inv} />
                   <DeliveryNote inv={inv} meta={m} />
+                  <PaymentNote inv={inv} />
                 </td>
                 <td className="actions">
                   <InvoiceButtons

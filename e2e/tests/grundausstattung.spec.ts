@@ -800,3 +800,75 @@ test("Mitgliederliste (CSV): Import mit Funktionen und IBAN, Reiter Funktionen u
   await expect(page.getByRole("status").filter({ hasText: /Eintr/ })).toHaveText(/^1 Eintrag\b/);
   expect(problems).toEqual([]);
 });
+
+test("Finanzen: Rolle zuweisen, Kasse anlegen, Kassenbuch mit Storno, offene Posten (0.4.0, K-1, K-2)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  // Rolle „Finanzen“ entsteht beim Update automatisch, wird aber nicht automatisch vergeben
+  await loginWithCode(page);
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("link", { name: /Mitgliedertest/ }).click();
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rolle zuweisen" });
+  await dialog.getByLabel("Rolle").selectOption({ label: "Finanzen" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Finanzen, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Finanzen", exact: true })).toBeVisible();
+  // Die Administration selbst sieht keine Finanzen (Regel 5)
+  await expect(page.getByRole("link", { name: "Konten und Kassen" })).toHaveCount(0);
+  await page.context().clearCookies();
+
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Konten und Kassen" }).click();
+  await expect(page.getByText("Noch keine Konten angelegt.")).toBeVisible();
+  await page.getByRole("button", { name: "Neues Konto" }).click();
+  const acc = page.getByRole("dialog", { name: "Neues Konto" });
+  await acc.getByLabel("Art").selectOption({ label: "Bankkonto" });
+  await acc.getByLabel("Bezeichnung", { exact: true }).fill("Girokonto Test");
+  await acc.getByLabel("IBAN").fill("DE00 1234");
+  await acc.getByRole("button", { name: "Speichern" }).click();
+  await expect(acc.getByText("Keine gültige IBAN (Prüfziffer)")).toBeVisible();
+  await acc.getByLabel("Art").selectOption({ label: "Kasse" });
+  await acc.getByLabel("Bezeichnung", { exact: true }).fill("Barkasse Test");
+  await acc.getByLabel("Anfangssaldo in €").fill("50,00");
+  await axe(page, "Neues Konto");
+  await acc.getByRole("button", { name: "Speichern" }).click();
+  await expect(acc).toBeHidden();
+  const row = page.getByRole("row", { name: /Barkasse Test/ });
+  await expect(row).toContainText("50,00");
+  await axe(page, "Konten und Kassen");
+
+  await row.getByRole("link", { name: "Kassenbuch" }).click();
+  await expect(page.getByRole("heading", { name: "Kassenbuch: Barkasse Test" })).toBeVisible();
+  const book = async (direction: string, amount: string, purpose: string) => {
+    await page.getByRole("button", { name: "Buchung erfassen" }).click();
+    const entry = page.getByRole("dialog", { name: "Buchung im Kassenbuch „Barkasse Test“" });
+    await entry.getByLabel("Art").selectOption({ label: direction });
+    await entry.getByLabel("Betrag in €").fill(amount);
+    await entry.getByLabel("Verwendungszweck").fill(purpose);
+    await entry.getByRole("button", { name: "Buchen" }).click();
+    await expect(entry).toBeHidden();
+  };
+  await book("Einnahme", "40,00", "Beitrag bar, fiktiv");
+  await book("Ausgabe", "12,50", "Briefmarken, fiktiv");
+  await expect(page.getByText("Kontostand 77,50", { exact: false })).toBeVisible();
+  await axe(page, "Kassenbuch");
+  await page.getByRole("row", { name: /Briefmarken/ }).getByRole("button", { name: "Stornieren" }).click();
+  const rev = page.getByRole("dialog", { name: "Buchung stornieren" });
+  await rev.getByLabel("Grund").fill("Falscher Betrag, E2E-Test");
+  await axe(page, "Buchung stornieren");
+  await rev.getByRole("button", { name: "Stornieren" }).click();
+  await expect(rev).toBeHidden();
+  await expect(page.getByText("Kontostand 90,00", { exact: false })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Storno: Briefmarken/ })).toContainText("Falscher Betrag");
+
+  await work.getByRole("link", { name: "Offene Posten" }).click();
+  await expect(page.getByRole("heading", { name: "Offene Posten" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Altersstruktur der offenen Beträge" })).toBeVisible();
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await axe(page, "Offene Posten");
+  expect(problems).toEqual([]);
+});

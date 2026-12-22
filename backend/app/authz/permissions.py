@@ -24,6 +24,7 @@ _SYS = "system"
 _MEMBERS = "Mitglieder"
 _CONTRIB = "Beiträge"
 _BILLING = "Abrechnung"
+_FINANCE = "Finanzen"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
 # sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
 # 0.3.3: Festschreibung und Storno.
@@ -94,6 +95,24 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Benutzer anlegen, ändern, sperren, aus dem AD übernehmen, Zwei-Faktor zurücksetzen (schließt Ansehen ein)",
         _SYS,
     ),
+    _p(
+        "finance.read",
+        _FINANCE,
+        "Vereinskonten und Kassen, Kontostände, Umsätze und Kassenbuch ansehen (ab 0.4.0)",
+    ),
+    _p("finance.accounts.manage", _FINANCE, "Vereinskonten und Kassen anlegen, ändern und deaktivieren (ab 0.4.0)"),
+    _p("finance.cash.write", _FINANCE, "Kassenbuchungen erfassen und stornieren (ab 0.4.0)"),
+    _p(
+        "receivables.read",
+        _FINANCE,
+        "Offene Posten mit Zahlungsstatus, Zahlungszuordnungen und Ausgleichen ansehen (ab 0.4.0)",
+    ),
+    _p(
+        "receivables.manage",
+        _FINANCE,
+        "Zahlungen Rechnungen zuordnen und Zuordnungen lösen; Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, "
+        "Erlass, Ausbuchung) mit Begründung erfassen und zurücknehmen (ab 0.4.0)",
+    ),
     _p("system.roles.read", "System", "Rollen und Einzelrechte ansehen", _SYS),
     _p(
         "system.roles.manage",
@@ -157,7 +176,9 @@ OBJECT_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "object")
 # Rechte, deren Vergabe Zugriff auf Mitglieder-, Bank- oder Förderdaten eröffnet – Vergabe erfordert eine
 # Begründung.
 PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
-    p.key for p in CATALOG if p.key.startswith(("members.", "contributions.", "billing.", "invoices."))
+    p.key
+    for p in CATALOG
+    if p.key.startswith(("members.", "contributions.", "billing.", "invoices.", "finance.", "receivables."))
 )
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
 MFA_SENSITIVE_PREFIX = "system."
@@ -225,6 +246,13 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
                 "members.read",
             }
         ),
+    ),
+    RoleDef(
+        "finance",
+        "Finanzen",
+        "Vereinskonten und Kassen pflegen, Kassenbuch führen, offene Posten ansehen, Zahlungen zuordnen und "
+        "Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0).",
+        frozenset(_with_prefix("finance.") | _with_prefix("receivables.") | {"members.read"}),
     ),
 )
 
