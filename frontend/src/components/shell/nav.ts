@@ -35,8 +35,12 @@ export const WORK_NAV: NavEntry[] = [
         to: "/mitglieder",
         label: "Mitglieder und Kontakte",
         perm: "members.read",
-        match: (p) => p.startsWith("/mitglieder/") && !p.startsWith("/mitglieder/import"),
+        match: (p) =>
+          p.startsWith("/mitglieder/") &&
+          !p.startsWith("/mitglieder/import") &&
+          !p.startsWith("/mitglieder/funktionen"),
       },
+      { to: "/mitglieder/funktionen", label: "Funktionen", perm: "members.read" },
       {
         to: "/mitglieder/import",
         label: "WISO-Import",

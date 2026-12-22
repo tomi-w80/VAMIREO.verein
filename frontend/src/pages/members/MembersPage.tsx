@@ -18,6 +18,7 @@ import {
 } from "../../api/members";
 import { formatDate } from "../../components/format";
 import { Dialog, ErrorAlert, Loading, SelectField } from "../../components/ui";
+import { useMemberFunctions } from "./MemberDetails";
 
 const COLUMNS_KEY = "vamireo.verein.memberColumns";
 const SORTABLE: Partial<Record<ScreenColumn, string>> = {
@@ -67,6 +68,7 @@ function filterParams(sp: URLSearchParams): URLSearchParams {
     "entry_to",
     "active_on",
     "active_dates",
+    "function_id",
   ])
     for (const v of sp.getAll(key)) if (v) p.append(key, v);
   return p;
@@ -89,6 +91,7 @@ export function MembersPage() {
   listParams.set("page_size", String(PAGE_SIZE));
 
   const meta = useQuery({ queryKey: ["member-meta"], queryFn: () => api.get<MemberMeta>("/members/meta") });
+  const functions = useMemberFunctions();
   const list = useQuery({
     queryKey: ["members", listParams.toString()],
     queryFn: () => api.get<MemberList>(`/members?${listParams}`),
@@ -260,6 +263,21 @@ export function MembersPage() {
               value={sp.get("entry_to") ?? ""}
               onChange={(e) => update({ entry_to: e.target.value })}
             />
+          </div>
+          <div className="field">
+            <label htmlFor="m-function">Funktion (heute)</label>
+            <select
+              id="m-function"
+              value={sp.get("function_id") ?? ""}
+              onChange={(e) => update({ function_id: e.target.value })}
+            >
+              <option value="">–</option>
+              {(functions.data ?? []).map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.active ? f.name : `${f.name} (deaktiviert)`}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="field">
             <label htmlFor="m-active-dates">Aktiv von/bis (WISO)</label>

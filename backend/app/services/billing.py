@@ -507,6 +507,7 @@ def _address(c: Contact) -> dict[str, Any]:
         "street": c.street,
         "postal_code": c.postal_code,
         "city": c.city,
+        "district": c.district,
         "country": c.country,
         "email": c.email,
         "number": c.number,

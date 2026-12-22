@@ -38,6 +38,9 @@ CATALOG: tuple[PermissionDef, ...] = (
         _MEMBERS,
         "WISO-Import (Probelauf und Übernahme) und verlustfreier Rohdatenexport (zusammen mit Export)",
     ),
+    _p("members.functions", _MEMBERS, "Liste der Funktionen im Verein pflegen (z. B. Vorstand, Ehrenmitglied)"),
+    _p("members.bank.read", _MEMBERS, "Bankverbindungen der Mitglieder mit vollständiger IBAN ansehen"),
+    _p("members.bank.write", _MEMBERS, "Bankverbindungen der Mitglieder anlegen, ändern, beenden und löschen"),
     _p(
         "contributions.read",
         _CONTRIB,
@@ -193,7 +196,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "member_management",
         "Mitgliederverwaltung",
-        "Mitglieder und Kontakte pflegen, archivieren, importieren und exportieren.",
+        "Mitglieder und Kontakte pflegen, archivieren, importieren und exportieren; Funktionen und Bankverbindungen.",
         frozenset(_with_prefix("members.")),
     ),
     RoleDef(

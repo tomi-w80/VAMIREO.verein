@@ -62,6 +62,7 @@ class Contact(Base):
     country: Mapped[str | None] = mapped_column(String(200))
     postal_code: Mapped[str | None] = mapped_column(String(50))  # Zeichenkette, führende Nullen bleiben
     city: Mapped[str | None] = mapped_column(String(500))
+    district: Mapped[str | None] = mapped_column(String(200))  # Ortsteil (ab 0.3.7, nicht in WISO)
     phone1: Mapped[str | None] = mapped_column(String(200))
     phone2: Mapped[str | None] = mapped_column(String(200))
     fax: Mapped[str | None] = mapped_column(String(200))
@@ -119,6 +120,83 @@ class ContactPerson(Base):
     email: Mapped[str | None] = mapped_column(String(500))
 
     contact: Mapped[Contact] = relationship(back_populates="contact_persons")
+
+
+class MemberFunction(Base):
+    """Funktion im Verein (V-M-04), z. B. Vorstand, Ehrenmitglied, Mitglied. Die Liste pflegt der Verein."""
+
+    __tablename__ = "member_functions"
+    __table_args__ = (Index("uq_member_functions_name", text("lower(name)"), unique=True),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = updated_at()
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
+
+class ContactFunction(Base):
+    """Funktion eines Kontakts mit Zeitraum. Mehrere gleichzeitig möglich; offene Grenzen = unbefristet."""
+
+    __tablename__ = "contact_functions"
+    __table_args__ = (
+        CheckConstraint("valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from", name="period"),
+        Index("ix_contact_functions_contact", "contact_id"),
+        Index("ix_contact_functions_function", "function_id"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False)
+    function_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("member_functions.id", ondelete="RESTRICT"), nullable=False
+    )
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = updated_at()
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    function: Mapped[MemberFunction] = relationship(lazy="joined")
+
+    __mapper_args__ = {"version_id_col": version}
+
+
+class MemberBankAccount(Base):
+    """Bankverbindung eines Kontakts (Pflichtenheft §6), mehrere und historisierbar über den Zeitraum.
+
+    Die IBAN wird nur verschlüsselt gespeichert (AES-256-GCM, Kontext = Datensatz-ID); daneben eine maskierte
+    Form für die Anzeige und ein HMAC zum Erkennen gleicher IBAN ohne Entschlüsselung. SEPA-Mandate folgen in 0.4.
+    """
+
+    __tablename__ = "member_bank_accounts"
+    __table_args__ = (
+        CheckConstraint("valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from", name="period"),
+        Index("ix_member_bank_accounts_contact", "contact_id"),
+        Index("ix_member_bank_accounts_iban_hmac", "iban_hmac"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False)
+    iban_encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    iban_masked: Mapped[str] = mapped_column(String(50), nullable=False)
+    iban_hmac: Mapped[str] = mapped_column(String(64), nullable=False)
+    bic: Mapped[str | None] = mapped_column(String(11))
+    account_holder: Mapped[str | None] = mapped_column(String(200))
+    bank_name: Mapped[str | None] = mapped_column(String(200))
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = updated_at()
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
 
 
 class NumberHistory(Base):
@@ -217,6 +295,8 @@ class ImportBatch(Base):
     mode: Mapped[str] = mapped_column(String(20), nullable=False, default="review")
     confirm_number_matches: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     art_mapping: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    # Einstellungen je Importprofil, z. B. Zuordnung der Kategorien zu Funktionen und der Tarif (ab 0.3.7)
+    options: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     file_issues: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)  # Kopfzeile, Struktur
     counts: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     # Fingerabdruck des letzten Probelaufs; die Übernahme verlangt denselben Stand

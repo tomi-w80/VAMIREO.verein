@@ -181,6 +181,7 @@ LIST_COLUMNS: dict[str, str] = {
     "street": "Straße",
     "postal_code": "PLZ",
     "city": "Ort",
+    "district": "Ortsteil",
     "country": "Land",
     "email": "E-Mail",
     "phone1": "Telefon 1",

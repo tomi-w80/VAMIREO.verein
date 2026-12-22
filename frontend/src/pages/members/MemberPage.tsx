@@ -28,6 +28,7 @@ import {
   fieldError,
 } from "../../components/ui";
 import { MemberContributions, MemberInvoices } from "../contributions/MemberContributions";
+import { BankAccounts, ContactFunctions } from "./MemberDetails";
 
 const TEXT_FIELDS = [
   "number",
@@ -41,6 +42,7 @@ const TEXT_FIELDS = [
   "country",
   "postal_code",
   "city",
+  "district",
   "phone1",
   "phone2",
   "fax",
@@ -82,6 +84,8 @@ const TABS = [
   ["stamm", "Stammdaten"],
   ["mitgliedschaft", "Mitgliedschaft"],
   ["ansprechpartner", "Ansprechpartner"],
+  ["funktionen", "Funktionen"],
+  ["bank", "Bankverbindung"],
   ["zusatz", "Zusatzfelder"],
   ["beitraege", "Beiträge & Spenden"],
   ["historie", "Historie"],
@@ -223,7 +227,7 @@ function MemberView({ id }: { id?: string }) {
       <nav className="tabs" aria-label="Bereiche">
         {TABS.filter(
           ([k]) =>
-            !(isNew && (k === "historie" || k === "beitraege")) &&
+            !(isNew && (k === "historie" || k === "beitraege" || k === "funktionen" || k === "bank")) &&
             !(k === "beitraege" && !can("contributions.read")),
         ).map(([k, label]) => (
           <button
@@ -240,6 +244,10 @@ function MemberView({ id }: { id?: string }) {
 
       {tab === "historie" && m ? (
         <History id={m.id} />
+      ) : tab === "funktionen" && m ? (
+        <ContactFunctions contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
+      ) : tab === "bank" && m ? (
+        <BankAccounts contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
       ) : tab === "beitraege" && m ? (
         <>
           <MemberContributions contactId={m.id} archived={!!m.archived_at} />
@@ -302,6 +310,7 @@ function MemberView({ id }: { id?: string }) {
               {input("street", "Straße und Hausnummer")}
               {input("postal_code", "PLZ", { inputMode: "numeric" })}
               {input("city", "Ort")}
+              {input("district", "Ortsteil", { hint: "z. B. „OT Neudorf“; erscheint hinter dem Ort." })}
               {input("country", "Land")}
             </div>
             <h2 className="h4">Kommunikation</h2>

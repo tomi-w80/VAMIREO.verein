@@ -15,6 +15,7 @@ export interface MemberListItem {
   street: string | null;
   postal_code: string | null;
   city: string | null;
+  district: string | null;
   email: string | null;
   phone1: string | null;
   mobile: string | null;
@@ -61,6 +62,7 @@ export interface MemberDetail {
   country: string | null;
   postal_code: string | null;
   city: string | null;
+  district: string | null;
   phone1: string | null;
   phone2: string | null;
   fax: string | null;
@@ -102,6 +104,44 @@ export interface MemberMeta {
   can_archive: boolean;
   can_export: boolean;
   can_import: boolean;
+  can_manage_functions: boolean;
+  can_read_bank: boolean;
+  can_write_bank: boolean;
+}
+
+/** Funktion im Verein, z. B. Vorstand oder Ehrenmitglied (0.3.7). */
+export interface MemberFunction {
+  id: string;
+  name: string;
+  active: boolean;
+  sort_order: number;
+  used: number;
+  version: number;
+}
+
+/** Funktion eines Kontakts mit Zeitraum (0.3.7). */
+export interface ContactFunction {
+  id: string;
+  function_id: string;
+  name: string;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+  version: number;
+}
+
+/** Bankverbindung eines Kontakts; die IBAN kommt nur maskiert (0.3.7). */
+export interface BankAccount {
+  id: string;
+  iban_masked: string;
+  bic: string | null;
+  account_holder: string | null;
+  bank_name: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+  created_at: string;
+  version: number;
 }
 
 export interface HistoryEntry {
@@ -134,6 +174,7 @@ export const HISTORY_FIELDS: Record<string, string> = {
   active_from: "Aktiv von",
   active_to: "Aktiv bis",
   archived: "Archiviert",
+  function: "Funktion",
 };
 
 export const MISSING_LABELS: Record<string, string> = {
@@ -157,6 +198,7 @@ export const LIST_COLUMNS: Record<string, string> = {
   street: "Straße",
   postal_code: "PLZ",
   city: "Ort",
+  district: "Ortsteil",
   country: "Land",
   email: "E-Mail",
   phone1: "Telefon 1",
@@ -180,6 +222,7 @@ export const SCREEN_COLUMNS = [
   "street",
   "postal_code",
   "city",
+  "district",
   "email",
   "phone1",
   "mobile",
