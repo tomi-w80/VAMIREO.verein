@@ -38,6 +38,9 @@ Sys-Seiten, automatische Löschung der WISO-Originaldateien nach 90 Tagen, Aufbe
 | End-to-End mit axe | `playwright test` | **13 bestanden** | Verwaltungsseiten mit vollen Rechten unverändert bedienbar |
 | Aufbewahrung Sicherungen | Auswahlbefehl aus `scripts/backup.sh` mit Testdateien (31 und 29 Tage alt, fremde Datei, neue Sicherung) | nur die 31 Tage alte Sicherung ausgewählt | das ganze Skript lief lokal nicht (kein Compose-Stack); Sicherung und Wiederherstellung prüft der CI-Job e2e |
 
+CI auf GitHub (Lauf 50999471004, Commit `e633cd8`): **alle vier Jobs bestanden** (backend, frontend, e2e mit Compose-Stack,
+Sicherung und Wiederherstellung, images mit Trivy).
+
 Nicht im Browser geprüft: die schreibgeschützte Darstellung für Personen nur mit `…read`-Rechten (geprüft sind
 Server und Navigation); die nächtliche Löschaufgabe im laufenden Hintergrunddienst (geprüft ist die Aufgabe selbst).
 
