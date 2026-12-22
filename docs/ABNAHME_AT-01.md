@@ -23,7 +23,7 @@
 
 ## 2. Vorbereitung
 
-1. Update auf mindestens Version 0.3.6 (`git pull`, dann `scripts/update.sh`). Erst ab 0.3.6 übernimmt der
+1. Update auf mindestens Version 0.3.6 (`git fetch --tags origin`, `git checkout v0.3.6`, dann `scripts/update.sh`; `docs/INSTALLATION.md` §5.3). Erst ab 0.3.6 übernimmt der
    Rückexport auch Zeilenende und Dateiende der Quelldatei; mit 0.3.5 kann der Byte-Vergleich in Schritt 9
    allein deshalb scheitern.
 2. Konto mit der Rolle **Mitgliederverwaltung** (enthält `members.import`). Der Administrator hat dieses Recht

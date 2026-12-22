@@ -44,6 +44,11 @@ Verbindliche Grundlagen, in dieser Rangfolge:
 
 ## Arbeitsweise
 
+- **Versionen und Updates:** Jede fertige Version (CI grün, `VERSION`, `CHANGELOG.md` und Handbücher nachgetragen)
+  wird mit einem Merge-Commit vom Arbeitszweig nach `main` übernommen und auf `main` mit einem annotierten Tag
+  `vX.Y.Z` gekennzeichnet (Vorgabe des Auftraggebers vom 22.12.2026). Danach wird der Arbeitszweig auf `main`
+  vorgespult. Installation und Update beim Verein erfolgen nur über diese Tags (`docs/INSTALLATION.md` §3.1, §5.3).
+  Einmal gesetzte Tags werden nie verschoben; ein Fehler wird mit einer neuen Version behoben.
 - Oberfläche, Fehlermeldungen und Dokumentation auf Deutsch; Code-Bezeichner auf Englisch.
 - Zeitpunkte als UTC speichern, fachlich in `Europe/Berlin` rechnen und anzeigen.
 - Arbeitszweig, kleine überprüfbare Phasen; nach jeder Phase: Tests ausführen, `docs/TESTREPORT.md` und

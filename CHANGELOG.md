@@ -18,6 +18,9 @@ Vorbereitung der Abnahme des WISO-Imports (AT-01) auf dem System des Vereins.
 
 ### Neu
 
+- **Versionen über Tags:** Jede Version steht ab jetzt auf `main` und trägt einen Tag `vX.Y.Z`. Installation und
+  Update erfolgen über die Versionsnummer (`git fetch --tags origin`, `git checkout v0.3.6`, `scripts/update.sh`),
+  nicht mehr über den Entwicklungszweig.
 - Prüfliste `docs/ABNAHME_AT-01.md` für den Testimport auf dem System des Vereins: Schritte, erwartete Ergebnisse,
   Prüfsummenvergleich des Rückexports; zurückgemeldet werden nur Ergebnisse, keine Personendaten.
 

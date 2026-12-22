@@ -51,12 +51,19 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 
 ### 3.1 Repository und Konfiguration
 
+Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
+(z. B. `v0.3.6`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+
 ```bash
-git clone <Repository-URL> vamireo-verein
+git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && cp .env.example .env
+cd vamireo-verein && git checkout v0.3.6
+```
+
+```bash
+cp .env.example .env
 ```
 
 In `.env` anpassen:
@@ -226,7 +233,20 @@ Ohne Terminal (z. B. in Skripten) ist `--yes` nötig: `scripts/restore.sh --yes 
 
 ### 5.3 Update
 
-Zuerst die neue Version bereitstellen (z. B. `git pull` oder neues Release-Archiv entpacken), dann:
+Zuerst die neue Version bereitstellen. Updates erfolgen über die **Versionsnummer** (Tag `vX.Y.Z` auf `main`),
+nicht über einen Entwicklungszweig:
+
+```bash
+git fetch --tags origin
+```
+
+```bash
+git checkout v0.3.6
+```
+
+Die Versionsnummer ersetzen Sie durch die gewünschte Version. `git checkout` meldet dabei „detached HEAD“; das ist
+bei einer Installation über Tags so gewollt. Eine Installation, die bisher einem Entwicklungszweig folgte, wechselt
+mit denselben zwei Befehlen auf die Tags. Danach:
 
 ```bash
 scripts/update.sh
