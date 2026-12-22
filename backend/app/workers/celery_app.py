@@ -38,6 +38,8 @@ celery_app.conf.update(
         "release-notify": {"task": "verein.release_notify", "schedule": 300.0},
         # TA-BN03: gelesene Benachrichtigungen nach Frist löschen
         "notifications-cleanup": {"task": "verein.notifications_cleanup", "schedule": crontab(hour=2, minute=17)},
+        # OE-17: WISO-Originaldateien 90 Tage nach dem Hochladen löschen
+        "import-sources-expire": {"task": "verein.import_sources_expire", "schedule": crontab(hour=2, minute=41)},
         # V-B-04/B-12: fällige Rechnungen täglich als Entwurf zur Freigabe erzeugen (Zeitzone Europe/Berlin)
         "invoice-drafts": {"task": "verein.invoice_drafts_generate", "schedule": crontab(hour=5, minute=23)},
         # B-13: angestoßene Rechnungsversände vorbereiten, falls der Sofortanstoß verloren ging

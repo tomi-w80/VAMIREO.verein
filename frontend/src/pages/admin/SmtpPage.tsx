@@ -1,8 +1,17 @@
+import { useAuth } from "../../auth/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
-import { Alert, ErrorAlert, Field, Loading, SelectField, fieldError } from "../../components/ui";
+import {
+  Alert,
+  ErrorAlert,
+  Field,
+  Loading,
+  SelectField,
+  fieldError,
+  ReadOnlyScope,
+} from "../../components/ui";
 
 interface Smtp {
   enabled: boolean;
@@ -21,6 +30,7 @@ interface Smtp {
 }
 
 export function SmtpPage() {
+  const { can } = useAuth();
   const q = useQuery({ queryKey: ["smtp"], queryFn: () => api.get<Smtp>("/admin/smtp") });
   if (q.isLoading) return <Loading />;
   if (!q.data) return <ErrorAlert error={q.error} />;
@@ -35,8 +45,10 @@ export function SmtpPage() {
           </p>
         </div>
       </div>
-      <SmtpForm key={q.data.version} s={q.data} />
-      <TestCard />
+      <ReadOnlyScope editable={can("system.smtp.manage")}>
+        <SmtpForm key={q.data.version} s={q.data} />
+        <TestCard />
+      </ReadOnlyScope>
     </>
   );
 }

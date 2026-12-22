@@ -1,3 +1,4 @@
+import { useAuth } from "../../auth/AuthContext";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
@@ -11,6 +12,7 @@ import {
   SelectField,
   TextArea,
   fieldError,
+  ReadOnlyScope,
 } from "../../components/ui";
 
 interface CustomField {
@@ -67,6 +69,7 @@ interface AssociationSettings {
 
 /** sys → Vereinseinstellungen: Zusatzfelder, Mitgliedsnummernkreis, Dokumenttypen (keine Mitgliederdaten). */
 export function AssociationPage() {
+  const { can } = useAuth();
   const q = useQuery({
     queryKey: ["association-settings"],
     queryFn: () => api.get<AssociationSettings>("/admin/association"),
@@ -89,69 +92,71 @@ export function AssociationPage() {
           </p>
         </div>
       </div>
-      <NumberRangeCard
-        key={q.data.number_range.version}
-        range={q.data.number_range}
-        saved={rangeSaved}
-        onSaved={setRangeSaved}
-      />
-      <DocumentNumbersCard
-        key={`docs-${q.data.document_numbers.version}`}
-        docs={q.data.document_numbers}
-        saved={docsSaved}
-        onSaved={setDocsSaved}
-      />
-      <div className="card">
-        <h2 className="h4">Zusatzfelder</h2>
-        <p className="muted">
-          Beschriftung, Typ und Pflichtstatus von 20 Zusatzfeldern für eigene Angaben des Vereins. Der
-          WISO-Import füllt sie nicht; beim WISO-Export werden sie als INDIVIDUELL1–20 geschrieben. Ein
-          Typwechsel ist nur möglich, wenn alle vorhandenen Werte zum neuen Typ passen.
-        </p>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Feld</th>
-                <th>Beschriftung</th>
-                <th>Typ</th>
-                <th>Pflicht</th>
-                <th>Status</th>
-                <th>
-                  <span className="sr-only">Aktion</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.custom_fields.map((f) => (
-                <tr key={f.slot}>
-                  <td className="mono">INDIVIDUELL{f.slot}</td>
-                  <td>{f.defined ? f.label : <span className="muted">nicht festgelegt</span>}</td>
-                  <td>
-                    {f.defined ? types[f.field_type] : ""}
-                    {f.field_type === "choice" && f.choices.length ? ` (${f.choices.join(", ")})` : ""}
-                  </td>
-                  <td>{f.defined && f.required ? "ja" : ""}</td>
-                  <td>
-                    {f.defined &&
-                      (f.active ? (
-                        <span className="badge ok">aktiv</span>
-                      ) : (
-                        <span className="badge">ausgeblendet</span>
-                      ))}
-                  </td>
-                  <td>
-                    <button className="btn" type="button" onClick={() => setEditing(f)}>
-                      Bearbeiten
-                    </button>
-                  </td>
+      <ReadOnlyScope editable={can("system.association.manage")}>
+        <NumberRangeCard
+          key={q.data.number_range.version}
+          range={q.data.number_range}
+          saved={rangeSaved}
+          onSaved={setRangeSaved}
+        />
+        <DocumentNumbersCard
+          key={`docs-${q.data.document_numbers.version}`}
+          docs={q.data.document_numbers}
+          saved={docsSaved}
+          onSaved={setDocsSaved}
+        />
+        <div className="card">
+          <h2 className="h4">Zusatzfelder</h2>
+          <p className="muted">
+            Beschriftung, Typ und Pflichtstatus von 20 Zusatzfeldern für eigene Angaben des Vereins. Der
+            WISO-Import füllt sie nicht; beim WISO-Export werden sie als INDIVIDUELL1–20 geschrieben. Ein
+            Typwechsel ist nur möglich, wenn alle vorhandenen Werte zum neuen Typ passen.
+          </p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Feld</th>
+                  <th>Beschriftung</th>
+                  <th>Typ</th>
+                  <th>Pflicht</th>
+                  <th>Status</th>
+                  <th>
+                    <span className="sr-only">Aktion</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {q.data.custom_fields.map((f) => (
+                  <tr key={f.slot}>
+                    <td className="mono">INDIVIDUELL{f.slot}</td>
+                    <td>{f.defined ? f.label : <span className="muted">nicht festgelegt</span>}</td>
+                    <td>
+                      {f.defined ? types[f.field_type] : ""}
+                      {f.field_type === "choice" && f.choices.length ? ` (${f.choices.join(", ")})` : ""}
+                    </td>
+                    <td>{f.defined && f.required ? "ja" : ""}</td>
+                    <td>
+                      {f.defined &&
+                        (f.active ? (
+                          <span className="badge ok">aktiv</span>
+                        ) : (
+                          <span className="badge">ausgeblendet</span>
+                        ))}
+                    </td>
+                    <td>
+                      <button className="btn" type="button" onClick={() => setEditing(f)}>
+                        Bearbeiten
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
-      {editing && <FieldDialog field={editing} types={types} onClose={() => setEditing(null)} />}
+        {editing && <FieldDialog field={editing} types={types} onClose={() => setEditing(null)} />}
+      </ReadOnlyScope>
     </>
   );
 }

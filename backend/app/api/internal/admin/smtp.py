@@ -12,7 +12,7 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authz.principal import Principal
 from app.core.crypto import encrypt_secret
 from app.core.errors import conflict, not_found
@@ -24,6 +24,7 @@ from app.workers.trigger import MAIL, RELEASE, trigger
 
 router = APIRouter(prefix="/admin/smtp", tags=["Administration: E-Mail"])
 _smtp = require_system("system.smtp.manage")
+_smtp_view = require_any_system("system.smtp.read", "system.smtp.manage")
 
 
 class SmtpOut(BaseModel):
@@ -89,7 +90,7 @@ def _out(cfg) -> SmtpOut:  # noqa: ANN001
 
 
 @router.get("", response_model=SmtpOut)
-def read(_: Principal = Depends(_smtp), db: Session = Depends(get_db)) -> SmtpOut:
+def read(_: Principal = Depends(_smtp_view), db: Session = Depends(get_db)) -> SmtpOut:
     cfg = smtp.get_config(db)
     db.commit()
     return _out(cfg)
@@ -197,7 +198,7 @@ def message_log(
     q: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    _: Principal = Depends(_smtp),
+    _: Principal = Depends(_smtp_view),
     db: Session = Depends(get_db),
 ) -> MessageLogPage:
     stmt = select(EmailMessage)

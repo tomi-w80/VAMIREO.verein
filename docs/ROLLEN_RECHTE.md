@@ -18,21 +18,29 @@
 8. **Geltungsbereich:** eine Installation je Verein, daher gilt jede Zuweisung für den gesamten Verein. Zuweisungen sind historisiert (wer, wann, warum, bis wann).
 9. Rechte erscheinen erst im Katalog, wenn die zugehörige Funktion umgesetzt ist (TA-G09).
 
-## 2. Katalog in Version 0.3.1
+## 2. Katalog in Version 0.3.4
 
 | Recht | Bereich | Bedeutung | Nur lokal + 2FA |
 |---|---|---|---|
-| `system.users.manage` | System | Benutzer anlegen, sperren, aus dem AD übernehmen, Zwei-Faktor zurücksetzen | ja |
+| `system.users.read` | System | Benutzer ansehen (ab 0.3.4, OE-12) | ja |
+| `system.users.manage` | System | Benutzer anlegen, ändern, sperren, aus dem AD übernehmen, Zwei-Faktor zurücksetzen | ja |
+| `system.roles.read` | System | Rollen und Einzelrechte ansehen (ab 0.3.4) | ja |
 | `system.roles.manage` | System | Rollen und Einzelrechte pflegen, Rollen zuweisen und entziehen | ja |
-| `system.org.manage` | System | Vereinsstammdaten und Logo (sys → Organisation) | ja |
-| `system.ldap.manage` | System | Verzeichnisdienst und Windows-Anmeldung | ja |
-| `system.smtp.manage` | System | E-Mail-Versand und Versandprotokoll | ja |
-| `system.settings.manage` | System | Einstellungen, Sitzungen, VAMIREO-Anwendungen | ja |
+| `system.org.read` | System | Vereinsstammdaten, Logo und Briefpapier ansehen (ab 0.3.4) | ja |
+| `system.org.manage` | System | Vereinsstammdaten, Logo und Briefpapier ändern (sys → Organisation) | ja |
+| `system.ldap.read` | System | Verzeichnisdienst und Windows-Anmeldung ansehen (ab 0.3.4) | ja |
+| `system.ldap.manage` | System | Verzeichnisdienst und Windows-Anmeldung ändern, Verbindungstest | ja |
+| `system.smtp.read` | System | E-Mail-Versand und Versandprotokoll ansehen (ab 0.3.4) | ja |
+| `system.smtp.manage` | System | E-Mail-Versand ändern, Testmail, erneut senden | ja |
+| `system.settings.read` | System | Einstellungen ansehen (ab 0.3.4) | ja |
+| `system.settings.manage` | System | Einstellungen, Sitzungen, VAMIREO-Anwendungen ändern | ja |
 | `system.info.read` | System | Systeminformationen | ja |
 | `system.logs.read` | System | technische Protokolle (ohne Personendaten) | ja |
 | `system.api_docs.read` | System | interne API-Beschreibung (wenn eingeschaltet) | ja |
-| `system.association.manage` | System | sys → Vereinseinstellungen: Mitgliedsnummernkreis, Zusatzfelder (keine Mitgliederdaten) | ja |
-| `config.templates.manage` | Konfiguration | E-Mail-Vorlagen | nein |
+| `system.association.read` | System | sys → Vereinseinstellungen ansehen (ab 0.3.4) | ja |
+| `system.association.manage` | System | sys → Vereinseinstellungen ändern: Mitgliedsnummernkreis, Dokumentnummern, Zusatzfelder (keine Mitgliederdaten) | ja |
+| `config.templates.read` | Konfiguration | E-Mail-Vorlagen ansehen, Vorschau (ab 0.3.4) | nein |
+| `config.templates.manage` | Konfiguration | E-Mail-Vorlagen ändern | nein |
 | `audit.read` | Protokoll | Audit-Protokoll lesen | nein |
 | `audit.export` | Protokoll | Audit-Protokoll exportieren | nein |
 | `members.read` | Mitglieder | Liste und Mitgliedsmaske ansehen | nein |
@@ -57,8 +65,12 @@
 
 Alle `members.*`-, `contributions.*`-, `billing.*`- und `invoices.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu, ebenso `invoices.send` (0.3.4) keiner bestehenden Rolle.
 
-**Abweichung TA-S02:** Je Sys-Seite gibt es ein Recht für Ansehen und Ändern. Die Trennung in `…read` und
-`…manage` ist noch nicht umgesetzt und wartet auf die Entscheidung OE-12.
+**Ansehen und Ändern getrennt (TA-S02, Entscheidung OE-12, ab 0.3.4):** Jede Sys-Seite hat ein Recht zum Ansehen
+(`…read`) und eines zum Ändern (`…manage`). „Ändern“ schließt das Ansehen der Seite ein, damit bestehende Rollen nach dem
+Update unverändert funktionieren. Wer nur `…read` hat, sieht die Seite schreibgeschützt; der Server lehnt jede Änderung
+ab. Die neuen `…read`-Rechte stecken bei Neuinstallationen in „Systemadministration“; bestehende Rollen erhalten sie
+nicht automatisch (sie brauchen sie wegen `…manage` auch nicht). Für eine reine Prüferrolle eine eigene Rolle nur mit
+`…read`-Rechten anlegen; wegen des Präfixes `system.` gilt auch für sie: nur lokale Konten mit Zwei-Faktor-Anmeldung.
 
 ## 3. Geplante fachliche Rechte (Einführung je Phase)
 

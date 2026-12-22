@@ -16,6 +16,9 @@ Fünfter Schritt der Phase 0.3 nach der Festlegung B-13: **Versand von Rechnunge
 - **Storno-Versand:** Ging die Rechnung hinaus, lässt sich das Storno auf demselben Weg versenden. Wird eine noch nicht hinausgegangene Rechnung storniert, nimmt die Anwendung den offenen Versand zurück.
 - Neue E-Mail-Vorlagen **„Rechnung per E-Mail“** und **„Storno per E-Mail“** (sys → E-Mail-Vorlagen) mit den Platzhaltern `{{name}}`, `{{dokument}}`, `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}`, `{{zahlungshinweis}}` und `{{mitgliedsnummer}}`.
 - Die E-Mail-Warteschlange kann Anhänge versenden; Anhänge sind unveränderlich gespeichert.
+- **Ansehen und Ändern getrennt** auf allen Verwaltungsseiten unter sys (Entscheidung OE-12, TA-S02): neue Rechte `system.users.read`, `system.roles.read`, `system.org.read`, `system.ldap.read`, `system.smtp.read`, `system.settings.read`, `system.association.read` und `config.templates.read`. Wer nur ansehen darf, sieht die Seite mit dem Hinweis „Nur Ansicht“; Eingaben und Schaltflächen sind gesperrt, der Server lehnt Änderungen ab. „Ändern“ schließt das Ansehen ein.
+- **WISO-Originaldateien werden 90 Tage nach dem Hochladen automatisch gelöscht** (Entscheidung OE-17); die Importseite nennt das Datum. Nie übernommene Importe werden dabei verworfen. Bericht und übernommene Daten bleiben; jede Löschung steht im Audit-Protokoll.
+- **Aufbewahrung der Datensicherungen** (Entscheidung OE-18): `scripts/backup.sh` löscht nach einer erfolgreichen Sicherung Sicherungen dieses Verzeichnisses, die älter als 30 Tage sind (`VEREIN_BACKUP_KEEP_DAYS`, 0 = nie). Zeitplan und Kopie auf ein getrenntes System beschreibt `INSTALLATION.md` §5.1.
 
 ### Geändert
 
@@ -27,6 +30,9 @@ Fünfter Schritt der Phase 0.3 nach der Festlegung B-13: **Versand von Rechnunge
 - Migration 0009 legt `invoice_deliveries` (Versandhistorie, nie löschbar) und `email_attachments` (unveränderlich) an, jeweils mit Schutz-Trigger. Bestehende Rechnungen gelten danach als **noch nicht versendet**; bitte vor dem ersten Sammelversand mit dem Filter „Zu versenden“ prüfen, ob darunter Rechnungen sind, die bereits auf anderem Weg hinausgingen.
 - Das neue Recht `invoices.send` steckt bei Neuinstallationen in der Rolle „Abrechnung“. **Bestehende Rollen werden beim Update nicht verändert:** Die Administration ergänzt das Recht in der Rolle „Abrechnung“ oder in einer eigenen Rolle.
 - Die automatische Schwachstellenprüfung der Abhängigkeiten nimmt genau eine Lücke in Pillow aus (GHSA-rr9w-vmjp-9cg9, `ImageMath`), für die es noch keine behobene Version gibt; die Funktion wird nicht genutzt. Vom Auftraggeber bestätigt (OE-19); die Ausnahme entfällt, sobald eine behobene Version erscheint.
+- Die neuen Rechte zum Ansehen ergänzt das Update im Rechtekatalog; bestehende Rollen bleiben unverändert und funktionieren weiter, weil „Ändern“ das Ansehen einschließt. Für eine reine Prüferrolle eine eigene Rolle mit den `…read`-Rechten anlegen.
+- Nach dem Update löscht der Hintergrunddienst in der ersten Nacht alle WISO-Originaldateien, die älter als 90 Tage sind. Die Anwendung bietet die Originaldatei nicht zum Herunterladen an; wer sie noch braucht, bewahrt den WISO-Export außerhalb der Anwendung auf.
+- Ab dem Update löscht jede Sicherung Sicherungen älter als 30 Tage im Sicherungsverzeichnis. Wer ältere behalten will, verschiebt sie vorher oder setzt `VEREIN_BACKUP_KEEP_DAYS` in `.env`.
 - Für den Versand per E-Mail muss sys → E-Mail-Versand eingerichtet sein; der Hintergrunddienst bereitet Sammelversände vor (neue Aufgabe, minütlich). Die neuen E-Mail-Vorlagen werden beim Update angelegt und lassen sich vor dem ersten Versand anpassen.
 
 ## [0.3.3] – 2026-12-21

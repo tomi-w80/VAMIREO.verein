@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authn.directory import AuthRejected, DirectoryError, DirectoryUnavailable
 from app.authz.principal import Principal
 from app.core.errors import conflict
@@ -15,6 +15,7 @@ from app.services.ldap_config import directory_for_test, get_config, set_bind_pa
 
 router = APIRouter(prefix="/admin/ldap", tags=["Administration: LDAP"])
 _ldap = require_system("system.ldap.manage")
+_ldap_view = require_any_system("system.ldap.read", "system.ldap.manage")
 
 _MESSAGES = {
     "certificate_error": "Das Serverzertifikat ist nicht vertrauenswürdig oder passt nicht zum Hostnamen.",
@@ -74,7 +75,7 @@ def _error(exc: DirectoryError) -> LdapTestResult:
 
 
 @router.get("", response_model=LdapConfigOut)
-def get_ldap(_: Principal = Depends(_ldap), db: Session = Depends(get_db)) -> LdapConfigOut:
+def get_ldap(_: Principal = Depends(_ldap_view), db: Session = Depends(get_db)) -> LdapConfigOut:
     cfg = get_config(db)
     db.commit()
     return _out(cfg)

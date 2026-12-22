@@ -56,7 +56,11 @@ die steuerliche Einordnung; die Anwendung bietet nur an, was der Verein hinterle
 | S-3 | **Keine Vorgaben** für Nummernkreise. Voreinstellung: ein Kreis je Dokumenttyp mit Jahr, lückenlos (`BR-2027-00001`, `RE-2027-00001`, `ST-2027-00001`); Präfix und Stellen einstellbar | **entschieden**, **umgesetzt in 0.3.3** |
 | S-4 | **Briefkopf und Fuß kommen vom Briefpapier**, das der Verein als PDF hinterlegt (Seite 1, optional Folgeseite); die Anwendung druckt in die einstellbaren freien Bereiche | **entschieden**, **umgesetzt in 0.3.3** (sys → Organisation: Briefpapier, Ränder, Vorschau) |
 
-S-5 bis S-7 (E-Rechnungs-Fälle, Aufbewahrung, Zuwendungsbestätigungen) sind weiter offen; bis zur Antwort gilt der Abschnitt „Was ohne Antwort geschieht“.
+| S-5 | **E-Rechnung nur für Rechnungen über Erlöse an Unternehmen**; Beitragsrechnungen ohne E-Rechnung. Ob ein Empfänger Unternehmen ist, legt der Verein je Rechnung bzw. Kontakt fest; Ausnahmen (Kleinbetragsrechnungen, Kleinunternehmer) beachtet der Verein selbst | **entschieden** (22.12.2026), Umsetzung 0.3.6 |
+| S-6 | Aufbewahrung **8 Jahre** für Rechnungen, Stornos, Beitragsrechnungen und E-Rechnungs-Originale (Buchungsbelege), **10 Jahre** für Jahresabschlüsse; Frist ab Ende des Kalenderjahres der Erstellung | **entschieden** (22.12.2026); Löschung nach Fristablauf mit dem Löschkonzept (OE-15) |
+| S-7 | **Zuwendungsbestätigungen werden gebraucht**; Form (einzeln oder Sammelbestätigung) und Umsetzung in einer späteren Phase | **entschieden** (22.12.2026), Planung |
+
+Der Verein hat entschieden, dafür keine Steuerberatung einzubeziehen (Antwort zu Teil S, 21.12.2026); für die steuerliche Richtigkeit bleibt der Verein verantwortlich.
 Die ursprünglichen Fragen bleiben zur Nachvollziehbarkeit unverändert stehen.
 
 ## Teil B – Beiträge (OE-06)
@@ -106,4 +110,4 @@ Es wird nichts stillschweigend festgelegt. Bis eine Antwort vorliegt:
 - B-4, B-5 und B-7 sind entschieden. Bestehende Pooleinträge bleiben „individuell“ ohne anteilige Berechnung, bis der Verein die Abrechnung des Eintrags auf „nach Geschäftsjahr“ umstellt.
 - Ohne eingestellten Abrechnungsbeginn (B-15) gilt kein Stichtag: Liegt „Nächste Rechnung“ mehr als 12 Zeiträume zurück (z. B. nach Import), entsteht nichts; der Fall erscheint zur Prüfung.
 - S-1 bis S-3 fehlen → Abrechnungsläufe sind als Vorschau möglich, aber nicht festschreibbar.
-- S-5 fehlt → keine E-Rechnungen (ADR 0003 ist freigegeben, C-3).
+- S-5 ist entschieden: E-Rechnungen nur für Erlös-Rechnungen an Unternehmen, ab 0.3.6 (ADR 0003 ist freigegeben, C-3).

@@ -108,3 +108,23 @@ describe("Navigation und Seiten (TA-N06)", () => {
     for (const [path, perm] of routes) if (!open.has(path)) expect(perm, path).toBeTruthy();
   });
 });
+
+describe("Sys-Seiten: Ansehen und Ändern getrennt (TA-S02, OE-12)", () => {
+  const items = (perms: string[]) =>
+    visibleEntries(SYS_NAV, (p) => holds(new Set(perms), p))
+      .flatMap((e) => (isGroup(e) ? e.items : [e]))
+      .map((i) => i.to);
+  it("zeigt die Seite mit dem Recht zum Ansehen", () => {
+    expect(items(["system.org.read"])).toContain("/admin/organisation");
+    expect(items(["system.smtp.read"])).toEqual(
+      expect.arrayContaining(["/admin/e-mail", "/admin/e-mail/protokoll"]),
+    );
+    expect(items(["config.templates.read"])).toContain("/admin/vorlagen");
+  });
+  it("zeigt die Seite auch mit dem Recht zum Ändern", () => {
+    expect(items(["system.users.manage"])).toContain("/admin/benutzer");
+  });
+  it("zeigt fremde Seiten nicht", () => {
+    expect(items(["system.org.read"])).not.toContain("/admin/benutzer");
+  });
+});

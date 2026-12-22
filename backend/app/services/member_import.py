@@ -23,6 +23,7 @@ import json
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -643,6 +644,58 @@ def purge_source(db: Session, batch: ImportBatch, version: int, actor: Actor) ->
         raise bad_request("Die Originaldatei ist bereits gelöscht.")
     batch.source_data = None
     audit.record(db, "members.import.source_deleted", actor, object_type="import_batch", object_id=batch.id)
+
+
+#: Entscheidung OE-17: Hochgeladene WISO-Originaldateien werden 90 Tage nach dem Hochladen gelöscht.
+SOURCE_RETENTION = timedelta(days=90)
+
+
+def source_expires_at(batch: ImportBatch) -> datetime | None:
+    """Zeitpunkt der automatischen Löschung der Originaldatei (None, wenn sie schon gelöscht ist)."""
+    return batch.created_at + SOURCE_RETENTION if batch.source_data is not None else None
+
+
+def expire_sources(db: Session, now: datetime | None = None) -> dict[str, int]:
+    """Originaldateien nach Ablauf der Frist löschen (OE-17).
+
+    Übernommene Importe behalten Ergebnisbericht und übernommene Daten; nur die Originaldatei entfällt.
+    Nie übernommene Importe werden verworfen, weil ihre Vorschau ohne Originaldatei nicht mehr übernommen werden
+    kann; dabei entfallen auch die Zeilenwerte der Vorschau.
+    """
+    cutoff = (now or utcnow()) - SOURCE_RETENTION
+    stmt = (
+        select(ImportBatch)
+        .where(ImportBatch.source_data.is_not(None), ImportBatch.created_at < cutoff)
+        .with_for_update(skip_locked=True)
+    )
+    result = {"source_deleted": 0, "discarded": 0}
+    for batch in db.execute(stmt).scalars():
+        details = {"reason": "Aufbewahrungsfrist abgelaufen (OE-17)", "days": SOURCE_RETENTION.days}
+        if batch.status == "analyzed":
+            batch.status = "discarded"
+            batch.source_data = None
+            db.execute(delete(ImportRow).where(ImportRow.batch_id == batch.id))
+            audit.record(
+                db,
+                "members.import.expired",
+                audit.SYSTEM,
+                object_type="import_batch",
+                object_id=batch.id,
+                details=details,
+            )
+            result["discarded"] += 1
+        else:
+            batch.source_data = None
+            audit.record(
+                db,
+                "members.import.source_deleted",
+                audit.SYSTEM,
+                object_type="import_batch",
+                object_id=batch.id,
+                details=details,
+            )
+            result["source_deleted"] += 1
+    return result
 
 
 # --------------------------------------------------------------------------------------- Bericht

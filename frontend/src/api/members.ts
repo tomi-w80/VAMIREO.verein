@@ -238,6 +238,8 @@ export interface ImportBatch {
   file_sha256: string;
   file_size: number;
   source_available: boolean;
+  /** Automatische Löschung der Originaldatei (OE-17) */
+  source_expires_at: string | null;
   encoding: string;
   date_profile: string;
   had_bom: boolean;

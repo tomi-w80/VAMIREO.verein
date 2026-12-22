@@ -27,6 +27,20 @@ als PNG, JPEG oder WebP angenommen; daher eine Ausnahme nur für diese Kennung (
 frontend, e2e (Docker-Compose-Stack über nginx mit Migration 0009, Versand über die Druckliste) und images (Trivy)
 **bestanden**.
 
+**Nachträge vom 22.12.2026 (Entscheidungen OE-12, OE-17, OE-18):** getrennte Rechte zum Ansehen und Ändern der
+Sys-Seiten, automatische Löschung der WISO-Originaldateien nach 90 Tagen, Aufbewahrung der Sicherungen 30 Tage.
+
+| Prüfung | Befehl | Ergebnis | Hinweis |
+|---|---|---|---|
+| Backend gesamt | `pytest -q` mit `VEREIN_TEST_REQUIRE_LDAP=1` und `VEREIN_TEST_REQUIRE_CLAMAV=1` | **394 bestanden, 0 übersprungen, 0 fehlgeschlagen** | neu: 43 Tests für Ansehen/Ändern (`test_sys_view_rights.py`), 1 Test für die Löschfrist |
+| Lint / Format / Typen Backend | `ruff check .`, `ruff format --check .`, `mypy app` | bestanden (101 Dateien) | |
+| Frontend | `npm run lint`, `prettier --check`, `tsc -b`, `vitest run`, `vite build` | bestanden; **45 Unit-Tests** | neu: Navigation mit Leserechten |
+| End-to-End mit axe | `playwright test` | **13 bestanden** | Verwaltungsseiten mit vollen Rechten unverändert bedienbar |
+| Aufbewahrung Sicherungen | Auswahlbefehl aus `scripts/backup.sh` mit Testdateien (31 und 29 Tage alt, fremde Datei, neue Sicherung) | nur die 31 Tage alte Sicherung ausgewählt | das ganze Skript lief lokal nicht (kein Compose-Stack); Sicherung und Wiederherstellung prüft der CI-Job e2e |
+
+Nicht im Browser geprüft: die schreibgeschützte Darstellung für Personen nur mit `…read`-Rechten (geprüft sind
+Server und Navigation); die nächtliche Löschaufgabe im laufenden Hintergrunddienst (geprüft ist die Aufgabe selbst).
+
 **Nicht geprüft:** Versand über einen echten Mailserver des Vereins (nur SMTP-Testserver); Darstellung der E-Mail in
 gängigen Mailprogrammen; Druck des Sammel-PDF auf Papier; Sammelversand über den laufenden Hintergrunddienst (lokal
 läuft kein Celery-Worker; geprüft ist die Aufgabe selbst, im E2E-Test der Einzelversand, der sofort vorbereitet wird);

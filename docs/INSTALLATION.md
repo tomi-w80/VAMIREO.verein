@@ -194,7 +194,15 @@ scripts/backup.sh
 Die Sicherung läuft bei laufendem Betrieb. Sie enthält die Datenbank (`pg_dump`, Custom-Format) und die Dokumentablage (Volume `documents`) sowie ein Manifest mit Version, Migrationsstand, Zeitpunkt (UTC) und Prüfsummen. Das Ganze wird mit `secrets/backup_key` symmetrisch verschlüsselt (GnuPG, AES-256) und als `backups/verein-<Zeitpunkt>-v<Version>.tar.gpg` mit den Rechten `0600` abgelegt (anderer Ort: `VEREIN_BACKUP_DIR`). Die Skripte brauchen auf dem Host `docker`, `gpg`, `tar` und `sha256sum`.
 
 - **Nicht enthalten** sind die Secrets (Master-Key, Datenbank-Passwörter, Sicherungsschlüssel). Sie werden getrennt gesichert (§3.2).
-- Die Sicherungen bitte regelmäßig (z. B. täglich per Zeitplan des Hosts) erstellen und an einen getrennten Ort kopieren. Alte Sicherungen löscht das Skript nicht; Aufbewahrungsfristen legt der Verein fest (`DATENSCHUTZ.md`).
+- **Vorgabe des Vereins (OE-18, 22.12.2026):** täglich sichern, **30 Tage** aufbewahren, zusätzlich eine Kopie auf einem **getrennten System** (z. B. NAS in einem anderen Raum), den **Sicherungsschlüssel** `secrets/backup_key` getrennt davon **im Tresor** des Vereins.
+- **Aufbewahrung:** Nach jeder erfolgreichen Sicherung löscht das Skript Sicherungen in diesem Verzeichnis, die älter als `VEREIN_BACKUP_KEEP_DAYS` Tage sind (Standard **30**, Einstellung in `.env`; `0` = nie löschen). Gelöscht werden nur Dateien nach dem Muster `verein-*-v*.tar.gpg`, nie die eben erstellte; scheitert die Sicherung, wird nichts gelöscht. Die Kopie auf dem getrennten System verwaltet der Verein mit derselben Frist.
+- **Täglicher Zeitplan** auf dem Host, z. B. per Cron um 01:30 Uhr mit anschließender Kopie (Zielpfad anpassen):
+
+  ```cron
+  30 1 * * * cd /opt/vamireo-verein && scripts/backup.sh >> /var/log/vamireo-verein-backup.log 2>&1 && rsync -a --delete-after --include='verein-*.tar.gpg' --exclude='*' backups/ /mnt/nas/vamireo-verein/
+  ```
+
+  Mit `--delete-after` übernimmt die Kopie die Aufbewahrung von 30 Tagen. Das Protokoll enthält keine Daten, nur Dateinamen, Größe und Dauer.
 - Wiederherstellung regelmäßig auf einem Testsystem üben (TA-B06).
 
 ### 5.2 Wiederherstellung

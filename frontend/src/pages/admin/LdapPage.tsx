@@ -1,13 +1,23 @@
+import { useAuth } from "../../auth/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
 import type { LdapConfig, LdapTestResult } from "../../api/types";
 import { formatDateTime } from "../../components/format";
-import { Alert, ErrorAlert, Field, Loading, SelectField, fieldError } from "../../components/ui";
+import {
+  Alert,
+  ErrorAlert,
+  Field,
+  Loading,
+  SelectField,
+  fieldError,
+  ReadOnlyScope,
+} from "../../components/ui";
 import { WindowsLoginSection } from "./WindowsLoginSection";
 
 export function LdapPage() {
+  const { can } = useAuth();
   const cfg = useQuery({ queryKey: ["ldap"], queryFn: () => api.get<LdapConfig>("/admin/ldap") });
   if (cfg.isLoading) return <Loading />;
   if (!cfg.data) return <ErrorAlert error={cfg.error} />;
@@ -22,9 +32,11 @@ export function LdapPage() {
           </p>
         </div>
       </div>
-      <LdapForm key={cfg.data.version} cfg={cfg.data} />
-      <LdapTests saved={cfg.data} />
-      <WindowsLoginSection ldapEnabled={cfg.data.enabled} />
+      <ReadOnlyScope editable={can("system.ldap.manage")}>
+        <LdapForm key={cfg.data.version} cfg={cfg.data} />
+        <LdapTests saved={cfg.data} />
+        <WindowsLoginSection ldapEnabled={cfg.data.enabled} />
+      </ReadOnlyScope>
     </>
   );
 }

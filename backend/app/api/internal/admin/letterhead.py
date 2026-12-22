@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, File, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today
@@ -23,6 +23,7 @@ from app.services.organization import get_organization
 
 router = APIRouter(prefix="/admin/letterhead", tags=["Administration: Organisation"])
 _org = require_system("system.org.manage")
+_org_view = require_any_system("system.org.read", "system.org.manage")
 
 
 class LetterheadInfo(BaseModel):
@@ -64,7 +65,7 @@ def _out(db: Session) -> LetterheadOut:
 
 
 @router.get("", response_model=LetterheadOut)
-def read(_: Principal = Depends(_org), db: Session = Depends(get_db)) -> LetterheadOut:
+def read(_: Principal = Depends(_org_view), db: Session = Depends(get_db)) -> LetterheadOut:
     return _out(db)
 
 
@@ -156,7 +157,7 @@ def write_layout(body: LayoutIn, actor: Principal = Depends(_org), db: Session =
 
 
 @router.get("/preview", response_class=Response)
-def preview(_: Principal = Depends(_org), db: Session = Depends(get_db)) -> Response:
+def preview(_: Principal = Depends(_org_view), db: Session = Depends(get_db)) -> Response:
     """Beispielrechnung mit erfundenen Angaben auf dem aktuellen Briefpapier; wird nicht gespeichert."""
     today = berlin_today()
     org = get_organization(db)

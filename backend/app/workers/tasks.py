@@ -83,6 +83,17 @@ def release_notify() -> dict[str, object]:
         return release_notes.notify(db)
 
 
+@celery_app.task(name="verein.import_sources_expire")
+def import_sources_expire() -> dict[str, int]:
+    """WISO-Originaldateien 90 Tage nach dem Hochladen löschen (OE-17)."""
+    from app.services import member_import
+
+    with get_sessionmaker()() as db:
+        result = member_import.expire_sources(db)
+        db.commit()
+    return result
+
+
 @celery_app.task(name="verein.notifications_cleanup")
 def notifications_cleanup() -> int:
     """Gelesene Benachrichtigungen nach der eingestellten Frist löschen (TA-BN03)."""

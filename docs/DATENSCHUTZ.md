@@ -52,7 +52,7 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Speicherung | Geheimnisse verschlüsselt (Master-Key getrennt), Datenbank ohne veröffentlichten Port |
 | Integrität | Audit-Protokoll nur anfügbar mit Hash-Kette |
 | Uploads | Typprüfung nach Inhalt, Größenbegrenzung, Virenprüfung (ab Belegen, Phase 0.5) |
-| Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); Zeitplan und Aufbewahrung legt der Verein fest (OE-18) |
+| Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); täglich, Aufbewahrung 30 Tage, Kopie auf getrenntem System, Schlüssel im Tresor (OE-18) |
 | Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
 
 ## 4. Aufbewahrung und Löschung (Entwurf)
@@ -65,8 +65,8 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Ausgetretene Mitglieder ohne offene Vorgänge | Archivierung, Anonymisierung nach Frist | offen – OE-15 |
 | Rechnungen, Buchungen, Belege | steuer- und handelsrechtliche Aufbewahrungsfristen | offen – OE-09, OE-15 |
 | SEPA-Mandate | nach letzter Nutzung entsprechend den Vorgaben des Lastschriftverfahrens | offen – OE-15 |
-| Importquelldateien | geschützt in der Datenbank; Löschung von Hand nach Abstimmung, Vorschlag spätestens nach 90 Tagen | manuelle Löschung umgesetzt, Frist offen – OE-17 |
-| Datensicherungen | Vorschlag 30 Tage, Kopie getrennt | offen – OE-18 |
+| Importquelldateien | geschützt in der Datenbank; Löschung von Hand nach Abstimmung, automatisch 90 Tage nach dem Hochladen (nie übernommene Importe werden dabei samt Vorschau verworfen) | umgesetzt (0.3.4) – OE-17 |
+| Datensicherungen | 30 Tage, Kopie auf getrenntem System mit derselben Frist | umgesetzt (0.3.4, `scripts/backup.sh`) – OE-18 |
 
 Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nach bestätigtem Löschkonzept (V-X-03).
 Altbestände werden nicht ohne Freigabe gelöscht.

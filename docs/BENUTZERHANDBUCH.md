@@ -171,6 +171,7 @@ Ein PDF-Export der Liste ist noch nicht enthalten.
 - Originalwerte bleiben erhalten: Unveränderte Felder gehen beim WISO-Export Zeichen für Zeichen so hinaus, wie sie kamen. Es gibt keine stillen Umwandlungen.
 - Ein erneuter Import derselben Datei erzeugt keine Dubletten, sondern meldet die Einträge als „unverändert“.
 - **Verwerfen** löscht Probelauf und hochgeladene Datei. Nach der Übernahme bleibt die Originaldatei geschützt gespeichert, bis Sie sie mit **Originaldatei löschen** entfernen; der Bericht bleibt erhalten.
+- **Automatische Löschung** (Entscheidung OE-17): Die Originaldatei wird **90 Tage nach dem Hochladen** automatisch gelöscht; die Importseite nennt das Datum. Ein bis dahin nicht übernommener Import wird dabei verworfen, weil sich die Vorschau ohne Datei nicht mehr übernehmen lässt – laden Sie die Datei in diesem Fall neu hoch. Bericht und übernommene Daten bleiben erhalten.
 - Fehlt im Import eine Nummer und ist die automatische Vergabe eingeschaltet, vergibt der Import die nächste Nummer und weist im Probelauf darauf hin.
 - Die WISO-Zusatzfelder **INDIVIDUELL1–20 werden nicht übernommen** (Festlegung des Vereins; benötigte Felder legt der Verein in der Anwendung an). Enthält die Datei dort Werte, nennt der Probelauf sie als Hinweis. Die Werte bleiben in der Importquelle erhalten und gehen beim Rohdatenexport wieder hinaus, solange in der Anwendung für dieses Feld kein eigener Wert gepflegt ist.
 - Ein unbekannter **Familienstatus** oder ein **AKTIVBIS vor AKTIVVON** wird als Warnung gemeldet und unverändert übernommen.

@@ -46,5 +46,8 @@ Angepasst bzw. ergänzt:
   `email_attachments`, unveränderlich; `queue_mail(..., attachments=...)`, Anhänge nur beim ersten Einreihen
   gespeichert, damit die Idempotenz erhalten bleibt). Das ist für jede Anwendung nützlich, die Dokumente versendet,
   und könnte in VAMIREO.recruiting übernommen werden. Nur als Vorschlag dokumentiert (V-G-03).
+- Vorschlag für die Vorlage (0.3.4, OE-12): Getrennte Rechte `…read`/`…manage` je Sys-Seite nach TA-S02, wobei
+  `…manage` das Ansehen einschließt (bestehende Rollen bleiben gültig), dazu der Baustein `ReadOnlyScope` für
+  schreibgeschützte Seiten. Nur als Vorschlag dokumentiert (V-G-03).
 - Wird später doch eine Gliederung benötigt (z. B. Abteilungen mit eigenem Datenzugriff), ist das eine
   neue Entscheidung; Abteilungen als *fachliche Gruppen* von Mitgliedern (V-M-04) sind davon unabhängig.

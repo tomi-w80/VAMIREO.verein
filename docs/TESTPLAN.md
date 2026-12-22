@@ -175,6 +175,14 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Fehler | `test_failed_preparation_is_reported_and_retryable` | V-B-06 |
 | Oberfläche | `nav.test.ts` (Druckliste nur mit `invoices.send`); E2E „Festschreiben, Versand und Storno“: Versenden über die Druckliste, Sammel-PDF, als versendet markieren, Storno versenden, axe für Versanddialog und Druckliste | V-B-06, TA-W03 |
 
+## 4g. Nachträge 0.3.4 (OE-12, OE-17, OE-18)
+
+| Bereich | Tests | Anforderungen |
+|---|---|---|
+| Ansehen und Ändern | `tests/api/test_sys_view_rights.py`: mit `…read` sind alle Sys-Seiten lesbar (13 Abrufe), alle 27 ändernden Endpunkte antworten 403; Vorlagenvorschau mit Leserecht; `…manage` schließt Ansehen ein; Leserechte in der Systemadministration; `nav.test.ts` | TA-S02, OE-12 |
+| WISO-Dateien | `test_sources_expire_after_90_days` (Frist, übernommene behalten Bericht und Zeilen, nie übernommene werden verworfen, Audit ohne Person, wiederholbar) | OE-17, V-I-06 |
+| Sicherung | Auswahl der zu löschenden Sicherungen (Muster, Alter, neue Sicherung ausgenommen) mit Testdateien geprüft; Sicherung und Wiederherstellung im CI-Job e2e | OE-18, V-X-02, TA-B05 |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |

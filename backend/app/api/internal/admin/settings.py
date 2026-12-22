@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
 from app.db.session import get_db
@@ -17,6 +17,7 @@ from app.workers.trigger import RELEASE, trigger
 
 router = APIRouter(prefix="/admin/settings", tags=["Administration: Einstellungen"])
 _settings = require_system("system.settings.manage")
+_settings_view = require_any_system("system.settings.read", "system.settings.manage")
 
 
 def _field_message(error: Any) -> str:
@@ -36,7 +37,7 @@ def _out(db: Session) -> SystemSettingsOut:
 
 
 @router.get("", response_model=SystemSettingsOut)
-def read(_: Principal = Depends(_settings), db: Session = Depends(get_db)) -> SystemSettingsOut:
+def read(_: Principal = Depends(_settings_view), db: Session = Depends(get_db)) -> SystemSettingsOut:
     return _out(db)
 
 

@@ -1,9 +1,10 @@
+import { useAuth } from "../../auth/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
 import { formatDateTime } from "../../components/format";
-import { Alert, ErrorAlert, Field, Loading, fieldError } from "../../components/ui";
+import { Alert, ErrorAlert, Field, Loading, fieldError, ReadOnlyScope } from "../../components/ui";
 
 interface Template {
   id: string;
@@ -18,6 +19,7 @@ interface Template {
 }
 
 export function TemplatesPage() {
+  const { can } = useAuth();
   const q = useQuery({
     queryKey: ["email-templates"],
     queryFn: () =>
@@ -48,9 +50,11 @@ export function TemplatesPage() {
           ))}
         </dl>
       </section>
-      {q.data.templates.map((t) => (
-        <TemplateForm key={`${t.id}-${t.version}`} t={t} />
-      ))}
+      <ReadOnlyScope editable={can("config.templates.manage")}>
+        {q.data.templates.map((t) => (
+          <TemplateForm key={`${t.id}-${t.version}`} t={t} />
+        ))}
+      </ReadOnlyScope>
     </>
   );
 }

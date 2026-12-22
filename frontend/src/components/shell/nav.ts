@@ -75,27 +75,35 @@ export const SYS_NAV: NavGroup[] = [
       {
         to: "/admin/benutzer",
         label: "Benutzer",
-        perm: "system.users.manage",
+        perm: "system.users.read|system.users.manage",
         match: (p) => p.startsWith("/admin/benutzer/"),
       },
-      { to: "/admin/rollen", label: "Rollen und Rechte", perm: "system.roles.manage" },
+      { to: "/admin/rollen", label: "Rollen und Rechte", perm: "system.roles.read|system.roles.manage" },
     ],
   },
   {
     id: "organisation",
     label: "Organisation",
     icon: "organization",
-    items: [{ to: "/admin/organisation", label: "Organisation", perm: "system.org.manage" }],
+    items: [{ to: "/admin/organisation", label: "Organisation", perm: "system.org.read|system.org.manage" }],
   },
   {
     id: "anbindungen",
     label: "Anbindungen",
     icon: "intake",
     items: [
-      { to: "/admin/ldap", label: "Verzeichnisdienst (LDAP)", perm: "system.ldap.manage" },
-      { to: "/admin/e-mail", label: "E-Mail-Versand", perm: "system.smtp.manage" },
-      { to: "/admin/e-mail/protokoll", label: "Versandprotokoll", perm: "system.smtp.manage" },
-      { to: "/admin/vorlagen", label: "E-Mail-Vorlagen", perm: "config.templates.manage" },
+      { to: "/admin/ldap", label: "Verzeichnisdienst (LDAP)", perm: "system.ldap.read|system.ldap.manage" },
+      { to: "/admin/e-mail", label: "E-Mail-Versand", perm: "system.smtp.read|system.smtp.manage" },
+      {
+        to: "/admin/e-mail/protokoll",
+        label: "Versandprotokoll",
+        perm: "system.smtp.read|system.smtp.manage",
+      },
+      {
+        to: "/admin/vorlagen",
+        label: "E-Mail-Vorlagen",
+        perm: "config.templates.read|config.templates.manage",
+      },
     ],
   },
   {
@@ -103,14 +111,24 @@ export const SYS_NAV: NavGroup[] = [
     id: "vereinseinstellungen",
     label: "Vereinseinstellungen",
     icon: "verein",
-    items: [{ to: "/admin/verein", label: "Nummern und Zusatzfelder", perm: "system.association.manage" }],
+    items: [
+      {
+        to: "/admin/verein",
+        label: "Nummern und Zusatzfelder",
+        perm: "system.association.read|system.association.manage",
+      },
+    ],
   },
   {
     id: "system",
     label: "System",
     icon: "system",
     items: [
-      { to: "/admin/einstellungen", label: "Einstellungen", perm: "system.settings.manage" },
+      {
+        to: "/admin/einstellungen",
+        label: "Einstellungen",
+        perm: "system.settings.read|system.settings.manage",
+      },
       { to: "/admin/protokoll", label: "Audit-Protokoll", perm: "audit.read" },
       { to: "/admin/system", label: "Systeminformationen", perm: "system.info.read" },
     ],

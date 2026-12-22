@@ -1,3 +1,4 @@
+import { useAuth } from "../../auth/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
@@ -10,6 +11,8 @@ const PAGE = 50;
 
 /** sys → Anbindungen → Versandprotokoll (TA-M06): Empfänger, Betreff, Status – ohne Nachrichtentext. */
 export function MailLogPage() {
+  const { can } = useAuth();
+  const canRequeue = can("system.smtp.manage");
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
@@ -102,7 +105,7 @@ export function MailLogPage() {
                       </td>
                       <td>{m.attempts}</td>
                       <td className="actions">
-                        {m.status === "fehlgeschlagen" && (
+                        {canRequeue && m.status === "fehlgeschlagen" && (
                           <button
                             className="btn small"
                             disabled={requeue.isPending}

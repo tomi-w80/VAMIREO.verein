@@ -37,7 +37,7 @@ Das Modul `backend/app/domain/wiso_csv.py` liest und schreibt das im Pflichtenhe
 
 | Schritt | Umsetzung |
 |---|---|
-| Hochladen | Datei bis 20 MB; SHA-256, Größe, Kodierung, BOM, Zeilenenden und Datumsformat werden am Importlauf gespeichert; Originaldatei geschützt in der Datenbank bis zur Löschung (OE-17) |
+| Hochladen | Datei bis 20 MB; SHA-256, Größe, Kodierung, BOM, Zeilenenden und Datumsformat werden am Importlauf gespeichert; Originaldatei geschützt in der Datenbank bis zur Löschung von Hand, spätestens 90 Tage nach dem Hochladen automatisch (OE-17) |
 | Probelauf | rein lesend; je Zeile Aktion (neu, aktualisieren, unverändert, übersprungen, zu prüfen, fehlerhaft), Meldungen mit Spalte und geplante Änderungen vorher/nachher |
 | ART | jeder vorkommende Wert wird je Import einer Bedeutung zugeordnet (Mitglied/Kontakt, Person/Organisation); der Originalwert bleibt am Kontakt (`art_raw`) |
 | Zuordnung vorhandener Einträge | 1. Quelle `wiso` + DBINDEX; 2. gleiche Nummer nur nach ausdrücklicher Bestätigung; E-Mail und Name + Geburtsdatum nur als Hinweis, nie automatisch |

@@ -5,9 +5,10 @@ import { useAction } from "../../api/hooks";
 import type { AppLinkSetting, SystemSettings } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDateTime } from "../../components/format";
-import { Alert, ErrorAlert, Field, Loading, fieldError } from "../../components/ui";
+import { Alert, ErrorAlert, Field, Loading, fieldError, ReadOnlyScope } from "../../components/ui";
 
 export function SettingsPage() {
+  const { can } = useAuth();
   // Der Speicherhinweis liegt hier, nicht im Formular: Nach dem Speichern wird das Formular mit der
   // neuen Version neu aufgebaut (key), und sein eigener Zustand ginge dabei verloren.
   const [saved, setSaved] = useState(false);
@@ -19,7 +20,9 @@ export function SettingsPage() {
       <div className="page-head">
         <h1>Einstellungen</h1>
       </div>
-      <SettingsForm key={s.data.version} s={s.data} saved={saved} setSaved={setSaved} />
+      <ReadOnlyScope editable={can("system.settings.manage")}>
+        <SettingsForm key={s.data.version} s={s.data} saved={saved} setSaved={setSaved} />
+      </ReadOnlyScope>
       <p className="muted">
         Name, Anschrift und Logo des Vereins pflegen Sie unter <strong>sys → Organisation</strong>.
       </p>

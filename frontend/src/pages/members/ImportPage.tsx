@@ -14,7 +14,7 @@ import {
   type ImportRow,
   type RowAction,
 } from "../../api/members";
-import { formatBytes, formatDateTime } from "../../components/format";
+import { formatBytes, formatDate, formatDateTime } from "../../components/format";
 import { Alert, ErrorAlert, Loading, SelectField, useConfirm } from "../../components/ui";
 
 const ENCODINGS = [
@@ -548,8 +548,9 @@ export function ImportBatchPage() {
         <div className="card">
           <h2 className="h4">Originaldatei</h2>
           <p className="muted">
-            Die hochgeladene Datei wird geschützt aufbewahrt. Nach der Abstimmung des Imports kann sie
-            gelöscht werden; der Ergebnisbericht bleibt erhalten.
+            Die hochgeladene Datei wird geschützt aufbewahrt und am {formatDate(b.source_expires_at)}{" "}
+            automatisch gelöscht (90 Tage nach dem Hochladen). Nach der Abstimmung des Imports können Sie sie
+            schon vorher löschen; der Ergebnisbericht bleibt erhalten.
           </p>
           <ErrorAlert error={deleteSource.error} />
           <button

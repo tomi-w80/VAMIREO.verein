@@ -67,7 +67,7 @@ flowchart LR
 | Oberfläche | verein → Mitglieder (Liste, Maske mit fünf Reitern, Export), WISO-Import; sys → Vereinseinstellungen (Nummernkreis, Zusatzfelder) |
 | WISO | Import mit Probelauf, ART-Zuordnung, drei Modi für vorhandene Einträge, Hinweise statt automatischer Zusammenführung, Übernahme ganz oder gar nicht, Bericht; Rückexport mit Formelschutz oder verlustfrei (byte-gleich zur künstlichen Testdatei) |
 | Betrieb | `scripts/install.sh`, `update.sh`, `backup.sh` (GnuPG AES-256), `restore.sh`, `uninstall.sh`; Sicherung und Wiederherstellung in der CI geprüft |
-| Nicht umgesetzt | getrennte Sys-Rechte (OE-12), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter in der Mitgliederliste (offen, nach 0.3.0), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
+| Nicht umgesetzt | getrennte Sys-Rechte (OE-12, inzwischen umgesetzt in 0.3.4), PDF-Liste, Gruppen und Funktionen, Beitragsart-/Zahlweisefilter in der Mitgliederliste (offen, nach 0.3.0), Anonymisierung (Löschkonzept OE-15), Changelog als eigener Info-Punkt (OE-13) |
 | Blocker | OE-05 für den Abgleich mit echten Exporten; OE-06 und OE-09 für Phase 0.3 |
 
 ## 4a. Phase 0.3.0 – Ergebnis
@@ -130,7 +130,8 @@ flowchart LR
 | Druckliste | eigene Seite mit Anschrift und Grund, Sammel-PDF (auch Auswahl und Nachdruck), „als versendet markieren“, „Herausnehmen“ |
 | Storno | wird versendet, wenn die Rechnung hinausging; nimmt offene Versände der Rechnung zurück |
 | Recht | `invoices.send` (Standardrolle „Abrechnung“ bei Neuinstallation) |
-| Offen beim Verein | S-5 bis S-7, Lieferung E-04–E-07, OE-12, OE-17, OE-18, Abnahme AT-01; Test mit dem echten Mailserver des Vereins |
+| Nachträge 22.12.2026 | Entscheidungen OE-12 (getrennte Sys-Rechte), OE-17 (WISO-Dateien nach 90 Tagen löschen), OE-18 (Sicherung täglich, 30 Tage) umgesetzt; S-5 bis S-7 entschieden |
+| Offen beim Verein | Lieferung E-04–E-07, Abnahme AT-01; Test mit dem echten Mailserver des Vereins |
 
 ## 5. Risiken
 

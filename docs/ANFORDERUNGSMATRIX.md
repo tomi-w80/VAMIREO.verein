@@ -198,7 +198,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | TA-D02 | Voll nutzbar von 360 px Breite (Smartphone) bis zu großen Bildschirmen; Bedienelemente auf Touch-Geräten mindestens 44 × 44 px. | MUSS | responsive Layout | Gerätetests ausstehend | teilweise |
 | TA-D03 | Schrift ausschließlich aus dem System bzw. | MUSS | Systemschrift | CSP-Review | umgesetzt |
 | TA-S01 | Die Gruppe Info ist für alle angemeldeten Personen sichtbar, auch ohne Sys-Rechte. | MUSS | Info für alle, Profilmenü „Info und Handbuch“ | nav.test.ts | umgesetzt, getestet |
-| TA-S02 | Jede Sys-Seite prüft ihr eigenes Recht auf dem Server. | MUSS | jede Seite prüft ihr Recht serverseitig; **getrennte Rechte „Sehen“/„Ändern“ fehlen** (je Bereich ein `…manage`-Recht) | test_admin_endpoints_require_system_permissions; Abweichung OE-12 | teilweise |
+| TA-S02 | Jede Sys-Seite prüft ihr eigenes Recht auf dem Server. | MUSS | jede Seite prüft ihr Recht serverseitig; getrennte Rechte `…read` (ansehen) und `…manage` (ändern, schließt Ansehen ein) je Seite, Oberfläche schreibgeschützt ohne `…manage` (0.3.4, OE-12) | test_admin_endpoints_require_system_permissions, `test_sys_view_rights.py`, nav.test.ts | umgesetzt, getestet |
 | TA-S03 | Jede Änderung im Sys-Bereich wird im Audit-Protokoll festgehalten (wer, wann, was, vorher/nachher ohne Geheimnisse). | MUSS | audit.record bei jeder Sys-Änderung, Geheimnisse maskiert | test_role_grant_and_revoke_are_audited, test_organization_master_data | umgesetzt, getestet |
 | TA-O01 | Unter Sys → Organisation werden Name, Kurzname, Anschrift, Telefon, E-Mail und Website der Organisation gepflegt. | MUSS | sys → Organisation | test_organization_master_data; E2E | umgesetzt, getestet |
 | TA-O02 | Dort wird das Logo hochgeladen: PNG, JPEG oder WEBP, höchstens 1 MB, Vorschau vor dem Speichern, Zurücksetzen auf das … | MUSS | PNG/JPEG/WEBP ≤ 1 MB, Vorschau, Zurücksetzen | test_custom_logo; E2E | umgesetzt, getestet |
@@ -313,7 +313,6 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 
 | Kennung | Lücke | Geplant |
 |---|---|---|
-| TA-S02 | Getrennte Rechte „Sehen“ und „Ändern“ je Sys-Seite | nach Entscheidung OE-12 |
 | TA-M08, TA-K04 | E-Mail je Benachrichtigungsart abschaltbar | mit den ersten fachlichen Benachrichtigungen (ab 0.3) |
 | TA-SSO01–SSO10 | Gemeinsame Anmeldung über OpenID Connect | sobald der VAMIREO-Anmeldedienst existiert (OE-14) |
 | TA-C01 | Eigener Info-Punkt „Changelog“ | nicht geplant: Auftraggeber hat die Versionsliste auf der Seite Software-Info gewählt (OE-13/C-1) |

@@ -15,6 +15,7 @@ import {
   TextArea,
   fieldError,
   useConfirm,
+  ReadOnlyScope,
 } from "../../components/ui";
 
 const MONTHS = [
@@ -34,6 +35,7 @@ const MONTHS = [
 
 /** sys → Organisation: Stammdaten des Vereins und Logo (TA-O01–O05, V-R-01). */
 export function OrganizationPage() {
+  const { can } = useAuth();
   const [saved, setSaved] = useState(false);
   const org = useQuery({
     queryKey: ["organization"],
@@ -46,9 +48,11 @@ export function OrganizationPage() {
       <div className="page-head">
         <h1>Organisation</h1>
       </div>
-      <OrganizationForm key={org.data.version} org={org.data} saved={saved} setSaved={setSaved} />
-      <LogoCard custom={org.data.logo_custom} />
-      <LetterheadCard />
+      <ReadOnlyScope editable={can("system.org.manage")}>
+        <OrganizationForm key={org.data.version} org={org.data} saved={saved} setSaved={setSaved} />
+        <LogoCard custom={org.data.logo_custom} />
+        <LetterheadCard />
+      </ReadOnlyScope>
     </>
   );
 }

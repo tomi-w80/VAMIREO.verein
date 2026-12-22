@@ -145,7 +145,7 @@ export function App() {
         <Route
           path="admin/verein"
           element={
-            <Guard perm="system.association.manage">
+            <Guard perm="system.association.read|system.association.manage">
               <AssociationPage />
             </Guard>
           }
@@ -153,7 +153,7 @@ export function App() {
         <Route
           path="admin/benutzer"
           element={
-            <Guard perm="system.users.manage">
+            <Guard perm="system.users.read|system.users.manage">
               <UsersPage />
             </Guard>
           }
@@ -161,7 +161,7 @@ export function App() {
         <Route
           path="admin/benutzer/:id"
           element={
-            <Guard perm="system.users.manage">
+            <Guard perm="system.users.read|system.users.manage">
               <UserDetailPage />
             </Guard>
           }
@@ -169,7 +169,7 @@ export function App() {
         <Route
           path="admin/rollen"
           element={
-            <Guard perm="system.roles.manage">
+            <Guard perm="system.roles.read|system.roles.manage">
               <RolesPage />
             </Guard>
           }
@@ -177,7 +177,7 @@ export function App() {
         <Route
           path="admin/organisation"
           element={
-            <Guard perm="system.org.manage">
+            <Guard perm="system.org.read|system.org.manage">
               <OrganizationPage />
             </Guard>
           }
@@ -185,7 +185,7 @@ export function App() {
         <Route
           path="admin/ldap"
           element={
-            <Guard perm="system.ldap.manage">
+            <Guard perm="system.ldap.read|system.ldap.manage">
               <LdapPage />
             </Guard>
           }
@@ -193,7 +193,7 @@ export function App() {
         <Route
           path="admin/einstellungen"
           element={
-            <Guard perm="system.settings.manage">
+            <Guard perm="system.settings.read|system.settings.manage">
               <SettingsPage />
             </Guard>
           }
@@ -217,7 +217,7 @@ export function App() {
         <Route
           path="admin/e-mail"
           element={
-            <Guard perm="system.smtp.manage">
+            <Guard perm="system.smtp.read|system.smtp.manage">
               <SmtpPage />
             </Guard>
           }
@@ -225,7 +225,7 @@ export function App() {
         <Route
           path="admin/e-mail/protokoll"
           element={
-            <Guard perm="system.smtp.manage">
+            <Guard perm="system.smtp.read|system.smtp.manage">
               <MailLogPage />
             </Guard>
           }
@@ -233,7 +233,7 @@ export function App() {
         <Route
           path="admin/vorlagen"
           element={
-            <Guard perm="config.templates.manage">
+            <Guard perm="config.templates.read|config.templates.manage">
               <TemplatesPage />
             </Guard>
           }

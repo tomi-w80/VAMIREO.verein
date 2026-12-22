@@ -55,7 +55,9 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 
 ## 3. Rollen und Rechte
 
-**sys → Benutzer und Rechte → Rollen und Rechte** (Recht `system.roles.manage`); zugewiesen wird auf der Seite des Benutzers.
+**sys → Benutzer und Rechte → Rollen und Rechte** (Recht `system.roles.manage`, ansehen mit `system.roles.read`); zugewiesen wird auf der Seite des Benutzers.
+
+**Ansehen und Ändern (ab 0.3.4, Entscheidung OE-12):** Jede Verwaltungsseite unter sys hat zwei Rechte: `…read` zum Ansehen und `…manage` zum Ändern (z. B. `system.org.read` und `system.org.manage`). Wer nur ansehen darf, sieht die Seite mit dem Hinweis „Nur Ansicht“; Eingaben und Schaltflächen sind gesperrt, und der Server lehnt Änderungen ab. Wer ändern darf, darf auch ansehen. Bestehende Rollen bleiben beim Update unverändert und funktionieren weiter. Beispiel für eine **Prüferrolle**: eine eigene Rolle mit `system.users.read`, `system.roles.read`, `system.org.read`, `system.smtp.read`, `system.settings.read` und `audit.read`; sie ist wie alle `system.*`-Rechte nur für lokale Konten mit Zwei-Faktor-Anmeldung zulässig. Die vollständige Liste steht in `ROLLEN_RECHTE.md` §2.
 
 | Rolle | Zweck |
 |---|---|
@@ -340,7 +342,6 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 ## 15. Noch nicht enthalten
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
-- Getrennte Rechte zum Ansehen und Ändern je Verwaltungsseite (TA-S02, offene Entscheidung OE-12). Bis dahin gilt je Verwaltungsseite ein Recht für Ansehen und Ändern.
 - Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
 - Erlöse und Rechnungen mit Umsatzsteuer (0.3.5), E-Rechnung (0.3.6). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Gruppen und Funktionen von Mitgliedern, Anonymisierung nach Ablauf der Fristen (Löschkonzept) und PDF-Listen.

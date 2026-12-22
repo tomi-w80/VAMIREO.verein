@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today
@@ -22,6 +22,7 @@ from app.services import members as svc
 
 router = APIRouter(prefix="/admin/association", tags=["Administration: Vereinseinstellungen"])
 _manage = require_system("system.association.manage")
+_manage_view = require_any_system("system.association.read", "system.association.manage")
 
 
 class CustomFieldOut(BaseModel):
@@ -134,7 +135,7 @@ def _documents(db: Session) -> DocumentNumbersOut:
 
 
 @router.get("", response_model=AssociationSettings)
-def read(_: Principal = Depends(_manage), db: Session = Depends(get_db)) -> AssociationSettings:
+def read(_: Principal = Depends(_manage_view), db: Session = Depends(get_db)) -> AssociationSettings:
     return AssociationSettings(
         custom_fields=_fields(db),
         number_range=_range(db),

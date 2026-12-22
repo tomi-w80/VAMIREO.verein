@@ -15,11 +15,13 @@ import {
   SelectField,
   fieldError,
   useConfirm,
+  ReadOnlyScope,
 } from "../../components/ui";
 
 export function UserDetailPage() {
   const { id } = useParams();
   const { me, can } = useAuth();
+  const manage = can("system.users.manage");
   const key = ["user", id ?? ""];
   const user = useQuery({ queryKey: key, queryFn: () => api.get<UserDetail>(`/admin/users/${id}`) });
   const { confirm, element: confirmDialog } = useConfirm();
@@ -67,20 +69,23 @@ export function UserDetailPage() {
             )}
           </p>
         </div>
-        {!self && (
+        {manage && !self && (
           <button className={`btn ${u.is_active ? "danger" : ""}`} onClick={() => void toggleActive()}>
             {u.is_active ? "Deaktivieren" : "Aktivieren"}
           </button>
         )}
       </div>
       {message && <Alert kind="ok">{message}</Alert>}
+      {!manage && <Alert>Nur Ansicht: Zum Ändern des Kontos fehlt Ihnen das Recht „Benutzer ändern“.</Alert>}
       <ErrorAlert error={err} />
 
       <div className="grid grid-2">
         <section className="card">
           <h2>Konto</h2>
           {u.account_type === "local" ? (
-            <ProfileForm user={u} onSaved={() => setMessage("Gespeichert.")} queryKey={key} />
+            <ReadOnlyScope editable={manage} note={false}>
+              <ProfileForm user={u} onSaved={() => setMessage("Gespeichert.")} queryKey={key} />
+            </ReadOnlyScope>
           ) : (
             <dl className="facts">
               <dt>E-Mail</dt>
@@ -117,12 +122,12 @@ export function UserDetailPage() {
             )}
           </dl>
           <div className="row" style={{ marginTop: 16 }}>
-            {u.account_type === "local" && !self && (
+            {manage && u.account_type === "local" && !self && (
               <button className="btn small" onClick={() => setPwOpen(true)}>
                 Passwort zurücksetzen
               </button>
             )}
-            {u.mfa_enabled && !self && (
+            {manage && u.mfa_enabled && !self && (
               <button
                 className="btn small"
                 onClick={async () => {

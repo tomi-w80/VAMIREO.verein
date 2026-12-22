@@ -220,3 +220,27 @@ export function TextArea({
     </div>
   );
 }
+
+/**
+ * Bereich, der nur mit dem Recht `right` geändert werden darf (TA-S02, OE-12). Ohne das Recht bleibt der
+ * Inhalt sichtbar, alle Eingaben und Schaltflächen sind gesperrt. Die Prüfung erfolgt zusätzlich auf dem Server.
+ */
+export function ReadOnlyScope({
+  editable,
+  children,
+  note = true,
+}: {
+  editable: boolean;
+  children: ReactNode;
+  note?: boolean;
+}) {
+  if (editable) return <>{children}</>;
+  return (
+    <>
+      {note && <Alert>Nur Ansicht: Zum Ändern fehlt Ihnen das Recht für diese Seite.</Alert>}
+      <fieldset className="plain" disabled>
+        {children}
+      </fieldset>
+    </>
+  );
+}

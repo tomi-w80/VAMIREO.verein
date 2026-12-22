@@ -141,7 +141,7 @@ Manifest und `theme-color` verwenden `#3a1d5c`.
 | Thema | Umsetzung | Begründung / Stand |
 |---|---|---|
 | Geltungsbereiche von Rollen | nur „Gesamter Verein“; Organisationseinheiten und Stellvertretungen der Vorlage entfernt | ein Verein je Installation (V-R-01); Sys-Vorgabe verlangt Geltungsbereiche nur, wo fachlich nötig. Objektbezogene Prüfung bleibt (`visible_or_404`) |
-| Sehen/Ändern je Sys-Seite (TA-S02) | ein Recht je Seite (`…manage`) | aus der Vorlage übernommen; Trennung in 0.2 (OE-12) |
+| Sehen/Ändern je Sys-Seite (TA-S02) | `…read` und `…manage` je Seite, „ändern“ schließt Ansehen ein | Trennung in 0.3.4 (OE-12); Vorschlag für die Vorlage |
 | Changelog (TA-C01) | Versionsliste auf der Seite Software-Info | wie Vorlage; nach OE-13/C-1 kein eigener Punkt (freigegebene Abweichung) |
 | Gemeinsame Anmeldung (TA-SSO01–10) | nicht vorhanden | Anmeldedienst existiert noch nicht (OE-14) |
 | Skripte install/update/backup/restore/uninstall (TA-B05) | fehlen | Phase 0.2 |

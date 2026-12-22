@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_system
+from app.authn.deps import require_any_system, require_system
 from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
 from app.core.time import utcnow
@@ -19,6 +19,7 @@ from app.services.organization import Organization, get_organization, get_organi
 
 router = APIRouter(prefix="/admin/organization", tags=["Administration: Organisation"])
 _org = require_system("system.org.manage")
+_org_view = require_any_system("system.org.read", "system.org.manage")
 
 # Prüfung nach Inhalt, nicht nach Endung; SVG wird nicht angenommen (TA-O02, TA-O04)
 _LOGO_TYPES = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg", b"RIFF": "image/webp"}
@@ -57,7 +58,7 @@ def _field_message(error: Any) -> str:
 
 
 @router.get("", response_model=OrganizationOut)
-def read(_: Principal = Depends(_org), db: Session = Depends(get_db)) -> OrganizationOut:
+def read(_: Principal = Depends(_org_view), db: Session = Depends(get_db)) -> OrganizationOut:
     return _out(db)
 
 
