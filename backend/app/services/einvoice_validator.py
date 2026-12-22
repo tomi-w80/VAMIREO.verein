@@ -14,12 +14,15 @@ nichts festgeschrieben (lieber später erneut versuchen als eine ungeprüfte E-R
 
 from __future__ import annotations
 
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from xml.etree import ElementTree as ET
 
-import httpx
-
 from app.core.config import get_settings
+
+# Ohne Proxy: Das Prüfwerkzeug liegt im internen Netz; Proxy-Variablen der Umgebung gelten dafür nicht.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 _NS = {"rep": "http://www.xoev.de/de/validator/varl/1"}
 
@@ -65,27 +68,34 @@ def parse_report(report: bytes) -> tuple[str, list[Message]]:
     return engine, messages
 
 
+def _request(url: str, data: bytes | None, timeout: float) -> tuple[int, bytes]:
+    if not url.startswith(("http://", "https://")):
+        raise ValidatorUnavailable("Die Adresse des Prüfwerkzeugs für E-Rechnungen ist ungültig.")
+    request = urllib.request.Request(  # noqa: S310 – Schema oben geprüft
+        url, data=data, method="POST" if data is not None else "GET", headers={"Content-Type": "application/xml"}
+    )
+    try:
+        with _OPENER.open(request, timeout=timeout) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:  # 406 und Fehlerstatus kommen als Ausnahme
+        return exc.code, exc.read()
+    except (urllib.error.URLError, OSError) as exc:
+        raise ValidatorUnavailable("Das Prüfwerkzeug für E-Rechnungen ist nicht erreichbar.") from exc
+
+
 def validate(xml: bytes) -> Result:
     s = get_settings()
-    try:
-        response = httpx.post(
-            s.einvoice_validator_url,
-            content=xml,
-            headers={"Content-Type": "application/xml"},
-            timeout=s.einvoice_validator_timeout,
-        )
-    except httpx.HTTPError as exc:
-        raise ValidatorUnavailable("Das Prüfwerkzeug für E-Rechnungen ist nicht erreichbar.") from exc
-    if response.status_code not in (200, 406):
-        raise ValidatorUnavailable(f"Das Prüfwerkzeug für E-Rechnungen meldet einen Fehler ({response.status_code}).")
-    engine, messages = parse_report(response.content)
-    return Result(accepted=response.status_code == 200, report=response.content, engine=engine, messages=messages)
+    status, body = _request(s.einvoice_validator_url, xml, s.einvoice_validator_timeout)
+    if status not in (200, 406):
+        raise ValidatorUnavailable(f"Das Prüfwerkzeug für E-Rechnungen meldet einen Fehler ({status}).")
+    engine, messages = parse_report(body)
+    return Result(accepted=status == 200, report=body, engine=engine, messages=messages)
 
 
 def ping() -> bool:
     """Erreichbarkeit (Statusseite des Daemons)."""
     url = get_settings().einvoice_validator_url.rstrip("/") + "/server/health"
     try:
-        return httpx.get(url, timeout=5).status_code == 200
-    except httpx.HTTPError:
+        return _request(url, None, 5)[0] == 200
+    except ValidatorUnavailable:
         return False
