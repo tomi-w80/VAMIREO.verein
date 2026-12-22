@@ -22,6 +22,10 @@ nur für Spaltennamen und Formate verwendet, nicht als Testdatum.
 CI auf GitHub ([Lauf 51073910864](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51073910864), Commit `706731b`):
 **alle vier Jobs bestanden** (backend, frontend, e2e mit Docker-Compose-Stack über nginx und Migration 0011, images mit Trivy).
 
+**Update und Import beim Auftraggeber (22.12.2026, Angabe des Auftraggebers, nicht von der Entwicklung geprüft):**
+Update auf `v0.3.7` über den Tag mit `scripts/update.sh` erfolgreich; der Import „Mitgliederliste (CSV)“ funktioniert
+mit der Liste des Vereins auf dessen System. Inhalte der Liste wurden nicht übermittelt (V-X-04).
+
 **Nicht geprüft:** Import einer echten Mitgliederliste des Vereins (nur auf dem System des Vereins zulässig,
 V-X-04); Excel-Dateien in Windows-1252 außer über den Unit-Test der Kodierung; große Dateien über 1.000 Zeilen.
 
