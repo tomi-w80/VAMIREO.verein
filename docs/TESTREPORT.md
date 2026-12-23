@@ -26,6 +26,9 @@ Freigabe. Im Browser nicht durchgespielt sind Freigabe, Export, Gutschrift und R
 keine versendete Lastschrift-Rechnung); diese Schritte decken die Backend-Tests ab. Gleichzeitige Bearbeitung eines
 Stapels ist über Version und Sperren abgesichert, aber nicht eigens getestet.
 
+**Rückmeldung des Vereins zu 0.4.2** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.2` am
+23.12.2026 ohne Fehler durchgelaufen. Eine Lastschriftdatei wurde noch nicht bei einer Bank eingereicht.
+
 ## Version 0.4.1 – 23.12.2026
 
 **Anlass:** Import von Kontoauszügen (CAMT, MT940, CSV) mit Probelauf und Dublettenprüfung (V-F-05, K-9 bis K-14).
