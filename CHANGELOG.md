@@ -3,6 +3,47 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.4.2] – 2026-12-23
+
+**SEPA-Mandate und Lastschrift** (Phase 0.4.2, V-F-06, `docs/KONZEPT_PHASE_0.4.md` §6, Entscheidungen F-1 bis F-6
+und F-8). Die Anwendung erzeugt eine Lastschriftdatei, die der Verein selbst im Onlinebanking hochlädt; es besteht
+weiterhin **keine Verbindung zu einer Bank**. **Nicht produktionsbereit.**
+
+### Neu
+- **SEPA-Lastschriftmandate** im Reiter Bankverbindung der Mitgliedsmaske: von Hand erfassen (F-2), Referenz
+  automatisch aus der Mitgliedsnummer, z. B. `10.081-01` (F-1), oder von Hand; wiederkehrend oder einmalig, Datum der
+  Unterschrift, Nachweis, Status (gültig, widerrufen, verfallen nach 36 Monaten ohne Einzug, verbraucht), letzte
+  Nutzung, Widerruf mit Grund. Nach dem ersten Einzug sind Referenz, Art und Datum fest; ein Kontowechsel wird beim
+  nächsten Einzug an die Bank gemeldet.
+- **Zahlungsart „SEPA-Lastschrift“**: Festschreiben nur mit gültigem Mandat und Gläubiger-ID; Fälligkeit = Einzugstag,
+  mindestens Frist der Vorabinformation (Voreinstellung 5 Tage, F-3), auf Bankarbeitstag verschoben. Das PDF zeigt
+  „Zahlung per SEPA-Lastschrift“ mit Einzugstag, Mandatsreferenz und Gläubiger-ID und ist damit die Vorabinformation.
+  Neue Platzhalter `{glaeubiger_id}` und `{einzugsdatum}`; `{mandatsreferenz}` ist jetzt belegt.
+- **Finanzen → Lastschriften**: Stapel je Einzugstag (F-4) aus versendeten, fälligen Rechnungen mit Prüfung von
+  Mandat, Vorabinformation und Bankarbeitstag; Positionen entfernen, Stapel verwerfen, freigeben, **Datei
+  pain.008.001.08** (F-6) erzeugen – geprüft gegen das ISO-20022-Schema, mit Prüfsumme unveränderlich und verschlüsselt
+  gespeichert – und herunterladen. Kein Verwerfen und kein erneuter Export nach dem Export.
+- **Gutschrift zuordnen**: Sammelgutschrift aus dem Kontoauszug oder Einzelgutschriften über die
+  Ende-zu-Ende-Referenz (nur eindeutige Treffer, auf Klick, F-7).
+- **Rücklastschrift** je Position mit Rückgabegrund: Rechnung wieder offen, keine Gebühr (F-8); die Rückbuchung aus
+  dem Kontoauszug wird mit der Gutschrift verrechnet. Erneuter Einzug in einem neuen Stapel möglich.
+- **Abrechnungseinstellungen**: Frist der Vorabinformation und Vier-Augen-Prinzip für Lastschriftstapel (zunächst
+  aus, F-5).
+- Neue Rechte **`finance.debits.prepare`** und **`finance.debits.approve`** (in der Standardrolle „Finanzen“ bei
+  Neuinstallation). Festlegungen **K-15 bis K-22** zur Bestätigung (OE-23).
+
+### Geändert
+- Eine Bankverbindung mit Mandat lässt sich nicht mehr löschen, nur beenden.
+- Eine Rechnung in einem offenen Lastschriftstapel lässt sich nicht stornieren.
+- Neue Abhängigkeit `lxml` 6.2.1 (BSD-3) für die Schemaprüfung; Schema pain.008.001.08 aus `sepaxml` 2.7.0 (MIT).
+- Migration 0016: Tabellen `sepa_mandates`, `direct_debit_batches`, `direct_debit_items`, `transaction_offsets`;
+  Zahlungsweise `direct_debit`; Trigger gegen Ändern exportierter Lastschriftdateien.
+
+### Hinweise zum Update
+- Die bestehende Rolle „Finanzen“ erhält die neuen Rechte nicht automatisch: unter sys → Rollen ergänzen.
+- Für Mandate und Lastschriften die Gläubiger-ID unter sys → Organisation eintragen.
+- Die verkürzte Frist von 5 Tagen gilt nur, wenn sie im Mandatstext oder in der Satzung vereinbart ist.
+
 ## [0.4.1] – 2026-12-23
 
 **Kontoauszug-Import** (Phase 0.4.1, V-F-05, `docs/KONZEPT_PHASE_0.4.md` §5). Es besteht weiterhin **keine

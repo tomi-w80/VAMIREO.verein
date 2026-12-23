@@ -41,7 +41,12 @@ CATALOG: tuple[PermissionDef, ...] = (
     ),
     _p("members.functions", _MEMBERS, "Liste der Funktionen im Verein pflegen (z. B. Vorstand, Ehrenmitglied)"),
     _p("members.bank.read", _MEMBERS, "Bankverbindungen der Mitglieder mit vollständiger IBAN ansehen"),
-    _p("members.bank.write", _MEMBERS, "Bankverbindungen der Mitglieder anlegen, ändern, beenden und löschen"),
+    _p(
+        "members.bank.write",
+        _MEMBERS,
+        "Bankverbindungen der Mitglieder anlegen, ändern, beenden und löschen; SEPA-Mandate erfassen, ändern und "
+        "widerrufen (ab 0.4.2)",
+    ),
     _p(
         "contributions.read",
         _CONTRIB,
@@ -108,6 +113,13 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Kontoauszüge (CAMT, MT940, CSV) importieren, übernehmen oder verwerfen; importierte Umsätze stornieren "
         "(ab 0.4.1)",
     ),
+    _p(
+        "finance.debits.prepare",
+        _FINANCE,
+        "Lastschriftstapel vorbereiten, ändern, verwerfen und nach der Freigabe als Datei exportieren; Gutschriften "
+        "zuordnen und Rücklastschriften erfassen (ab 0.4.2)",
+    ),
+    _p("finance.debits.approve", _FINANCE, "Lastschriftstapel freigeben (ab 0.4.2)"),
     _p(
         "receivables.read",
         _FINANCE,
@@ -256,7 +268,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "finance",
         "Finanzen",
-        "Vereinskonten und Kassen pflegen, Kassenbuch führen, Kontoauszüge importieren, offene Posten ansehen, "
+        "Vereinskonten und Kassen pflegen, Kassenbuch führen, Kontoauszüge importieren, Lastschriften vorbereiten und "
+        "freigeben, offene Posten ansehen, "
         "Zahlungen zuordnen und Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0).",
         frozenset(_with_prefix("finance.") | _with_prefix("receivables.") | {"members.read"}),
     ),

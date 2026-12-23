@@ -17,7 +17,7 @@ getroffen hat, stehen als **K-1** bis **K-8** in §4 und sind dort zur Bestätig
 |---|---|---|---|---|
 | **0.4.0** (umgesetzt) | **Vereinskonten** (Bank und Kasse) mit Anfangssaldo, **Kassenbuch** mit Erfassung und Storno, **offene Posten** mit Zahlungsstatus, Fälligkeit und Altersstruktur, **Zahlungszuordnung** (viele-zu-viele) und **Ausgleich ohne Umsatz** mit Begründung, Storno einer Rechnung nur ohne Zuordnung | V-F-01 (ohne Bankzugänge), V-B-06 (offene Posten) | – | keine |
 | **0.4.1** (umgesetzt) | **Dateiimport** von Kontoauszügen: CAMT.053 (XML, sicher geparst), MT940, CSV mit Profil und Spaltenvorschau; Original mit Prüfsumme, Dublettenprüfung über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt; Umsätze zuordnen wie in 0.4.0 | V-F-05 | – | keine (E-07 nicht nötig; §5) |
-| **0.4.2** | **SEPA-Mandate** je Bankverbindung (Mandatsreferenz, Erteilung, Nachweis, Status, Widerruf, letzte Nutzung), **Lastschriftstapel** aus offenen Posten mit Vorschau, Vier-Augen-Freigabe, **pain.008**-Datei mit Prüfsumme, Statusfolge; **Rücklastschrift** öffnet die Forderung wieder | V-F-06 | AT-06 | F-1 bis F-6 |
+| **0.4.2** (umgesetzt) | **SEPA-Mandate** je Bankverbindung (Mandatsreferenz, Erteilung, Nachweis, Status, Widerruf, letzte Nutzung), **Lastschriftstapel** aus offenen Posten mit Vorschau, Vier-Augen-Freigabe, **pain.008**-Datei mit Prüfsumme, Statusfolge; **Rücklastschrift** öffnet die Forderung wieder | V-F-06 | AT-06 | F-1 bis F-6 |
 | **0.4.3** | **Zuordnungsvorschläge** aus Verwendungszweck (Rechnungsnummer, Mitgliedsnummer, Mandatsreferenz, Ende-zu-Ende-ID), Betrag und IBAN; nie automatisch bei Mehrdeutigkeit; interne Umbuchungen zwischen Vereinskonten | V-F-07 (SOLL, vorgezogen) | – | F-7 |
 | **0.4.4** | **Bankabruf** als Zustandsmaschine über einen internen Adapter (ADR 0001): zuerst **Simulation** (sichtbar gekennzeichnet, CI), danach FinTS für Harzer Volksbank und Harzsparkasse; Bankzugang je Person, keine TAN-Speicherung | V-F-02, V-F-04, V-F-08 | AT-05 | OE-04, Freigabe für Echttests |
 
@@ -97,10 +97,56 @@ dieser Rechte (Regel 5).
 | K-13 | Gehört die Datei erkennbar zu **einem anderen Konto** (IBAN bzw. BLZ/Konto), ist die Übernahme gesperrt; passen nur die **Salden** nicht, gibt es einen Hinweis | falsches Konto ist ein harter Fehler; Saldenabweichungen entstehen auch durch Lücken |
 | K-14 | Die **CSV-Zuordnung** wird mit der Übernahme je Konto gemerkt und beim nächsten Import vorgeschlagen | Banken liefern je Konto stets dieselbe Spaltenfolge |
 
-## 6. Ausblick 0.4.2 bis 0.4.4 (Entwurf)
-- **SEPA (0.4.2):** Mandate an `member_bank_accounts`; Stapel nur aus offenen Posten mit gültigem Mandat und
-  eingehaltener Vorabinformation (F-3); pain.008.001.08 (bzw. nach Bankvorgabe, F-6) mit Schemaprüfung; Status
-  vorbereitet → freigegeben → exportiert → ausgeführt bzw. zurückgegeben; kein erneuter Export bei unklarem Status.
+## 6. SEPA-Lastschrift (umgesetzt in 0.4.2)
+
+- **Mandate** (`sepa_mandates`) hängen an einer Bankverbindung des Mitglieds (`member_bank_accounts`), werden von
+  Hand erfasst (F-2) und tragen Referenz (Vorschlag `Mitgliedsnummer-lfd. Nr.`, z. B. `10.081-01`, F-1; eigene
+  Referenzen nach SEPA-Zeichensatz, höchstens 35 Zeichen, eindeutig), Art (wiederkehrend/einmalig), Datum der
+  Unterschrift, Gläubiger-ID zum Zeitpunkt der Erfassung, Nachweis, letzte Nutzung, Zahl der Einzüge und Widerruf.
+  Status gültig, widerrufen, verfallen (36 Monate ohne Einzug) oder verbraucht (einmaliges Mandat nach dem Einzug).
+- **Zahlungsart „SEPA-Lastschrift“** (`payment_terms.method = direct_debit`): Beim Festschreiben braucht die Rechnung
+  ein am Fälligkeitstag nutzbares Mandat sowie IBAN und Gläubiger-ID des Vereins. Die Fälligkeit wird auf
+  `max(Zahlungsziel, Rechnungsdatum + Frist der Vorabinformation)` gesetzt und auf den nächsten Bankarbeitstag
+  verschoben. Das PDF ersetzt den Überweisungskasten durch „Zahlung per SEPA-Lastschrift“ mit Betrag, Einzugstag,
+  gekürzter IBAN, Mandatsreferenz und Gläubiger-ID; damit ist die Rechnung die **Vorabinformation** (F-3).
+  Neue Platzhalter `{glaeubiger_id}` und `{einzugsdatum}`, `{mandatsreferenz}` ist jetzt belegt.
+- **Stapel** (`direct_debit_batches`, `direct_debit_items`): je Einzugstag und Vereinskonto, aus festgeschriebenen,
+  versendeten, am Einzugstag fälligen Rechnungen mit Lastschrift und nutzbarem Mandat (F-4). Statusfolge
+  vorbereitet → freigegeben → exportiert → verbucht; verworfen nur vor dem Export. Eine Rechnung steht höchstens in
+  einer offenen oder bezahlten Position (Teilindex). Vor Freigabe und Export wird jede Position erneut geprüft.
+- **Datei pain.008.001.08** (F-6) aus `app/domain/pain008.py`: SEPA-Basislastschrift (CORE), eine Zahlungsgruppe je
+  Sequenz (RCUR/OOFF), Zeichensatz nach DK-Regelwerk (Umlaute umgeschrieben), Ende-zu-Ende-Referenz je Position,
+  Änderungsmeldung bei Kontowechsel; Prüfung gegen das ISO-20022-Schema ohne Netzzugriff
+  (`app/schemas/sepa/`). Die Datei liegt verschlüsselt mit SHA-256 in der Datenbank und ist per Trigger
+  unveränderlich; jeder Abruf steht im Audit-Protokoll. **Keine Verbindung zur Bank:** Der Verein lädt die Datei
+  selbst im Onlinebanking hoch.
+- **Gutschrift** aus dem importierten Kontoauszug: Sammelgutschrift für alle offenen Positionen oder Einzelgutschriften
+  über Ende-zu-Ende-Referenz und Betrag (nur eindeutige Treffer, nur auf Knopfdruck, F-7). Jede Position wird ihrer
+  Rechnung zugeordnet (Zahlungszuordnung aus 0.4.0).
+- **Rücklastschrift** je Position mit Rückgabegrund (ISO-Code, z. B. MD06, AM04): Zuordnung gelöst, Rechnung wieder
+  offen, keine Gebühr (F-8). Die Rückbuchung aus dem Kontoauszug wird mit der Gutschrift verrechnet
+  (`transaction_offsets`), damit sie weder als offene Zahlung noch als Ausgabe ohne Gegenstück stehen bleibt.
+- **Rechte:** `finance.debits.prepare` (Stapel vorbereiten, Datei erzeugen und herunterladen, Gutschrift zuordnen,
+  Rücklastschrift erfassen), `finance.debits.approve` (Stapel freigeben); Mandate pflegt, wer
+  `members.bank.write` hat. Vier-Augen-Prinzip für Stapel einschaltbar, zunächst aus (F-5).
+- Audit: `members.mandate.created`, `.changed`, `.revoked`, `.deleted`; `finance.debit_batch_created`, `_approved`,
+  `_exported`, `_booked`, `_cancelled`, `finance.debit_file_downloaded`, `finance.debit_item_removed`,
+  `finance.debit_items_matched`, `finance.debit_returned`.
+
+### 6.1 Festlegungen der Entwicklung für 0.4.2 (bitte bestätigen)
+
+| Nr. | Festlegung | Begründung |
+|---|---|---|
+| K-15 | Eingezogen wird nur eine Rechnung, die **versendet** ist; die Frist der Vorabinformation (Voreinstellung 5 Tage, F-3) läuft ab dem Versandtag | ohne Versand keine Vorabinformation; Einzug ohne Vorabinformation berechtigt zur Rückgabe |
+| K-16 | Wiederkehrende Mandate werden **immer als RCUR** eingereicht, auch beim ersten Einzug; einmalige als OOFF, danach ist das Mandat verbraucht | seit dem DK-Regelwerk 2016 ist FRST nicht mehr nötig; weniger Fehlerquellen |
+| K-17 | Ein Mandat **verfällt nach 36 Monaten** ohne Einzug; der **Widerruf** ist endgültig; nach dem ersten Einzug sind Referenz, Art und Datum der Unterschrift fest; löschen nur ungenutzt | SEPA-Regelwerk; Nachvollziehbarkeit gegenüber Mitglied und Bank |
+| K-18 | Wechselt bei einem genutzten Mandat die Bankverbindung, bleibt das Mandat bestehen und der nächste Einzug enthält die **Änderungsmeldung** (ursprüngliche IBAN bzw. „anderes Institut“) | SEPA-Regelwerk; sonst wäre ein neues Mandat nötig |
+| K-19 | Der **Einzugstag** liegt frühestens morgen und nur an **TARGET2-Bankarbeitstagen** (nicht Sa/So, 1.1., Karfreitag, Ostermontag, 1.5., 25./26.12.) | sonst verschiebt die Bank den Einzug, und die Vorabinformation stimmt nicht mehr |
+| K-20 | Nach dem **Export** lässt sich ein Stapel weder verwerfen noch erneut exportieren; die Datei bleibt unverändert gespeichert | eine hochgeladene Datei lässt sich nicht zurückholen; doppelter Einzug ist auszuschließen |
+| K-21 | Eine Rechnung in einem **offenen Stapel** lässt sich nicht stornieren; vorher die Position entfernen oder den Stapel verwerfen | sonst würde eine stornierte Rechnung eingezogen |
+| K-22 | Die **Rückbuchung** einer Rücklastschrift wird mit der Gutschrift verrechnet; die Rechnung kann danach in einen neuen Stapel | Kontostand stimmt, die Forderung bleibt offen (F-8) |
+
+## 7. Ausblick 0.4.3 und 0.4.4 (Entwurf)
 - **Bankabruf (0.4.4):** Adapter nach ADR 0001 als interner Dienst; Zustände eingerichtet → synchronisiert → Konto
   gewählt → Zeitraum → TAN-Anforderung → Freigabe → abgeschlossen/Fehler; PIN nur für die Sitzung; keine TAN
   in Datenbank, Log oder E-Mail.

@@ -1,10 +1,11 @@
-"""Funktionen im Verein und Bankverbindungen der Mitglieder (Phase 0.3.7).
+"""Funktionen im Verein, Bankverbindungen und SEPA-Mandate der Mitglieder (Phase 0.3.7, Mandate ab 0.4.2).
 
 Rechte:
 * Liste der Funktionen ansehen: ``members.read``; pflegen: ``members.functions``.
 * Funktionen eines Kontakts ansehen: ``members.read``; zuordnen, ändern, entfernen: ``members.write``.
 * Bankverbindungen ansehen (IBAN maskiert): ``members.read``; vollständige IBAN anzeigen: ``members.bank.read``
   (jede Anzeige im Audit-Protokoll); anlegen, ändern, löschen: ``members.bank.write``.
+* SEPA-Mandate ansehen: ``members.read``; erfassen, ändern, widerrufen, löschen (nur ungenutzt): ``members.bank.write``.
 """
 
 import uuid
@@ -21,7 +22,8 @@ from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict, not_found
 from app.db.session import get_db
 from app.domain import iban as ibandom
-from app.models import Contact, ContactFunction, MemberBankAccount, MemberFunction
+from app.models import Contact, ContactFunction, MemberBankAccount, MemberFunction, SepaMandate
+from app.services import mandates as mandsvc
 from app.services import member_bank as banksvc
 from app.services import member_functions as fnsvc
 from app.services import members as svc
@@ -303,3 +305,120 @@ def reveal_iban(
     value = banksvc.reveal_logged(db, contact, banksvc.get_account(db, contact, account_id), principal.actor)
     _commit(db)
     return RevealOut(iban=ibandom.group(value))
+
+
+# ------------------------------------------------------------------------------------------ SEPA-Mandate (0.4.2)
+
+
+class MandateOut(BaseModel):
+    id: uuid.UUID
+    bank_account_id: uuid.UUID
+    iban_masked: str
+    reference: str
+    mandate_type: str
+    signed_on: date
+    creditor_id: str
+    evidence: str | None
+    note: str | None
+    status: str
+    status_label: str
+    expires_on: date
+    last_used_on: date | None
+    use_count: int
+    amendment_pending: bool
+    revoked_on: date | None
+    revoke_reason: str | None
+    created_at: datetime
+    version: int
+
+
+class MandateSave(mandsvc.MandateIn):
+    version: int
+
+
+class MandateRevoke(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int
+    revoked_on: date
+    reason: str
+
+
+def _mandate_out(db: Session, m: SepaMandate) -> MandateOut:
+    acc = db.get(MemberBankAccount, m.bank_account_id)
+    st = mandsvc.status(m)
+    return MandateOut(
+        id=m.id, bank_account_id=m.bank_account_id, iban_masked=acc.iban_masked if acc else "", reference=m.reference,
+        mandate_type=m.mandate_type, signed_on=m.signed_on, creditor_id=m.creditor_id, evidence=m.evidence,
+        note=m.note, status=st, status_label=mandsvc.STATUS_LABELS[st], expires_on=mandsvc.expires_on(m),
+        last_used_on=m.last_used_on, use_count=m.use_count, amendment_pending=m.amendment_pending,
+        revoked_on=m.revoked_on, revoke_reason=m.revoke_reason, created_at=m.created_at, version=m.version,
+    )  # fmt: skip
+
+
+@router.get("/members/{contact_id}/mandates", response_model=list[MandateOut])
+def mandates(
+    contact_id: uuid.UUID, principal: Principal = Depends(_read), db: Session = Depends(get_db)
+) -> list[MandateOut]:
+    contact = _contact(db, principal, contact_id, "members.read")
+    return [_mandate_out(db, m) for m in mandsvc.list_mandates(db, contact.id)]
+
+
+@router.post("/members/{contact_id}/mandates", response_model=MandateOut, status_code=201)
+def create_mandate(
+    contact_id: uuid.UUID,
+    body: mandsvc.MandateIn,
+    principal: Principal = Depends(_bank_write),
+    db: Session = Depends(get_db),
+) -> MandateOut:
+    contact = _contact(db, principal, contact_id, "members.bank.write")
+    m = mandsvc.create_mandate(db, contact, body, principal.actor)
+    _commit(db)
+    db.refresh(m)
+    return _mandate_out(db, m)
+
+
+@router.put("/members/{contact_id}/mandates/{mandate_id}", response_model=MandateOut)
+def update_mandate(
+    contact_id: uuid.UUID,
+    mandate_id: uuid.UUID,
+    body: MandateSave,
+    principal: Principal = Depends(_bank_write),
+    db: Session = Depends(get_db),
+) -> MandateOut:
+    contact = _contact(db, principal, contact_id, "members.bank.write")
+    m = mandsvc.get_mandate(db, contact, mandate_id)
+    data = mandsvc.MandateIn.model_validate(body.model_dump(exclude={"version"}))
+    mandsvc.update_mandate(db, contact, m, body.version, data, principal.actor)
+    _commit(db)
+    db.refresh(m)
+    return _mandate_out(db, m)
+
+
+@router.post("/members/{contact_id}/mandates/{mandate_id}/revoke", response_model=MandateOut)
+def revoke_mandate(
+    contact_id: uuid.UUID,
+    mandate_id: uuid.UUID,
+    body: MandateRevoke,
+    principal: Principal = Depends(_bank_write),
+    db: Session = Depends(get_db),
+) -> MandateOut:
+    contact = _contact(db, principal, contact_id, "members.bank.write")
+    m = mandsvc.get_mandate(db, contact, mandate_id)
+    mandsvc.revoke_mandate(db, contact, m, body.version, body.revoked_on, body.reason, principal.actor)
+    _commit(db)
+    db.refresh(m)
+    return _mandate_out(db, m)
+
+
+@router.delete("/members/{contact_id}/mandates/{mandate_id}", status_code=204, response_class=Response)
+def delete_mandate(
+    contact_id: uuid.UUID,
+    mandate_id: uuid.UUID,
+    version: int = Query(...),
+    principal: Principal = Depends(_bank_write),
+    db: Session = Depends(get_db),
+) -> Response:
+    contact = _contact(db, principal, contact_id, "members.bank.write")
+    mandsvc.delete_mandate(db, contact, mandsvc.get_mandate(db, contact, mandate_id), version, principal.actor)
+    _commit(db)
+    return Response(status_code=204)

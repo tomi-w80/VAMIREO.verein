@@ -4,7 +4,9 @@ Die IBAN wird geprüft (Aufbau, Länge, Prüfziffer) und nur verschlüsselt gesp
 dem Master-Key abgeleiteten Schlüssel; Kontext = Datensatz-ID, damit ein Chiffrat nicht in einen anderen
 Datensatz kopiert werden kann). Angezeigt wird die maskierte Form; die vollständige IBAN sieht nur, wer
 ``members.bank.read`` hat, und jede Anzeige steht im Audit-Protokoll. Audit und Historie enthalten nie die IBAN.
-Mehrere Verbindungen je Kontakt sind möglich und über den Zeitraum historisierbar. SEPA-Mandate folgen in 0.4.
+Mehrere Verbindungen je Kontakt sind möglich und über den Zeitraum historisierbar. SEPA-Mandate (0.4.2) verweisen
+auf eine Bankverbindung: Eine geänderte IBAN wird beim nächsten Einzug gemeldet, eine Verbindung mit Mandat lässt sich
+nicht löschen (``app/services/mandates.py``).
 """
 
 import uuid
@@ -101,6 +103,9 @@ def save_account(
         if version != account.version:
             raise conflict()
         action = "members.bank_account.changed"
+        from app.services import mandates  # zyklischer Import (mandates nutzt reveal)
+
+        mandates.before_account_change(db, account, iban)
     if iban is not None:
         account.iban_encrypted = crypto.encrypt_secret(iban, _context(account.id))
         account.iban_masked = ibandom.mask(iban)
@@ -120,6 +125,13 @@ def save_account(
 def delete_account(db: Session, contact: Contact, account: MemberBankAccount, version: int, actor: Actor) -> None:
     if version != account.version:
         raise conflict()
+    from app.services import mandates
+
+    if mandates.has_mandates(db, account.id):
+        raise bad_request(
+            "Zu dieser Bankverbindung gibt es ein SEPA-Mandat. Bitte die Verbindung beenden (Gültig bis) statt sie zu "
+            "löschen."
+        )
     audit.record(db, "members.bank_account.deleted", actor, object_type="contact", object_id=contact.id,
                  details={"iban": account.iban_masked})  # fmt: skip
     db.delete(account)

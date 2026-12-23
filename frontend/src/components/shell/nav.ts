@@ -78,6 +78,12 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) => p.startsWith("/finanzen/konten/"),
       },
       { to: "/finanzen/offene-posten", label: "Offene Posten", perm: "receivables.read|receivables.manage" },
+      {
+        to: "/finanzen/lastschriften",
+        label: "Lastschriften",
+        perm: "finance.read",
+        match: (p) => p.startsWith("/finanzen/lastschriften/"),
+      },
     ],
   },
 ];

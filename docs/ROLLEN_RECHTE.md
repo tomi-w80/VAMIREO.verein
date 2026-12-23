@@ -63,6 +63,8 @@
 | `finance.accounts.manage` | Finanzen | Konten und Kassen anlegen, ändern, deaktivieren (ab 0.4.0) | nein |
 | `finance.cash.write` | Finanzen | Kassenbuch: Einnahmen und Ausgaben erfassen, Buchungen stornieren (ab 0.4.0, K-1, K-2) | nein |
 | `finance.statements.import` | Finanzen | Kontoauszüge (CAMT, MT940, CSV) importieren, übernehmen oder verwerfen; importierte Umsätze stornieren (ab 0.4.1, K-10) | nein |
+| `finance.debits.prepare` | Finanzen | Lastschriftstapel vorbereiten, verwerfen, Datei pain.008 erzeugen und herunterladen, Gutschriften zuordnen, Rücklastschriften erfassen (ab 0.4.2) | nein |
+| `finance.debits.approve` | Finanzen | Lastschriftstapel freigeben (ab 0.4.2; Vier-Augen-Prinzip einschaltbar, F-5) | nein |
 | `receivables.read` | Finanzen | offene Posten, Zahlungsstand und Verlauf ansehen (ab 0.4.0) | nein |
 | `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
 
@@ -100,6 +102,7 @@ Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung u
 | `receivables.read` / `receivables.manage` | umgesetzt in 0.4.0 (§2): offene Posten, Zuordnung, Ausgleich ohne Umsatz, Erlass; Stundung offen | 0.4.0 |
 | `finance.read` / `finance.accounts.manage` / `finance.cash.write` | umgesetzt in 0.4.0 (§2): Konten, Kassen, Kassenbuch | 0.4.0 |
 | `finance.statements.import` | umgesetzt in 0.4.1 (§2): Kontoauszug-Import | 0.4.1 |
+| `finance.debits.prepare` / `finance.debits.approve` | umgesetzt in 0.4.2 (§2): SEPA-Lastschrift; Mandate über `members.bank.write` | 0.4.2 |
 | `finance.book` | Buchungen zuordnen und aufteilen | 0.5 |
 | `finance.lock` | Buchungen festschreiben, Periodenabschluss | 0.5 |
 | `finance.reopen` | Periode begründet wieder öffnen | 0.5 |

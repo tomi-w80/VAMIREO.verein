@@ -31,7 +31,7 @@ from app.services import audit
 from app.services.audit import Actor
 
 #: Platzhalter, die auf Rechnungen über Erlöse keinen Wert haben
-UNAVAILABLE_PLACEHOLDERS = frozenset({"tarif", "mandatsreferenz"})
+UNAVAILABLE_PLACEHOLDERS = frozenset({"tarif"})
 #: Texte eines Entwurfs: Betreff, Einleitung, Schluss, Zahlungshinweis (mit Platzhaltern)
 TEXT_FIELDS = ("subject", "intro", "closing", "payment_note")
 TEXT_LABELS = {"subject": "Betreff", "intro": "Einleitung", "closing": "Schluss", "payment_note": "Zahlungshinweis"}

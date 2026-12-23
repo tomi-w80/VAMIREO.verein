@@ -638,6 +638,8 @@ def test_four_eyes_settings_need_own_right(db, client_factory, admin, staff):  #
         "four_eyes": False,
         "billing_start": None,
         "einvoice_default_format": "zugferd",
+        "debit_four_eyes": False,
+        "prenotification_days": 5,
         "version": 0,
         "can_manage": False,
     }
@@ -655,7 +657,13 @@ def test_four_eyes_settings_need_own_right(db, client_factory, admin, staff):  #
     assert r.json()["four_eyes"] is True and r.json()["can_manage"] is True
     assert board.client.put(f"{API}/settings", json={"four_eyes": False, "version": 0}).status_code == 409
     entry = db.execute(select(AuditEntry).where(AuditEntry.action == "billing.settings_changed")).scalar_one()
-    assert entry.details == {"four_eyes": True, "billing_start": None, "einvoice_default_format": "zugferd"}
+    assert entry.details == {
+        "four_eyes": True,
+        "billing_start": None,
+        "einvoice_default_format": "zugferd",
+        "debit_four_eyes": False,
+        "prenotification_days": 5,
+    }
 
 
 def _four_eyes_on(db) -> None:  # noqa: ANN001
@@ -798,4 +806,10 @@ def test_billing_start_settings_validated_and_audited(db, client_factory, staff)
         == 403
     )
     entry = db.execute(select(AuditEntry).where(AuditEntry.action == "billing.settings_changed")).scalar_one()
-    assert entry.details == {"four_eyes": False, "billing_start": "2027-01-01", "einvoice_default_format": "zugferd"}
+    assert entry.details == {
+        "four_eyes": False,
+        "billing_start": "2027-01-01",
+        "einvoice_default_format": "zugferd",
+        "debit_four_eyes": False,
+        "prenotification_days": 5,
+    }

@@ -37,12 +37,37 @@ async function axe(page: Page, label: string) {
   );
 }
 
+/**
+ * Anmeldung absenden. nginx begrenzt Anmeldungen je Adresse (10 je Minute, Spitze 10; Schutz vor Durchprobieren).
+ * Da alle Tests nacheinander von derselben Adresse anmelden, wird bei „Zu viele Anfragen“ kurz gewartet und erneut
+ * angemeldet – die Grenze selbst bleibt unverändert.
+ */
+async function submitLogin(page: Page, password: string) {
+  // Während der Anfrage heißt die Schaltfläche „Anmeldung läuft …“; erledigt ist die Anmeldung erst, wenn das
+  // Anmeldeformular verschwunden ist. Nach einem Fehler leert die Seite das Passwortfeld.
+  const form = page.getByLabel("Benutzername");
+  const limited = page.getByText("Zu viele Anfragen in kurzer Zeit", { exact: false });
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await page.getByLabel("Passwort", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect
+      .poll(async () => ((await limited.isVisible()) ? "limited" : (await form.isVisible()) ? "pending" : "done"), {
+        timeout: 15_000,
+      })
+      .not.toBe("pending");
+    if (!(await limited.isVisible())) return;
+    // Wartezeit zählt nicht gegen die Zeitgrenze des Tests
+    test.info().setTimeout(test.info().timeout + 10_000);
+    await page.waitForTimeout(7_000);
+  }
+  throw new Error("Anmeldung nach zehn Versuchen weiterhin gedrosselt");
+}
+
 async function login(page: Page) {
   await page.goto("/app/");
   await page.getByRole("button", { name: "Lokales Konto" }).click();
   await page.getByLabel("Benutzername").fill(ADMIN);
-  await page.getByLabel("Passwort", { exact: true }).fill(ADMIN_PW);
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await submitLogin(page, ADMIN_PW);
 }
 
 async function loginWithCode(page: Page) {
@@ -209,8 +234,7 @@ async function loginMember(page: Page, password = MV_PW) {
   await page.goto("/app/");
   await page.getByRole("button", { name: "Lokales Konto" }).click();
   await page.getByLabel("Benutzername").fill(MV_USER);
-  await page.getByLabel("Passwort", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await submitLogin(page, password);
 }
 
 test("WISO-Import: Probelauf, ART-Zuordnung, Übernahme, Wiederholimport ohne Dubletten (AT-01, V-I-01–V-I-04)", async ({
@@ -959,5 +983,51 @@ test("Kontoauszug-Import: CSV hochladen, Spaltenzuordnung, Vorschau mit Vormerku
     .getByRole("button", { name: "Bestätigen" })
     .click();
   await expect(page.getByText("Der Probelauf wurde verworfen; gebucht wurde nichts.")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("SEPA-Lastschrift: Mandat erfassen, Einstellungen, Stapel vorbereiten (0.4.2, V-F-06, F-1, F-3, F-5)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  const iso = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+
+  // Mandat zur importierten Bankverbindung (fiktiv); Referenz aus der Mitgliedsnummer (F-1)
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByRole("link", { name: "T100001", exact: true }).click();
+  await page.getByRole("button", { name: "Bankverbindung", exact: true }).click();
+  await expect(page.getByText("Kein Mandat erfasst.")).toBeVisible();
+  await page.getByRole("button", { name: "Mandat erfassen" }).click();
+  const dlg = page.getByRole("dialog", { name: "SEPA-Mandat erfassen" });
+  await dlg.getByLabel("Datum der Unterschrift").fill(iso(new Date(Date.now() - 7 * 86_400_000)));
+  await axe(page, "Mandat erfassen");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+  const row = page.getByRole("row", { name: /T100001-01/ });
+  await expect(row).toContainText("gültig");
+  await expect(row).toContainText("wiederkehrend");
+  await axe(page, "Reiter Bankverbindung mit Mandat");
+
+  // Einstellungen: Vorabinformation 5 Tage (F-3), Vier-Augen für Lastschriften zunächst aus (F-5)
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Abrechnungseinstellungen" }).click();
+  await expect(page.getByLabel("Frist der Vorabinformation (Tage)")).toHaveValue("5");
+  await expect(page.getByLabel(/Vier-Augen-Prinzip bei Lastschriftstapeln/)).not.toBeChecked();
+
+  // Lastschriften: Übersicht und Vorbereitung (ohne Rechnung mit Zahlungsart Lastschrift)
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Lastschriften" }).click();
+  await expect(page.getByRole("heading", { name: "Lastschriften", level: 1 })).toBeVisible();
+  await expect(page.getByText("Noch kein Lastschriftstapel.")).toBeVisible();
+  await axe(page, "Lastschriften");
+  await page.getByRole("button", { name: "Stapel vorbereiten" }).click();
+  const batch = page.getByRole("dialog", { name: "Lastschriftstapel vorbereiten" });
+  await expect(batch.getByText("Keine offene Rechnung mit Zahlungsart Lastschrift.")).toBeVisible();
+  await expect(batch.getByRole("button", { name: /Stapel anlegen/ })).toBeDisabled();
+  await axe(page, "Lastschriftstapel vorbereiten");
+  await batch.getByRole("button", { name: "Abbrechen" }).click();
   expect(problems).toEqual([]);
 });

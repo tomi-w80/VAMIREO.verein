@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 22.12.2026, Version 0.4.0 |
+| Stand | 23.12.2026, Version 0.4.2 |
 | Fachliche Grundlage | `docs/PFLICHTENHEFT_VAMIREO.verein.md`, Fassung 0.1 vom 21.12.2026 |
 | Technische Grundlage | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 vom 11.12.2026 (Blob `e81d45b5`); wird referenziert, nicht kopiert |
 
@@ -85,7 +85,7 @@
 | V-F-03 | Architektur-Spike, Lizenzprüfung, ADR | MUSS | 0.1 | ADR 0001 (Vergleich hbci4java, Hibiscus Server, python-fints; Lizenzen geprüft), freigegeben 21.12.2026 (OE-03) | umgesetzt |
 | V-F-04 | Bankabruf als Zustandsmaschine, keine TAN-Speicherung | MUSS | 0.4 | Entwurf in ADR 0001 | offen |
 | V-F-05 | Dateiimport CAMT/MT940/CSV | MUSS | 0.4 | 0.4.1: CAMT.053/052/054 (auch ZIP, `defusedxml`), MT940, CSV mit Spaltenzuordnung und Profil je Konto; Virenprüfung, Original mit SHA-256, Probelauf, Dubletten über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt, Kontoprüfung, Saldenprüfung (K-9 bis K-14); `test_bank_statements.py`, `test_statement_import.py`, E2E – nur mit erfundenen Dateien, keine echten Bankdateien getestet | umgesetzt, getestet |
-| V-F-06 | SEPA-Basislastschrift, pain.008 | MUSS | 0.4 | Gläubiger-ID- und IBAN-Prüfung (`app/domain/sepa.py`, `test_sepa.py`) als Baustein | offen |
+| V-F-06 | SEPA-Basislastschrift, pain.008 | MUSS | 0.4 | 0.4.2: SEPA-Mandate je Bankverbindung (Referenz eindeutig, Gläubiger-ID, Art, Unterschrift, Nachweis, Status und Gültigkeit 36 Monate, Änderungsmeldung bei Kontowechsel, Widerruf, letzte Nutzung); Zahlungsart Lastschrift mit Prüfung des Mandats beim Festschreiben und Rechnung als Vorabinformation (F-3); Stapel aus versendeten, fälligen Rechnungen mit Prüfung von Mandat, Frist und Bankarbeitstag, Vorschau, Freigabe (Vier-Augen einschaltbar), Datei pain.008.001.08 mit Schemaprüfung, Nachrichten-ID und SHA-256 unveränderlich gespeichert, kein erneuter Export; Sammel- und Einzelgutschrift aus dem Kontoauszug, Rücklastschrift öffnet die Forderung (K-15 bis K-22; `test_direct_debits.py`, `directDebits.test.ts`, E2E). Fehlen: Einreichung per FinTS (SOLL, nach Bankanbindung 0.4.4 und Freigabe), Bankstatus „bestätigt/abgelehnt“ ohne Bankanbindung nicht abrufbar, Kategorisierung der Bankgebühr (Phase 0.5); Annahme der Datei durch eine echte Bank nicht getestet | teilweise |
 | V-F-07 | Zahlungsausgleichsvorschläge | SOLL | 0.5 | – | offen |
 | V-F-08 | Bankabnahme: Simulation in CI, danach freigegebene Echttests | MUSS | 0.4 / 0.9 | – | offen |
 
@@ -327,7 +327,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | AT-03 | V-B-04 | 0.3 | Zwei gleichzeitige Läufe gegen echte PostgreSQL (Threads) und Wiederholung: je Zuordnung und Zeitraum genau ein Entwurf (`test_parallel_runs_create_each_period_once`, `test_generate_creates_drafts_for_due_periods_and_advances`, `test_daily_task_and_notification`). Lückenlose Nummern folgen mit 0.3.3 | teilweise (Eindeutigkeit umgesetzt, getestet) |
 | AT-04 | V-B-05 | 0.3 | Erfundene Rechnung (Raummiete 19 % und steuerfreier Kurs) als XRechnung und ZUGFeRD mit dem KoSIT-Prüfwerkzeug (Daemon, in der CI als Container) angenommen; Beträge im XML = Beträge der Rechnung (130,00 / 15,20 / 145,20), Nummer im PDF, ZUGFeRD-XML im PDF = archiviertes XML; Gutschrift 381; Beitragsrechnung ohne E-Rechnung durch Datenbankregel (`test_xrechnung_finalize_archive_download_and_send`, `test_zugferd_pdf_embeds_xml_and_cancel_creates_credit_note`, `test_contribution_invoices_never_get_einvoice`). PDF/A-3 nicht bescheinigt (OE-21); Abnahme durch den Auftraggeber offen | umgesetzt, getestet (erfundene Daten) |
 | AT-05 | V-F-02, V-F-04, V-F-08 | 0.4 / 0.9 | Simulation automatisiert; Echtbank manuell mit Freigabe | offen |
-| AT-06 | V-F-06 | 0.4 | pytest + XSD | offen |
+| AT-06 | V-F-06 | 0.4 | pytest + XSD + E2E (fehlendes/widerrufenes Mandat gesperrt, Stapel und Datei gegen XSD pain.008.001.08, Rücklastschrift öffnet die Forderung) | umgesetzt, getestet (Annahme durch die Bank des Vereins noch offen) |
 | AT-07 | V-K-03 | 0.5 | pytest | offen |
 | AT-08 | V-D-01, V-D-02 | 0.5 | pytest + E2E | offen |
 | AT-09 | V-D-02 | 0.5 | pytest | offen |

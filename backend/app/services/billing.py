@@ -38,18 +38,20 @@ from sqlalchemy.orm import Session
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today, utcnow
 from app.domain import contributions as dom
-from app.domain import placeholders, sepa
+from app.domain import pain008, placeholders, sepa
 from app.models import (
     Contact,
+    DirectDebitItem,
     Invoice,
     InvoiceCancellation,
+    MemberBankAccount,
     MemberContribution,
     PaymentTerm,
     Setting,
     TextTemplate,
 )
 from app.models.invoices import INACTIVE_STATUSES
-from app.services import audit, delivery, einvoice, finance, notifications, revenues
+from app.services import audit, delivery, einvoice, finance, mandates, notifications, revenues
 from app.services.audit import Actor
 from app.services.contributions import (
     TEMPLATE_TEXT_FIELDS,
@@ -560,6 +562,18 @@ def _check_finalizable(db: Session, inv: Invoice, texts: dict[str, str]) -> Paym
         )
     if term.method == "transfer" and not get_organization(db).iban:
         raise FinalizeProblem("Für Überweisungen fehlt die Bankverbindung des Vereins (sys → Organisation, IBAN).")
+    if term.method == "direct_debit":
+        org = get_organization(db)
+        if not org.iban or not org.creditor_id:
+            raise FinalizeProblem(
+                "Für Lastschriften fehlen die Bankverbindung oder die Gläubiger-Identifikationsnummer des Vereins "
+                "(sys → Organisation)."
+            )
+        _mandate, problem = mandates.usable_mandate(db, inv.recipient_contact_id, berlin_today())
+        if problem:
+            raise FinalizeProblem(
+                f"Zahlungsart Lastschrift: {problem} Bitte in der Mitgliedsmaske ein gültiges Mandat erfassen."
+            )
     # Fehler und Platzhalter ohne Wert (Warnung) blockieren gleichermaßen: Gedruckt würde sonst „{…}“
     for field_name, text in texts.items():
         if text_problems := placeholders.check(text):
@@ -598,6 +612,19 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
     if inv.due_date is not None and inv.due_date > due:
         due = inv.due_date
     reference = f"{number}, {member.number}" if member.number else number
+    debit: dict[str, Any] = {}
+    if term.method == "direct_debit":
+        # Vorabinformation (F-3): Einzug frühestens nach der Frist, am Fälligkeitstag (F-4), an einem Geschäftstag
+        due = pain008.next_business_day(max(due, today + timedelta(days=get_settings(db).prenotification_days)))
+        mandate, _problem = mandates.usable_mandate(db, inv.recipient_contact_id, due)
+        if mandate is None:
+            raise bad_request(f"Zahlungsart Lastschrift: {_problem}", code="not_finalizable")
+        account = db.get(MemberBankAccount, mandate.bank_account_id)
+        debit = {
+            "mandate_reference": mandate.reference,
+            "creditor_id": sepa.normalize(org.creditor_id or ""),
+            "debit_iban_masked": account.iban_masked if account else "",
+        }
     values = {
         "mitgliedsnummer": member.number or "",
         "anrede": recipient.salutation or "",
@@ -610,6 +637,9 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
         "faelligkeit": format_date(due),
         "vereinsname": org.name,
         "vereins_iban": sepa.format_iban(org.iban) if org.iban else "",
+        "mandatsreferenz": debit.get("mandate_reference", ""),
+        "glaeubiger_id": debit.get("creditor_id", ""),
+        "einzugsdatum": format_date(due) if debit else "",
     }
     inv.number, inv.issue_date, inv.due_date = number, today, due
     inv.finalized_at, inv.finalized_by = utcnow(), actor.user_id
@@ -625,6 +655,7 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
         "payment_method": term.method,
         "payment_term": term.name,
         "due_days": term.due_days,
+        **debit,
         **{f: placeholders.render(texts[f], values) for f in TEMPLATE_TEXT_FIELDS},
     }
     inv.status, inv.updated_by = "finalized", actor.user_id
@@ -684,6 +715,13 @@ def cancel(db: Session, inv: Invoice, body: CancelIn, actor: Actor) -> InvoiceCa
         raise bad_request(
             "Der Rechnung sind Zahlungen oder Ausgleiche zugeordnet. Bitte diese unter Finanzen → Offene Posten "
             "zuerst lösen bzw. zurücknehmen."
+        )
+    if db.scalar(
+        select(DirectDebitItem.id).where(DirectDebitItem.invoice_id == inv.id, DirectDebitItem.status == "pending")
+    ):
+        raise bad_request(
+            "Die Rechnung steckt in einem Lastschriftstapel. Bitte die Position zuerst entfernen bzw. den Stapel "
+            "verwerfen oder die Lastschrift als Rücklastschrift erfassen."
         )
     if body.rebill and not inv.is_revenue:
         _reset_for_rebill(db, inv, actor)
@@ -746,6 +784,10 @@ class BillingSettings(BaseModel):
     billing_start: date | None = None
     #: Format der E-Rechnung für Kontakte mit „Vorgabe des Vereins“ (OE-22, 0.3.9); None = keine E-Rechnung
     einvoice_default_format: Literal["zugferd", "xrechnung"] | None = "zugferd"
+    #: Lastschriftstapel nur durch eine andere Person freigeben als die vorbereitende (F-5: einschaltbar, zunächst aus)
+    debit_four_eyes: bool = False
+    #: Frist der Vorabinformation in Tagen (F-3: 5 Tage; ohne Vereinbarung im Mandat bzw. in der Satzung 14)
+    prenotification_days: int = Field(default=5, ge=1, le=30)
 
 
 class BillingSettingsIn(BillingSettings):
@@ -773,6 +815,8 @@ def save_settings(db: Session, body: BillingSettingsIn, actor: Actor) -> None:
         four_eyes=body.four_eyes,
         billing_start=body.billing_start,
         einvoice_default_format=body.einvoice_default_format,
+        debit_four_eyes=body.debit_four_eyes,
+        prenotification_days=body.prenotification_days,
     )
     if row is None:
         db.add(Setting(key=_SETTINGS_KEY, value=new.model_dump(mode="json"), updated_by=actor.user_id))
@@ -788,6 +832,8 @@ def save_settings(db: Session, body: BillingSettingsIn, actor: Actor) -> None:
                 "four_eyes": new.four_eyes,
                 "billing_start": new.billing_start.isoformat() if new.billing_start else None,
                 "einvoice_default_format": new.einvoice_default_format,
+                "debit_four_eyes": new.debit_four_eyes,
+                "prenotification_days": new.prenotification_days,
             },
         )
 

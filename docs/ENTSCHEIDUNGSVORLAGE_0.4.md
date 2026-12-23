@@ -3,6 +3,9 @@
 Stand 23.12.2026 (F-1 bis F-8 beantwortet). Diese Fragen werden erst für die Schritte **0.4.2 bis 0.4.4** gebraucht; 0.4.0 und 0.4.1 kommen
 ohne sie aus. Zu jeder Frage steht ein Vorschlag. Es genügt, die Nummer und „Vorschlag“ oder Ihre Abweichung zu
 nennen. Die Festlegungen der Entwicklung für 0.4.0 stehen als K-1 bis K-8 in `KONZEPT_PHASE_0.4.md` §4.
+**Umsetzung:** F-1 bis F-6 und F-8 sind in 0.4.2 so umgesetzt (`KONZEPT_PHASE_0.4.md` §6, Festlegungen K-15 bis K-22
+zur Bestätigung). F-7 gilt ab 0.4.2 für die Einzelgutschriften der Lastschrift und wird mit 0.4.3 für alle
+Zuordnungsvorschläge umgesetzt.
 
 | Nr. | Frage | Vorschlag | Gebraucht für | Status |
 |---|---|---|---|---|

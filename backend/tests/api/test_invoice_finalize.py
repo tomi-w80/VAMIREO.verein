@@ -189,7 +189,7 @@ def test_finalize_requirements(db, staff, fixed_today):  # noqa: ANN001
     assert _finalize(staff, inv).json()["number"] == "BR-2027-00001"
 
 
-def test_finalize_without_payment_term_or_with_unusable_template(db, staff, fixed_today):  # noqa: ANN001
+def test_finalize_without_payment_term(db, staff, fixed_today):  # noqa: ANN001
     _org(db)
     c = _contact(staff, "Ohne")
     t = _type(staff, "Tarif ohne Zahlungsart", "20.00")
@@ -200,18 +200,6 @@ def test_finalize_without_payment_term_or_with_unusable_template(db, staff, fixe
     r = _finalize(staff, inv)
     assert r.status_code == 400 and "keine Zahlungsart" in r.json()["message"]
 
-    tpl = staff.client.post(
-        "/api/internal/v1/contributions/text-templates",
-        json={
-            "name": "Mandat",
-            "title": "Beitrag",
-            "line_label": "{tarif}",
-            "payment_note": "Mandat {mandatsreferenz}",
-        },
-    ).json()
-    inv2 = _approved(staff, "Mandat", text_template_id=tpl["id"])
-    r = _finalize(staff, inv2)
-    assert r.status_code == 400 and "Zahlungshinweis" in r.json()["message"]
     assert db.execute(select(func.count()).select_from(NumberCounter)).scalar() == 0
 
 

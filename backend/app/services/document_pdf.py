@@ -89,6 +89,8 @@ class DocumentData:
     payment_note: str = ""
     #: Überweisung: Verwendungszweck, Fälligkeit und GiroCode (B-14)
     transfer_reference: str | None = None
+    #: Lastschrift (0.4.2): Mandatsreferenz, Gläubiger-ID, maskierte IBAN; Einzug am Fälligkeitstag
+    debit: dict[str, str] | None = None
     due_date: date | None = None
     closing: str = ""
     #: Rechnung über Erlöse (0.3.5): Positionen mit Steuer, Summenzeilen und Steuerhinweise statt ``positions``
@@ -249,6 +251,8 @@ def build_html(d: DocumentData, with_letterhead: bool) -> str:
     parts.append(_text(d.payment_note))
     if d.transfer_reference is not None:
         parts.append(_transfer_block(d))
+    elif d.debit is not None:
+        parts.append(_debit_block(d))
     if d.closing:
         parts.append(f'<div class="closing">{_text(d.closing)}</div>')
     css = _css(d.layout, with_letterhead)
@@ -328,6 +332,24 @@ def _transfer_block(d: DocumentData) -> str:
         else ""
     )
     return f'<div class="pay"><div class="pay-text"><h2>{_e(heading)}</h2><table>{table}</table></div>{qr_cell}</div>'
+
+
+def _debit_block(d: DocumentData) -> str:
+    """Vorabinformation zur SEPA-Basislastschrift (F-3): Betrag, Einzugstag, Mandat, Gläubiger-ID, Konto."""
+    debit = d.debit or {}
+    rows = [
+        ("Betrag", format_euro(d.total)),
+        ("Einzug am", format_date(d.due_date) if d.due_date else ""),
+        ("Ihr Konto", debit.get("debit_iban_masked")),
+        ("Mandatsreferenz", debit.get("mandate_reference")),
+        ("Gläubiger-ID", debit.get("creditor_id")),
+    ]
+    table = "".join(f"<tr><td>{_e(k)}</td><td>{_e(v)}</td></tr>" for k, v in rows if v)
+    hint = "Bitte sorgen Sie für ausreichende Deckung. Fällt der Tag nicht auf einen Bankarbeitstag, erfolgt der Einzug am folgenden Bankarbeitstag."  # noqa: E501
+    return (
+        f'<div class="pay"><div class="pay-text"><h2>Zahlung per SEPA-Lastschrift</h2><table>{table}</table>'
+        f"<p>{_e(hint)}</p></div></div>"
+    )
 
 
 # ------------------------------------------------------------------------------------------------- Satz
@@ -477,6 +499,7 @@ def invoice_data(inv: Invoice) -> tuple[DocumentData, uuid.UUID | None]:
             total=inv.total,
             payment_note=texts.get("payment_note", ""),
             transfer_reference=(inv.payment_reference or inv.number) if transfer else None,
+            debit=_debit_of(texts),
             due_date=inv.due_date,
             closing=texts.get("closing", ""),
             lines=lines,
@@ -485,6 +508,12 @@ def invoice_data(inv: Invoice) -> tuple[DocumentData, uuid.UUID | None]:
         ),
         letterhead_id,
     )
+
+
+def _debit_of(texts: dict[str, Any]) -> dict[str, str] | None:
+    if texts.get("payment_method") != "direct_debit":
+        return None
+    return {k: str(texts.get(k) or "") for k in ("mandate_reference", "creditor_id", "debit_iban_masked")}
 
 
 def cancellation_data(inv: Invoice, c: InvoiceCancellation) -> tuple[DocumentData, uuid.UUID | None]:

@@ -3,6 +3,29 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.4.2 – 23.12.2026
+
+**Anlass:** SEPA-Mandate und Lastschrift mit Datei pain.008.001.08, Gutschrift und Rücklastschrift (V-F-06, AT-06,
+F-1 bis F-6 und F-8, Festlegungen K-15 bis K-22). Testdaten ausschließlich erfunden: Beispiel-IBAN aus
+Bankdokumentationen, Gläubiger-ID `DE98ZZZ09999999999` (Testnummer der Bundesbank), erfundene Kontoauszüge.
+**Keine Verbindung zu einer Bank; keine Datei bei einer Bank eingereicht.**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 494 bestanden (lokal) |
+| Davon neu (`test_direct_debits.py`, 8) | Mandate (Referenz, Zeichensatz, Widerruf, Löschen, Rechte), Status mit Verfall und Änderungsmeldung, Festschreiben mit Mandat und Vorabinformation im PDF, Fälligkeit nach Frist und Bankarbeitstag (Ostern 2027), Stapel mit Kandidaten, Vier-Augen-Sperre, Export mit XSD-Prüfung, Trigger, Sammelgutschrift, Rücklastschrift mit Verrechnung und erneutem Einzug, Einzelgutschriften, Rechte und Verwerfen, Datei-Baustein (Zeichensatz, Feiertage, OOFF, Änderungsmeldung, Schemafehler) |
+| Migration 0016 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (125 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 56 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 18 bestanden (neu: Mandat erfassen, Einstellungen, Lastschriften-Seite) |
+| CI auf GitHub ([Lauf 51365750610](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51365750610)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden; zuvor zwei Läufe mit Fehlern im Job e2e, beide behoben: Barrierefreiheit (scrollbare Tabelle im Dialog nicht per Tastatur erreichbar) und gedrosselte Anmeldung durch nginx (Tests melden sich jetzt nach kurzer Wartezeit erneut an; Wiederholung lokal mit zweimal 429 geprüft) |
+
+**Nicht geprüft:** Annahme einer erzeugten Datei durch eine **echte Bank** bzw. Banksoftware (geprüft ist nur das
+offizielle Schema pain.008.001.08; einzelne Banken prüfen zusätzliche Regeln) – das braucht einen Test beim Verein mit
+Freigabe. Im Browser nicht durchgespielt sind Freigabe, Export, Gutschrift und Rücklastschrift (im Testablauf gibt es
+keine versendete Lastschrift-Rechnung); diese Schritte decken die Backend-Tests ab. Gleichzeitige Bearbeitung eines
+Stapels ist über Version und Sperren abgesichert, aber nicht eigens getestet.
+
 ## Version 0.4.1 – 23.12.2026
 
 **Anlass:** Import von Kontoauszügen (CAMT, MT940, CSV) mit Probelauf und Dublettenprüfung (V-F-05, K-9 bis K-14).
@@ -24,6 +47,15 @@ SWIFT MT940, CSV im Aufbau gängiger Bankexporte) mit Beispiel-IBAN aus Bankdoku
 veröffentlichten Formaten erfunden; Abweichungen einzelner Banken (z. B. zusätzliche CSV-Spalten, eigene
 MT940-Varianten) zeigen sich erst beim ersten Import beim Verein. Im Browser nur CSV; CAMT und MT940 sind durch die
 Backend-Tests abgedeckt. Sehr große Dateien (20.000 Umsätze) nur über die Grenzprüfung, nicht als Lasttest.
+
+**Nachtrag (bei 0.4.2 festgestellt):** Die CI-Läufe nach der Übernahme nach `main` (Merge-Commit `a47fffb`, Lauf
+51315616110) und nach dem Nachtrag im Testreport (`f63083a`, Lauf 51350200442) scheiterten im Job e2e an genau einem
+Browser-Test (Kontoauszug-Import): Die Anmeldung erhielt von nginx „Zu viele Anfragen“ (Grenze 10 Anmeldungen je
+Minute, Spitze 10), weil alle Tests nacheinander von derselben Adresse anmelden. Kein Fehler der Anwendung; die
+Tests melden sich ab 0.4.2 nach kurzer Wartezeit erneut an, die Grenze bleibt unverändert.
+
+**Rückmeldung des Vereins zu 0.4.1** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.1` am
+23.12.2026 ohne Fehler durchgelaufen. Ein Import echter Kontoauszüge beim Verein ist noch nicht zurückgemeldet.
 
 ## Version 0.4.0 – 22.12.2026
 
