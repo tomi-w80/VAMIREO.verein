@@ -3,6 +3,38 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.4.1] – 2026-12-23
+
+**Kontoauszug-Import** (Phase 0.4.1, V-F-05, `docs/KONZEPT_PHASE_0.4.md` §5). Es besteht weiterhin **keine
+Verbindung zu einer Bank**: Die Anwendung liest nur Dateien aus dem Onlinebanking. **Nicht produktionsbereit.**
+
+### Neu
+- **Kontoauszug importieren** auf jedem Bankkonto (Finanzen → Konten und Kassen → Buchungen): CAMT.053 (auch
+  CAMT.052/054 und ZIP mit mehreren CAMT-Dateien), MT940 und CSV aus dem Onlinebanking. Jede Datei wird auf Viren
+  geprüft; höchstens 20 MB und 20.000 Umsätze.
+- **Probelauf** vor jeder Buchung: Prüfung je Umsatz (neu, Dublette, vermutliche Dublette, Vormerkung, außerhalb des
+  Kontozeitraums, fehlerhaft), Kontostand jetzt und nach der Übernahme, Salden laut Datei mit Prüfung, Fehler bei
+  fremder IBAN bzw. Bankleitzahl/Konto, Hinweis bei bereits übernommener Datei. Übernehmen oder Verwerfen.
+- **Dublettenprüfung**: gleiche Bankreferenz wird nie doppelt übernommen; Umsätze ohne Bankreferenz mit gleichem Tag
+  und Betrag gelten als vermutliche Dublette und lassen sich einzeln „trotzdem übernehmen“.
+- **CSV-Spaltenzuordnung** mit Vorschlag aus den Spaltennamen (u. a. Sparkasse „CSV-CAMT“, Volksbanken), Datumsformat,
+  Dezimalzeichen, Soll/Haben und Kennzeichen für Vormerkungen; wird je Konto gemerkt.
+- Importierte Umsätze zeigen Buchungstext, Gegen-IBAN und die Herkunft „aus Kontoauszug“; die **Originaldatei** bleibt
+  gespeichert und herunterladbar. Importierte Zahlungseingänge lassen sich wie bisher Rechnungen zuordnen.
+- Neues Recht **`finance.statements.import`** (in der Standardrolle „Finanzen“ bei Neuinstallation).
+- Festlegungen **K-9 bis K-14** zur Bestätigung (OE-23).
+
+### Geändert
+- Importierte Umsätze lassen sich mit Grund **stornieren** (nur mit `finance.statements.import`, nicht bei
+  zugeordneter Zahlung, K-10); Kassenbuchungen weiterhin mit `finance.cash.write`.
+- Migration 0015: Tabellen `statement_imports` und `statement_import_rows`, neue Spalten an `account_transactions`
+  und `finance_accounts.csv_profile`; keine vorhandenen Daten geändert.
+- Neue Abhängigkeit `defusedxml` 0.7.1 (PSF-Lizenz) für das sichere Lesen von XML.
+
+### Hinweis zum Update
+- Die bestehende Rolle „Finanzen“ erhält `finance.statements.import` **nicht automatisch**; bitte unter sys → Rollen
+  ergänzen (Begründung erforderlich).
+
 ## [0.4.0] – 2026-12-22
 
 **Finanzen: Konten, Kassenbuch und offene Posten** (Phase 0.4.0, `docs/KONZEPT_PHASE_0.4.md`). Es besteht **keine

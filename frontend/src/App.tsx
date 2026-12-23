@@ -17,6 +17,7 @@ import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
 import { PrintListPage } from "./pages/contributions/PrintListPage";
 import { RevenuesPage } from "./pages/contributions/RevenuesPage";
 import { AccountTransactionsPage, AccountsPage } from "./pages/finance/AccountsPage";
+import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
@@ -175,6 +176,14 @@ export function App() {
           element={
             <Guard perm="finance.read">
               <AccountTransactionsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/importe/:id"
+          element={
+            <Guard perm="finance.read">
+              <StatementImportPage />
             </Guard>
           }
         />

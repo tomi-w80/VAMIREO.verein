@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { minAmount, paymentBadge, paymentLabel, signedAmount } from "./finance";
+import {
+  IMPORT_ACTION_LABELS,
+  importActionBadge,
+  minAmount,
+  paymentBadge,
+  paymentLabel,
+  signedAmount,
+} from "./finance";
 
 describe("Kassenbuch (0.4.0)", () => {
   it("setzt das Vorzeichen aus der Richtung", () => {
@@ -23,5 +30,22 @@ describe("offene Posten (0.4.0)", () => {
     expect(paymentBadge("paid", false)).toBe("ok");
     expect(paymentBadge("open", true)).toBe("err");
     expect(paymentBadge("partial", false)).toBe("warn");
+  });
+});
+
+describe("Kontoauszug-Import (0.4.1)", () => {
+  it("hebt neue, unsichere und fehlerhafte Zeilen unterschiedlich hervor", () => {
+    expect(importActionBadge("new")).toBe("badge ok");
+    expect(importActionBadge("possible_duplicate")).toBe("badge warn");
+    expect(importActionBadge("outside")).toBe("badge warn");
+    expect(importActionBadge("error")).toBe("badge err");
+    expect(importActionBadge("duplicate")).toBe("badge");
+    expect(importActionBadge("pending")).toBe("badge");
+  });
+  it("benennt jedes Ergebnis der Prüfung auf Deutsch", () => {
+    expect(Object.keys(IMPORT_ACTION_LABELS).sort()).toEqual(
+      ["duplicate", "error", "new", "outside", "pending", "possible_duplicate"].sort(),
+    );
+    expect(IMPORT_ACTION_LABELS.pending).toBe("Vormerkung");
   });
 });

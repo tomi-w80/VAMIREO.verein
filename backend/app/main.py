@@ -14,6 +14,7 @@ from app.api.internal import (
     members,
     notifications,
     revenues,
+    statement_imports,
 )
 from app.api.internal.admin import (
     association,
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
         billing,
         revenues,
         finance,
+        statement_imports,
         users,
         roles,
         organization,

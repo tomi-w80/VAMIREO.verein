@@ -232,6 +232,14 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Offene Posten (K-3 bis K-7) | Status offen/teilweise/ausgeglichen/überfällig mit Tagen; Zuordnung nur von Zahlungseingängen, höchstens freier Rest bzw. offener Betrag; Überzahlung bleibt am Umsatz; Zahlungsstatus in der Rechnungsliste; Storno-Sperre bei Zahlungen (K-5) und kein Storno eines zugeordneten Umsatzes; Lösen mit Grund, nur einmal, Trigger verhindert Löschen; Ausgleich (Zahlung ohne Umsatz, Erlass) mit Begründung, nicht über den offenen Betrag, nicht in der Zukunft; Rücknahme öffnet die Forderung; Filter, Suche, offene Summe und Altersstruktur; stornierte Rechnungen nehmen keine Zahlungen an | `backend/tests/api/test_finance.py` |
 | Oberfläche | Rolle zuweisen; Konto mit ungültiger IBAN abgelehnt; Kasse mit Anfangssaldo; Einnahme und Ausgabe buchen, Kontostand; Storno mit Grund; Seite Offene Posten mit Altersstruktur; axe auf allen Dialogen und Seiten; Hilfsfunktionen (Vorzeichen, kleinerer Betrag ohne Gleitkommazahl, Statusanzeige) | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/finance.test.ts` |
 
+## 4m. Tests der Version 0.4.1 (Kontoauszug-Import, V-F-05, K-9 bis K-14)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Parser | Formaterkennung; CAMT.053 mit Salden, Status, Storno-Kennzeichen, aufgeteilter Sammelbuchung und Gegenseite; ZIP mit mehreren CAMT, verschlüsseltes ZIP abgelehnt; DTD/Entitäten abgelehnt (XXE, „Billion Laughs“); MT940 mit Fortsetzungszeilen, SEPA-Unterfeldern, BLZ/Konto; MT942 abgelehnt; CSV mit Windows-1252, Trennzeichen-Erkennung, Kopfzeile, Spaltenvorschlag, Soll/Haben, Beträge in deutscher und englischer Schreibweise; Grenzen | `backend/tests/unit/test_bank_statements.py` |
+| Importlauf | Probelauf ohne Buchung; Übernahme mit Kontostand; erneuter Import → Dubletten über Bankreferenz und Hinweis „bereits übernommen“; MT940 desselben Zeitraums → vermutliche Dubletten, Einzelfreigabe; falsches Konto (IBAN und BLZ/Konto) sperrt; Anfangsdatum → „außerhalb“; Kasse, Virus (EICAR) und unbekanntes Format abgelehnt; CSV-Zuordnung (unbrauchbar, unbekannte Spalte, korrigiert), Profil je Konto; veralteter Probelauf wird neu berechnet; Verwerfen löscht Original; Download des Originals; Zuordnung einer importierten Zahlung; Trigger gegen Ändern; Storno importierter Umsätze nur mit Importrecht; Rechte (Leserolle, fremde Rolle) | `backend/tests/api/test_statement_import.py` |
+| Oberfläche | CSV hochladen, Spaltenvorschlag, Vormerkung, Kontostand nach Übernahme, Übernahme, Herkunft in der Buchungsliste, erneuter Upload als vermutliche Dublette, Verwerfen; axe auf Upload, Vorschau und Buchungsliste; Hilfsfunktionen der Anzeige | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/finance.test.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |

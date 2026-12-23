@@ -212,6 +212,20 @@ Der Zahlungsstatus einer festgeschriebenen Rechnung wird nicht gespeichert, sond
 Ausgleichen berechnet (offen, teilweise bezahlt, ausgeglichen; überfällig nach Fälligkeitsdatum). Eine Rechnung mit
 aktiven Zuordnungen oder Ausgleichen lässt sich nicht stornieren (K-5).
 
+## 3f. Kontoauszug-Import (umgesetzt in 0.4.1, Migration 0015)
+
+| Tabelle / Spalte | Inhalt | Regeln |
+|---|---|---|
+| `statement_imports` | Konto, Format (`camt.053`, `camt.052`, `camt.054`, `mt940`, `csv`), Dateiname, SHA-256, Größe, Originaldatei, Status (`analyzed`, `applied`, `discarded`), CSV-Zuordnung, Zusammenfassung (Zählung, Fehler, Hinweise, Salden laut Datei, Zeitraum), angelegt/übernommen/verworfen am/von, Version | Originaldatei bleibt bis zum Verwerfen erhalten (Check `source_kept`); eine Übernahme nur aus dem Status `analyzed` mit aktueller Version |
+| `statement_import_rows` | Import, laufende Nummer, gelesene Werte (JSON), Ergebnis (`new`, `duplicate`, `possible_duplicate`, `pending`, `outside`, `error`), Meldungen, „trotzdem übernehmen“, entstandener Umsatz | beim Verwerfen gelöscht; beim Löschen des Imports mitgelöscht |
+| `account_transactions` (neu) | Quelle `import`, Import, Buchungstext, Gegen-IBAN, Gegen-BIC, Bankreferenz, End-to-End-Referenz, Mandatsreferenz, Fingerabdruck | Check `import_source`: Quelle `import` genau dann, wenn ein Import gesetzt ist; Bankreferenz je Konto eindeutig (Teilindex `uq_account_transactions_bank_reference`); unveränderlich wie alle Buchungen (Trigger aus 0.4.0) |
+| `finance_accounts.csv_profile` | zuletzt übernommene CSV-Spaltenzuordnung des Kontos (JSON) | Vorschlag für den nächsten CSV-Import |
+
+**Dubletten:** Bankreferenz (CAMT `AcctSvcrRef`, bei aufgeteilten Sammelbuchungen mit laufender Nummer; CSV-Spalte
+„Bankreferenz“) → sichere Dublette. Sonst Fingerabdruck SHA-256 aus Buchungstag, Betrag, Gegen-IBAN und
+normalisiertem Verwendungszweck bzw. Buchungstag und Betrag → vermutliche Dublette. Gezählt wird je Vorkommen: Zwei
+gleiche Umsätze in der Datei gelten nur dann als Dublette, wenn es auf dem Konto ebenfalls zwei gibt.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

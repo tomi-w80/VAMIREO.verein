@@ -103,6 +103,12 @@ CATALOG: tuple[PermissionDef, ...] = (
     _p("finance.accounts.manage", _FINANCE, "Vereinskonten und Kassen anlegen, ändern und deaktivieren (ab 0.4.0)"),
     _p("finance.cash.write", _FINANCE, "Kassenbuchungen erfassen und stornieren (ab 0.4.0)"),
     _p(
+        "finance.statements.import",
+        _FINANCE,
+        "Kontoauszüge (CAMT, MT940, CSV) importieren, übernehmen oder verwerfen; importierte Umsätze stornieren "
+        "(ab 0.4.1)",
+    ),
+    _p(
         "receivables.read",
         _FINANCE,
         "Offene Posten mit Zahlungsstatus, Zahlungszuordnungen und Ausgleichen ansehen (ab 0.4.0)",
@@ -250,8 +256,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "finance",
         "Finanzen",
-        "Vereinskonten und Kassen pflegen, Kassenbuch führen, offene Posten ansehen, Zahlungen zuordnen und "
-        "Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0).",
+        "Vereinskonten und Kassen pflegen, Kassenbuch führen, Kontoauszüge importieren, offene Posten ansehen, "
+        "Zahlungen zuordnen und Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0).",
         frozenset(_with_prefix("finance.") | _with_prefix("receivables.") | {"members.read"}),
     ),
 )

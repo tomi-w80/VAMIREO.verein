@@ -3,6 +3,28 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.4.1 – 23.12.2026
+
+**Anlass:** Import von Kontoauszügen (CAMT, MT940, CSV) mit Probelauf und Dublettenprüfung (V-F-05, K-9 bis K-14).
+Testdaten ausschließlich erfunden: drei Auszugsdateien nach den veröffentlichten Formaten (DK-Spezifikation CAMT.053,
+SWIFT MT940, CSV im Aufbau gängiger Bankexporte) mit Beispiel-IBAN aus Bankdokumentationen
+(`backend/tests/fixtures/bank/`). **Keine Verbindung zu einer Bank, keine echten Bankdateien.**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 486 bestanden (lokal), danach 1 Testfall ergänzt (verschlüsseltes ZIP, Parsertests 21 bestanden) |
+| Davon neu | `test_bank_statements.py` (21: Formate, XXE/Entitäten abgelehnt, ZIP, MT940, CSV), `test_statement_import.py` (6: Probelauf und Übernahme, Dubletten, Kontoprüfung, Virus, CSV-Zuordnung und Profil, veralteter Probelauf, Zuordnung, Storno, Trigger, Rechte) |
+| Migration 0015 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (120 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 54 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 17 bestanden (neu: Kontoauszug-Import mit CSV) |
+| CI auf GitHub | steht aus (wird nachgetragen) |
+
+**Nicht geprüft:** Dateien **echter Banken** (Harzer Volksbank, Harzsparkasse) – die Testdateien sind nach den
+veröffentlichten Formaten erfunden; Abweichungen einzelner Banken (z. B. zusätzliche CSV-Spalten, eigene
+MT940-Varianten) zeigen sich erst beim ersten Import beim Verein. Im Browser nur CSV; CAMT und MT940 sind durch die
+Backend-Tests abgedeckt. Sehr große Dateien (20.000 Umsätze) nur über die Grenzprüfung, nicht als Lasttest.
+
 ## Version 0.4.0 – 22.12.2026
 
 **Anlass:** Vereinskonten, Kassenbuch und offene Posten mit Zahlungszuordnung (Phase 0.4.0, Festlegungen K-1 bis K-8).

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erfundener Tagesauszug (V-X-04): Beispielverein, Beispiel-IBAN aus Bankdokumentationen, erfundene Namen -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>TEST-2027-03</MsgId><CreDtTm>2027-03-05T06:00:00+01:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>2027-03-0001</Id>
+      <Acct><Id><IBAN>DE02120300000000202051</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-03-01</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1067.50</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-03-04</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="EUR">50.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2027-03-02</Dt></BookgDt><ValDt><Dt>2027-03-02</Dt></ValDt>
+        <AcctSvcrRef>2027030200001</AcctSvcrRef>
+        <BkTxCd/>
+        <NtryDtls><TxDtls>
+          <Refs><EndToEndId>R-2027-00001</EndToEndId></Refs>
+          <RltdPties>
+            <Dbtr><Pty><Nm>Erika Mustermann</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></DbtrAcct>
+            <Cdtr><Pty><Nm>Beispielverein e. V.</Nm></Pty></Cdtr><CdtrAcct><Id><IBAN>DE02120300000000202051</IBAN></Id></CdtrAcct>
+          </RltdPties>
+          <RltdAgts><DbtrAgt><FinInstnId><BICFI>COBADEFFXXX</BICFI></FinInstnId></DbtrAgt></RltdAgts>
+          <RmtInf><Ustrd>BR-2027-00001 Mitgliedsbeitrag 10.081</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>GUTSCHR. UEBERWEISUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">30.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2027-03-03</Dt></BookgDt><ValDt><Dt>2027-03-03</Dt></ValDt>
+        <AcctSvcrRef>2027030300002</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Amt Ccy="EUR">20.00</Amt>
+            <RltdPties><Dbtr><Pty><Nm>Max Beispiel</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE42100000000001234567</IBAN></Id></DbtrAcct></RltdPties>
+            <RmtInf><Ustrd>Spende Jugendarbeit</Ustrd></RmtInf>
+          </TxDtls>
+          <TxDtls>
+            <Amt Ccy="EUR">10.00</Amt>
+            <RltdPties><Dbtr><Pty><Nm>Lena Probe</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE83500105170005407324</IBAN></Id></DbtrAcct></RltdPties>
+            <RmtInf><Ustrd>Kursgebuehr Maerz</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SAMMELGUTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">12.50</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2027-03-04</Dt></BookgDt><ValDt><Dt>2027-03-04</Dt></ValDt>
+        <AcctSvcrRef>2027030400003</AcctSvcrRef>
+        <NtryDtls><TxDtls>
+          <RltdPties>
+            <Cdtr><Nm>Beispiel GmbH</Nm></Cdtr><CdtrAcct><Id><IBAN>DE07200505500009876543</IBAN></Id></CdtrAcct>
+          </RltdPties>
+          <RmtInf><Ustrd>Kontofuehrung Maerz</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>ENTGELT</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">99.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>PDNG</Cd></Sts>
+        <BookgDt><Dt>2027-03-05</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>Vormerkung Test</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

@@ -479,7 +479,7 @@ Rechnungen über Erlöse an Unternehmen oder Behörden können zusätzlich als *
 
 ## 9. Finanzen (ab 0.4.0)
 
-Der Bereich **verein → Finanzen** zeigt die Konten des Vereins und den Zahlungsstand der Rechnungen. Er ist nur mit der Rolle **„Finanzen“** sichtbar (oder einer eigenen Rolle mit den Rechten `finance.*` bzw. `receivables.*`); die Administration vergibt sie. **Es besteht keine Verbindung zu einer Bank.** Bankumsätze kommen ab Version 0.4.1 über den Import von Kontoauszügen, Lastschriften ab 0.4.2.
+Der Bereich **verein → Finanzen** zeigt die Konten des Vereins und den Zahlungsstand der Rechnungen. Er ist nur mit der Rolle **„Finanzen“** sichtbar (oder einer eigenen Rolle mit den Rechten `finance.*` bzw. `receivables.*`); die Administration vergibt sie. **Es besteht keine Verbindung zu einer Bank.** Bankumsätze kommen über den Import von Kontoauszügen aus Ihrem Onlinebanking (ab 0.4.1, §9.4), Lastschriften ab 0.4.2.
 
 ### 9.1 Konten und Kassen
 
@@ -489,7 +489,7 @@ Unter **Finanzen → Konten und Kassen** legen Sie mit „Neues Konto“ die Kon
 - **Kasse:** z. B. „Barkasse Vereinsheim“, ohne Bankverbindung.
 - Bei beiden: **Anfangssaldo** und **Anfangsdatum**, also der Stand, mit dem die Anwendung beginnt (z. B. der Kontostand am 01.01.).
 
-Die Liste zeigt den **Kontostand** aus Anfangssaldo und erfassten Buchungen. Bei Bankkonten ist das bis zum Kontoauszug-Import nur der Anfangssaldo, also **nicht** der Stand bei der Bank. Ein Konto mit Buchungen lässt sich nicht mehr zwischen Bank und Kasse umstellen, und sein Anfangsdatum darf nicht nach der ersten Buchung liegen. Nicht mehr genutzte Konten deaktivieren Sie über „Bearbeiten“.
+Die Liste zeigt den **Kontostand** aus Anfangssaldo und erfassten Buchungen. Bei Bankkonten stimmt er erst mit dem Stand bei der Bank überein, wenn alle Kontoauszüge seit dem Anfangsdatum importiert sind (§9.4). Ein Konto mit Buchungen lässt sich nicht mehr zwischen Bank und Kasse umstellen, und sein Anfangsdatum darf nicht nach der ersten Buchung liegen. Nicht mehr genutzte Konten deaktivieren Sie über „Bearbeiten“.
 
 ### 9.2 Kassenbuch
 
@@ -497,7 +497,7 @@ Ein Klick auf eine Kasse öffnet das **Kassenbuch** mit allen Buchungen, ältest
 
 - **Buchung erfassen:** Einnahme oder Ausgabe, Datum (nicht vor dem Anfangsdatum, nicht in der Zukunft), Betrag, Verwendungszweck und auf Wunsch „Von / an“.
 - **Buchungen lassen sich nicht ändern oder löschen** (Festlegung K-2). Einen Fehler korrigieren Sie mit **„Stornieren“** und einem Grund: Es entsteht eine Gegenbuchung mit heutigem Datum, beide Buchungen bleiben sichtbar. Eine Buchung, die einer Rechnung zugeordnet ist, lösen Sie vorher unter „Offene Posten“.
-- Buchungen von Hand gibt es **nur bei Kassen** (K-1). Bankumsätze erfasst niemand von Hand; sie kommen aus dem Kontoauszug.
+- Buchungen von Hand gibt es **nur bei Kassen** (K-1). Bankumsätze erfasst niemand von Hand; sie kommen aus dem Kontoauszug (§9.4). Ein Klick auf ein Bankkonto zeigt dessen Buchungen und darunter die importierten Kontoauszüge.
 
 ### 9.3 Offene Posten
 
@@ -523,4 +523,41 @@ Mit **„Zahlungen“** öffnen Sie den Verlauf einer Rechnung. Wer das Recht �
 
 **Storno:** Eine Rechnung mit zugeordneten Zahlungen oder einem Ausgleich lässt sich erst stornieren, wenn diese gelöst bzw. zurückgenommen sind (K-5). Die Meldung beim Stornieren weist darauf hin.
 
-**Noch nicht enthalten:** Mahnungen, Import von Kontoauszügen (0.4.1), SEPA-Lastschriften (0.4.2), Vorschläge für die Zuordnung (0.4.3) und der Abruf bei der Bank (0.4.4).
+**Noch nicht enthalten:** Mahnungen, SEPA-Lastschriften (0.4.2), Vorschläge für die Zuordnung (0.4.3) und der Abruf bei der Bank (0.4.4). Importierte Zahlungseingänge ordnen Sie bis dahin wie oben von Hand zu.
+
+### 9.4 Kontoauszüge importieren (ab 0.4.1)
+
+Laden Sie den Kontoauszug im Onlinebanking Ihrer Bank herunter und importieren Sie ihn in der Anwendung. **Es besteht keine Verbindung zur Bank**; die Anwendung liest nur die Datei. Dafür brauchen Sie das Recht „Kontoauszüge importieren“ (`finance.statements.import`, in der Rolle „Finanzen“).
+
+**Formate:**
+- **CAMT.053** (Tagesauszug als XML, empfohlen), auch CAMT.052/054 und ZIP-Archive mit mehreren CAMT-Dateien, wie sie viele Banken anbieten;
+- **MT940** (älteres SWIFT-Format, Endung meist `.sta`, `.mt940` oder `.txt`);
+- **CSV** aus dem Onlinebanking (z. B. „CSV-CAMT“ der Sparkassen oder der Umsatzexport der Volksbanken).
+
+Grenzen: höchstens 20 MB je Datei und 20.000 Umsätze; verschlüsselte ZIP-Dateien werden abgelehnt. Jede Datei wird vor dem Lesen auf Viren geprüft.
+
+**Ablauf:**
+1. **Finanzen → Konten und Kassen**, Bankkonto öffnen, **„Kontoauszug importieren“**, Datei wählen, **„Hochladen und prüfen“**.
+2. Es erscheint ein **Probelauf**; gebucht ist noch nichts. Er zeigt:
+   - die **Prüfung** je Umsatz (Tabelle unten) und die Zahl der Umsätze zur Übernahme;
+   - den **Kontostand jetzt und nach der Übernahme**, bei CAMT und MT940 dazu die Salden laut Datei mit „stimmt“ oder „stimmt nicht“;
+   - **Fehler** (z. B. die Datei gehört zu einem anderen Konto, IBAN bzw. Bankleitzahl und Kontonummer passen nicht) und **Hinweise** (z. B. die Datei wurde schon einmal übernommen, oder die Salden passen nicht zu den Umsätzen).
+3. **Bei CSV** prüfen Sie die **Spaltenzuordnung**: Die Anwendung schlägt sie anhand der Spaltennamen vor. Pflicht sind Buchungstag und Betrag (oder getrennte Spalten für Soll und Haben). Ändern Sie bei Bedarf Kopfzeile, Trennzeichen, Datumsformat, Dezimalzeichen und das Kennzeichen für Vormerkungen (z. B. „Umsatz vorgemerkt“) und wählen Sie **„Zuordnung anwenden“**. Mit der Übernahme merkt sich die Anwendung die Zuordnung für dieses Konto und schlägt sie beim nächsten Mal vor.
+4. **„Übernehmen“** und bestätigen. Die Umsätze stehen danach in der Buchungsliste mit dem Hinweis „aus Kontoauszug“. Mit **„Verwerfen“** löschen Sie den Probelauf samt Datei, ohne etwas zu buchen.
+
+| Prüfung | Bedeutung | Übernahme |
+|---|---|---|
+| neu | noch nicht vorhanden | ja |
+| Dublette | dieselbe Bankreferenz gibt es auf dem Konto schon (z. B. derselbe Auszug zweimal) | nein |
+| vermutliche Dublette | gleicher Tag, Betrag und Verwendungszweck bzw. gleicher Tag und Betrag, aber ohne Bankreferenz (z. B. derselbe Zeitraum erst als MT940, dann als CAMT) | nein, außer Sie wählen „trotzdem übernehmen“ |
+| Vormerkung | noch nicht gebuchter Umsatz | nein; kommt mit einem späteren Auszug |
+| außerhalb des Kontozeitraums | Buchungstag vor dem Anfangsdatum des Kontos oder in der Zukunft | nein |
+| fehlerhaft | Zeile nicht lesbar (z. B. Datum oder Betrag) | nein |
+
+**Tipps:**
+- Importieren Sie lückenlos ab dem **Anfangsdatum** des Kontos. Liegt der Anfangssaldo z. B. auf dem 01.01., zählen nur Umsätze ab dem 01.01.
+- Überschneiden sich zwei Auszüge, erkennt die Anwendung die doppelten Umsätze. Vorsicht bei „vermutlichen Dubletten“: Zwei echte gleiche Zahlungen am selben Tag (z. B. zwei Beiträge von 40 €) sind möglich; prüfen Sie im Zweifel den Auszug.
+- Die **Originaldatei** bleibt mit dem Import gespeichert und lässt sich über „Originaldatei“ herunterladen (Aufbewahrung von Belegen, S-6).
+- **Importierte Umsätze lassen sich nicht ändern** (K-10). Einen falsch importierten Umsatz (z. B. Auszug des falschen Kontos) korrigieren Sie mit **„Stornieren“** und einem Grund; das darf nur, wer Kontoauszüge importieren darf. Ist der Umsatz einer Rechnung zugeordnet, lösen Sie die Zuordnung vorher.
+- Zahlungseingänge aus dem Auszug ordnen Sie unter **Offene Posten → Zahlungen** den Rechnungen zu (§9.3).
+

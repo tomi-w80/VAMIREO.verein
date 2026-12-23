@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.4 – Finanzen: Version 0.4.0 umgesetzt** (0.4.0: **Konten und Kassen, Kassenbuch, offene Posten** mit Zahlungszuordnung und Ausgleich ohne Umsatz, Festlegungen K-1 bis K-8 zur Bestätigung, OE-23; keine Bankverbindung). Nächste Schritte: 0.4.1 Kontoauszug-Import (CAMT.053/MT940/CSV), 0.4.2 SEPA-Mandate und Lastschrift (braucht F-1 bis F-8), 0.4.3 Zuordnungsvorschläge, 0.4.4 Bankabruf (braucht OE-04). Phase 0.3 abgeschlossen mit 0.3.9 (ZUGFeRD als Voreinstellung, OE-22; davor E-Rechnung 0.3.8, Import Mitgliederliste 0.3.7, Rechnungen, Versand und Erlöse 0.3.1–0.3.6). Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.4 – Finanzen: Version 0.4.1 umgesetzt** (0.4.1: **Kontoauszug-Import** CAMT.053/052/054, MT940 und CSV mit Probelauf, Dublettenprüfung, Vormerkungen und Kontoprüfung, Festlegungen K-9 bis K-14 zur Bestätigung; 0.4.0: Konten und Kassen, Kassenbuch, offene Posten mit Zahlungszuordnung, K-1 bis K-8 zur Bestätigung, OE-23; keine Bankverbindung). Nächste Schritte: 0.4.2 SEPA-Mandate und Lastschrift (F-1 bis F-8 entschieden), 0.4.3 Zuordnungsvorschläge, 0.4.4 Bankabruf (braucht OE-04). Phase 0.3 abgeschlossen mit 0.3.9 (ZUGFeRD als Voreinstellung, OE-22; davor E-Rechnung 0.3.8, Import Mitgliederliste 0.3.7, Rechnungen, Versand und Erlöse 0.3.1–0.3.6). Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 

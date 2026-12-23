@@ -62,6 +62,7 @@
 | `finance.read` | Finanzen | Konten und Kassen mit Kontostand und Buchungen ansehen (ab 0.4.0) | nein |
 | `finance.accounts.manage` | Finanzen | Konten und Kassen anlegen, ändern, deaktivieren (ab 0.4.0) | nein |
 | `finance.cash.write` | Finanzen | Kassenbuch: Einnahmen und Ausgaben erfassen, Buchungen stornieren (ab 0.4.0, K-1, K-2) | nein |
+| `finance.statements.import` | Finanzen | Kontoauszüge (CAMT, MT940, CSV) importieren, übernehmen oder verwerfen; importierte Umsätze stornieren (ab 0.4.1, K-10) | nein |
 | `receivables.read` | Finanzen | offene Posten, Zahlungsstand und Verlauf ansehen (ab 0.4.0) | nein |
 | `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
 
@@ -74,7 +75,7 @@
 
 - „Finanzen“ (ab 0.4.0) = alle `finance.*`- und `receivables.*`-Rechte + `members.read`. Der Katalogabgleich legt die Rolle bei Neuinstallation und Update an, ohne sie jemandem zuzuweisen. Für die Kassenprüfung eine eigene Rolle mit `finance.read` und `receivables.read` anlegen.
 
-Alle `members.*`-, `contributions.*`-, `billing.*`-, `invoices.*`-, `finance.*`- und `receivables.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu, ebenso `invoices.send` (0.3.4) und `revenues.write` (0.3.5) keiner bestehenden Rolle.
+Alle `members.*`-, `contributions.*`-, `billing.*`-, `invoices.*`-, `finance.*`- und `receivables.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu, ebenso `invoices.send` (0.3.4), `revenues.write` (0.3.5) und `finance.statements.import` (0.4.1) keiner bestehenden Rolle; bei Neuinstallation steckt `finance.statements.import` in der Standardrolle „Finanzen“.
 
 **Ansehen und Ändern getrennt (TA-S02, Entscheidung OE-12, ab 0.3.4):** Jede Sys-Seite hat ein Recht zum Ansehen
 (`…read`) und eines zum Ändern (`…manage`). „Ändern“ schließt das Ansehen der Seite ein, damit bestehende Rollen nach dem
@@ -98,6 +99,7 @@ Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung u
 | `revenues.write` | umgesetzt in 0.3.5 (§2): Erlöse mit Preis und steuerlicher Behandlung pflegen | 0.3.5 |
 | `receivables.read` / `receivables.manage` | umgesetzt in 0.4.0 (§2): offene Posten, Zuordnung, Ausgleich ohne Umsatz, Erlass; Stundung offen | 0.4.0 |
 | `finance.read` / `finance.accounts.manage` / `finance.cash.write` | umgesetzt in 0.4.0 (§2): Konten, Kassen, Kassenbuch | 0.4.0 |
+| `finance.statements.import` | umgesetzt in 0.4.1 (§2): Kontoauszug-Import | 0.4.1 |
 | `finance.book` | Buchungen zuordnen und aufteilen | 0.5 |
 | `finance.lock` | Buchungen festschreiben, Periodenabschluss | 0.5 |
 | `finance.reopen` | Periode begründet wieder öffnen | 0.5 |
