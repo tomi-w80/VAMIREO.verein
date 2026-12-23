@@ -25,6 +25,9 @@ veröffentlichten Formaten erfunden; Abweichungen einzelner Banken (z. B. zusät
 MT940-Varianten) zeigen sich erst beim ersten Import beim Verein. Im Browser nur CSV; CAMT und MT940 sind durch die
 Backend-Tests abgedeckt. Sehr große Dateien (20.000 Umsätze) nur über die Grenzprüfung, nicht als Lasttest.
 
+**Rückmeldung des Vereins zu 0.4.1** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.1` am
+23.12.2026 ohne Fehler durchgelaufen. Ein Import echter Kontoauszüge beim Verein ist noch nicht zurückgemeldet.
+
 ## Version 0.4.0 – 22.12.2026
 
 **Anlass:** Vereinskonten, Kassenbuch und offene Posten mit Zahlungszuordnung (Phase 0.4.0, Festlegungen K-1 bis K-8).
