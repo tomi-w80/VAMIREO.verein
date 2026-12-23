@@ -259,13 +259,13 @@ def reversal_of(db: Session, tx_id: uuid.UUID) -> AccountTransaction | None:
 
 
 def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor) -> AccountTransaction:
-    """Storno einer Kassenbuchung als Gegenbuchung mit heutigem Datum (K-2)."""
+    """Storno einer Kassenbuchung oder eines importierten Umsatzes als Gegenbuchung mit heutigem Datum (K-2, K-10)."""
     tx = _lock_transaction(db, tx_id)
     text = _reason(reason)
     acc = db.get(FinanceAccount, tx.account_id)
     assert acc is not None
-    if tx.source != "manual" or acc.kind != "cash":
-        raise bad_request("Nur Kassenbuchungen lassen sich hier stornieren.")
+    if not ((tx.source == "manual" and acc.kind == "cash") or tx.source == "import"):
+        raise bad_request("Nur Kassenbuchungen und importierte Umsätze lassen sich stornieren.")
     if tx.reverses_id is not None:
         raise bad_request("Eine Storno-Buchung lässt sich nicht stornieren.")
     if reversal_of(db, tx.id) is not None:
@@ -279,6 +279,7 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
         value_date=max(today, tx.booking_date),
         amount=-tx.amount,
         counterparty_name=tx.counterparty_name,
+        counterparty_iban=tx.counterparty_iban,
         purpose=f"Storno: {tx.purpose or ''}".strip()[:500],
         source="manual",
         reverses_id=tx.id,
@@ -289,7 +290,7 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
     db.flush()
     audit.record(
         db,
-        "finance.cash_entry_reversed",
+        "finance.cash_entry_reversed" if tx.source == "manual" else "finance.imported_transaction_reversed",
         actor,
         object_type="account_transaction",
         object_id=tx.id,

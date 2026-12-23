@@ -1,0 +1,4 @@
+"Auftragskonto";"Buchungstag";"Valutadatum";"Buchungstext";"Verwendungszweck";"Kundenreferenz (End-to-End)";"Mandatsreferenz";"Beguenstigter/Zahlungspflichtiger";"Kontonummer/IBAN";"BIC (SWIFT-Code)";"Betrag";"Waehrung";"Info"
+"DE02120300000000202051";"02.03.27";"02.03.27";"GUTSCHR. UEBERWEISUNG";"BR-2027-00001 Mitgliedsbeitrag 10.081";"R-2027-00001";"";"Jürgen Beispiel";"DE89370400440532013000";"COBADEFFXXX";"50,00";"EUR";"Umsatz gebucht"
+"DE02120300000000202051";"04.03.27";"04.03.27";"ENTGELT";"Kontoführung März";"NOTPROVIDED";"";"Beispielbank";"";"";"-12,50";"EUR";"Umsatz gebucht"
+"DE02120300000000202051";"05.03.27";"05.03.27";"GUTSCHR. UEBERWEISUNG";"Vormerkung Test";"";"";"Max Beispiel";"DE42100000000001234567";"";"20,00";"EUR";"Umsatz vorgemerkt"

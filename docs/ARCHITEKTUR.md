@@ -30,6 +30,7 @@ Was dort steht, wird hier nicht wiederholt.
 | Virenprüfung | ClamAV (`clamd`, INSTREAM über das interne Netz) |
 | Anmeldung | lokal (Argon2id, TOTP), LDAP/AD (LDAPS/StartTLS), Windows-Anmeldung (Kerberos/SPNEGO) |
 | Tests | pytest (echte PostgreSQL), Vitest, Playwright mit axe |
+| Kontoauszug-Import (0.4.1) | eigene Parser für CAMT (XML über `defusedxml` 0.7.1, PSF-Lizenz, GPL-verträglich), MT940 und CSV; keine Verbindung zu einer Bank |
 | Bankanbindung (geplant) | nach ADR 0001: `BankingAdapter`-Schnittstelle, Simulation für Tests, python-fints für FinTS 3.0; freigegeben 21.12.2026 (OE-03) |
 
 ## 3. Container und Netze

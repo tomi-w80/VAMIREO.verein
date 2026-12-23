@@ -5,6 +5,8 @@
   Gegenbuchung mit Verweis (``reverses_id``). Manuelle Buchungen nur auf Kassen (K-1).
 - ``PaymentAllocation``: Zuordnung eines Zahlungseingangs zu einer festgeschriebenen Rechnung (viele-zu-viele);
   wird gelöst statt gelöscht.
+- ``StatementImport`` / ``StatementImportRow`` (0.4.1): Dateiimport eines Kontoauszugs mit Original, Prüfsumme und
+  Vorschau je Umsatz; übernommene Zeilen verweisen auf ihren Umsatz (V-F-05).
 - ``ReceivableSettlement``: Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) mit
   Begründung; wird zurückgenommen statt gelöscht.
 
@@ -23,18 +25,23 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.models._types import check_in, created_at, updated_at, uuid_pk
 
 ACCOUNT_KINDS = ("bank", "cash")
-TRANSACTION_SOURCES = ("manual",)  # ab 0.4.1: import, ab 0.4.4: bank
+TRANSACTION_SOURCES = ("manual", "import")  # ab 0.4.4: bank
+STATEMENT_FORMATS = ("camt.052", "camt.053", "camt.054", "mt940", "csv")
+IMPORT_STATUSES = ("analyzed", "applied", "discarded")
+IMPORT_ROW_ACTIONS = ("new", "duplicate", "possible_duplicate", "pending", "outside", "error")
 SETTLEMENT_KINDS = ("external_payment", "waiver", "write_off")
 
 
@@ -61,6 +68,8 @@ class FinanceAccount(Base):
     opening_date: Mapped[date] = mapped_column(Date, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     note: Mapped[str | None] = mapped_column(String(500))
+    #: zuletzt verwendete CSV-Spaltenzuordnung (Profil je Konto, 0.4.1)
+    csv_profile: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = updated_at()
@@ -83,6 +92,16 @@ class AccountTransaction(Base):
             postgresql_where=text("reverses_id IS NOT NULL"),
         ),
         Index("ix_account_transactions_account", "account_id", "booking_date"),
+        # Starke Bankreferenz je Konto genau einmal (Dubletten beim Import, V-F-05)
+        Index(
+            "uq_account_transactions_bank_reference",
+            "account_id",
+            "bank_reference",
+            unique=True,
+            postgresql_where=text("bank_reference IS NOT NULL"),
+        ),
+        Index("ix_account_transactions_fingerprint", "account_id", "fingerprint"),
+        CheckConstraint("(source = 'import') = (import_id IS NOT NULL)", name="import_source"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -99,8 +118,72 @@ class AccountTransaction(Base):
     #: Gegenbuchung zu dieser Buchung (Storno, K-2)
     reverses_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("account_transactions.id", ondelete="RESTRICT"))
     reversal_reason: Mapped[str | None] = mapped_column(String(500))
+    # Angaben aus dem Kontoauszug (0.4.1)
+    import_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("statement_imports.id", ondelete="RESTRICT"))
+    booking_text: Mapped[str | None] = mapped_column(String(140))
+    counterparty_iban: Mapped[str | None] = mapped_column(String(34))
+    counterparty_bic: Mapped[str | None] = mapped_column(String(11))
+    bank_reference: Mapped[str | None] = mapped_column(String(140))
+    end_to_end_id: Mapped[str | None] = mapped_column(String(140))
+    mandate_reference: Mapped[str | None] = mapped_column(String(140))
+    fingerprint: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class StatementImport(Base):
+    """Dateiimport eines Kontoauszugs (V-F-05). Das Original bleibt nach der Übernahme erhalten (Beleg)."""
+
+    __tablename__ = "statement_imports"
+    __table_args__ = (
+        CheckConstraint(check_in("format", STATEMENT_FORMATS), name="format"),
+        CheckConstraint(check_in("status", IMPORT_STATUSES), name="status"),
+        CheckConstraint("status = 'discarded' OR source_data IS NOT NULL", name="source_kept"),
+        Index("ix_statement_imports_account", "account_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("finance_accounts.id", ondelete="RESTRICT"), nullable=False
+    )
+    format: Mapped[str] = mapped_column(String(10), nullable=False)
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_data: Mapped[bytes | None] = mapped_column(LargeBinary)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="analyzed")
+    #: CSV: Trennzeichen, Kopfzeile, Spaltenzuordnung, Datums- und Zahlenformat
+    csv_mapping: Mapped[dict | None] = mapped_column(JSONB)
+    #: Auszüge mit Salden und Saldenprüfung, Hinweise, Zähler
+    summary: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    discarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    discarded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    __mapper_args__ = {"version_id_col": version}
+
+
+class StatementImportRow(Base):
+    """Ein Umsatz der Vorschau mit Ergebnis der Prüfung (neu, Dublette, Vormerkung, …)."""
+
+    __tablename__ = "statement_import_rows"
+    __table_args__ = (
+        CheckConstraint(check_in("action", IMPORT_ROW_ACTIONS), name="action"),
+        Index("ix_statement_import_rows_import", "import_id", "position"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    import_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("statement_imports.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    values: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    action: Mapped[str] = mapped_column(String(20), nullable=False)
+    messages: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    #: vermutliche Dublette trotzdem übernehmen (Entscheidung in der Vorschau)
+    include: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    transaction_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("account_transactions.id", ondelete="RESTRICT"))
 
 
 class PaymentAllocation(Base):

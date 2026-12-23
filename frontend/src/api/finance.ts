@@ -1,5 +1,5 @@
-/** Vereinskonten, Kassenbuch und offene Posten (Phase 0.4.0, docs/KONZEPT_PHASE_0.4.md).
- * Es gibt keine Verbindung zu einer Bank: Bankumsätze kommen ab 0.4.1 per Kontoauszug-Import. */
+/** Vereinskonten, Kassenbuch, offene Posten (0.4.0) und Import von Kontoauszügen (0.4.1),
+ * docs/KONZEPT_PHASE_0.4.md. Es gibt keine Verbindung zu einer Bank: Bankumsätze kommen per Dateiimport. */
 
 export type AccountKind = "bank" | "cash";
 
@@ -58,6 +58,13 @@ export interface AccountTransaction {
   counterparty_name: string | null;
   purpose: string | null;
   source: string;
+  booking_text: string | null;
+  counterparty_iban: string | null;
+  counterparty_bic: string | null;
+  bank_reference: string | null;
+  end_to_end_id: string | null;
+  mandate_reference: string | null;
+  import_id: string | null;
   reverses_id: string | null;
   reversal_reason: string | null;
   reversed: boolean;
@@ -196,4 +203,132 @@ export function minAmount(a: string, b: string): string {
     return sign * (BigInt(int.replace("-", "")) * 100n + BigInt((frac + "00").slice(0, 2)));
   };
   return cents(a) <= cents(b) ? a : b;
+}
+
+// ------------------------------------------------------------------------------------------- Kontoauszug-Import
+
+export type ImportAction = "new" | "duplicate" | "possible_duplicate" | "pending" | "outside" | "error";
+
+export const IMPORT_ACTION_LABELS: Record<ImportAction, string> = {
+  new: "neu",
+  duplicate: "Dublette",
+  possible_duplicate: "vermutliche Dublette",
+  pending: "Vormerkung",
+  outside: "außerhalb des Kontozeitraums",
+  error: "fehlerhaft",
+};
+
+export const IMPORT_STATUS_LABELS: Record<string, string> = {
+  analyzed: "Probelauf",
+  applied: "übernommen",
+  discarded: "verworfen",
+};
+
+export interface ImportCounts {
+  new?: number;
+  duplicate?: number;
+  possible_duplicate?: number;
+  pending?: number;
+  outside?: number;
+  error?: number;
+  to_import?: number;
+  total?: number;
+  sum_in?: string;
+  sum_out?: string;
+}
+
+export interface StatementImportBrief {
+  id: string;
+  account_id: string;
+  format: string;
+  format_label: string;
+  file_name: string;
+  file_size: number;
+  status: string;
+  period: [string, string] | null;
+  counts: ImportCounts;
+  imported: number | null;
+  created_at: string;
+  created_by: string | null;
+  applied_at: string | null;
+}
+
+export interface CsvMapping {
+  delimiter: string | null;
+  header_row: number | null;
+  columns: Record<string, string>;
+  date_format: string;
+  decimal: string;
+  pending_values: string[];
+  debit_values: string[];
+}
+
+export interface StatementInfo {
+  account_iban: string | null;
+  account_ref: string | null;
+  statement_id: string | null;
+  opening_balance: string | null;
+  opening_date: string | null;
+  closing_balance: string | null;
+  closing_date: string | null;
+  entry_sum: string;
+  entry_count: number;
+  balance_ok: boolean | null;
+}
+
+export interface StatementImportDetail extends StatementImportBrief {
+  file_sha256: string;
+  account_name: string;
+  account_iban: string | null;
+  errors: string[];
+  warnings: string[];
+  statements: StatementInfo[];
+  needs_mapping: boolean;
+  headers: string[];
+  csv_mapping: CsvMapping | null;
+  csv_fields: Record<string, string>;
+  date_formats: string[];
+  balance_now: string;
+  balance_after: string;
+  has_source: boolean;
+  version: number;
+  can_import: boolean;
+}
+
+export interface StatementImportRow {
+  id: string;
+  position: number;
+  action: ImportAction;
+  action_label: string;
+  messages: string[];
+  include: boolean;
+  transaction_id: string | null;
+  values: {
+    booking_date: string | null;
+    value_date: string | null;
+    amount: string | null;
+    currency: string;
+    counterparty_name: string | null;
+    counterparty_iban: string | null;
+    purpose: string | null;
+    booking_text: string | null;
+    bank_reference: string | null;
+    end_to_end_id: string | null;
+    pending: boolean;
+  };
+}
+
+export interface StatementImportRowPage {
+  items: StatementImportRow[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+/** Badge-Klasse je Ergebnis der Prüfung. */
+export function importActionBadge(action: ImportAction): string {
+  if (action === "new") return "badge ok";
+  if (action === "possible_duplicate" || action === "outside") return "badge warn";
+  if (action === "error") return "badge err";
+  return "badge";
 }

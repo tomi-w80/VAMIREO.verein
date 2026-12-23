@@ -13,6 +13,7 @@ import {
   type TransactionPage,
 } from "../../api/finance";
 import { useAction } from "../../api/hooks";
+import { StatementImportList, StatementUploadDialog } from "./StatementImportPage";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
 import {
@@ -45,8 +46,8 @@ export function AccountsPage() {
           <h1>Konten und Kassen</h1>
           <p className="muted">
             Die Konten des Vereins mit Kontostand. Bei Kassen erfassen Sie Einnahmen und Ausgaben im
-            Kassenbuch. Bankumsätze kommen erst mit dem Import von Kontoauszügen (Version 0.4.1) hinzu; bis
-            dahin zeigt ein Bankkonto nur den Anfangssaldo. Es besteht keine Verbindung zu einer Bank.
+            Kassenbuch. Bankumsätze kommen per Import von Kontoauszügen (CAMT, MT940, CSV) aus Ihrem
+            Onlinebanking. Es besteht keine Verbindung zu einer Bank.
           </p>
         </div>
         {editable && (
@@ -296,9 +297,14 @@ export function AccountTransactionsPage() {
     queryFn: () => api.get<TransactionPage>(`/finance/accounts/${id}/transactions?${params.toString()}`),
   });
   const [entering, setEntering] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [reversing, setReversing] = useState<AccountTransaction | null>(null);
   const account = page.data?.account;
   const cashWritable = account?.kind === "cash" && account.active && can("finance.cash.write");
+  const importer = account?.kind === "bank" && can("finance.statements.import");
+  const reversible = (t: AccountTransaction) =>
+    t.source === "import" ? can("finance.statements.import") : cashWritable;
+  const showActions = cashWritable || importer;
   return (
     <>
       <p>
@@ -325,11 +331,16 @@ export function AccountTransactionsPage() {
                 Buchung erfassen
               </button>
             )}
+            {importer && account.active && (
+              <button className="btn primary" type="button" onClick={() => setUploading(true)}>
+                Kontoauszug importieren
+              </button>
+            )}
           </div>
           {account.kind === "bank" && (
             <Alert>
-              Bankumsätze werden nicht von Hand erfasst. Sie kommen mit dem Import von Kontoauszügen ab
-              Version 0.4.1.
+              Bankumsätze werden nicht von Hand erfasst, sondern aus Kontoauszügen (CAMT, MT940 oder CSV aus
+              dem Onlinebanking) importiert. Es besteht keine Verbindung zu einer Bank.
             </Alert>
           )}
           <section className="card" aria-labelledby="tx-title">
@@ -348,7 +359,7 @@ export function AccountTransactionsPage() {
                     <th>Ausgabe</th>
                     <th>Kontostand</th>
                     <th>Zuordnung</th>
-                    {cashWritable && <th>Aktionen</th>}
+                    {showActions && <th>Aktionen</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -359,7 +370,17 @@ export function AccountTransactionsPage() {
                         <td>{formatDate(t.booking_date)}</td>
                         <td>
                           {t.purpose}
-                          {t.counterparty_name && <div className="small muted">{t.counterparty_name}</div>}
+                          {(t.counterparty_name || t.counterparty_iban) && (
+                            <div className="small muted">
+                              {[t.counterparty_name, t.counterparty_iban].filter(Boolean).join(" · ")}
+                            </div>
+                          )}
+                          {t.booking_text && <div className="small muted">{t.booking_text}</div>}
+                          {t.source === "import" && t.import_id && (
+                            <div className="small">
+                              <Link to={`/finanzen/importe/${t.import_id}`}>aus Kontoauszug</Link>
+                            </div>
+                          )}
                           {t.reverses_id && (
                             <div className="small">Storno-Buchung, Grund: {t.reversal_reason}</div>
                           )}
@@ -374,9 +395,9 @@ export function AccountTransactionsPage() {
                             <div className="muted">nicht zugeordnet {formatEuro(t.unallocated)}</div>
                           )}
                         </td>
-                        {cashWritable && (
+                        {showActions && (
                           <td className="actions">
-                            {!t.reverses_id && !t.reversed && t.allocated === "0.00" && (
+                            {reversible(t) && !t.reverses_id && !t.reversed && t.allocated === "0.00" && (
                               <button className="btn small" type="button" onClick={() => setReversing(t)}>
                                 Stornieren
                               </button>
@@ -388,7 +409,7 @@ export function AccountTransactionsPage() {
                   })}
                   {page.data!.items.length === 0 && (
                     <tr>
-                      <td colSpan={cashWritable ? 7 : 6} className="muted">
+                      <td colSpan={showActions ? 7 : 6} className="muted">
                         Keine Buchungen im gewählten Zeitraum.
                       </td>
                     </tr>
@@ -399,15 +420,19 @@ export function AccountTransactionsPage() {
                     <td colSpan={2}>Summe im Zeitraum</td>
                     <td>{formatEuro(page.data!.sum_in)}</td>
                     <td>{formatEuro(page.data!.sum_out.replace("-", ""))}</td>
-                    <td colSpan={cashWritable ? 3 : 2} />
+                    <td colSpan={showActions ? 3 : 2} />
                   </tr>
                 </tfoot>
               </table>
             </div>
           </section>
+          {account.kind === "bank" && <StatementImportList accountId={account.id} />}
         </>
       )}
       {entering && account && <CashEntryDialog account={account} onClose={() => setEntering(false)} />}
+      {uploading && account && (
+        <StatementUploadDialog account={account} onClose={() => setUploading(false)} />
+      )}
       {reversing && <ReverseDialog tx={reversing} onClose={() => setReversing(null)} />}
     </>
   );

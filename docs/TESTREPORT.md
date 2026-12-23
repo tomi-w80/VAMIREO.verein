@@ -3,6 +3,28 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.4.1 – 23.12.2026
+
+**Anlass:** Import von Kontoauszügen (CAMT, MT940, CSV) mit Probelauf und Dublettenprüfung (V-F-05, K-9 bis K-14).
+Testdaten ausschließlich erfunden: drei Auszugsdateien nach den veröffentlichten Formaten (DK-Spezifikation CAMT.053,
+SWIFT MT940, CSV im Aufbau gängiger Bankexporte) mit Beispiel-IBAN aus Bankdokumentationen
+(`backend/tests/fixtures/bank/`). **Keine Verbindung zu einer Bank, keine echten Bankdateien.**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 486 bestanden (lokal), danach 1 Testfall ergänzt (verschlüsseltes ZIP, Parsertests 21 bestanden) |
+| Davon neu | `test_bank_statements.py` (21: Formate, XXE/Entitäten abgelehnt, ZIP, MT940, CSV), `test_statement_import.py` (6: Probelauf und Übernahme, Dubletten, Kontoprüfung, Virus, CSV-Zuordnung und Profil, veralteter Probelauf, Zuordnung, Storno, Trigger, Rechte) |
+| Migration 0015 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (120 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 54 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 17 bestanden (neu: Kontoauszug-Import mit CSV) |
+| CI auf GitHub ([Lauf 51312966636](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51312966636)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
+
+**Nicht geprüft:** Dateien **echter Banken** (Harzer Volksbank, Harzsparkasse) – die Testdateien sind nach den
+veröffentlichten Formaten erfunden; Abweichungen einzelner Banken (z. B. zusätzliche CSV-Spalten, eigene
+MT940-Varianten) zeigen sich erst beim ersten Import beim Verein. Im Browser nur CSV; CAMT und MT940 sind durch die
+Backend-Tests abgedeckt. Sehr große Dateien (20.000 Umsätze) nur über die Grenzprüfung, nicht als Lasttest.
+
 ## Version 0.4.0 – 22.12.2026
 
 **Anlass:** Vereinskonten, Kassenbuch und offene Posten mit Zahlungszuordnung (Phase 0.4.0, Festlegungen K-1 bis K-8).
@@ -17,12 +39,15 @@ keine Simulation nötig: In 0.4.0 entstehen Umsätze nur als Kassenbuchungen.
 | ruff, ruff format, mypy (117 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 52 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 16 bestanden (neu: Finanzen) |
-| CI auf GitHub | wird nach dem Lauf nachgetragen |
+| CI auf GitHub ([Lauf 51161097131](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51161097131)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Nicht geprüft:** Zuordnen und Ausgleichen **im Browser** – im Browser-Testablauf gibt es zu diesem Zeitpunkt keine
 festgeschriebene, nicht stornierte Rechnung, und das eingeschaltete Vier-Augen-Prinzip verhindert die eigene Freigabe;
 abgedeckt durch die Backend-Tests. Gleichzeitige Zuordnungen werden durch Zeilensperren verhindert; einen eigenen
 Paralleltest dafür gibt es noch nicht.
+
+**Rückmeldung des Vereins zu 0.4.0** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.0` am
+23.12.2026 ohne Fehler durchgelaufen.
 
 **Rückmeldung des Vereins zu 0.3.9** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.3.9` am
 22.12.2026 ohne Fehler durchgelaufen.

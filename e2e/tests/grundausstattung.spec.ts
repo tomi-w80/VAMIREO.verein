@@ -872,3 +872,92 @@ test("Finanzen: Rolle zuweisen, Kasse anlegen, Kassenbuch mit Storno, offene Pos
   await axe(page, "Offene Posten");
   expect(problems).toEqual([]);
 });
+
+test("Kontoauszug-Import: CSV hochladen, Spaltenzuordnung, Vorschau mit Vormerkung, Übernahme, Dublette (0.4.1, V-F-05)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  const day = (offset: number) => new Date(Date.now() - offset * 86_400_000);
+  const de = (d: Date) =>
+    d.toLocaleDateString("de-DE", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  const iso = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  // Erfundener Auszug mit Beispiel-IBAN aus Bankdokumentationen; keine echten Kontodaten (V-X-04)
+  const csv = [
+    "Buchungstag;Betrag;Verwendungszweck;Beguenstigter/Zahlungspflichtiger;Info",
+    `${de(day(3))};50,00;Mitgliedsbeitrag fiktiv;Erika Mustermann;Umsatz gebucht`,
+    `${de(day(2))};-12,50;Kontofuehrung fiktiv;Beispielbank;Umsatz gebucht`,
+    `${de(day(1))};20,00;Spende fiktiv;Max Beispiel;Umsatz vorgemerkt`,
+  ].join("\r\n");
+
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Konten und Kassen" }).click();
+  await page.getByRole("button", { name: "Neues Konto" }).click();
+  const acc = page.getByRole("dialog", { name: "Neues Konto" });
+  await acc.getByLabel("Art").selectOption({ label: "Bankkonto" });
+  await acc.getByLabel("Bezeichnung", { exact: true }).fill("Girokonto Import");
+  await acc.getByLabel("IBAN").fill("DE02 1203 0000 0000 2020 51");
+  await acc.getByLabel("Anfangssaldo in €").fill("1.000,00");
+  await acc.getByLabel("Anfangsdatum").fill(iso(day(30)));
+  await acc.getByRole("button", { name: "Speichern" }).click();
+  await expect(acc).toBeHidden();
+  await page
+    .getByRole("row", { name: /Girokonto Import/ })
+    .getByRole("link", { name: "Buchungen" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Buchungen: Girokonto Import" })).toBeVisible();
+  await expect(page.getByText("Noch keine Kontoauszüge importiert.")).toBeVisible();
+
+  const upload = async () => {
+    await page.getByRole("button", { name: "Kontoauszug importieren" }).click();
+    const dlg = page.getByRole("dialog", {
+      name: "Kontoauszug importieren: Girokonto Import",
+    });
+    await dlg.getByLabel("Datei").setInputFiles({
+      name: "umsaetze_fiktiv.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv, "utf-8"),
+    });
+    await axe(page, "Kontoauszug hochladen");
+    await dlg.getByRole("button", { name: "Hochladen und prüfen" }).click();
+    await expect(page.getByRole("heading", { name: "Kontoauszug: umsaetze_fiktiv.csv" })).toBeVisible();
+  };
+  await upload();
+  // Vorschlag der Zuordnung anhand der Spaltennamen; Vormerkung wird nicht übernommen
+  await expect(page.getByRole("heading", { name: "Spaltenzuordnung (CSV)" })).toBeVisible();
+  await expect(page.getByLabel("Buchungstag", { exact: true })).toHaveValue("Buchungstag");
+  await expect(page.getByRole("row", { name: /Spende fiktiv/ })).toContainText("Vormerkung");
+  await expect(page.getByText("nach Übernahme 1.037,50 €")).toBeVisible();
+  await axe(page, "Kontoauszug Vorschau");
+  await page.getByRole("button", { name: "Übernehmen" }).click();
+  await page
+    .getByRole("dialog", { name: "Bitte bestätigen" })
+    .getByRole("button", { name: "Bestätigen" })
+    .click();
+  await expect(page.getByText(/Übernommen am .*: 2 Umsätze/)).toBeVisible();
+
+  await page.getByRole("link", { name: "← Buchungen: Girokonto Import" }).click();
+  await expect(page.getByText("Kontostand 1.037,50", { exact: false })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Mitgliedsbeitrag fiktiv/ })).toContainText("aus Kontoauszug");
+  await expect(page.getByRole("row", { name: /umsaetze_fiktiv\.csv/ })).toContainText("2 übernommen");
+  await axe(page, "Buchungen Bankkonto");
+
+  // Dieselbe Datei noch einmal: als (vermutliche) Dubletten erkannt, Hinweis auf frühere Übernahme
+  await upload();
+  await expect(page.getByText(/bereits übernommen/)).toBeVisible();
+  await expect(page.getByRole("row", { name: /Mitgliedsbeitrag fiktiv/ })).toContainText(
+    "vermutliche Dublette",
+  );
+  await page.getByRole("button", { name: "Verwerfen" }).click();
+  await page
+    .getByRole("dialog", { name: "Bitte bestätigen" })
+    .getByRole("button", { name: "Bestätigen" })
+    .click();
+  await expect(page.getByText("Der Probelauf wurde verworfen; gebucht wurde nichts.")).toBeVisible();
+  expect(problems).toEqual([]);
+});

@@ -32,6 +32,8 @@ _REC_READ, _REC_MANAGE = "receivables.read", "receivables.manage"
 _read = require_object_permission(_READ)
 _accounts = require_object_permission(_ACCOUNTS)
 _cash = require_object_permission(_CASH)
+_IMPORT = "finance.statements.import"
+_reverser = require_any_object_permission(_CASH, _IMPORT)
 _rec_read = require_any_object_permission(_REC_READ, _REC_MANAGE)
 _rec_manage = require_object_permission(_REC_MANAGE)
 
@@ -46,6 +48,8 @@ def _integrity(db: Session, exc: IntegrityError) -> NoReturn:
         raise bad_request("Diese IBAN ist bereits als Vereinskonto erfasst.", {"iban": "Bereits erfasst"}) from None
     if "uq_account_transactions_reverses" in text:
         raise bad_request("Die Buchung ist bereits storniert.") from None
+    if "uq_account_transactions_bank_reference" in text:
+        raise bad_request("Ein Umsatz mit dieser Bankreferenz ist bereits übernommen.") from None
     raise conflict() from None
 
 
@@ -174,6 +178,13 @@ class TransactionOut(BaseModel):
     counterparty_name: str | None
     purpose: str | None
     source: str
+    booking_text: str | None = None
+    counterparty_iban: str | None = None
+    counterparty_bic: str | None = None
+    bank_reference: str | None = None
+    end_to_end_id: str | None = None
+    mandate_reference: str | None = None
+    import_id: uuid.UUID | None = None
     reverses_id: uuid.UUID | None
     reversal_reason: str | None
     reversed: bool
@@ -205,6 +216,13 @@ def _tx_out(
         counterparty_name=tx.counterparty_name,
         purpose=tx.purpose,
         source=tx.source,
+        booking_text=tx.booking_text,
+        counterparty_iban=tx.counterparty_iban,
+        counterparty_bic=tx.counterparty_bic,
+        bank_reference=tx.bank_reference,
+        end_to_end_id=tx.end_to_end_id,
+        mandate_reference=tx.mandate_reference,
+        import_id=tx.import_id,
         reverses_id=tx.reverses_id,
         reversal_reason=tx.reversal_reason,
         reversed=reversed_,
@@ -282,9 +300,12 @@ class ReasonIn(BaseModel):
 
 @router.post("/transactions/{transaction_id}/reverse", response_model=TransactionOut, status_code=201)
 def reverse_cash_entry(
-    transaction_id: uuid.UUID, body: ReasonIn, principal: Principal = Depends(_cash), db: Session = Depends(get_db)
+    transaction_id: uuid.UUID, body: ReasonIn, principal: Principal = Depends(_reverser), db: Session = Depends(get_db)
 ) -> TransactionOut:
-    tx = visible_or_404(principal, _CASH, db.get(AccountTransaction, transaction_id))
+    """Storno als Gegenbuchung: Kassenbuchungen mit ``finance.cash.write``, importierte Umsätze mit
+    ``finance.statements.import``."""
+    found = db.get(AccountTransaction, transaction_id)
+    tx = visible_or_404(principal, _IMPORT if found is not None and found.source == "import" else _CASH, found)
     try:
         rev = svc.reverse_cash_entry(db, tx.id, body.reason, principal.actor)
     except IntegrityError as exc:

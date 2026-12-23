@@ -84,7 +84,7 @@
 | V-F-02 | FinTS für Harzer Volksbank und Harzsparkasse | MUSS | 0.4 | Bankdaten zu bestätigen (OE-04) | offen |
 | V-F-03 | Architektur-Spike, Lizenzprüfung, ADR | MUSS | 0.1 | ADR 0001 (Vergleich hbci4java, Hibiscus Server, python-fints; Lizenzen geprüft), freigegeben 21.12.2026 (OE-03) | umgesetzt |
 | V-F-04 | Bankabruf als Zustandsmaschine, keine TAN-Speicherung | MUSS | 0.4 | Entwurf in ADR 0001 | offen |
-| V-F-05 | Dateiimport CAMT/MT940/CSV | MUSS | 0.4 | – | offen |
+| V-F-05 | Dateiimport CAMT/MT940/CSV | MUSS | 0.4 | 0.4.1: CAMT.053/052/054 (auch ZIP, `defusedxml`), MT940, CSV mit Spaltenzuordnung und Profil je Konto; Virenprüfung, Original mit SHA-256, Probelauf, Dubletten über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt, Kontoprüfung, Saldenprüfung (K-9 bis K-14); `test_bank_statements.py`, `test_statement_import.py`, E2E – nur mit erfundenen Dateien, keine echten Bankdateien getestet | umgesetzt, getestet |
 | V-F-06 | SEPA-Basislastschrift, pain.008 | MUSS | 0.4 | Gläubiger-ID- und IBAN-Prüfung (`app/domain/sepa.py`, `test_sepa.py`) als Baustein | offen |
 | V-F-07 | Zahlungsausgleichsvorschläge | SOLL | 0.5 | – | offen |
 | V-F-08 | Bankabnahme: Simulation in CI, danach freigegebene Echttests | MUSS | 0.4 / 0.9 | – | offen |

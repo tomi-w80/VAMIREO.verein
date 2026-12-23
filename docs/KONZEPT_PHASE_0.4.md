@@ -16,7 +16,7 @@ getroffen hat, stehen als **K-1** bis **K-8** in §4 und sind dort zur Bestätig
 | Version | Inhalt | Anforderungen | Abnahme | Braucht vorher |
 |---|---|---|---|---|
 | **0.4.0** (umgesetzt) | **Vereinskonten** (Bank und Kasse) mit Anfangssaldo, **Kassenbuch** mit Erfassung und Storno, **offene Posten** mit Zahlungsstatus, Fälligkeit und Altersstruktur, **Zahlungszuordnung** (viele-zu-viele) und **Ausgleich ohne Umsatz** mit Begründung, Storno einer Rechnung nur ohne Zuordnung | V-F-01 (ohne Bankzugänge), V-B-06 (offene Posten) | – | keine |
-| **0.4.1** | **Dateiimport** von Kontoauszügen: CAMT.053 (XML, sicher geparst), MT940, CSV mit Profil und Spaltenvorschau; Original mit Prüfsumme, Dublettenprüfung über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt; Umsätze zuordnen wie in 0.4.0 | V-F-05 | – | Beispieldateien der Banken (erfunden, E-07) hilfreich, nicht zwingend |
+| **0.4.1** (umgesetzt) | **Dateiimport** von Kontoauszügen: CAMT.053 (XML, sicher geparst), MT940, CSV mit Profil und Spaltenvorschau; Original mit Prüfsumme, Dublettenprüfung über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt; Umsätze zuordnen wie in 0.4.0 | V-F-05 | – | keine (E-07 nicht nötig; §5) |
 | **0.4.2** | **SEPA-Mandate** je Bankverbindung (Mandatsreferenz, Erteilung, Nachweis, Status, Widerruf, letzte Nutzung), **Lastschriftstapel** aus offenen Posten mit Vorschau, Vier-Augen-Freigabe, **pain.008**-Datei mit Prüfsumme, Statusfolge; **Rücklastschrift** öffnet die Forderung wieder | V-F-06 | AT-06 | F-1 bis F-6 |
 | **0.4.3** | **Zuordnungsvorschläge** aus Verwendungszweck (Rechnungsnummer, Mitgliedsnummer, Mandatsreferenz, Ende-zu-Ende-ID), Betrag und IBAN; nie automatisch bei Mehrdeutigkeit; interne Umbuchungen zwischen Vereinskonten | V-F-07 (SOLL, vorgezogen) | – | F-7 |
 | **0.4.4** | **Bankabruf** als Zustandsmaschine über einen internen Adapter (ADR 0001): zuerst **Simulation** (sichtbar gekennzeichnet, CI), danach FinTS für Harzer Volksbank und Harzsparkasse; Bankzugang je Person, keine TAN-Speicherung | V-F-02, V-F-04, V-F-08 | AT-05 | OE-04, Freigabe für Echttests |
@@ -72,12 +72,32 @@ dieser Rechte (Regel 5).
 | K-7 | **Altersstruktur** der offenen Posten nach Tagen seit Fälligkeit: nicht fällig, 1–30, 31–60, 61–90, über 90 | üblich, ohne Mahnwesen (V-B-07 kommt in 0.7) |
 | K-8 | Nur **EUR** | Vereinskonten in Deutschland; andere Währungen bei Bedarf später |
 
-## 5. Ausblick 0.4.1 bis 0.4.4 (Entwurf)
+## 5. Kontoauszug-Import (umgesetzt in 0.4.1)
 
-- **Import (0.4.1):** CAMT.053 mit `defusedxml`-Parser ohne DTD und externe Entitäten, Größen- und Mengengrenzen;
-  MT940 mit eigenem Parser; CSV-Profile je Bank mit Spaltenzuordnung und Vorschau. Original im Dateispeicher mit
-  SHA-256, Import-Protokoll. Dubletten über Bankreferenz (AcctSvcrRef/EndToEndId) je Konto, sonst Fingerabdruck
-  (Buchungstag, Betrag, Gegen-IBAN, normalisierter Zweck, laufende Nummer bei Gleichheit) mit Rückfrage.
+- **Formate:** CAMT.053/052/054 (auch ZIP) mit `defusedxml` (keine DTD, keine Entitäten, keine externen Verweise),
+  namensraumunabhängig; MT940 mit eigenem Parser (Felder `:25:`, `:60F:`, `:61:`, `:86:` mit SEPA-Unterfeldern,
+  `:62F:`; MT942 abgelehnt); CSV mit Spaltenzuordnung, Vorschlag aus den Spaltennamen gängiger Banken und Profil je
+  Konto. Grenzen: 20 MB, 20.000 Umsätze, ZIP höchstens 100 Dateien bzw. 50 MB entpackt, keine verschlüsselten ZIP.
+- **Ablauf:** Upload mit Virenprüfung → Probelauf mit Prüfung jeder Zeile (Datenmodell §3f) → Übernahme unter
+  Kontosperre mit erneuter Prüfung (hat sich seit dem Probelauf etwas geändert, wird neu berechnet und nicht gebucht)
+  → unveränderliche Buchungen mit Quelle `import`. Audit: `finance.statement_uploaded`, `_mapping_changed`,
+  `_applied`, `_discarded`, `_downloaded`, `_rejected`.
+- **Statt Dateispeicher** liegt die Originaldatei mit SHA-256 in der Datenbank (`statement_imports`), damit sie mit
+  der Datensicherung erfasst ist.
+- Den WISO-Export E-07 braucht der Import nicht; die Formate sind veröffentlicht (DK-Spezifikation, SWIFT).
+
+### 5.1 Festlegungen der Entwicklung für 0.4.1 (bitte bestätigen)
+
+| Nr. | Festlegung | Begründung |
+|---|---|---|
+| K-9 | Die **Originaldatei** bleibt nach der Übernahme gespeichert und herunterladbar; nur „Verwerfen“ löscht sie (Löschfristen mit OE-15) | Beleg für die Buchungen, Aufbewahrung S-6 |
+| K-10 | Importierte Umsätze sind **unveränderlich**; Korrektur per Storno mit Grund, nur mit `finance.statements.import`, nicht bei zugeordneter Zahlung | wie K-2; Kassenrecht allein genügt nicht |
+| K-11 | **Dubletten** mit gleicher Bankreferenz werden nie übernommen; **vermutliche Dubletten** (ohne Bankreferenz) nur nach Entscheidung je Zeile | doppelte Buchungen verfälschen den Kontostand; echte gleiche Zahlungen am selben Tag sind möglich |
+| K-12 | **Vormerkungen** und Umsätze **vor dem Anfangsdatum oder in der Zukunft** werden nicht übernommen | Vormerkungen können sich ändern; der Anfangssaldo enthält ältere Umsätze bereits |
+| K-13 | Gehört die Datei erkennbar zu **einem anderen Konto** (IBAN bzw. BLZ/Konto), ist die Übernahme gesperrt; passen nur die **Salden** nicht, gibt es einen Hinweis | falsches Konto ist ein harter Fehler; Saldenabweichungen entstehen auch durch Lücken |
+| K-14 | Die **CSV-Zuordnung** wird mit der Übernahme je Konto gemerkt und beim nächsten Import vorgeschlagen | Banken liefern je Konto stets dieselbe Spaltenfolge |
+
+## 6. Ausblick 0.4.2 bis 0.4.4 (Entwurf)
 - **SEPA (0.4.2):** Mandate an `member_bank_accounts`; Stapel nur aus offenen Posten mit gültigem Mandat und
   eingehaltener Vorabinformation (F-3); pain.008.001.08 (bzw. nach Bankvorgabe, F-6) mit Schemaprüfung; Status
   vorbereitet → freigegeben → exportiert → ausgeführt bzw. zurückgegeben; kein erneuter Export bei unklarem Status.

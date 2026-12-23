@@ -74,7 +74,7 @@ def _receivable(s, inv):  # noqa: ANN001, ANN202
 
 
 def test_rights_finance_role_only(db, admin, staff, treasurer, today):  # noqa: ANN001, F811
-    """Administration und Abrechnung sehen keine Konten; die Rolle „Finanzen“ hat alle fünf Rechte."""
+    """Administration und Abrechnung sehen keine Konten; die Rolle „Finanzen“ hat alle Finanzrechte."""
     for s in (admin, staff):
         assert s.client.get(f"{FIN}/accounts").status_code == 403
         assert s.client.get(f"{FIN}/receivables").status_code == 403
