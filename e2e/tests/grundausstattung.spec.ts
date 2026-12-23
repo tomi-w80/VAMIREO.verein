@@ -37,12 +37,33 @@ async function axe(page: Page, label: string) {
   );
 }
 
+/**
+ * Anmeldung absenden. nginx begrenzt Anmeldungen je Adresse (10 je Minute, Spitze 10; Schutz vor Durchprobieren).
+ * Da alle Tests nacheinander von derselben Adresse anmelden, wird bei „Zu viele Anfragen“ kurz gewartet und erneut
+ * angemeldet – die Grenze selbst bleibt unverändert.
+ */
+async function submitLogin(page: Page) {
+  const button = page.getByRole("button", { name: "Anmelden" });
+  const limited = page.getByText("Zu viele Anfragen in kurzer Zeit", { exact: false });
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await button.click();
+    await expect
+      .poll(async () => ((await limited.isVisible()) ? "limited" : (await button.isVisible()) ? "pending" : "done"), {
+        timeout: 15_000,
+      })
+      .not.toBe("pending");
+    if (!(await limited.isVisible())) return;
+    await page.waitForTimeout(7_000);
+  }
+  throw new Error("Anmeldung nach zehn Versuchen weiterhin gedrosselt");
+}
+
 async function login(page: Page) {
   await page.goto("/app/");
   await page.getByRole("button", { name: "Lokales Konto" }).click();
   await page.getByLabel("Benutzername").fill(ADMIN);
   await page.getByLabel("Passwort", { exact: true }).fill(ADMIN_PW);
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await submitLogin(page);
 }
 
 async function loginWithCode(page: Page) {
@@ -210,7 +231,7 @@ async function loginMember(page: Page, password = MV_PW) {
   await page.getByRole("button", { name: "Lokales Konto" }).click();
   await page.getByLabel("Benutzername").fill(MV_USER);
   await page.getByLabel("Passwort", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await submitLogin(page);
 }
 
 test("WISO-Import: Probelauf, ART-Zuordnung, Übernahme, Wiederholimport ohne Dubletten (AT-01, V-I-01–V-I-04)", async ({

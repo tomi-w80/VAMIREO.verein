@@ -18,7 +18,7 @@ Bankdokumentationen, Gläubiger-ID `DE98ZZZ09999999999` (Testnummer der Bundesba
 | ruff, ruff format, mypy (125 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 56 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 18 bestanden (neu: Mandat erfassen, Einstellungen, Lastschriften-Seite) |
-| CI auf GitHub | wird nachgetragen |
+| CI auf GitHub | wird nachgetragen; Browser-Tests melden sich bei gedrosselter Anmeldung (nginx, 429) nach kurzer Wartezeit erneut an |
 
 **Nicht geprüft:** Annahme einer erzeugten Datei durch eine **echte Bank** bzw. Banksoftware (geprüft ist nur das
 offizielle Schema pain.008.001.08; einzelne Banken prüfen zusätzliche Regeln) – das braucht einen Test beim Verein mit
@@ -47,6 +47,12 @@ SWIFT MT940, CSV im Aufbau gängiger Bankexporte) mit Beispiel-IBAN aus Bankdoku
 veröffentlichten Formaten erfunden; Abweichungen einzelner Banken (z. B. zusätzliche CSV-Spalten, eigene
 MT940-Varianten) zeigen sich erst beim ersten Import beim Verein. Im Browser nur CSV; CAMT und MT940 sind durch die
 Backend-Tests abgedeckt. Sehr große Dateien (20.000 Umsätze) nur über die Grenzprüfung, nicht als Lasttest.
+
+**Nachtrag (bei 0.4.2 festgestellt):** Die CI-Läufe nach der Übernahme nach `main` (Merge-Commit `a47fffb`, Lauf
+51315616110) und nach dem Nachtrag im Testreport (`f63083a`, Lauf 51350200442) scheiterten im Job e2e an genau einem
+Browser-Test (Kontoauszug-Import): Die Anmeldung erhielt von nginx „Zu viele Anfragen“ (Grenze 10 Anmeldungen je
+Minute, Spitze 10), weil alle Tests nacheinander von derselben Adresse anmelden. Kein Fehler der Anwendung; die
+Tests melden sich ab 0.4.2 nach kurzer Wartezeit erneut an, die Grenze bleibt unverändert.
 
 **Rückmeldung des Vereins zu 0.4.1** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.1` am
 23.12.2026 ohne Fehler durchgelaufen. Ein Import echter Kontoauszüge beim Verein ist noch nicht zurückgemeldet.
