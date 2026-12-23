@@ -24,6 +24,9 @@ festgeschriebene, nicht stornierte Rechnung, und das eingeschaltete Vier-Augen-P
 abgedeckt durch die Backend-Tests. Gleichzeitige Zuordnungen werden durch Zeilensperren verhindert; einen eigenen
 Paralleltest dafür gibt es noch nicht.
 
+**Rückmeldung des Vereins zu 0.4.0** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.0` am
+23.12.2026 ohne Fehler durchgelaufen.
+
 **Rückmeldung des Vereins zu 0.3.9** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.3.9` am
 22.12.2026 ohne Fehler durchgelaufen.
 

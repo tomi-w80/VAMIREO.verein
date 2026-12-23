@@ -94,7 +94,7 @@ Anschriften, IBAN oder Beträge bitte nicht senden.
 | E-01 | Mitgliederstammdaten (vorhanden laut Pflichtenheft) | Welche Kodierung erzeugt WISO (UTF-8 mit BOM oder Windows-1252)? Zeilenenden? Datumsformat? Werden alle Felder in Anführungszeichen gesetzt? |
 | E-02 | Werteliste **ART** | Welche Werte kommen vor und was bedeuten sie (Mitglied, Interessent, Spender …)? |
 | E-03 | **AKTIVVON / AKTIVBIS** gegenüber EINTRITTSDATUM / AUSTRITTSDATUM | Bedeutung, Zusammenhang, Verhalten bei ruhender Mitgliedschaft |
-| E-04 | Bankverbindungen und SEPA-Mandate (Lieferung später, C-2; spätestens für 0.4) | Mandatsreferenz, Datum der Unterschrift, Mandatstyp, letzte Nutzung, Zuordnung zum Mitglied (DBINDEX?) |
+| E-04 | Bankverbindungen und SEPA-Mandate (**entfällt für Mandate:** nach F-2 vom 23.12.2026 werden Mandate von Hand erfasst; IBAN kommen aus der Mitgliederliste, 0.3.7) | Mandatsreferenz, Datum der Unterschrift, Mandatstyp, letzte Nutzung, Zuordnung zum Mitglied (DBINDEX?) |
 | E-05 | Beitragssätze und Beitragszuordnungen | Tarife, Intervalle, Fälligkeiten, individuelle Beträge, Gültigkeiten |
 | E-06 | Offene Forderungen / Rechnungen (nach B-15 nur optionaler Abgleich; offene Posten bleiben in WISO) | Nummern, Zeiträume, Beträge, Status, Zahlungen |
 | E-07 | Konten und Bankumsätze/Buchungen (Lieferung später, C-2; spätestens für 0.4) | Kontostartbestände, Kategorien, Splitbuchungen |
