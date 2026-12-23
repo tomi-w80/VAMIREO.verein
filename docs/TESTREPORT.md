@@ -17,7 +17,7 @@ erfundene Umsätze, erfundene Anmeldenamen und PINs; keine Verbindung zu einer B
 | ruff, ruff format, mypy (133 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 60 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, Simulation eingeschaltet) | 20 bestanden (neu: Bankzugang einrichten, Synchronisieren mit PIN und TAN, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf) |
-| CI auf GitHub | steht aus |
+| CI auf GitHub ([Lauf 51440614947](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51440614947)): backend, frontend, e2e (Compose-Stack mit nginx, Simulation eingeschaltet), images (Trivy) | alle vier Jobs bestanden |
 
 **Nicht geprüft:** jeder echte Bankabruf (FinTS ist nicht enthalten; Echttests nur nach OE-04 und Freigabe). Im
 Browser nicht durchgespielt sind Sperre, App-Freigabe, Ablauf und Abbruch; das decken die API-Tests ab. Der Ablauf der
