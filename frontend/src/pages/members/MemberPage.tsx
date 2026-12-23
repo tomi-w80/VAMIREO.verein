@@ -28,7 +28,7 @@ import {
   fieldError,
 } from "../../components/ui";
 import { MemberContributions, MemberInvoices } from "../contributions/MemberContributions";
-import { BankAccounts, ContactFunctions } from "./MemberDetails";
+import { BankAccounts, ContactFunctions, Mandates } from "./MemberDetails";
 
 const TEXT_FIELDS = [
   "number",
@@ -252,7 +252,10 @@ function MemberView({ id }: { id?: string }) {
       ) : tab === "funktionen" && m ? (
         <ContactFunctions contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
       ) : tab === "bank" && m ? (
-        <BankAccounts contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
+        <>
+          <BankAccounts contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
+          <Mandates contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
+        </>
       ) : tab === "beitraege" && m ? (
         <>
           <MemberContributions contactId={m.id} archived={!!m.archived_at} />

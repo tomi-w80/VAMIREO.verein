@@ -26,7 +26,15 @@ from sqlalchemy.orm import Session
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today, utcnow
 from app.domain import sepa
-from app.models import AccountTransaction, Contact, FinanceAccount, Invoice, PaymentAllocation, ReceivableSettlement
+from app.models import (
+    AccountTransaction,
+    Contact,
+    FinanceAccount,
+    Invoice,
+    PaymentAllocation,
+    ReceivableSettlement,
+    TransactionOffset,
+)
 from app.services import audit
 from app.services.audit import Actor
 
@@ -272,6 +280,8 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
         raise bad_request("Die Buchung ist bereits storniert.")
     if allocated_sum(db, tx.id) > 0:
         raise bad_request("Die Buchung ist einer Rechnung zugeordnet. Bitte zuerst die Zuordnung lösen.")
+    if db.scalar(select(TransactionOffset.id).where(TransactionOffset.debit_transaction_id == tx.id)) is not None:
+        raise bad_request("Die Buchung ist als Rücklastschrift verrechnet und lässt sich nicht stornieren.")
     today = berlin_today()
     rev = AccountTransaction(
         account_id=tx.account_id,
@@ -299,13 +309,27 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
     return rev
 
 
+def _offset_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """Mit Rücklastschriften verrechnete Beträge je Gutschrift (0.4.2): gelten als verbraucht."""
+    if not tx_ids:
+        return {}
+    rows = db.execute(
+        select(TransactionOffset.credit_transaction_id, func.sum(TransactionOffset.amount))
+        .where(TransactionOffset.credit_transaction_id.in_(tx_ids))
+        .group_by(TransactionOffset.credit_transaction_id)
+    )
+    return {r[0]: Decimal(r[1]) for r in rows}
+
+
 def allocated_sum(db: Session, tx_id: uuid.UUID) -> Decimal:
+    """Verbrauchter Betrag eines Umsatzes: aktive Zuordnungen plus Verrechnung mit Rücklastschriften."""
     value = db.scalar(
         select(func.coalesce(func.sum(PaymentAllocation.amount), 0)).where(
             PaymentAllocation.transaction_id == tx_id, PaymentAllocation.released_at.is_(None)
         )
     )
-    return Decimal(value or 0).quantize(Decimal("0.01"))
+    offset = _offset_sums(db, [tx_id]).get(tx_id, Decimal(0))
+    return (Decimal(value or 0) + offset).quantize(Decimal("0.01"))
 
 
 def allocated_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
@@ -316,7 +340,10 @@ def allocated_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Deci
         .where(PaymentAllocation.transaction_id.in_(tx_ids), PaymentAllocation.released_at.is_(None))
         .group_by(PaymentAllocation.transaction_id)
     )
-    return {r[0]: Decimal(r[1]).quantize(Decimal("0.01")) for r in rows}
+    out = {r[0]: Decimal(r[1]) for r in rows}
+    for tx_id, amount in _offset_sums(db, tx_ids).items():
+        out[tx_id] = out.get(tx_id, Decimal(0)) + amount
+    return {k: v.quantize(Decimal("0.01")) for k, v in out.items()}
 
 
 def reversed_ids(db: Session, tx_ids: list[uuid.UUID]) -> set[uuid.UUID]:
@@ -333,15 +360,22 @@ def open_incoming(db: Session, search: str | None = None, limit: int = 50) -> li
         .group_by(PaymentAllocation.transaction_id)
         .subquery()
     )
+    offs = (
+        select(TransactionOffset.credit_transaction_id, func.sum(TransactionOffset.amount).label("used"))
+        .group_by(TransactionOffset.credit_transaction_id)
+        .subquery()
+    )
     rev = select(AccountTransaction.reverses_id).where(AccountTransaction.reverses_id.is_not(None))
+    rest = AccountTransaction.amount - func.coalesce(alloc.c.used, 0) - func.coalesce(offs.c.used, 0)
     q = (
-        select(AccountTransaction, AccountTransaction.amount - func.coalesce(alloc.c.used, 0))
+        select(AccountTransaction, rest)
         .outerjoin(alloc, alloc.c.transaction_id == AccountTransaction.id)
+        .outerjoin(offs, offs.c.credit_transaction_id == AccountTransaction.id)
         .where(
             AccountTransaction.amount > 0,
             AccountTransaction.reverses_id.is_(None),
             AccountTransaction.id.not_in(rev),
-            AccountTransaction.amount - func.coalesce(alloc.c.used, 0) > 0,
+            rest > 0,
         )
         .order_by(AccountTransaction.booking_date.desc(), AccountTransaction.created_at.desc())
         .limit(limit)

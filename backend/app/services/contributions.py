@@ -41,7 +41,7 @@ from app.services import audit, organization
 from app.services.audit import Actor
 
 KIND_LABELS = {"contribution": "Beitrag", "donation": "Spende"}
-METHOD_LABELS = {"transfer": "Überweisung", "cash": "Barzahlung"}
+METHOD_LABELS = {"transfer": "Überweisung", "cash": "Barzahlung", "direct_debit": "SEPA-Lastschrift"}
 
 
 def _clean(value: str | None) -> str | None:

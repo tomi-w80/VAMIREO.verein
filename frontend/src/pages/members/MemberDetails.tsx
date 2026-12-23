@@ -1,9 +1,16 @@
-// Funktionen und Bankverbindungen eines Kontakts sowie die Liste der Funktionen im Verein (0.3.7).
+// Funktionen, Bankverbindungen und SEPA-Mandate eines Kontakts sowie die Liste der Funktionen im Verein
+// (0.3.7, Mandate ab 0.4.2).
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
-import type { BankAccount, ContactFunction, MemberFunction, MemberMeta } from "../../api/members";
+import type {
+  BankAccount,
+  ContactFunction,
+  MemberFunction,
+  MemberMeta,
+  SepaMandate,
+} from "../../api/members";
 import { formatDate } from "../../components/format";
 import {
   Alert,
@@ -12,6 +19,7 @@ import {
   Field,
   Loading,
   SelectField,
+  TextArea,
   fieldError,
   useConfirm,
 } from "../../components/ui";
@@ -269,8 +277,8 @@ export function BankAccounts({
       </div>
       <p className="muted small">
         Die IBAN wird verschlüsselt gespeichert und nur gekürzt angezeigt. Die vollständige IBAN sehen
-        Personen mit dem Recht „Bankverbindungen ansehen“; jede Anzeige steht im Audit-Protokoll. SEPA-Mandate
-        folgen mit der Lastschrift (Phase 0.4).
+        Personen mit dem Recht „Bankverbindungen ansehen“; jede Anzeige steht im Audit-Protokoll. Eine
+        Bankverbindung mit SEPA-Mandat lässt sich nicht löschen, nur beenden (Gültig bis).
       </p>
       <ErrorAlert error={items.error ?? remove.error ?? reveal.error} />
       {items.isLoading ? (
@@ -448,6 +456,350 @@ function BankAccountDialog({
             error={err("valid_to")}
           />
         </div>
+      </form>
+    </Dialog>
+  );
+}
+
+// ------------------------------------------------------------------------------------ SEPA-Mandate
+
+const MANDATE_BADGE: Record<SepaMandate["status"], string> = {
+  active: "badge ok",
+  revoked: "badge err",
+  expired: "badge warn",
+  used: "badge",
+};
+
+export function Mandates({
+  contactId,
+  meta,
+  readOnly,
+}: {
+  contactId: string;
+  meta?: MemberMeta;
+  readOnly: boolean;
+}) {
+  const key = ["mandates", contactId];
+  const items = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<SepaMandate[]>(`/members/${contactId}/mandates`),
+  });
+  const accounts = useQuery({
+    queryKey: ["bank-accounts", contactId],
+    queryFn: () => api.get<BankAccount[]>(`/members/${contactId}/bank-accounts`),
+  });
+  const [editing, setEditing] = useState<SepaMandate | "new" | null>(null);
+  const [revoking, setRevoking] = useState<SepaMandate | null>(null);
+  const { confirm, element } = useConfirm();
+  const remove = useAction(
+    (m: SepaMandate) => api.del(`/members/${contactId}/mandates/${m.id}?version=${m.version}`),
+    [key],
+  );
+  const editable = !readOnly && !!meta?.can_write_bank;
+  return (
+    <section className="card" aria-labelledby="mandate-title">
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <h2 id="mandate-title" className="h4">
+          SEPA-Lastschriftmandate
+        </h2>
+        {editable && (
+          <button
+            className="btn"
+            type="button"
+            disabled={!accounts.data?.length}
+            onClick={() => setEditing("new")}
+          >
+            Mandat erfassen
+          </button>
+        )}
+      </div>
+      <p className="muted small">
+        Das unterschriebene Mandat bewahrt der Verein auf; hier wird es von Hand erfasst. Die Mandatsreferenz
+        entsteht aus der Mitgliedsnummer (z. B. 10.081-01) oder wird von Hand übernommen, etwa aus WISO. Ein
+        Mandat verfällt nach 36 Monaten ohne Einzug.
+      </p>
+      {editable && accounts.data?.length === 0 && (
+        <Alert kind="info">Für ein Mandat bitte zuerst eine Bankverbindung anlegen.</Alert>
+      )}
+      <ErrorAlert error={items.error ?? remove.error} />
+      {items.isLoading ? (
+        <Loading />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Referenz</th>
+                <th>Art</th>
+                <th>Unterschrieben</th>
+                <th>Konto</th>
+                <th>Status</th>
+                <th>Aktionen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(items.data ?? []).map((m) => (
+                <tr key={m.id}>
+                  <td className="mono">{m.reference}</td>
+                  <td>{m.mandate_type === "one_off" ? "einmalig" : "wiederkehrend"}</td>
+                  <td>{formatDate(m.signed_on)}</td>
+                  <td className="mono">{m.iban_masked}</td>
+                  <td>
+                    <span className={MANDATE_BADGE[m.status]}>{m.status_label}</span>
+                    <div className="small muted">
+                      {m.status === "revoked" && m.revoked_on
+                        ? `seit ${formatDate(m.revoked_on)}`
+                        : m.last_used_on
+                          ? `zuletzt eingezogen ${formatDate(m.last_used_on)}, gültig bis ${formatDate(m.expires_on)}`
+                          : `noch nicht genutzt, gültig bis ${formatDate(m.expires_on)}`}
+                    </div>
+                    {m.amendment_pending && (
+                      <div className="small muted">Kontowechsel wird beim nächsten Einzug gemeldet</div>
+                    )}
+                  </td>
+                  <td className="actions">
+                    {editable && m.status !== "revoked" && (
+                      <>
+                        <button className="btn small" type="button" onClick={() => setEditing(m)}>
+                          Bearbeiten
+                        </button>
+                        <button className="btn small" type="button" onClick={() => setRevoking(m)}>
+                          Widerrufen
+                        </button>
+                      </>
+                    )}
+                    {editable && m.use_count === 0 && (
+                      <button
+                        className="btn small danger"
+                        type="button"
+                        onClick={async () => {
+                          if (await confirm(`Mandat ${m.reference} löschen (nur bei Erfassungsfehlern)?`))
+                            remove.mutate(m);
+                        }}
+                      >
+                        Löschen
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {items.data?.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="muted">
+                    Kein Mandat erfasst.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {editing && (
+        <MandateDialog
+          contactId={contactId}
+          item={editing === "new" ? null : editing}
+          accounts={accounts.data ?? []}
+          invalidate={[key]}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {revoking && (
+        <RevokeMandateDialog
+          contactId={contactId}
+          item={revoking}
+          invalidate={[key]}
+          onClose={() => setRevoking(null)}
+        />
+      )}
+      {element}
+    </section>
+  );
+}
+
+function MandateDialog({
+  contactId,
+  item,
+  accounts,
+  invalidate,
+  onClose,
+}: {
+  contactId: string;
+  item: SepaMandate | null;
+  accounts: BankAccount[];
+  invalidate: string[][];
+  onClose: () => void;
+}) {
+  const current = accounts.find((a) => a.current) ?? accounts[0];
+  const [form, setForm] = useState({
+    bank_account_id: item?.bank_account_id ?? current?.id ?? "",
+    reference: item?.reference ?? "",
+    mandate_type: item?.mandate_type ?? "recurring",
+    signed_on: item?.signed_on ?? "",
+    evidence: item?.evidence ?? "",
+    note: item?.note ?? "",
+  });
+  const locked = !!item && item.use_count > 0;
+  const save = useAction((body: Record<string, unknown>) => {
+    const url = `/members/${contactId}/mandates`;
+    return item ? api.put(`${url}/${item.id}`, { ...body, version: item.version }) : api.post(url, body);
+  }, invalidate);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const body = {
+      ...form,
+      reference: form.reference.trim() || null,
+      evidence: form.evidence.trim() || null,
+      note: form.note.trim() || null,
+    };
+    if (await save.mutateAsync(body).catch(() => null)) onClose();
+  }
+  const err = (k: string) => fieldError(save.error, k);
+  return (
+    <Dialog
+      open
+      title={item ? `Mandat ${item.reference} bearbeiten` : "SEPA-Mandat erfassen"}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button className="btn primary" type="submit" form="mandate-form" disabled={save.isPending}>
+            Speichern
+          </button>
+        </>
+      }
+    >
+      <form id="mandate-form" onSubmit={submit} noValidate autoComplete="off">
+        <ErrorAlert error={save.error} />
+        {locked && (
+          <Alert kind="info">
+            Das Mandat wurde schon genutzt: Referenz, Art und Datum der Unterschrift sind fest. Ein Wechsel
+            der Bankverbindung wird beim nächsten Einzug gemeldet.
+          </Alert>
+        )}
+        <SelectField
+          label="Bankverbindung"
+          value={form.bank_account_id}
+          required
+          error={err("bank_account_id")}
+          onChange={(v) => setForm({ ...form, bank_account_id: v })}
+          options={accounts.map((a) => ({
+            value: a.id,
+            label: `${a.iban_masked}${a.account_holder ? ` (${a.account_holder})` : ""}${a.current ? "" : " – nicht aktuell"}`,
+          }))}
+        />
+        <Field
+          label="Mandatsreferenz (leer = automatisch aus der Mitgliedsnummer)"
+          value={form.reference}
+          disabled={locked}
+          error={err("reference")}
+          maxLength={35}
+          spellCheck={false}
+          hint="Höchstens 35 Zeichen: Buchstaben, Ziffern und + ? / - : ( ) . , ' – ohne Leerzeichen"
+          onChange={(e) => setForm({ ...form, reference: e.target.value })}
+        />
+        <div className="row">
+          <SelectField
+            label="Art"
+            value={form.mandate_type}
+            disabled={locked}
+            error={err("mandate_type")}
+            onChange={(v) => setForm({ ...form, mandate_type: v as SepaMandate["mandate_type"] })}
+            options={[
+              { value: "recurring", label: "wiederkehrend" },
+              { value: "one_off", label: "einmalig" },
+            ]}
+          />
+          <Field
+            label="Datum der Unterschrift"
+            type="date"
+            required
+            disabled={locked}
+            value={form.signed_on}
+            error={err("signed_on")}
+            onChange={(e) => setForm({ ...form, signed_on: e.target.value })}
+          />
+        </div>
+        <Field
+          label="Nachweis (optional, z. B. Ablageort des Originals)"
+          value={form.evidence}
+          error={err("evidence")}
+          maxLength={500}
+          onChange={(e) => setForm({ ...form, evidence: e.target.value })}
+        />
+        <TextArea
+          label="Notiz (optional)"
+          value={form.note}
+          maxLength={500}
+          onChange={(v) => setForm({ ...form, note: v })}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+function RevokeMandateDialog({
+  contactId,
+  item,
+  invalidate,
+  onClose,
+}: {
+  contactId: string;
+  item: SepaMandate;
+  invalidate: string[][];
+  onClose: () => void;
+}) {
+  const [revokedOn, setRevokedOn] = useState("");
+  const [reason, setReason] = useState("");
+  const save = useAction(
+    () =>
+      api.post(`/members/${contactId}/mandates/${item.id}/revoke`, {
+        version: item.version,
+        revoked_on: revokedOn,
+        reason,
+      }),
+    invalidate,
+  );
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await save.mutateAsync(undefined).catch(() => null)) onClose();
+  }
+  return (
+    <Dialog
+      open
+      title={`Mandat ${item.reference} widerrufen`}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button className="btn primary danger" type="submit" form="revoke-form" disabled={save.isPending}>
+            Widerrufen
+          </button>
+        </>
+      }
+    >
+      <form id="revoke-form" onSubmit={submit} noValidate>
+        <ErrorAlert error={save.error} />
+        <p>Nach dem Widerruf wird über dieses Mandat nicht mehr eingezogen. Der Widerruf ist endgültig.</p>
+        <Field
+          label="Widerrufen am"
+          type="date"
+          required
+          value={revokedOn}
+          error={fieldError(save.error, "revoked_on")}
+          onChange={(e) => setRevokedOn(e.target.value)}
+        />
+        <Field
+          label="Grund"
+          required
+          value={reason}
+          maxLength={500}
+          error={fieldError(save.error, "reason")}
+          onChange={(e) => setReason(e.target.value)}
+        />
       </form>
     </Dialog>
   );

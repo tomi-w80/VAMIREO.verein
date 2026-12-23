@@ -226,6 +226,19 @@ aktiven Zuordnungen oder Ausgleichen lässt sich nicht stornieren (K-5).
 normalisiertem Verwendungszweck bzw. Buchungstag und Betrag → vermutliche Dublette. Gezählt wird je Vorkommen: Zwei
 gleiche Umsätze in der Datei gelten nur dann als Dublette, wenn es auf dem Konto ebenfalls zwei gibt.
 
+## 3g. SEPA-Lastschrift (umgesetzt in 0.4.2, Migration 0016)
+
+| Tabelle / Spalte | Inhalt | Regeln |
+|---|---|---|
+| `sepa_mandates` | Kontakt, Bankverbindung (`member_bank_accounts`), Referenz, Art (`recurring`, `one_off`), Datum der Unterschrift, Gläubiger-ID, Nachweis, Notiz, letzte Nutzung, Zahl der Einzüge, Änderung offen (ursprüngliche IBAN verschlüsselt, ursprüngliche Gläubiger-ID), Widerruf (Datum, Zeitpunkt, Person, Grund), angelegt/geändert, Version | Referenz eindeutig und im SEPA-Zeichensatz (Check `reference_format`, höchstens 35 Zeichen); Widerruf vollständig oder gar nicht; Kontakt und Bankverbindung `RESTRICT` (Bankverbindung mit Mandat nicht löschbar) |
+| `direct_debit_batches` | Vereinskonto, Einzugstag, Status (`prepared`, `approved`, `exported`, `booked`, `cancelled`), Notiz, Nachrichten-ID, Kontrollsumme, Anzahl, Dateiname, SHA-256, Datei (verschlüsselt), Sammelgutschrift, angelegt/freigegeben/exportiert/verbucht/verworfen am/von, vorbereitet von, Grund des Verwerfens, Version | nach dem Export ist die Datei Pflicht (Check `file_after_export`); Datei, Prüfsumme und Nachrichten-ID unveränderlich (Trigger `trg_direct_debit_file_immutable`) |
+| `direct_debit_items` | Stapel, Rechnung, Mandat, Betrag, Ende-zu-Ende-Referenz, Verwendungszweck, Zahlername, IBAN gekürzt, Status (`pending`, `paid`, `returned`, `cancelled`), Gutschrift, Zuordnung, Rückgabe (Zeitpunkt, Person, Grund-Code, Notiz, Rückbuchung) | Betrag > 0; Ende-zu-Ende-Referenz eindeutig; je Rechnung höchstens eine offene oder bezahlte Position (Teilindex) |
+| `transaction_offsets` | Gutschrift, Rückbuchung, Betrag, Position, angelegt von | Rückbuchung nur einmal; Verrechnung zählt bei der Zuordnung wie eine Zuordnung, damit die Rückbuchung keine offene Zahlung wird |
+| `payment_terms.method` | zusätzlich `direct_debit` | Check `method` neu angelegt |
+| Abrechnungseinstellungen (`settings`) | `debit_four_eyes`, `prenotification_days` (1–30, Voreinstellung 5) | Änderung mit `billing.settings`, Audit `billing.settings_changed` |
+
+Die Rechnung hält bei Lastschrift in ihrer Momentaufnahme Mandatsreferenz, Gläubiger-ID und gekürzte IBAN fest.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

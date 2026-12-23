@@ -35,15 +35,19 @@ function SettingsForm({
   const [fourEyes, setFourEyes] = useState(settings.four_eyes);
   const [billingStart, setBillingStart] = useState(settings.billing_start ?? "");
   const [einvoiceDefault, setEinvoiceDefault] = useState(settings.einvoice_default_format ?? "");
+  const [debitFourEyes, setDebitFourEyes] = useState(settings.debit_four_eyes);
+  const [prenotification, setPrenotification] = useState(String(settings.prenotification_days));
   const save = useAction(
     () =>
       api.put<BillingSettings>("/billing/settings", {
         four_eyes: fourEyes,
         billing_start: billingStart || null,
         einvoice_default_format: einvoiceDefault || null,
+        debit_four_eyes: debitFourEyes,
+        prenotification_days: Number(prenotification),
         version: settings.version,
       }),
-    [["billing-settings"], ["billing-meta"], ["billing-invoices"], ["member-invoices"]],
+    [["billing-settings"], ["billing-meta"], ["billing-invoices"], ["member-invoices"], ["debit-meta"]],
   );
 
   async function submit(e: FormEvent) {
@@ -57,8 +61,8 @@ function SettingsForm({
         <div>
           <h1>Abrechnungseinstellungen</h1>
           <p className="muted">
-            Abrechnungsbeginn, Regeln für die Freigabe von Rechnungsentwürfen und Standardformat der
-            E-Rechnung.
+            Abrechnungsbeginn, Regeln für die Freigabe von Rechnungsentwürfen und Lastschriften,
+            Standardformat der E-Rechnung.
           </p>
         </div>
       </div>
@@ -141,6 +145,37 @@ function SettingsForm({
             { value: "", label: "Keine E-Rechnung" },
           ]}
         />
+        <h2 className="h4">SEPA-Lastschrift</h2>
+        <p>
+          Die Beitragsrechnung gilt als Vorabinformation (Pre-Notification). Eingezogen wird am
+          Fälligkeitstag, frühestens aber nach Ablauf der Frist ab dem Versand. Die verkürzte Frist von 5
+          Tagen gilt nur, wenn sie im Mandatstext oder in der Satzung vereinbart ist; sonst gelten 14 Tage.
+        </p>
+        <Field
+          label="Frist der Vorabinformation (Tage)"
+          type="number"
+          min={1}
+          max={30}
+          value={prenotification}
+          disabled={!settings.can_manage}
+          error={fieldError(save.error, "prenotification_days")}
+          onChange={(e) => {
+            setPrenotification(e.target.value);
+            setSaved(false);
+          }}
+        />
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={debitFourEyes}
+            disabled={!settings.can_manage}
+            onChange={(e) => {
+              setDebitFourEyes(e.target.checked);
+              setSaved(false);
+            }}
+          />
+          <span>Vier-Augen-Prinzip bei Lastschriftstapeln (wer vorbereitet, gibt nicht frei)</span>
+        </label>
         {settings.can_manage && (
           <button className="btn primary" type="submit" disabled={save.isPending}>
             Speichern

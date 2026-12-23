@@ -3,6 +3,29 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.4.2 – 23.12.2026
+
+**Anlass:** SEPA-Mandate und Lastschrift mit Datei pain.008.001.08, Gutschrift und Rücklastschrift (V-F-06, AT-06,
+F-1 bis F-6 und F-8, Festlegungen K-15 bis K-22). Testdaten ausschließlich erfunden: Beispiel-IBAN aus
+Bankdokumentationen, Gläubiger-ID `DE98ZZZ09999999999` (Testnummer der Bundesbank), erfundene Kontoauszüge.
+**Keine Verbindung zu einer Bank; keine Datei bei einer Bank eingereicht.**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 494 bestanden (lokal) |
+| Davon neu (`test_direct_debits.py`, 8) | Mandate (Referenz, Zeichensatz, Widerruf, Löschen, Rechte), Status mit Verfall und Änderungsmeldung, Festschreiben mit Mandat und Vorabinformation im PDF, Fälligkeit nach Frist und Bankarbeitstag (Ostern 2027), Stapel mit Kandidaten, Vier-Augen-Sperre, Export mit XSD-Prüfung, Trigger, Sammelgutschrift, Rücklastschrift mit Verrechnung und erneutem Einzug, Einzelgutschriften, Rechte und Verwerfen, Datei-Baustein (Zeichensatz, Feiertage, OOFF, Änderungsmeldung, Schemafehler) |
+| Migration 0016 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (125 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 56 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 18 bestanden (neu: Mandat erfassen, Einstellungen, Lastschriften-Seite) |
+| CI auf GitHub | wird nachgetragen |
+
+**Nicht geprüft:** Annahme einer erzeugten Datei durch eine **echte Bank** bzw. Banksoftware (geprüft ist nur das
+offizielle Schema pain.008.001.08; einzelne Banken prüfen zusätzliche Regeln) – das braucht einen Test beim Verein mit
+Freigabe. Im Browser nicht durchgespielt sind Freigabe, Export, Gutschrift und Rücklastschrift (im Testablauf gibt es
+keine versendete Lastschrift-Rechnung); diese Schritte decken die Backend-Tests ab. Gleichzeitige Bearbeitung eines
+Stapels ist über Version und Sperren abgesichert, aber nicht eigens getestet.
+
 ## Version 0.4.1 – 23.12.2026
 
 **Anlass:** Import von Kontoauszügen (CAMT, MT940, CSV) mit Probelauf und Dublettenprüfung (V-F-05, K-9 bis K-14).

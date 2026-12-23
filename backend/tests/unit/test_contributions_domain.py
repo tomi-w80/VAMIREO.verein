@@ -65,7 +65,7 @@ def test_placeholders_check_and_render() -> None:
     assert [p.severity for p in problems] == ["error", "error"]
     assert placeholders.check("Offene {Klammer")[0].severity == "error"
     assert placeholders.check("Konto {vereins_iban}") == []
-    assert placeholders.check("Mandat {mandatsreferenz}")[0].severity == "warning"
+    assert placeholders.check("Mandat {mandatsreferenz}, Gläubiger-ID {glaeubiger_id}, Einzug {einzugsdatum}") == []
     assert (
         placeholders.render("{name}: {betrag}", {"name": "Erika Probe", "betrag": "40,00 €"}) == "Erika Probe: 40,00 €"
     )

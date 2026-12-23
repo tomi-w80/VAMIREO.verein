@@ -23,10 +23,12 @@ PLACEHOLDERS: dict[str, str] = {
     "faelligkeit": "Fälligkeitsdatum",
     "vereinsname": "Name des Vereins",
     "vereins_iban": "IBAN des Vereinskontos (sys → Organisation)",
-    "mandatsreferenz": "Mandatsreferenz der SEPA-Lastschrift (ab Phase 0.4)",
+    "mandatsreferenz": "Mandatsreferenz der SEPA-Lastschrift (nur bei Zahlungsart Lastschrift, sonst leer)",
+    "glaeubiger_id": "Gläubiger-Identifikationsnummer des Vereins (nur bei Zahlungsart Lastschrift, sonst leer)",
+    "einzugsdatum": "Voraussichtlicher Tag des Lastschrifteinzugs (nur bei Zahlungsart Lastschrift, sonst leer)",
 }
 #: Platzhalter, deren Werte erst mit einer späteren Phase verfügbar sind
-NOT_YET_AVAILABLE: frozenset[str] = frozenset({"mandatsreferenz"})
+NOT_YET_AVAILABLE: frozenset[str] = frozenset()
 
 #: Erfundene Werte für die Vorschau (V-X-04)
 SAMPLE_VALUES: dict[str, str] = {
@@ -41,7 +43,9 @@ SAMPLE_VALUES: dict[str, str] = {
     "faelligkeit": "31.01.2027",
     "vereinsname": "Beispielverein e. V.",
     "vereins_iban": "DE00 0000 0000 0000 0000 00",
-    "mandatsreferenz": "BEISPIEL-0001",
+    "mandatsreferenz": "10.999-01",
+    "glaeubiger_id": "DE98ZZZ09999999999",
+    "einzugsdatum": "31.01.2027",
 }
 
 _TOKEN = re.compile(r"\{([^{}]*)\}")
@@ -60,7 +64,7 @@ def check(text: str) -> list[Problem]:
         if name not in PLACEHOLDERS:
             problems.append(Problem(f"Unbekannter Platzhalter {{{name}}}"))
         elif name in NOT_YET_AVAILABLE:
-            problems.append(Problem(f"Platzhalter {{{name}}} hat erst ab Phase 0.4 einen Wert", "warning"))
+            problems.append(Problem(f"Platzhalter {{{name}}} hat noch keinen Wert", "warning"))
     rest = _TOKEN.sub("", text)
     if "{" in rest or "}" in rest:
         problems.append(Problem("Geschweifte Klammer ohne Gegenstück – Platzhalter haben die Form {name}"))

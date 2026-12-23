@@ -240,13 +240,24 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Importlauf | Probelauf ohne Buchung; Übernahme mit Kontostand; erneuter Import → Dubletten über Bankreferenz und Hinweis „bereits übernommen“; MT940 desselben Zeitraums → vermutliche Dubletten, Einzelfreigabe; falsches Konto (IBAN und BLZ/Konto) sperrt; Anfangsdatum → „außerhalb“; Kasse, Virus (EICAR) und unbekanntes Format abgelehnt; CSV-Zuordnung (unbrauchbar, unbekannte Spalte, korrigiert), Profil je Konto; veralteter Probelauf wird neu berechnet; Verwerfen löscht Original; Download des Originals; Zuordnung einer importierten Zahlung; Trigger gegen Ändern; Storno importierter Umsätze nur mit Importrecht; Rechte (Leserolle, fremde Rolle) | `backend/tests/api/test_statement_import.py` |
 | Oberfläche | CSV hochladen, Spaltenvorschlag, Vormerkung, Kontostand nach Übernahme, Übernahme, Herkunft in der Buchungsliste, erneuter Upload als vermutliche Dublette, Verwerfen; axe auf Upload, Vorschau und Buchungsliste; Hilfsfunktionen der Anzeige | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/finance.test.ts` |
 
+## 4n. Tests der Version 0.4.2 (SEPA-Lastschrift, V-F-06, AT-06, K-15 bis K-22)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Mandate | Referenz automatisch (`10.081-01`, `-02`) und von Hand, Zeichensatz und Eindeutigkeit, Gläubiger-ID Pflicht, Widerruf mit Grund, Löschen nur ungenutzt, Rechte; Status gültig/verfallen (36 Monate)/verbraucht; Kontowechsel bei genutztem Mandat setzt die Änderungsmeldung | `backend/tests/api/test_direct_debits.py` |
+| Festschreiben | Lastschrift ohne Mandat bzw. ohne Gläubiger-ID gesperrt; Vorabinformation im PDF (Einzugstag, Mandatsreferenz, Gläubiger-ID); Fälligkeit nach Frist und Bankarbeitstag (Ostern) | `test_direct_debits.py` |
+| Stapel und Datei | Kandidaten mit Gründen (nicht fällig, nicht versendet, Frist läuft), Einzugstag nur Bankarbeitstag und nach heute, Vier-Augen-Sperre, Freigabe, Export mit Schemaprüfung (XSD pain.008.001.08, ohne Netz), Inhalt der Datei (Nachrichten-ID, Summe, Ende-zu-Ende-Referenz, Mandat), Trigger gegen Ändern der Datei, Download mit Prüfsumme, kein Verwerfen nach Export, Storno einer Rechnung im offenen Stapel gesperrt | `test_direct_debits.py` |
+| Gutschrift und Rücklastschrift | Sammelgutschrift, Einzelgutschriften über Ende-zu-Ende-Referenz, Rücklastschrift vor und nach der Gutschrift, Verrechnung der Rückbuchung, Rechnung wieder offen, erneuter Einzug | `test_direct_debits.py` |
+| Datei-Baustein | Zeichensatz-Umschreibung, Feiertage (TARGET2), OOFF und Änderungsmeldung (SMNDA, ursprüngliche IBAN), Schemafehler | `test_pain008_amendment_one_off_and_calendar` |
+| Oberfläche | Mandat erfassen mit Referenz aus der Mitgliedsnummer, Einstellungen (Frist 5 Tage, Vier-Augen aus), Lastschriften-Seite und Stapel vorbereiten; axe; Summenfunktion ohne Gleitkomma | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/directDebits.test.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |
 |---|---|
 | 0.2 (Rest) | AT-01 mit echter Exportstruktur nach OE-05; Test der Sicherheits-Header |
 | 0.3 (Rest) | AT-02 an erzeugten Rechnungen, AT-03 (parallele Läufe, Worker-Wiederholung, automatische Erzeugung genau einmal je Zeitraum); PDF/A-3-Prüfung des ZUGFeRD-PDF, falls nach OE-21 gewünscht |
-| 0.4 | AT-05 mit Simulationsadapter, AT-06 (pain.008 gegen XSD, Rücklastschrift), Dateiimport CAMT/MT940 mit XML-Härtung |
+| 0.4 | AT-05 mit Simulationsadapter; Annahme einer pain.008-Datei durch die Bank des Vereins (manuell, mit Freigabe) |
 | 0.5 | AT-07 bis AT-11; Eingang von E-Rechnungen (Prüfung, sichere Darstellung, Zuordnung als Beleg) |
 | 0.6 | AT-12, Portal-Sicherheitstests |
 | 0.9 | AT-05 real (Freigabe), AT-14, AT-15, ZAP, Gerätetests (TA-W04) |

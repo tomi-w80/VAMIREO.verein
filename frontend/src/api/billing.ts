@@ -37,6 +37,10 @@ export interface BillingSettings {
   billing_start: string | null;
   /** Format der E-Rechnung für Kontakte mit „Vorgabe des Vereins“ (OE-22); null = keine E-Rechnung */
   einvoice_default_format: "zugferd" | "xrechnung" | null;
+  /** Lastschriftstapel nur durch eine zweite Person freigeben (F-5) */
+  debit_four_eyes: boolean;
+  /** Frist der Vorabinformation in Tagen (F-3) */
+  prenotification_days: number;
   version: number;
   can_manage: boolean;
 }

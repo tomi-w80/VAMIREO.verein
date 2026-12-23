@@ -74,7 +74,7 @@ export const DEFAULT_TEXTS = {
 };
 
 /** Platzhalter, die auf Rechnungen über Erlöse keinen Wert haben */
-export const UNAVAILABLE_PLACEHOLDERS = ["tarif", "mandatsreferenz"];
+export const UNAVAILABLE_PLACEHOLDERS = ["tarif"];
 
 // ------------------------------------------------------------------------------- Vorschau der Berechnung
 

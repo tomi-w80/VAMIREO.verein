@@ -148,6 +148,29 @@ export interface BankAccount {
   version: number;
 }
 
+/** SEPA-Lastschriftmandat (0.4.2, F-1/F-2) */
+export interface SepaMandate {
+  id: string;
+  bank_account_id: string;
+  iban_masked: string;
+  reference: string;
+  mandate_type: "recurring" | "one_off";
+  signed_on: string;
+  creditor_id: string;
+  evidence: string | null;
+  note: string | null;
+  status: "active" | "revoked" | "expired" | "used";
+  status_label: string;
+  expires_on: string;
+  last_used_on: string | null;
+  use_count: number;
+  amendment_pending: boolean;
+  revoked_on: string | null;
+  revoke_reason: string | null;
+  created_at: string;
+  version: number;
+}
+
 export interface HistoryEntry {
   changed_at: string;
   changed_by: string | null;

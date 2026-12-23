@@ -52,6 +52,7 @@ from app.models.members import (
 )
 from app.models.notifications import Notification
 from app.models.revenues import RevenueItem
+from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
 
 __all__ = [
     "AuditEntry",
@@ -79,6 +80,10 @@ __all__ = [
     "ReceivableSettlement",
     "StatementImport",
     "StatementImportRow",
+    "SepaMandate",
+    "DirectDebitBatch",
+    "DirectDebitItem",
+    "TransactionOffset",
     "InvoiceLine",
     "Contact",
     "ContactFunction",

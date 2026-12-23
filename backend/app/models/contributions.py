@@ -41,7 +41,7 @@ INTERVALS = tuple(i.value for i in Interval)
 BASES = tuple(b.value for b in Basis)
 PRORATIONS = tuple(p.value for p in Proration)
 CONTRIBUTION_KINDS = ("contribution", "donation")
-PAYMENT_METHODS = ("transfer", "cash")  # Lastschrift folgt mit Phase 0.4
+PAYMENT_METHODS = ("transfer", "cash", "direct_debit")  # Lastschrift ab 0.4.2
 
 
 class ContributionType(Base):

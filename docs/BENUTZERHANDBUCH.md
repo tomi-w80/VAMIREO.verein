@@ -5,14 +5,14 @@
 | Version | 0.4.0 (Phase 0.4.0 – Konten, Kassenbuch, offene Posten) |
 | Stand | 22.12.2026 |
 | Zielgruppe | Vorstand, Mitgliederverwaltung, Schatzmeisterei und weitere berechtigte Personen des Vereins |
-| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte mit Funktionen und Bankverbindungen, Import (WISO und Mitgliederliste) und WISO-Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse, E-Rechnung, Finanzen (Konten, Kassenbuch, offene Posten) |
+| Umfang | Anmeldung, Aufbau der Oberfläche, Benutzereinstellungen, Benachrichtigungen, Software-Info und Handbuch, Installation als App, Mitglieder und Kontakte mit Funktionen und Bankverbindungen, Import (WISO und Mitgliederliste) und WISO-Export, Beiträge und Spenden, Rechnungen, Versand und Druckliste, Erlöse und Rechnungen über Erlöse, E-Rechnung, Finanzen (Konten, Kassenbuch, offene Posten, Kontoauszug-Import, SEPA-Lastschrift) |
 
-> **Stand 0.4.0:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung mit **Funktionen** und
+> **Stand 0.4.2:** Diese Version enthält die Grundausstattung, die Mitgliederverwaltung mit **Funktionen** und
 > **Bankverbindungen**, den Import aus WISO und aus einer **Mitgliederliste (CSV)**,
 > Beiträge und Spenden (Pool, Zahlungsarten, Textbausteine, Zuordnung zu Mitgliedern), die automatisch erzeugten
 > **Rechnungsentwürfe** mit Freigabe, Festschreibung, PDF, Storno und Versand sowie die **Erlöse** mit
-> **Rechnungen über Erlöse** (Abschnitt 8.7) mit **E-Rechnung** (Abschnitt 8.8) sowie **Finanzen** mit Konten, Kassenbuch und
-> offenen Posten (Abschnitt 9). Kontoauszug-Import, Lastschrift und Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
+> **Rechnungen über Erlöse** (Abschnitt 8.7) mit **E-Rechnung** (Abschnitt 8.8) sowie **Finanzen** mit Konten, Kassenbuch,
+> offenen Posten, **Kontoauszug-Import** und **SEPA-Lastschrift** (Abschnitt 9, Mandate in Abschnitt 6.7). Abruf bei der Bank und Auswertungen folgen später und erscheinen erst dann in der Navigation. Die Anwendung ist **nicht produktionsbereit**.
 
 Einrichtung und Verwaltung (Benutzer, Rollen, Vereinsstammdaten, AD, E-Mail) beschreibt das Administrationshandbuch.
 Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch**; sie werden mit jeder Version fortgeschrieben.
@@ -178,7 +178,34 @@ Im Reiter **Bankverbindung** stehen IBAN, BIC, Kontoinhaber, Bank und Gültigkei
   Abruf steht im Audit-Protokoll.
 - **Anlegen, ändern, löschen** mit dem Recht `members.bank.write`. Beim Ändern bleibt die IBAN unverändert, wenn Sie
   das Feld leer lassen.
-- Lastschriften (SEPA-Mandate) kommen mit Phase 0.4; bis dahin wird die Bankverbindung nur gespeichert.
+- Eine Bankverbindung, zu der ein SEPA-Mandat erfasst ist, lässt sich **nicht löschen**; beenden Sie sie mit
+  „Gültig bis“. Wechselt die IBAN bei einem schon genutzten Mandat, meldet die nächste Lastschrift den Wechsel an die
+  Bank (§6.7).
+
+### 6.7 SEPA-Lastschriftmandate (ab 0.4.2)
+
+Im Reiter **Bankverbindung** steht unter den Bankverbindungen der Abschnitt **SEPA-Lastschriftmandate**. Das
+unterschriebene Mandat bewahrt der Verein auf; in der Anwendung wird es **von Hand erfasst** (Entscheidung F-2).
+Erfassen, bearbeiten, widerrufen und löschen darf, wer `members.bank.write` hat. Vorher muss die
+**Gläubiger-Identifikationsnummer** des Vereins unter sys → Organisation eingetragen sein.
+
+1. **„Mandat erfassen“** (es muss eine Bankverbindung vorhanden sein).
+2. **Bankverbindung** wählen, **Datum der Unterschrift** eintragen, **Art** wählen: *wiederkehrend* (Beiträge) oder
+   *einmalig*.
+3. **Mandatsreferenz:** leer lassen, dann vergibt die Anwendung `Mitgliedsnummer-laufende Nummer`, z. B. `10.081-01`
+   und beim zweiten Mandat `10.081-02` (Entscheidung F-1). Eine bestehende Referenz, z. B. aus WISO, tragen Sie von
+   Hand ein: höchstens 35 Zeichen aus Buchstaben, Ziffern und `+ ? / - : ( ) . , '`, ohne Leerzeichen; jede Referenz
+   gibt es nur einmal.
+4. Optional **Nachweis** (z. B. Ablageort des Originals) und **Notiz**.
+
+**Status:** *gültig*; *widerrufen* (mit Datum und Grund); *verfallen* – 36 Monate ohne Einzug, dann ist ein neues
+Mandat nötig; *verbraucht* – ein einmaliges Mandat nach dem Einzug. Die Liste zeigt die letzte Nutzung und bis wann
+das Mandat gültig ist.
+
+- Nach dem ersten Einzug sind **Referenz, Art und Datum der Unterschrift fest**. Die Bankverbindung lässt sich noch
+  wechseln; der nächste Einzug meldet den Wechsel an die Bank („Kontowechsel wird beim nächsten Einzug gemeldet“).
+- **„Widerrufen“** ist endgültig. **„Löschen“** gibt es nur für nie genutzte Mandate (Erfassungsfehler).
+- Jede Änderung steht im Audit-Protokoll, die IBAN dort nur gekürzt.
 
 ## 7. Import
 
@@ -308,7 +335,7 @@ Einträge, die Personen zugeordnet sind, lassen sich nicht löschen, nur **deakt
 
 ### 8.2 Zahlungsarten
 
-Eine Zahlungsart hat eine Bezeichnung, eine Zahlungsweise (Überweisung oder Barzahlung) und ein **Zahlungsziel in Tagen**. Die Fälligkeit ist das Rechnungsdatum plus Zahlungsziel. Vorbelegt ist „Überweisung 30 Tage“. Genau eine Zahlungsart ist **Standard**. Die Lastschrift kommt mit der SEPA-Anbindung (Phase 0.4).
+Eine Zahlungsart hat eine Bezeichnung, eine Zahlungsweise (Überweisung, Barzahlung oder **SEPA-Lastschrift**, ab 0.4.2) und ein **Zahlungsziel in Tagen**. Die Fälligkeit ist das Rechnungsdatum plus Zahlungsziel. Vorbelegt ist „Überweisung 30 Tage“. Genau eine Zahlungsart ist **Standard**. Für Lastschriften legen Sie eine eigene Zahlungsart an, z. B. „Lastschrift 14 Tage“, und wählen sie im Pooleintrag oder in der Beitragszuordnung. Bei der Lastschrift ist die Fälligkeit zugleich der **Einzugstag**: mindestens Rechnungsdatum plus Frist der Vorabinformation (Abrechnungseinstellungen, Voreinstellung 5 Tage), verschoben auf den nächsten Bankarbeitstag. Festschreiben geht nur mit einem am Fälligkeitstag gültigen Mandat (§6.7) und mit IBAN und Gläubiger-ID des Vereins (sys → Organisation). Das PDF zeigt dann statt Überweisungskasten und GiroCode den Kasten „Zahlung per SEPA-Lastschrift“ mit Betrag, Einzugstag, gekürzter IBAN, Mandatsreferenz und Gläubiger-ID; damit ist die Rechnung die **Vorabinformation** (Pre-Notification, Entscheidung F-3). In Textbausteinen stehen dafür die Platzhalter `{mandatsreferenz}`, `{glaeubiger_id}` und `{einzugsdatum}` zur Verfügung.
 
 ### 8.3 Textbausteine
 
@@ -454,6 +481,8 @@ Rechnungen über Erlöse an Unternehmen oder Behörden können zusätzlich als *
 | **XRechnung** | das PDF zum Lesen und die E-Rechnung als eigene XML-Datei im Anhang | Behörden (mit Leitweg-ID) und Unternehmen, die XRechnung verlangen |
 | **ZUGFeRD** | ein PDF, in dem die E-Rechnung als Datei `factur-x.xml` steckt | Unternehmen, die ein PDF mit Daten annehmen |
 
+**SEPA-Lastschrift (ab 0.4.2):** Im Abschnitt „SEPA-Lastschrift“ der **Abrechnungseinstellungen** legen Sie die **Frist der Vorabinformation** fest (1 bis 30 Tage, Voreinstellung 5, Entscheidung F-3). **Die verkürzte Frist gilt nur, wenn sie im Mandatstext oder in der Satzung vereinbart ist; sonst gelten 14 Tage.** Bitte prüfen Sie das für Ihren Verein. Dort schalten Sie auch das **Vier-Augen-Prinzip bei Lastschriftstapeln** ein (zunächst aus, Entscheidung F-5): Dann gibt niemand einen Stapel frei, den er selbst vorbereitet hat (§9.5).
+
 **Standardformat des Vereins (ab 0.3.9):** Unter verein → Beiträge → **Abrechnungseinstellungen**, Abschnitt „E-Rechnung“, legt, wer das Recht „Abrechnungseinstellungen ändern“ hat, das **Standardformat E-Rechnung** fest: ZUGFeRD (Voreinstellung), XRechnung oder keine E-Rechnung (Entscheidung OE-22). Es gilt für alle Kontakte, bei denen „Vorgabe des Vereins“ eingestellt ist. Eine Änderung wirkt auf neue Rechnungsentwürfe; bestehende Entwürfe und festgeschriebene Rechnungen bleiben, wie sie sind.
 
 **Vorgabe am Kontakt:** In der Mitgliedsmaske (Reiter Stammdaten, Abschnitt „E-Rechnung“, Feld „Format“) legen Sie für einen Kontakt fest, ob und in welchem Format er E-Rechnungen erhält. **Neue Kontakte** haben „Vorgabe des Vereins“ vorausgewählt, erhalten also das Standardformat. Für Privatpersonen wählen Sie „Keine E-Rechnung“. **Bestehende und importierte Kontakte** behalten ihre bisherige Angabe, ohne Angabe also „Keine E-Rechnung“; sie werden nicht automatisch umgestellt. Außerdem legen Sie dort die **Käuferreferenz** (bei Behörden die **Leitweg-ID**) und auf Wunsch eine eigene **E-Mail-Adresse für E-Rechnungen** fest. Neue Rechnungen über Erlöse an diesen Kontakt übernehmen die Vorgabe (bei „Vorgabe des Vereins“ das Standardformat); im Dialog der Rechnung (Abschnitt „E-Rechnung“) lässt sie sich je Rechnung ändern oder abwählen.
@@ -560,4 +589,49 @@ Grenzen: höchstens 20 MB je Datei und 20.000 Umsätze; verschlüsselte ZIP-Date
 - Die **Originaldatei** bleibt mit dem Import gespeichert und lässt sich über „Originaldatei“ herunterladen (Aufbewahrung von Belegen, S-6).
 - **Importierte Umsätze lassen sich nicht ändern** (K-10). Einen falsch importierten Umsatz (z. B. Auszug des falschen Kontos) korrigieren Sie mit **„Stornieren“** und einem Grund; das darf nur, wer Kontoauszüge importieren darf. Ist der Umsatz einer Rechnung zugeordnet, lösen Sie die Zuordnung vorher.
 - Zahlungseingänge aus dem Auszug ordnen Sie unter **Offene Posten → Zahlungen** den Rechnungen zu (§9.3).
+
+### 9.5 Lastschriften (ab 0.4.2)
+
+**Finanzen → Lastschriften** (ansehen mit `finance.read`). Die Anwendung erzeugt eine Datei im Format
+**pain.008.001.08** (SEPA-Basislastschrift, Entscheidung F-6); diese laden Sie **selbst im Onlinebanking** hoch
+(„Sammellastschrift“ bzw. „SEPA-Datei hochladen“). **Es besteht keine Verbindung zur Bank.**
+
+**Voraussetzungen:** Gläubiger-ID und IBAN des Vereins (sys → Organisation), ein Bankkonto unter „Konten und
+Kassen“, festgeschriebene und **versendete** Rechnungen mit Zahlungsart SEPA-Lastschrift und ein gültiges Mandat je
+Zahler.
+
+**Ablauf:**
+1. **„Stapel vorbereiten“** (Recht `finance.debits.prepare`): **Einzugstag** und **Konto des Vereins** wählen.
+   Vorgeschlagen ist der nächste mögliche Bankarbeitstag. Die Liste zeigt alle offenen Lastschrift-Rechnungen; einziehen
+   lassen sich nur die als „möglich“ gekennzeichneten. Sonst nennt der Hinweis den Grund, z. B. „Erst fällig am …“,
+   „noch nicht versendet“, „Vorabinformation läuft noch: Einzug frühestens am …“, „kein gültiges Mandat“. Ein Stapel
+   gilt für einen Einzugstag (Entscheidung F-4). Der Einzugstag liegt frühestens morgen und an einem Bankarbeitstag
+   (nicht Samstag, Sonntag, 1.1., Karfreitag, Ostermontag, 1.5., 25. und 26.12.).
+2. Den Stapel prüfen: Positionen mit Zahler, gekürzter IBAN, Mandatsreferenz, Ende-zu-Ende-Referenz und Betrag.
+   Einzelne Positionen lassen sich **entfernen**, der ganze Stapel lässt sich mit Grund **verwerfen**.
+3. **„Freigeben“** (Recht `finance.debits.approve`). Ist das Vier-Augen-Prinzip eingeschaltet, gibt eine zweite
+   Person frei.
+4. **„Datei erzeugen“**: Die Anwendung prüft jede Position noch einmal (Rechnung offen, Mandat gültig, Einzugstag
+   möglich), erzeugt die Datei, prüft sie gegen das offizielle Schema und speichert sie unveränderlich mit Prüfsumme.
+   Danach lässt sich der Stapel **weder verwerfen noch erneut exportieren**, damit nichts doppelt eingezogen wird.
+5. **„Datei herunterladen“** und im Onlinebanking hochladen. Jeder Download steht im Audit-Protokoll.
+6. Sobald die Gutschrift im importierten Kontoauszug steht (§9.4):
+   - **„Sammelgutschrift zuordnen“**: Sie wählen den Umsatz; jede offene Position wird ihrer Rechnung zugeordnet.
+   - **„Einzelgutschriften suchen“**: Bucht die Bank jede Lastschrift einzeln, findet die Anwendung die Umsätze über
+     Ende-zu-Ende-Referenz und Betrag. Zugeordnet wird nur bei genau einem Treffer und nur auf Ihren Klick
+     (Entscheidung F-7).
+   
+   Sind alle Positionen bezahlt oder zurückgegeben, steht der Stapel auf „verbucht“.
+7. **„Rücklastschrift“** je Position, wenn die Bank eine Lastschrift zurückgibt: Rückgabegrund (z. B. MD06 – Rückgabe
+   auf Verlangen des Zahlers, AM04 – keine Deckung) und Notiz. Die Rechnung ist danach **wieder offen**; Gebühren werden
+   dem Mitglied nicht berechnet (Entscheidung F-8). War die Position schon bezahlt, wählen Sie die **Rückbuchung** aus
+   dem Kontoauszug: Sie wird mit der Gutschrift verrechnet und erscheint nicht als offene Zahlung. Die Rechnung können
+   Sie danach in einen neuen Stapel übernehmen oder auf anderem Weg einziehen.
+
+**Hinweise:**
+- Eine Rechnung in einem noch offenen Stapel lässt sich nicht stornieren; entfernen Sie sie vorher aus dem Stapel.
+- Wiederkehrende Mandate werden immer als Folgelastschrift (RCUR) eingereicht, einmalige als OOFF.
+- Die Datei enthält IBAN und Namen der Zahler; laden Sie sie nur auf dem Rechner herunter, mit dem Sie das
+  Onlinebanking nutzen, und löschen Sie die heruntergeladene Kopie nach dem Hochladen.
+
 

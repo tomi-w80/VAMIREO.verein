@@ -246,6 +246,12 @@ def _payment_note(inv: Invoice) -> str:
             f"({holder}), Verwendungszweck: {inv.payment_reference}. Mit dem GiroCode in der Rechnung geht das auch "
             "per Banking-App."
         )
+    if texts.get("payment_method") == "direct_debit":
+        return (
+            f"Der Betrag wird am {due} per SEPA-Lastschrift von Ihrem Konto {texts.get('debit_iban_masked') or ''} "
+            f"eingezogen (Mandatsreferenz {texts.get('mandate_reference') or ''}, Gläubiger-ID "
+            f"{texts.get('creditor_id') or ''}). Bitte sorgen Sie für ausreichende Deckung."
+        )
     term = texts.get("payment_term") or ""
     return f"Zahlungsart: {term}. Fällig am {due}." if term else f"Fällig am {due}."
 
