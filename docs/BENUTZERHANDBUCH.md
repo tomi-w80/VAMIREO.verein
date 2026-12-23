@@ -689,4 +689,40 @@ den Summen der Einnahmen und Ausgaben (die Umbuchungen stehen in einer eigenen Z
 Rechnung zuordnen und nicht stornieren (K-29). **„Umbuchung lösen“** (mit Grund) hebt die Verknüpfung auf; beide
 Buchungen bleiben bestehen. Eine erzeugte Kassenbuchung stornieren Sie danach bei Bedarf im Kassenbuch.
 
+### 9.7 Bankzugänge und Umsatzabruf (ab 0.4.4, zunächst nur Simulation)
+
+**Finanzen → Bankzugänge** (Recht `finance.banking.use`) ruft Kontoumsätze direkt ab, statt eine Datei
+hochzuladen. **In dieser Version gibt es nur eine Simulation**: Sie verbindet sich mit keiner Bank, liefert erfundene
+Konten und Umsätze und ist überall gelb als **„Simulation“** gekennzeichnet. Sie erscheint nur auf Installationen, auf
+denen die Administration sie für Test oder Schulung eingeschaltet hat. Die Anbindung echter Banken (FinTS) folgt
+später; bis dahin importieren Sie Kontoauszüge als Datei (§9.4).
+
+**Bankzugang einrichten:** „Bankzugang einrichten“, Bezeichnung, Bank und Ihren **Anmeldenamen** bei der Bank
+eintragen. Der Anmeldename wird verschlüsselt gespeichert und nur gekürzt angezeigt. **Bankzugänge gehören Ihnen
+persönlich**; andere sehen sie nicht, auch nicht mit denselben Rechten.
+
+**PIN und TAN:** Die PIN geben Sie bei **jedem** Vorgang ein; sie wird **nicht gespeichert**. Verlangt die Bank eine
+Freigabe, wird die PIN deshalb zusammen mit der TAN noch einmal abgefragt. Auch die TAN wird nirgends gespeichert.
+Senden Sie PIN oder TAN nie per E-Mail oder in Tickets.
+
+**Synchronisieren:** holt die Konten und TAN-Verfahren Ihres Zugangs. Konten mit derselben IBAN wie ein aktives
+Vereinskonto werden automatisch verknüpft; sonst steht in der Kontentabelle ein Hinweis (Vereinskonto unter Konten und
+Kassen anlegen, dann „verknüpfen“). Das TAN-Verfahren wählen Sie danach in der Auswahl der Karte.
+
+**Umsätze abrufen** (zusätzlich Recht „Kontoauszüge importieren“): Vereinskonto, Zeitraum (höchstens bis heute) und
+PIN eingeben. Das Ergebnis ist ein **Kontoauszug im Probelauf** wie bei einer hochgeladenen Datei (§9.4): Sie prüfen
+Dubletten und Salden und übernehmen erst dann. Ein erneuter Abruf desselben Zeitraums ergibt nur Dubletten.
+**Simulierte Umsätze nicht auf einem echten Vereinskonto übernehmen.**
+
+**Freigabe (TAN):** Verlangt die Bank eine TAN, erscheint ihr Hinweistext; TAN und PIN eingeben, „TAN senden“. Bei
+einer **Freigabe in der App** bestätigen Sie in der App und klicken dann „Freigabe prüfen“. Die Freigabe muss innerhalb
+von **5 Minuten** erfolgen; sonst ist der Vorgang abgelaufen und Sie starten neu. Je Zugang läuft höchstens ein
+Vorgang; ein offener Vorgang lässt sich auf der Karte freigeben oder abbrechen.
+
+**Fehler und Sperre:** Nach einem Fehler (z. B. falsche TAN, Verbindungsabbruch) wird nichts automatisch wiederholt;
+starten Sie den Vorgang neu. Nach **3 falschen PINs** ist der Zugang gesperrt. Lassen Sie die Sperre zuerst bei der
+Bank aufheben und klicken Sie dann „Sperre zurücksetzen“ (mit Begründung).
+
+**Simulation zum Üben:** Jede PIN außer `0000` gilt; `0000` simuliert eine falsche PIN. Die TAN lautet `123456`;
+`000000` simuliert einen Verbindungsabbruch. Für die letzten 90 Tage ist keine TAN nötig, für ältere Zeiträume schon.
 

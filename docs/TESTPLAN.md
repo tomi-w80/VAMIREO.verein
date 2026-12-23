@@ -260,6 +260,14 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Umbuchungen (API) | Vorschlag Kasse ↔ Bank („möglich“) und mit IBAN des Vereinskontos („sicher“); Verknüpfen nur bei gleichem Betrag, verschiedenen Konten, ohne Zuordnung; nicht in Summen, offenen Eingängen und Zuordnung; Storno gesperrt; Lösen mit Grund; Gegenbuchung im Kassenbuch nur mit Kassenrecht | `test_payment_matching.py` |
 | Oberfläche | Seite Zuordnung mit Filter und leerer Liste, Umbuchung mit Gegenbuchung im Kassenbuch, Kennzeichen und Summenzeile, Lösen; axe (Kontrast der Links in hervorgehobenen Zeilen behoben); Anzeige der Rechnungsnummern eines Sammelvorschlags | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/finance.test.ts` |
 
+## 4p. Tests der Version 0.4.4 (Bankabruf als Simulation, V-F-02, V-F-04, V-F-08, AT-05 teilweise, K-31 bis K-37)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Simulationsadapter (reine Logik) | gültiges CAMT.053 mit Salden, reproduzierbar; falsche PIN, falsche TAN, Verbindungsabbruch, App-Freigabe; TAN nur für Zeiträume älter als 90 Tage; Zeitraum vor dem Beginn und fremde IBAN abgelehnt | `backend/tests/unit/test_banking_simulation.py` |
+| Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
+| Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |

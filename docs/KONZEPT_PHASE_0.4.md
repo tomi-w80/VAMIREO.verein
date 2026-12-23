@@ -19,7 +19,7 @@ getroffen hat, stehen als **K-1** bis **K-8** in §4 und sind dort zur Bestätig
 | **0.4.1** (umgesetzt) | **Dateiimport** von Kontoauszügen: CAMT.053 (XML, sicher geparst), MT940, CSV mit Profil und Spaltenvorschau; Original mit Prüfsumme, Dublettenprüfung über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt; Umsätze zuordnen wie in 0.4.0 | V-F-05 | – | keine (E-07 nicht nötig; §5) |
 | **0.4.2** (umgesetzt) | **SEPA-Mandate** je Bankverbindung (Mandatsreferenz, Erteilung, Nachweis, Status, Widerruf, letzte Nutzung), **Lastschriftstapel** aus offenen Posten mit Vorschau, Vier-Augen-Freigabe, **pain.008**-Datei mit Prüfsumme, Statusfolge; **Rücklastschrift** öffnet die Forderung wieder | V-F-06 | AT-06 | F-1 bis F-6 |
 | **0.4.3** (umgesetzt) | **Zuordnungsvorschläge** aus Verwendungszweck (Rechnungsnummer, Mitglieds- bzw. Debitorennummer), IBAN des Zahlers und Mandatsreferenz, mit Betrag, Teil- und Sammelzahlung; nie automatisch (F-7), kein „sicherer“ Vorschlag bei Mehrdeutigkeit; **Umbuchungen** zwischen Vereinskonten verknüpfen (nicht als Einnahme oder Ausgabe); die Ende-zu-Ende-ID gleicht weiterhin der Lastschriftstapel ab (0.4.2) | V-F-07 (SOLL, vorgezogen) | – | F-7 |
-| **0.4.4** | **Bankabruf** als Zustandsmaschine über einen internen Adapter (ADR 0001): zuerst **Simulation** (sichtbar gekennzeichnet, CI), danach FinTS für Harzer Volksbank und Harzsparkasse; Bankzugang je Person, keine TAN-Speicherung | V-F-02, V-F-04, V-F-08 | AT-05 | OE-04, Freigabe für Echttests |
+| **0.4.4** (umgesetzt: Simulation) | **Bankabruf** als Zustandsmaschine über einen internen Adapter (ADR 0001): zuerst **Simulation** (sichtbar gekennzeichnet, CI), danach FinTS für Harzer Volksbank und Harzsparkasse; Bankzugang je Person, keine TAN-Speicherung | V-F-02, V-F-04, V-F-08 | AT-05 | OE-04, Freigabe für Echttests |
 
 Nicht in Phase 0.4: Buchung, Aufteilung und Klassifikation der Umsätze (0.5), Belege (0.5), Mahnwesen V-B-07 (0.7).
 
@@ -176,7 +176,37 @@ dieser Rechte (Regel 5).
 | K-29 | Eine verknüpfte Umbuchung zählt **nicht** in den Summen der Einnahmen und Ausgaben, lässt sich **keiner Rechnung** zuordnen und erst nach dem **Lösen** (mit Grund) stornieren; Umsätze mit Zuordnung oder Rücklastschrift lassen sich nicht verknüpfen | V-F-07: nicht als zusätzlichen Ertrag/Aufwand zählen; eindeutige Verwendung jedes Umsatzes |
 | K-30 | Die **Gegenbuchung im Kassenbuch** erhält das Datum des Bankumsatzes und den Text „Umbuchung von/an …“; sie braucht das Recht für Kassenbuchungen und liegt frühestens am Anfangsdatum der Kasse | Kassenbuch bleibt lückenlos; keine Kassenbuchung ohne Kassenrecht |
 
-## 8. Ausblick 0.4.4 (Entwurf)
-- **Bankabruf (0.4.4):** Adapter nach ADR 0001 als interner Dienst; Zustände eingerichtet → synchronisiert → Konto
-  gewählt → Zeitraum → TAN-Anforderung → Freigabe → abgeschlossen/Fehler; PIN nur für die Sitzung; keine TAN
-  in Datenbank, Log oder E-Mail.
+## 8. Bankabruf (umgesetzt in 0.4.4, nur Simulation)
+
+- **Ort:** Finanzen → **Bankzugänge** (Recht `finance.banking.use`). Jede Person richtet ihre eigenen Zugänge ein;
+  fremde Zugänge sind weder sichtbar noch nutzbar. Ein Umsatzabruf braucht zusätzlich `finance.statements.import`.
+- **Adapter** (ADR 0001, `app/domain/banking.py`): Schnittstelle `BankingAdapter` mit Synchronisieren, Umsatzabruf und
+  Fortsetzen nach Freigabe. In 0.4.4 gibt es nur den **Simulationsadapter**; er wird nur angeboten, wenn
+  `VEREIN_BANKING_SIMULATION=true` gesetzt ist (Vorgabe `false`), und ist in der Oberfläche überall als
+  „Simulation“ gekennzeichnet. Er liefert zwei erfundene Konten mit Beispiel-IBANs aus Bankdokumentationen und
+  reproduzierbar erfundene Umsätze ab 01.01.2025 als CAMT.053; keine Netzwerkverbindung. **FinTS** für Harzer
+  Volksbank und Harzsparkasse ist nicht enthalten und erscheint nirgends als verfügbar (OE-04, Freigabe für Echttests).
+- **Zustände:** Bankzugang `noch nicht synchronisiert` → `synchronisiert` (Konten und TAN-Verfahren der Bank
+  bekannt) bzw. `gesperrt`. Vorgang (Synchronisierung oder Umsatzabruf): `wartet auf Freigabe` → `abgeschlossen`,
+  `fehlgeschlagen`, `abgebrochen` oder `abgelaufen`. Tabellen `bank_connections`, `bank_connection_accounts`,
+  `bank_sync_runs` (Migration 0018).
+- **Ergebnis eines Abrufs** ist immer ein **Kontoauszug-Import im Probelauf** (§5) mit Herkunft „Bankabruf“ bzw.
+  „Simulation“; übernommen wird erst nach Prüfung von Dubletten und Salden. Ein wiederholter Abruf desselben Zeitraums
+  ergibt nur Dubletten (K-11).
+- **Audit:** `banking.connection_created/updated/deleted/unlocked`, `banking.account_linked`, `banking.run_started`,
+  `banking.run_finished` – nie mit PIN, TAN oder Anmeldenamen.
+
+### 8.1 Festlegungen der Entwicklung für 0.4.4 (bitte bestätigen)
+
+| Nr. | Festlegung | Begründung |
+|---|---|---|
+| K-31 | Die **PIN** wird bei jedem Vorgang eingegeben, nur an den Adapter weitergereicht und **nicht gespeichert** – auch nicht für die Dauer einer Freigabe; sie wird deshalb beim Freigeben erneut abgefragt. Eine **TAN** wird ebenfalls nur weitergereicht | V-F-04; ohne gespeicherte PIN braucht die Fortsetzung nach der TAN die PIN noch einmal |
+| K-32 | Der **Anmeldename** bei der Bank wird verschlüsselt gespeichert und nur gekürzt angezeigt (z. B. „ka…iv“); der Zwischenstand eines offenen Vorgangs ist verschlüsselt, enthält weder PIN noch TAN und wird nach dem Ende gelöscht | Zugangsdaten sind vertraulich; ein Datenbankauszug verrät keinen Zugang |
+| K-33 | **Bankzugänge gehören einer Person**; andere – auch mit denselben Rechten – sehen und nutzen sie nicht | Pflichtenheft §5.2 „Bankzugänge je Person“; Haftung für die eigene PIN |
+| K-34 | Je Bankzugang höchstens **ein offener Vorgang**; die Freigabe läuft nach **5 Minuten** ab, eine App-Freigabe wird höchstens 60-mal geprüft; **keine automatische Wiederholung** – nach Fehler, Abbruch oder Ablauf starten Sie den Vorgang neu | V-F-02 „Wiederanlauf ohne doppelte Ausführung“; Banken verwerfen alte Dialoge |
+| K-35 | Nach **3 falschen PINs** in Folge ist der Bankzugang **gesperrt**; zurücksetzen nur mit Begründung, nachdem die Bank den Zugang wieder freigegeben hat; ein erfolgreicher Vorgang setzt den Zähler zurück | Banken sperren nach wenigen Fehlversuchen; weitere Versuche würden die Sperre verlängern |
+| K-36 | Konten der Bank werden beim Synchronisieren mit dem **aktiven Vereinskonto gleicher IBAN** verknüpft, sonst von Hand; Umsätze nur für ein verknüpftes Konto, Zeitraum höchstens bis heute und so weit zurück, wie der Adapter erlaubt (Simulation: 730 Tage; TAN nötig für Zeiträume älter als 90 Tage) | eindeutige Zuordnung; die IBAN-Prüfung des Imports (K-13) verhindert Umsätze auf dem falschen Konto |
+| K-37 | Der **Simulationsadapter** ist nur mit `VEREIN_BANKING_SIMULATION=true` verfügbar und nur für Test- und Schulungsinstallationen gedacht; er liefert nur erfundene IBANs, sodass seine Umsätze nicht auf einem echten Vereinskonto landen können | kein fingiertes Onlinebanking (CLAUDE.md Regel 2); simulierte Buchungen lassen sich nach der Übernahme nur stornieren |
+
+**Nicht umgesetzt (0.4.4):** echter Bankabruf per FinTS (braucht OE-04 und die Freigabe des Vereins für einen Test
+mit einem echten Konto), automatischer Abruf im Hintergrund, Saldenabfrage ohne Umsätze.

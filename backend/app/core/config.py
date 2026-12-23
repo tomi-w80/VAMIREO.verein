@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     einvoice_validator_url: str = "http://einvoice-validator:8080/"
     einvoice_validator_timeout: int = Field(default=60, ge=5, le=300)
 
+    # Bankabruf (0.4.4, ADR 0001): Simulationsadapter ohne Bankverbindung, nur für Test- und Schulungsinstallationen.
+    # Standard aus; ein echter Bankadapter (FinTS) folgt nach Klärung von OE-04.
+    banking_simulation: bool = False
+
     @model_validator(mode="after")
     def _check(self) -> "Settings":
         if self.environment == "production" and not self.session_cookie_secure:

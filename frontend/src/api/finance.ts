@@ -264,6 +264,8 @@ export interface StatementImportBrief {
   created_at: string;
   created_by: string | null;
   applied_at: string | null;
+  /** Herkunft (0.4.4): hochgeladene Datei, Abruf bei der Bank oder Abruf über die Simulation */
+  origin: "file" | "bank" | "simulation";
 }
 
 export interface CsvMapping {

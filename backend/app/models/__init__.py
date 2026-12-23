@@ -1,4 +1,5 @@
 from app.models.audit import AuditEntry
+from app.models.banking import BankConnection, BankConnectionAccount, BankSyncRun
 from app.models.config import BrandingAsset, LdapConfig, Setting
 from app.models.contributions import (
     ContributionRate,
@@ -57,6 +58,9 @@ from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, Tran
 
 __all__ = [
     "AuditEntry",
+    "BankConnection",
+    "BankConnectionAccount",
+    "BankSyncRun",
     "BrandingAsset",
     "LdapConfig",
     "Setting",

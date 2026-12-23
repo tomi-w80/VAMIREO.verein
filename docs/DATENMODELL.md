@@ -249,6 +249,14 @@ Zuordnungsvorschläge (0.4.3) werden nicht gespeichert, sondern bei jedem Abruf 
 Bankverbindungen (Abgleich über `iban_hmac`) und Mandaten berechnet; übernommene Vorschläge sind gewöhnliche
 `payment_allocations` mit Audit-Eintrag.
 
+## 3i. Bankzugänge und Abruf (umgesetzt in 0.4.4, Migration 0018)
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `bank_connections` | Person (`user_id`), Bezeichnung, Adapter (`simulation`, später `fints`), Bankleitzahl, Anmeldename verschlüsselt (`login_encrypted`) und gekürzt (`login_hint`), gewähltes und gemeldete TAN-Verfahren, Status (`created`, `synchronized`, `locked`), Zähler falscher PINs, letzte Synchronisierung | gehört genau einer Person (wird mit ihr gelöscht); keine PIN, keine TAN |
+| `bank_connection_accounts` | Konten der Bank je Zugang: IBAN, Name, Währung, verknüpftes Vereinskonto (`finance_account_id`) | je Zugang jede IBAN einmal (`uq_bank_connection_accounts_iban`) |
+| `bank_sync_runs` | Vorgang: Art (`sync`, `statement`), Zustand (`tan_required`, `completed`, `failed`, `cancelled`, `expired`), Simulation ja/nein, Vereinskonto und Zeitraum, Hinweistext der Freigabe, entkoppelt ja/nein, verschlüsselter Zwischenstand, Ablaufzeit, Zahl der Prüfungen, erzeugter Kontoauszug-Import, Fehlertext | Zwischenstand nur solange offen (Check `resume_only_while_open`); Umsatzabruf mit Konto und gültigem Zeitraum (Check `statement_period`); je Zugang höchstens ein offener Vorgang (Teilindex `uq_bank_sync_runs_open`) |
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

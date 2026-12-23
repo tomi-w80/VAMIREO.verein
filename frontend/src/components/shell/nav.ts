@@ -66,7 +66,7 @@ export const WORK_NAV: NavEntry[] = [
     ],
   },
   {
-    // 0.4.0: Konten, Kassenbuch und offene Posten; Bankimport, SEPA und Abruf folgen mit 0.4.1 bis 0.4.4
+    // 0.4.0 bis 0.4.4: Konten, Kassenbuch, offene Posten, Kontoauszüge, SEPA, Zuordnung, Bankabruf (Simulation)
     id: "finanzen",
     label: "Finanzen",
     icon: "wallet",
@@ -85,6 +85,7 @@ export const WORK_NAV: NavEntry[] = [
         perm: "finance.read",
         match: (p) => p.startsWith("/finanzen/lastschriften/"),
       },
+      { to: "/finanzen/bankzugaenge", label: "Bankzugänge", perm: "finance.banking.use" },
     ],
   },
 ];
