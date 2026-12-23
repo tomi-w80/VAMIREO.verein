@@ -121,6 +121,12 @@ CATALOG: tuple[PermissionDef, ...] = (
     ),
     _p("finance.debits.approve", _FINANCE, "Lastschriftstapel freigeben (ab 0.4.2)"),
     _p(
+        "finance.transfers.manage",
+        _FINANCE,
+        "Umbuchungen zwischen Vereinskonten verknüpfen und lösen; Gegenbuchung in der Kasse nur zusammen mit "
+        "Kassenbuchungen (ab 0.4.3)",
+    ),
+    _p(
         "receivables.read",
         _FINANCE,
         "Offene Posten mit Zahlungsstatus, Zahlungszuordnungen und Ausgleichen ansehen (ab 0.4.0)",

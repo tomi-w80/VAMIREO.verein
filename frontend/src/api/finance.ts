@@ -72,14 +72,27 @@ export interface AccountTransaction {
   allocated: string;
   unallocated: string;
   allocations: AllocationBrief[];
+  /** aktive Umbuchung zu einem anderen Vereinskonto (0.4.3) */
+  transfer: TransferBrief | null;
   created_at: string;
+}
+
+export interface TransferBrief {
+  id: string;
+  counterpart_transaction_id: string;
+  counterpart_account_id: string;
+  counterpart_account_name: string;
+  note: string | null;
 }
 
 export interface TransactionPage {
   account: FinanceAccount;
   items: AccountTransaction[];
+  /** Einnahmen und Ausgaben ohne Umbuchungen zwischen Vereinskonten */
   sum_in: string;
   sum_out: string;
+  transfer_in: string;
+  transfer_out: string;
 }
 
 export interface OpenIncoming {
@@ -331,4 +344,81 @@ export function importActionBadge(action: ImportAction): string {
   if (action === "possible_duplicate" || action === "outside") return "badge warn";
   if (action === "error") return "badge err";
   return "badge";
+}
+
+// ---------------------------------------------------------------------- Zuordnungsvorschläge und Umbuchungen (0.4.3)
+
+export type Confidence = "sure" | "likely" | "possible";
+
+/** Badge-Klasse je Sicherheit eines Vorschlags; Vorschläge werden nie automatisch übernommen (F-7). */
+export const CONFIDENCE_BADGE: Record<Confidence, string> = {
+  sure: "badge ok",
+  likely: "badge",
+  possible: "badge warn",
+};
+
+export interface SuggestedAllocation {
+  invoice_id: string;
+  number: string | null;
+  contact_id: string;
+  contact_name: string;
+  recipient_name: string;
+  due_date: string | null;
+  open_amount: string;
+  amount: string;
+}
+
+export interface Suggestion {
+  key: string;
+  allocations: SuggestedAllocation[];
+  total: string;
+  confidence: Confidence;
+  confidence_label: string;
+  ambiguous: boolean;
+  reasons: string[];
+}
+
+export interface PaymentSuggestions {
+  transaction_id: string;
+  account_id: string;
+  account_name: string;
+  booking_date: string;
+  amount: string;
+  unallocated: string;
+  counterparty_name: string | null;
+  counterparty_iban_masked: string | null;
+  purpose: string | null;
+  suggestions: Suggestion[];
+}
+
+export type SuggestionFilter = "with" | "sure" | "without" | "all";
+
+export const SUGGESTION_FILTERS: { key: SuggestionFilter; label: string }[] = [
+  { key: "with", label: "mit Vorschlag" },
+  { key: "sure", label: "nur sichere Vorschläge" },
+  { key: "without", label: "ohne Vorschlag" },
+  { key: "all", label: "alle offenen Zahlungseingänge" },
+];
+
+export interface TxBrief {
+  id: string;
+  account_id: string;
+  account_name: string;
+  booking_date: string;
+  amount: string;
+  counterparty_name: string | null;
+  purpose: string | null;
+}
+
+export interface TransferSuggestion {
+  out_tx: TxBrief;
+  in_tx: TxBrief;
+  confidence: Confidence;
+  confidence_label: string;
+  reason: string;
+}
+
+/** Rechnungsnummern eines Vorschlags, z. B. „BR-2027-00001, BR-2027-00002“. */
+export function suggestionNumbers(s: Suggestion): string {
+  return s.allocations.map((a) => a.number ?? "ohne Nummer").join(", ");
 }

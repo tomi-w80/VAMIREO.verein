@@ -11,6 +11,7 @@ import {
   type FinanceAccount,
   type FinanceAccountIn,
   type TransactionPage,
+  type TxBrief,
 } from "../../api/finance";
 import { useAction } from "../../api/hooks";
 import { StatementImportList, StatementUploadDialog } from "./StatementImportPage";
@@ -27,7 +28,14 @@ import {
   fieldError,
 } from "../../components/ui";
 
-const INVALIDATE = [["finance-accounts"], ["finance-transactions"], ["receivables"], ["open-incoming"]];
+const INVALIDATE = [
+  ["finance-accounts"],
+  ["finance-transactions"],
+  ["receivables"],
+  ["open-incoming"],
+  ["payment-suggestions"],
+  ["transfer-suggestions"],
+];
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 
 export const useFinanceAccounts = () =>
@@ -299,12 +307,15 @@ export function AccountTransactionsPage() {
   const [entering, setEntering] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [reversing, setReversing] = useState<AccountTransaction | null>(null);
+  const [linking, setLinking] = useState<AccountTransaction | null>(null);
+  const [releasing, setReleasing] = useState<AccountTransaction | null>(null);
   const account = page.data?.account;
   const cashWritable = account?.kind === "cash" && account.active && can("finance.cash.write");
   const importer = account?.kind === "bank" && can("finance.statements.import");
   const reversible = (t: AccountTransaction) =>
     t.source === "import" ? can("finance.statements.import") : cashWritable;
-  const showActions = cashWritable || importer;
+  const transferable = can("finance.transfers.manage");
+  const showActions = cashWritable || importer || transferable;
   return (
     <>
       <p>
@@ -349,7 +360,7 @@ export function AccountTransactionsPage() {
               <Field label="Von" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
               <Field label="Bis" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap" role="region" aria-label="Buchungen" tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -390,18 +401,45 @@ export function AccountTransactionsPage() {
                         <td>{incoming ? "" : formatEuro(t.amount.replace("-", ""))}</td>
                         <td>{formatEuro(t.running_balance)}</td>
                         <td className="small">
-                          {t.allocated !== "0.00" && <>zugeordnet {formatEuro(t.allocated)}</>}
+                          {t.transfer ? (
+                            <>
+                              <span className="badge">Umbuchung</span> {incoming ? "von" : "an"}{" "}
+                              <Link to={`/finanzen/konten/${t.transfer.counterpart_account_id}`}>
+                                {t.transfer.counterpart_account_name}
+                              </Link>
+                            </>
+                          ) : (
+                            t.allocated !== "0.00" && <>zugeordnet {formatEuro(t.allocated)}</>
+                          )}
                           {t.unallocated !== "0.00" && (
                             <div className="muted">nicht zugeordnet {formatEuro(t.unallocated)}</div>
                           )}
                         </td>
                         {showActions && (
                           <td className="actions">
-                            {reversible(t) && !t.reverses_id && !t.reversed && t.allocated === "0.00" && (
-                              <button className="btn small" type="button" onClick={() => setReversing(t)}>
-                                Stornieren
+                            {reversible(t) &&
+                              !t.transfer &&
+                              !t.reverses_id &&
+                              !t.reversed &&
+                              t.allocated === "0.00" && (
+                                <button className="btn small" type="button" onClick={() => setReversing(t)}>
+                                  Stornieren
+                                </button>
+                              )}
+                            {transferable && t.transfer && (
+                              <button className="btn small" type="button" onClick={() => setReleasing(t)}>
+                                Umbuchung lösen
                               </button>
                             )}
+                            {transferable &&
+                              !t.transfer &&
+                              !t.reverses_id &&
+                              !t.reversed &&
+                              t.allocated === "0.00" && (
+                                <button className="btn small" type="button" onClick={() => setLinking(t)}>
+                                  Als Umbuchung
+                                </button>
+                              )}
                           </td>
                         )}
                       </tr>
@@ -422,6 +460,14 @@ export function AccountTransactionsPage() {
                     <td>{formatEuro(page.data!.sum_out.replace("-", ""))}</td>
                     <td colSpan={showActions ? 3 : 2} />
                   </tr>
+                  {(page.data!.transfer_in !== "0.00" || page.data!.transfer_out !== "0.00") && (
+                    <tr>
+                      <td colSpan={2}>Umbuchungen (nicht in der Summe)</td>
+                      <td>{formatEuro(page.data!.transfer_in)}</td>
+                      <td>{formatEuro(page.data!.transfer_out.replace("-", ""))}</td>
+                      <td colSpan={showActions ? 3 : 2} />
+                    </tr>
+                  )}
                 </tfoot>
               </table>
             </div>
@@ -434,7 +480,199 @@ export function AccountTransactionsPage() {
         <StatementUploadDialog account={account} onClose={() => setUploading(false)} />
       )}
       {reversing && <ReverseDialog tx={reversing} onClose={() => setReversing(null)} />}
+      {linking && account && (
+        <TransferDialog
+          tx={linking}
+          account={account}
+          canCash={can("finance.cash.write")}
+          onClose={() => setLinking(null)}
+        />
+      )}
+      {releasing && <ReleaseTransferDialog tx={releasing} onClose={() => setReleasing(null)} />}
     </>
+  );
+}
+
+/** Umsatz als Umbuchung verknüpfen (0.4.3): Gegenbuchung auf einem anderen Vereinskonto wählen oder in der Kasse
+ * erzeugen (nur mit dem Recht für Kassenbuchungen). */
+function TransferDialog({
+  tx,
+  account,
+  canCash,
+  onClose,
+}: {
+  tx: AccountTransaction;
+  account: FinanceAccount;
+  canCash: boolean;
+  onClose: () => void;
+}) {
+  const candidates = useQuery({
+    queryKey: ["transfer-candidates", tx.id],
+    queryFn: () => api.get<TxBrief[]>(`/finance/transactions/${tx.id}/transfer-candidates`),
+  });
+  const accounts = useFinanceAccounts();
+  const cashAccounts = canCash
+    ? (accounts.data ?? []).filter((a) => a.kind === "cash" && a.active && a.id !== account.id)
+    : [];
+  const [choice, setChoice] = useState("");
+  const [cashId, setCashId] = useState("");
+  const [note, setNote] = useState("");
+  const outgoing = tx.amount.startsWith("-");
+  const save = useAction(() => {
+    if (choice === "cash") {
+      return api.post("/finance/transfers/cash", {
+        transaction_id: tx.id,
+        cash_account_id: cashId,
+        note: note || null,
+      });
+    }
+    const [outId, inId] = outgoing ? [tx.id, choice] : [choice, tx.id];
+    return api.post("/finance/transfers", {
+      out_transaction_id: outId,
+      in_transaction_id: inId,
+      note: note || null,
+    });
+  }, INVALIDATE);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await save.mutateAsync(undefined).catch(() => null)) onClose();
+  }
+  const ready = choice === "cash" ? cashId !== "" : choice !== "";
+  return (
+    <Dialog
+      open
+      title="Als Umbuchung verknüpfen"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button
+            className="btn primary"
+            type="submit"
+            form="transfer-form"
+            disabled={!ready || save.isPending}
+          >
+            Verknüpfen
+          </button>
+        </>
+      }
+    >
+      <form id="transfer-form" onSubmit={submit} noValidate>
+        <ErrorAlert error={save.error ?? candidates.error} />
+        <p>
+          {formatDate(tx.booking_date)} · {tx.purpose} · {formatEuro(tx.amount)}
+        </p>
+        <p className="small muted">
+          Eine Umbuchung zählt nicht als Einnahme oder Ausgabe. Gezeigt werden Gegenbuchungen mit umgekehrtem
+          Betrag auf anderen Vereinskonten, höchstens 14 Tage auseinander.
+        </p>
+        {candidates.isLoading ? (
+          <Loading />
+        ) : (
+          <fieldset className="plain">
+            <legend>Gegenbuchung</legend>
+            {(candidates.data ?? []).map((c) => (
+              <label className="check" key={c.id}>
+                <input
+                  type="radio"
+                  name="counterpart"
+                  checked={choice === c.id}
+                  onChange={() => setChoice(c.id)}
+                />
+                <span>
+                  {formatDate(c.booking_date)} · {c.account_name} · {formatEuro(c.amount)} · {c.purpose}
+                </span>
+              </label>
+            ))}
+            {cashAccounts.length > 0 && account.kind === "bank" && (
+              <label className="check">
+                <input
+                  type="radio"
+                  name="counterpart"
+                  checked={choice === "cash"}
+                  onChange={() => setChoice("cash")}
+                />
+                <span>Gegenbuchung im Kassenbuch erzeugen ({outgoing ? "Abhebung" : "Einzahlung"})</span>
+              </label>
+            )}
+            {(candidates.data ?? []).length === 0 &&
+              !(cashAccounts.length > 0 && account.kind === "bank") && (
+                <p className="muted">Keine passende Gegenbuchung gefunden.</p>
+              )}
+          </fieldset>
+        )}
+        {choice === "cash" && (
+          <SelectField
+            label="Kasse"
+            value={cashId}
+            onChange={setCashId}
+            options={[
+              { value: "", label: "Bitte wählen" },
+              ...cashAccounts.map((a) => ({ value: a.id, label: a.name })),
+            ]}
+            error={fieldError(save.error, "cash_account_id")}
+            required
+          />
+        )}
+        <Field
+          label="Notiz (optional)"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={300}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+function ReleaseTransferDialog({ tx, onClose }: { tx: AccountTransaction; onClose: () => void }) {
+  const [reason, setReason] = useState("");
+  const save = useAction(
+    () => api.post(`/finance/transfers/${tx.transfer!.id}/release`, { reason }),
+    INVALIDATE,
+  );
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await save.mutateAsync(undefined).catch(() => null)) onClose();
+  }
+  return (
+    <Dialog
+      open
+      title="Umbuchung lösen"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button className="btn danger" type="submit" form="release-transfer-form" disabled={save.isPending}>
+            Lösen
+          </button>
+        </>
+      }
+    >
+      <form id="release-transfer-form" onSubmit={submit} noValidate>
+        <ErrorAlert error={save.error} />
+        <p>
+          {formatDate(tx.booking_date)} · {tx.purpose} · {formatEuro(tx.amount)} ↔{" "}
+          {tx.transfer?.counterpart_account_name}
+        </p>
+        <p className="small muted">
+          Beide Buchungen bleiben bestehen; sie zählen danach wieder als Einnahme bzw. Ausgabe. Eine im
+          Kassenbuch erzeugte Gegenbuchung stornieren Sie bei Bedarf dort.
+        </p>
+        <TextArea
+          label="Grund"
+          value={reason}
+          onChange={setReason}
+          error={fieldError(save.error, "reason")}
+          required
+          maxLength={500}
+        />
+      </form>
+    </Dialog>
   );
 }
 

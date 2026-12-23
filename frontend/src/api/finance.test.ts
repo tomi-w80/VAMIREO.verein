@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  CONFIDENCE_BADGE,
   IMPORT_ACTION_LABELS,
   importActionBadge,
   minAmount,
   paymentBadge,
   paymentLabel,
   signedAmount,
+  suggestionNumbers,
+  type Suggestion,
 } from "./finance";
 
 describe("Kassenbuch (0.4.0)", () => {
@@ -47,5 +50,38 @@ describe("Kontoauszug-Import (0.4.1)", () => {
       ["duplicate", "error", "new", "outside", "pending", "possible_duplicate"].sort(),
     );
     expect(IMPORT_ACTION_LABELS.pending).toBe("Vormerkung");
+  });
+});
+
+describe("Zuordnungsvorschläge (0.4.3)", () => {
+  const alloc = (number: string | null) => ({
+    invoice_id: "i",
+    number,
+    contact_id: "c",
+    contact_name: "Erika Probe",
+    recipient_name: "Erika Probe",
+    due_date: null,
+    open_amount: "40.00",
+    amount: "40.00",
+  });
+  const suggestion = (numbers: (string | null)[]): Suggestion => ({
+    key: "k",
+    allocations: numbers.map(alloc),
+    total: "80.00",
+    confidence: "sure",
+    confidence_label: "sicher",
+    ambiguous: false,
+    reasons: [],
+  });
+
+  it("nennt alle Rechnungsnummern eines Sammelvorschlags", () => {
+    expect(suggestionNumbers(suggestion(["BR-2027-00001", "BR-2027-00002"]))).toBe(
+      "BR-2027-00001, BR-2027-00002",
+    );
+    expect(suggestionNumbers(suggestion([null]))).toBe("ohne Nummer");
+  });
+
+  it("hat für jede Sicherheit eine eigene Kennzeichnung", () => {
+    expect(new Set(Object.values(CONFIDENCE_BADGE)).size).toBe(3);
   });
 });

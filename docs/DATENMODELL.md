@@ -239,6 +239,16 @@ gleiche Umsätze in der Datei gelten nur dann als Dublette, wenn es auf dem Kont
 
 Die Rechnung hält bei Lastschrift in ihrer Momentaufnahme Mandatsreferenz, Gläubiger-ID und gekürzte IBAN fest.
 
+## 3h. Umbuchungen zwischen Vereinskonten (umgesetzt in 0.4.3, Migration 0017)
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `account_transfers` | Ausgangsbuchung, Eingangsbuchung (`account_transactions`), Notiz, angelegt am/von, gelöst am/von, Grund des Lösens | beide Buchungen verschieden (Check `distinct_transactions`); Lösen vollständig oder gar nicht (Check `release_complete`); je Buchung höchstens eine aktive Umbuchung (Teilindizes `uq_account_transfers_out` und `uq_account_transfers_in` mit `released_at IS NULL`); wird gelöst statt gelöscht |
+
+Zuordnungsvorschläge (0.4.3) werden nicht gespeichert, sondern bei jedem Abruf aus offenen Rechnungen, Umsätzen,
+Bankverbindungen (Abgleich über `iban_hmac`) und Mandaten berechnet; übernommene Vorschläge sind gewöhnliche
+`payment_allocations` mit Audit-Eintrag.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

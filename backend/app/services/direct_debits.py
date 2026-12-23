@@ -584,6 +584,8 @@ def return_item(db: Session, batch: DirectDebitBatch, item_id: uuid.UUID, body: 
             raise bad_request("Die Rückbuchung ist kleiner als der Lastschriftbetrag.")
         if db.scalar(select(TransactionOffset.id).where(TransactionOffset.debit_transaction_id == ret.id)):
             raise bad_request("Diese Rückbuchung ist bereits verrechnet.")
+        if finance.transfer_of(db, ret.id) is not None:
+            raise bad_request("Diese Belastung ist als Umbuchung zwischen Vereinskonten verknüpft.")
         item.return_transaction_id = ret.id
     reason = f"Rücklastschrift {code or ''} {note or ''}".strip()
     if item.status == "paid" and item.allocation_id is not None:

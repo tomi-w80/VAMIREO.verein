@@ -9,6 +9,7 @@ from app.models.contributions import (
 )
 from app.models.finance import (
     AccountTransaction,
+    AccountTransfer,
     FinanceAccount,
     PaymentAllocation,
     ReceivableSettlement,
@@ -76,6 +77,7 @@ __all__ = [
     "RevenueItem",
     "FinanceAccount",
     "AccountTransaction",
+    "AccountTransfer",
     "PaymentAllocation",
     "ReceivableSettlement",
     "StatementImport",

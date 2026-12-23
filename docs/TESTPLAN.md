@@ -251,6 +251,15 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Datei-Baustein | Zeichensatz-Umschreibung, Feiertage (TARGET2), OOFF und Änderungsmeldung (SMNDA, ursprüngliche IBAN), Schemafehler | `test_pain008_amendment_one_off_and_calendar` |
 | Oberfläche | Mandat erfassen mit Referenz aus der Mitgliedsnummer, Einstellungen (Frist 5 Tage, Vier-Augen aus), Lastschriften-Seite und Stapel vorbereiten; axe; Summenfunktion ohne Gleitkomma | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/directDebits.test.ts` |
 
+## 4o. Tests der Version 0.4.3 (Zuordnungsvorschläge und Umbuchungen, V-F-07, F-7, K-23 bis K-30)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Erkennung (reine Logik) | Rechnungsnummer mit Leerzeichen und Zeilenumbruch, Wortgrenzen; Mitgliedsnummer mit und ohne Tausenderpunkt (nicht in „100,81“, „10.0812“, „210081“); Betrag allein ergibt keinen Vorschlag; Teil- und Überzahlung; Sammelzahlung nur bei genau passender Summe; Mehrdeutigkeit nie „sicher“ | `backend/tests/unit/test_payment_matching.py` |
+| Vorschläge (API) | Übernahme genau einmal mit Audit; Mitgliedsnummer und IBAN aus der Bankverbindung; veränderter oder manipulierter Schlüssel abgelehnt; Rechnungen in offenem Lastschriftstapel ausgeschlossen; Rechte | `backend/tests/api/test_payment_matching.py` |
+| Umbuchungen (API) | Vorschlag Kasse ↔ Bank („möglich“) und mit IBAN des Vereinskontos („sicher“); Verknüpfen nur bei gleichem Betrag, verschiedenen Konten, ohne Zuordnung; nicht in Summen, offenen Eingängen und Zuordnung; Storno gesperrt; Lösen mit Grund; Gegenbuchung im Kassenbuch nur mit Kassenrecht | `test_payment_matching.py` |
+| Oberfläche | Seite Zuordnung mit Filter und leerer Liste, Umbuchung mit Gegenbuchung im Kassenbuch, Kennzeichen und Summenzeile, Lösen; axe (Kontrast der Links in hervorgehobenen Zeilen behoben); Anzeige der Rechnungsnummern eines Sammelvorschlags | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/finance.test.ts` |
+
 ## 5. Geplante Tests späterer Phasen
 
 | Phase | Tests |

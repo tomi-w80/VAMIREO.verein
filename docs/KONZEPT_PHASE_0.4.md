@@ -18,7 +18,7 @@ getroffen hat, stehen als **K-1** bis **K-8** in §4 und sind dort zur Bestätig
 | **0.4.0** (umgesetzt) | **Vereinskonten** (Bank und Kasse) mit Anfangssaldo, **Kassenbuch** mit Erfassung und Storno, **offene Posten** mit Zahlungsstatus, Fälligkeit und Altersstruktur, **Zahlungszuordnung** (viele-zu-viele) und **Ausgleich ohne Umsatz** mit Begründung, Storno einer Rechnung nur ohne Zuordnung | V-F-01 (ohne Bankzugänge), V-B-06 (offene Posten) | – | keine |
 | **0.4.1** (umgesetzt) | **Dateiimport** von Kontoauszügen: CAMT.053 (XML, sicher geparst), MT940, CSV mit Profil und Spaltenvorschau; Original mit Prüfsumme, Dublettenprüfung über Bankreferenz bzw. Fingerabdruck, Vormerkungen getrennt; Umsätze zuordnen wie in 0.4.0 | V-F-05 | – | keine (E-07 nicht nötig; §5) |
 | **0.4.2** (umgesetzt) | **SEPA-Mandate** je Bankverbindung (Mandatsreferenz, Erteilung, Nachweis, Status, Widerruf, letzte Nutzung), **Lastschriftstapel** aus offenen Posten mit Vorschau, Vier-Augen-Freigabe, **pain.008**-Datei mit Prüfsumme, Statusfolge; **Rücklastschrift** öffnet die Forderung wieder | V-F-06 | AT-06 | F-1 bis F-6 |
-| **0.4.3** | **Zuordnungsvorschläge** aus Verwendungszweck (Rechnungsnummer, Mitgliedsnummer, Mandatsreferenz, Ende-zu-Ende-ID), Betrag und IBAN; nie automatisch bei Mehrdeutigkeit; interne Umbuchungen zwischen Vereinskonten | V-F-07 (SOLL, vorgezogen) | – | F-7 |
+| **0.4.3** (umgesetzt) | **Zuordnungsvorschläge** aus Verwendungszweck (Rechnungsnummer, Mitglieds- bzw. Debitorennummer), IBAN des Zahlers und Mandatsreferenz, mit Betrag, Teil- und Sammelzahlung; nie automatisch (F-7), kein „sicherer“ Vorschlag bei Mehrdeutigkeit; **Umbuchungen** zwischen Vereinskonten verknüpfen (nicht als Einnahme oder Ausgabe); die Ende-zu-Ende-ID gleicht weiterhin der Lastschriftstapel ab (0.4.2) | V-F-07 (SOLL, vorgezogen) | – | F-7 |
 | **0.4.4** | **Bankabruf** als Zustandsmaschine über einen internen Adapter (ADR 0001): zuerst **Simulation** (sichtbar gekennzeichnet, CI), danach FinTS für Harzer Volksbank und Harzsparkasse; Bankzugang je Person, keine TAN-Speicherung | V-F-02, V-F-04, V-F-08 | AT-05 | OE-04, Freigabe für Echttests |
 
 Nicht in Phase 0.4: Buchung, Aufteilung und Klassifikation der Umsätze (0.5), Belege (0.5), Mahnwesen V-B-07 (0.7).
@@ -146,7 +146,37 @@ dieser Rechte (Regel 5).
 | K-21 | Eine Rechnung in einem **offenen Stapel** lässt sich nicht stornieren; vorher die Position entfernen oder den Stapel verwerfen | sonst würde eine stornierte Rechnung eingezogen |
 | K-22 | Die **Rückbuchung** einer Rücklastschrift wird mit der Gutschrift verrechnet; die Rechnung kann danach in einen neuen Stapel | Kontostand stimmt, die Forderung bleibt offen (F-8) |
 
-## 7. Ausblick 0.4.3 und 0.4.4 (Entwurf)
+## 7. Zuordnungsvorschläge und Umbuchungen (umgesetzt in 0.4.3)
+
+- **Ort:** Finanzen → **Zuordnung** (Recht `receivables.manage`); zusätzlich im Dialog „Zahlung zuordnen“ der offenen
+  Posten (Vorschläge oben, gekennzeichnet) und in der Umsatzliste eines Kontos („Als Umbuchung“, „Umbuchung lösen“).
+- **Berechnung:** bei jedem Abruf neu, nichts gespeichert (`app/domain/payment_matching.py`, reine Logik mit
+  Unit-Tests). Merkmale und Gewichte: Rechnungsnummer im Verwendungszweck 60 (auch mit Leerzeichen oder Zeilenumbruch
+  der Bank, mit Wortgrenzen), Mandatsreferenz 40, Mitglieds- oder Debitorennummer 30 (`10.081` auch als `10081`),
+  IBAN des Zahlers bei den Bankverbindungen des Mitglieds oder Rechnungsempfängers 30 (Abgleich über HMAC, ohne
+  Entschlüsselung), Betrag gleich offenem Betrag +25, Summe mehrerer Rechnungen +20, Teilzahlung +5.
+- **Übernehmen:** je Vorschlag ein Klick oder mehrere ausgewählte nach Bestätigung; es entstehen gewöhnliche
+  Zahlungszuordnungen (lösbar wie in 0.4.0). Audit `receivables.suggestion_accepted` mit Merkmalen und Sicherheit.
+- **Umbuchung:** Tabelle `account_transfers` verknüpft Ausgang und Eingang gleichen Betrags auf zwei Vereinskonten;
+  wird gelöst statt gelöscht. Recht `finance.transfers.manage`; die Gegenbuchung im Kassenbuch zusätzlich mit
+  `finance.cash.write`. Audit `finance.transfer_linked` und `finance.transfer_released`.
+- **Nicht umgesetzt:** konfigurierbare Regeln für eine **automatische** Zuordnung (V-F-07 „nur nach konfigurierbaren,
+  geprüften Regeln“) – nach F-7 bewusst nicht; Vorschläge für Ausgaben (z. B. Rechnungen von Lieferanten, Phase 0.5).
+
+### 7.1 Festlegungen der Entwicklung für 0.4.3 (bitte bestätigen)
+
+| Nr. | Festlegung | Begründung |
+|---|---|---|
+| K-23 | Ein Vorschlag braucht mindestens eine **Referenz** (Rechnungsnummer, Mitglieds-/Debitorennummer, IBAN aus den Bankverbindungen, Mandatsreferenz); der **Betrag allein** ergibt nie einen Vorschlag | gleiche Beträge (z. B. 40 € Beitrag) sind im Verein die Regel; ein Treffer nur über den Betrag wäre meist falsch |
+| K-24 | **„sicher“** nur bei Rechnungsnummer oder Mandatsreferenz **und** genau passendem Betrag bzw. passender Summe; gibt es einen gleich guten anderen Vorschlag, ist er **mehrdeutig** und höchstens „wahrscheinlich“ | V-F-07: nie automatisch bei Mehrdeutigkeit; „sicher“ soll ohne Nachrechnen bestätigt werden können |
+| K-25 | Rechnungen in einem **offenen Lastschriftstapel** erscheinen nicht in den Vorschlägen; sie werden über den Stapel zugeordnet (Sammel- oder Einzelgutschrift, 0.4.2) | sonst würde dieselbe Forderung doppelt bedient und der Stapel stünde falsch |
+| K-26 | **Teilzahlung:** kleinerer Betrag wird als Teilbetrag vorgeschlagen; **Überzahlung:** nur der offene Betrag, der Rest bleibt am Umsatz; **Sammelzahlung** eines Zahlers nur bei genau passender Summe | nachvollziehbar; ein Rest bleibt sichtbar und kann von Hand zugeordnet werden |
+| K-27 | Übernommen wird nur ein Vorschlag, der beim Übernehmen **unverändert** besteht; mehrere auf einmal nur nach Bestätigung; keine automatische Übernahme | F-7; verhindert das Bestätigen eines veralteten Vorschlags |
+| K-28 | **Umbuchungsvorschläge:** gleicher Betrag, höchstens **5 Tage** auseinander, und entweder die IBAN des anderen Vereinskontos im Umsatz („sicher“) oder Kasse ↔ Bankkonto („möglich“); sonst keiner; nie automatisch | Bareinzahlungen tragen meist keine IBAN; zwei Bankkonten ohne IBAN-Bezug wären zu unsicher |
+| K-29 | Eine verknüpfte Umbuchung zählt **nicht** in den Summen der Einnahmen und Ausgaben, lässt sich **keiner Rechnung** zuordnen und erst nach dem **Lösen** (mit Grund) stornieren; Umsätze mit Zuordnung oder Rücklastschrift lassen sich nicht verknüpfen | V-F-07: nicht als zusätzlichen Ertrag/Aufwand zählen; eindeutige Verwendung jedes Umsatzes |
+| K-30 | Die **Gegenbuchung im Kassenbuch** erhält das Datum des Bankumsatzes und den Text „Umbuchung von/an …“; sie braucht das Recht für Kassenbuchungen und liegt frühestens am Anfangsdatum der Kasse | Kassenbuch bleibt lückenlos; keine Kassenbuchung ohne Kassenrecht |
+
+## 8. Ausblick 0.4.4 (Entwurf)
 - **Bankabruf (0.4.4):** Adapter nach ADR 0001 als interner Dienst; Zustände eingerichtet → synchronisiert → Konto
   gewählt → Zeitraum → TAN-Anforderung → Freigabe → abgeschlossen/Fehler; PIN nur für die Sitzung; keine TAN
   in Datenbank, Log oder E-Mail.

@@ -1611,3 +1611,16 @@ mark {
   margin: var(--space-1) 0 0;
   padding-left: 1.2em;
 }
+
+/* Zuordnungsvorschläge (0.4.3): bester Vorschlag zuerst, weitere abgesetzt */
+.suggestion {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+  padding: 0.25rem 0;
+}
+.suggestion + .suggestion {
+  border-top: 1px solid var(--border);
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+}

@@ -1031,3 +1031,62 @@ test("SEPA-Lastschrift: Mandat erfassen, Einstellungen, Stapel vorbereiten (0.4.
   await batch.getByRole("button", { name: "Abbrechen" }).click();
   expect(problems).toEqual([]);
 });
+
+test("Zuordnung und Umbuchung: Vorschlagsliste, Gegenbuchung in der Kasse, lösen (0.4.3, V-F-07, F-7)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+
+  // Zuordnung: der importierte Beitrag passt zu keiner Rechnung → kein Vorschlag (Betrag allein reicht nie)
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Zuordnung" }).click();
+  await expect(page.getByRole("heading", { name: "Zuordnung", level: 1 })).toBeVisible();
+  await expect(page.getByText("Keine Zahlungseingänge für diese Auswahl.")).toBeVisible();
+  await page.getByLabel("Anzeigen").selectOption({ label: "ohne Vorschlag" });
+  const payment = page.getByRole("row", { name: /Mitgliedsbeitrag fiktiv/ });
+  await expect(payment).toContainText("kein Vorschlag");
+  await expect(page.getByRole("button", { name: "Ausgewählte übernehmen (0)" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Mögliche Umbuchungen zwischen Vereinskonten" })).toBeVisible();
+  await axe(page, "Zuordnung");
+
+  // Umsatz des Bankkontos als Einzahlung aus der Kasse verknüpfen: Gegenbuchung im Kassenbuch wird erzeugt.
+  // Eigene Kasse mit Anfangsdatum vor dem Umsatz (Buchungen frühestens am Anfangsdatum)
+  await work.getByRole("link", { name: "Konten und Kassen" }).click();
+  await page.getByRole("button", { name: "Neues Konto" }).click();
+  const acc = page.getByRole("dialog", { name: "Neues Konto" });
+  await acc.getByLabel("Art").selectOption({ label: "Kasse" });
+  await acc.getByLabel("Bezeichnung", { exact: true }).fill("Wechselgeldkasse");
+  await acc.getByLabel("Anfangsdatum").fill(
+    new Date(Date.now() - 30 * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }),
+  );
+  await acc.getByRole("button", { name: "Speichern" }).click();
+  await expect(acc).toBeHidden();
+  await page
+    .getByRole("row", { name: /Girokonto Import/ })
+    .getByRole("link", { name: "Buchungen" })
+    .click();
+  const row = page.getByRole("row", { name: /Mitgliedsbeitrag fiktiv/ });
+  await row.getByRole("button", { name: "Als Umbuchung" }).click();
+  const dlg = page.getByRole("dialog", { name: "Als Umbuchung verknüpfen" });
+  await dlg.getByLabel(/Gegenbuchung im Kassenbuch erzeugen/).check();
+  await dlg.getByLabel("Kasse", { exact: true }).selectOption({ label: "Wechselgeldkasse" });
+  await dlg.getByLabel("Notiz (optional)").fill("Einzahlung fiktiv");
+  await axe(page, "Als Umbuchung verknüpfen");
+  await dlg.getByRole("button", { name: "Verknüpfen" }).click();
+  await expect(dlg).toBeHidden();
+  await expect(row).toContainText("Umbuchung von Wechselgeldkasse");
+  await expect(page.getByRole("row", { name: /Umbuchungen \(nicht in der Summe\)/ })).toContainText("50,00");
+  await axe(page, "Buchungen mit Umbuchung");
+
+  // Lösen mit Grund: danach wieder ein offener Zahlungseingang
+  await row.getByRole("button", { name: "Umbuchung lösen" }).click();
+  const rel = page.getByRole("dialog", { name: "Umbuchung lösen" });
+  await rel.getByLabel("Grund").fill("Test: falsch verknüpft");
+  await rel.getByRole("button", { name: "Lösen" }).click();
+  await expect(rel).toBeHidden();
+  await expect(row).not.toContainText("Umbuchung von");
+  await expect(row).toContainText("nicht zugeordnet");
+  expect(problems).toEqual([]);
+});
