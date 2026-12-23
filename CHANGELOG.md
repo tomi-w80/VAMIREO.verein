@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen K-1 bis K-30 der Phase 0.4 vom Verein bestätigt (OE-23); Überzahlungen bleiben als nicht
+  zugeordneter Rest am Umsatz (K-6). An der Anwendung ändert sich nichts.
+
 ## [0.4.3] – 2026-12-23
 
 **Zuordnungsvorschläge und Umbuchungen** (Phase 0.4.3, V-F-07, `docs/KONZEPT_PHASE_0.4.md` §7, Entscheidung F-7).

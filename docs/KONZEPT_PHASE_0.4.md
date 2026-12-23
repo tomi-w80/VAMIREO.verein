@@ -59,7 +59,7 @@ Vergabe erfordert eine Begründung (Finanz- und Personendaten). Die **Kassenprü
 `finance.read` und `receivables.read` (Rollenmatrix `ROLLEN_RECHTE.md` §4). Die Administration erhält keines
 dieser Rechte (Regel 5).
 
-## 4. Festlegungen der Entwicklung für 0.4.0 (bitte bestätigen)
+## 4. Festlegungen der Entwicklung für 0.4.0 (bestätigt am 23.12.2026)
 
 | Nr. | Festlegung | Begründung |
 |---|---|---|
@@ -86,7 +86,7 @@ dieser Rechte (Regel 5).
   der Datensicherung erfasst ist.
 - Den WISO-Export E-07 braucht der Import nicht; die Formate sind veröffentlicht (DK-Spezifikation, SWIFT).
 
-### 5.1 Festlegungen der Entwicklung für 0.4.1 (bitte bestätigen)
+### 5.1 Festlegungen der Entwicklung für 0.4.1 (bestätigt am 23.12.2026)
 
 | Nr. | Festlegung | Begründung |
 |---|---|---|
@@ -133,7 +133,7 @@ dieser Rechte (Regel 5).
   `_exported`, `_booked`, `_cancelled`, `finance.debit_file_downloaded`, `finance.debit_item_removed`,
   `finance.debit_items_matched`, `finance.debit_returned`.
 
-### 6.1 Festlegungen der Entwicklung für 0.4.2 (bitte bestätigen)
+### 6.1 Festlegungen der Entwicklung für 0.4.2 (bestätigt am 23.12.2026)
 
 | Nr. | Festlegung | Begründung |
 |---|---|---|
@@ -163,7 +163,7 @@ dieser Rechte (Regel 5).
 - **Nicht umgesetzt:** konfigurierbare Regeln für eine **automatische** Zuordnung (V-F-07 „nur nach konfigurierbaren,
   geprüften Regeln“) – nach F-7 bewusst nicht; Vorschläge für Ausgaben (z. B. Rechnungen von Lieferanten, Phase 0.5).
 
-### 7.1 Festlegungen der Entwicklung für 0.4.3 (bitte bestätigen)
+### 7.1 Festlegungen der Entwicklung für 0.4.3 (bestätigt am 23.12.2026)
 
 | Nr. | Festlegung | Begründung |
 |---|---|---|
