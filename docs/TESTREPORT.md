@@ -17,7 +17,7 @@ Testdaten ausschließlich erfunden (Beispiel-IBAN aus Bankdokumentationen, erfun
 | ruff, ruff format, mypy (129 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 58 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 19 bestanden (neu: Seite Zuordnung, Umbuchung mit Gegenbuchung im Kassenbuch, Lösen); dabei gefunden und behoben: zu geringer Kontrast der Links in hervorgehobenen Tabellenzeilen (4,34:1) |
-| CI auf GitHub | steht aus |
+| CI auf GitHub ([Lauf 51383254826](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51383254826)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Nicht geprüft:** Vorschläge mit echten Kontoauszügen und echten Verwendungszwecken (Schreibweisen einzelner Banken
 zeigen sich erst beim Verein). Im Browser nicht durchgespielt ist das Übernehmen eines Vorschlags (im Testablauf gibt
