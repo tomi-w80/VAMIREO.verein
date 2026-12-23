@@ -9,7 +9,9 @@ import {
   minAmount,
   paymentBadge,
   paymentLabel,
+  CONFIDENCE_BADGE,
   type OpenIncoming,
+  type PaymentSuggestions,
   type Receivable,
   type ReceivableDetail,
   type ReceivablePage,
@@ -25,6 +27,7 @@ const INVALIDATE = [
   ["receivables"],
   ["receivable"],
   ["open-incoming"],
+  ["payment-suggestions"],
   ["finance-accounts"],
   ["finance-transactions"],
   ["invoices"],
@@ -362,6 +365,13 @@ function AllocateForm({ detail, onDone }: { detail: Receivable; onDone: () => vo
     queryKey: ["open-incoming", search],
     queryFn: () => api.get<OpenIncoming[]>(`/finance/open-incoming?search=${encodeURIComponent(search)}`),
   });
+  // Vorschläge für diese Rechnung (0.4.3): oben einsortiert und gekennzeichnet, nie automatisch übernommen
+  const suggested = useQuery({
+    queryKey: ["payment-suggestions", "invoice", detail.invoice_id],
+    queryFn: () => api.get<PaymentSuggestions[]>(`/finance/suggestions/invoice/${detail.invoice_id}`),
+  });
+  const hint = new Map((suggested.data ?? []).map((p) => [p.transaction_id, p.suggestions[0]] as const));
+  const options = [...(incoming.data ?? [])].sort((a, b) => Number(hint.has(b.id)) - Number(hint.has(a.id)));
   const save = useAction(
     () =>
       api.post("/finance/allocations", {
@@ -400,16 +410,27 @@ function AllocateForm({ detail, onDone }: { detail: Receivable; onDone: () => vo
       ) : (
         <fieldset className="plain">
           <legend>Umsatz</legend>
-          {incoming.data!.map((t) => (
-            <label className="check" key={t.id}>
-              <input type="radio" name="tx" checked={txId === t.id} onChange={() => choose(t)} />
-              <span>
-                {formatDate(t.booking_date)} · {t.account_name} · {formatEuro(t.unallocated)} frei
-                {t.unallocated !== t.amount && <> (von {formatEuro(t.amount)})</>} · {t.purpose}
-                {t.counterparty_name && <> · {t.counterparty_name}</>}
-              </span>
-            </label>
-          ))}
+          {options.map((t) => {
+            const s = hint.get(t.id);
+            return (
+              <label className="check" key={t.id}>
+                <input type="radio" name="tx" checked={txId === t.id} onChange={() => choose(t)} />
+                <span>
+                  {s && (
+                    <>
+                      <span className={CONFIDENCE_BADGE[s.confidence]}>
+                        Vorschlag: {s.confidence_label}
+                      </span>{" "}
+                    </>
+                  )}
+                  {formatDate(t.booking_date)} · {t.account_name} · {formatEuro(t.unallocated)} frei
+                  {t.unallocated !== t.amount && <> (von {formatEuro(t.amount)})</>} · {t.purpose}
+                  {t.counterparty_name && <> · {t.counterparty_name}</>}
+                  {s && <span className="small muted"> ({s.reasons.join(", ")})</span>}
+                </span>
+              </label>
+            );
+          })}
         </fieldset>
       )}
       <Field

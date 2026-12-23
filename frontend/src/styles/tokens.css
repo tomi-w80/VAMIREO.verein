@@ -19,7 +19,7 @@
   --border: #d5dce6;
   --text: #16212f;
   --text-muted: #5a6778;
-  --focus: #1f6fd6;
+  --focus: #1b66c9; /* 0.4.3: abgedunkelt, damit Links auch in hervorgehobenen Tabellenzeilen 4,5:1 erreichen (WCAG 1.4.3) */
 
   --ok-bg: #e6f6ef;
   --ok-fg: #12623e;

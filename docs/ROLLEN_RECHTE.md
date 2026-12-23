@@ -65,8 +65,9 @@
 | `finance.statements.import` | Finanzen | Kontoauszüge (CAMT, MT940, CSV) importieren, übernehmen oder verwerfen; importierte Umsätze stornieren (ab 0.4.1, K-10) | nein |
 | `finance.debits.prepare` | Finanzen | Lastschriftstapel vorbereiten, verwerfen, Datei pain.008 erzeugen und herunterladen, Gutschriften zuordnen, Rücklastschriften erfassen (ab 0.4.2) | nein |
 | `finance.debits.approve` | Finanzen | Lastschriftstapel freigeben (ab 0.4.2; Vier-Augen-Prinzip einschaltbar, F-5) | nein |
+| `finance.transfers.manage` | Finanzen | Umbuchungen zwischen Vereinskonten verknüpfen und lösen; Gegenbuchung im Kassenbuch nur zusammen mit `finance.cash.write` (ab 0.4.3, K-29, K-30) | nein |
 | `receivables.read` | Finanzen | offene Posten, Zahlungsstand und Verlauf ansehen (ab 0.4.0) | nein |
-| `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
+| `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Zuordnungsvorschläge übernehmen (ab 0.4.3, F-7), Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
 
 **Standardrollen:**
 

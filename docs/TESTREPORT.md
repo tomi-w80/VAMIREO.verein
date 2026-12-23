@@ -3,6 +3,27 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.4.3 – 23.12.2026
+
+**Anlass:** Zuordnungsvorschläge und Umbuchungen zwischen Vereinskonten (V-F-07, F-7, Festlegungen K-23 bis K-30).
+Testdaten ausschließlich erfunden (Beispiel-IBAN aus Bankdokumentationen, erfundene Umsätze und Rechnungen).
+**Keine Verbindung zu einer Bank.**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 508 bestanden (lokal) |
+| Davon neu (`tests/unit/test_payment_matching.py` 8, `tests/api/test_payment_matching.py` 6) | Erkennung von Rechnungs- und Mitgliedsnummer mit Wortgrenzen, Betrag allein ohne Vorschlag, Teil-, Über- und Sammelzahlung, Mehrdeutigkeit; Übernahme genau einmal mit Audit, manipulierter Schlüssel, IBAN aus der Bankverbindung, Rechte; Umbuchung Kasse ↔ Bank und mit IBAN, Ausschluss aus Summen, offenen Eingängen, Zuordnung und Storno, Lösen, Gegenbuchung im Kassenbuch nur mit Kassenrecht, Sperre bei zugeordnetem Umsatz |
+| Migration 0017 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (129 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 58 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 19 bestanden (neu: Seite Zuordnung, Umbuchung mit Gegenbuchung im Kassenbuch, Lösen); dabei gefunden und behoben: zu geringer Kontrast der Links in hervorgehobenen Tabellenzeilen (4,34:1) |
+| CI auf GitHub ([Lauf 51383254826](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51383254826)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
+
+**Nicht geprüft:** Vorschläge mit echten Kontoauszügen und echten Verwendungszwecken (Schreibweisen einzelner Banken
+zeigen sich erst beim Verein). Im Browser nicht durchgespielt ist das Übernehmen eines Vorschlags (im Testablauf gibt
+es keine passende festgeschriebene Rechnung); das decken die Backend-Tests ab. Gleichzeitiges Übernehmen ist über
+Sperren und die Prüfung des unveränderten Vorschlags abgesichert, aber nicht eigens getestet.
+
 ## Version 0.4.2 – 23.12.2026
 
 **Anlass:** SEPA-Mandate und Lastschrift mit Datei pain.008.001.08, Gutschrift und Rücklastschrift (V-F-06, AT-06,
@@ -25,6 +46,9 @@ offizielle Schema pain.008.001.08; einzelne Banken prüfen zusätzliche Regeln) 
 Freigabe. Im Browser nicht durchgespielt sind Freigabe, Export, Gutschrift und Rücklastschrift (im Testablauf gibt es
 keine versendete Lastschrift-Rechnung); diese Schritte decken die Backend-Tests ab. Gleichzeitige Bearbeitung eines
 Stapels ist über Version und Sperren abgesichert, aber nicht eigens getestet.
+
+**Rückmeldung des Vereins zu 0.4.2** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.2` am
+23.12.2026 ohne Fehler durchgelaufen. Eine Lastschriftdatei wurde noch nicht bei einer Bank eingereicht.
 
 ## Version 0.4.1 – 23.12.2026
 

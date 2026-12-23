@@ -3,6 +3,35 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.4.3] – 2026-12-23
+
+**Zuordnungsvorschläge und Umbuchungen** (Phase 0.4.3, V-F-07, `docs/KONZEPT_PHASE_0.4.md` §7, Entscheidung F-7).
+Die Anwendung schlägt vor, welche offene Rechnung zu einem Zahlungseingang gehört; übernommen wird nur, was Sie
+bestätigen. Es besteht weiterhin **keine Verbindung zu einer Bank**. **Nicht produktionsbereit.**
+
+### Neu
+- **Finanzen → Zuordnung:** Zahlungseingänge mit Vorschlag, Sicherheit (sicher, wahrscheinlich, möglich,
+  mehrdeutig) und Gründen. Erkannt werden Rechnungsnummer im Verwendungszweck (auch mit Leerzeichen oder
+  Zeilenumbruch), Mitglieds- oder Debitorennummer (`10.081` auch als `10081`), IBAN des Zahlers aus den
+  Bankverbindungen und Mandatsreferenz, jeweils mit dem Betrag; Teil-, Über- und Sammelzahlungen. Der Betrag allein
+  ergibt nie einen Vorschlag. Übernehmen einzeln oder mehrere nach Bestätigung, nie automatisch (F-7).
+- Im Dialog „Zahlung zuordnen“ der offenen Posten stehen vorgeschlagene Umsätze oben und sind gekennzeichnet.
+- **Umbuchungen zwischen Vereinskonten:** Vorschläge (gleicher Betrag, höchstens 5 Tage auseinander), Verknüpfen in
+  der Zuordnung oder mit „Als Umbuchung“ in der Umsatzliste, auf Wunsch mit Gegenbuchung im Kassenbuch. Umbuchungen
+  zählen nicht in den Summen der Einnahmen und Ausgaben, lassen sich keiner Rechnung zuordnen und werden mit Grund
+  gelöst statt gelöscht.
+- Neues Recht `finance.transfers.manage` (Standardrolle „Finanzen“ bei Neuinstallation).
+- Festlegungen K-23 bis K-30 zur Bestätigung (OE-23).
+
+### Geändert
+- Linkfarbe im hellen Farbschema leicht abgedunkelt (`#1b66c9`), damit Links auch in hervorgehobenen Tabellenzeilen
+  den Mindestkontrast 4,5:1 erreichen (vorher 4,34:1, beim Browser-Test mit axe gefunden).
+- Umsatzliste eines Kontos: Tabelle per Tastatur erreichbar; Umbuchungen in eigener Summenzeile.
+
+### Hinweise zum Update
+- Die bestehende Rolle „Finanzen“ erhält `finance.transfers.manage` nicht automatisch; unter sys → Rollen ergänzen.
+- Migration 0017 legt die Tabelle `account_transfers` an; bestehende Daten werden nicht verändert.
+
 ## [0.4.2] – 2026-12-23
 
 **SEPA-Mandate und Lastschrift** (Phase 0.4.2, V-F-06, `docs/KONZEPT_PHASE_0.4.md` §6, Entscheidungen F-1 bis F-6

@@ -236,3 +236,47 @@ class ReceivableSettlement(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     revoke_reason: Mapped[str | None] = mapped_column(String(500))
+
+
+class AccountTransfer(Base):
+    """Umbuchung zwischen zwei Vereinskonten (0.4.3, V-F-07): verknüpft Ausgang und Eingang mit gleichem Betrag.
+
+    Verknüpfte Umsätze zählen nicht als Einnahme oder Ausgabe und lassen sich keiner Rechnung zuordnen. Eine
+    Verknüpfung wird gelöst statt gelöscht.
+    """
+
+    __tablename__ = "account_transfers"
+    __table_args__ = (
+        CheckConstraint("out_transaction_id <> in_transaction_id", name="distinct_transactions"),
+        CheckConstraint(
+            "(released_at IS NULL AND released_by IS NULL AND release_reason IS NULL) OR "
+            "(released_at IS NOT NULL AND release_reason IS NOT NULL)",
+            name="release_complete",
+        ),
+        Index(
+            "uq_account_transfers_out",
+            "out_transaction_id",
+            unique=True,
+            postgresql_where=text("released_at IS NULL"),
+        ),
+        Index(
+            "uq_account_transfers_in",
+            "in_transaction_id",
+            unique=True,
+            postgresql_where=text("released_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    out_transaction_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account_transactions.id", ondelete="RESTRICT"), nullable=False
+    )
+    in_transaction_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account_transactions.id", ondelete="RESTRICT"), nullable=False
+    )
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    released_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    release_reason: Mapped[str | None] = mapped_column(String(500))

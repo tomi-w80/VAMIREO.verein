@@ -169,6 +169,14 @@ class AllocationBrief(BaseModel):
     released: bool
 
 
+class TransferBrief(BaseModel):
+    id: uuid.UUID
+    counterpart_transaction_id: uuid.UUID
+    counterpart_account_id: uuid.UUID
+    counterpart_account_name: str
+    note: str | None
+
+
 class TransactionOut(BaseModel):
     id: uuid.UUID
     account_id: uuid.UUID
@@ -193,14 +201,42 @@ class TransactionOut(BaseModel):
     allocated: Decimal
     unallocated: Decimal
     allocations: list[AllocationBrief] = []
+    #: aktive Umbuchung zu einem anderen Vereinskonto (0.4.3)
+    transfer: TransferBrief | None = None
     created_at: datetime
 
 
 class TransactionPage(BaseModel):
     account: AccountOut
     items: list[TransactionOut]
+    #: Einnahmen und Ausgaben ohne Umbuchungen zwischen Vereinskonten (V-F-07)
     sum_in: Decimal
     sum_out: Decimal
+    transfer_in: Decimal = Decimal("0.00")
+    transfer_out: Decimal = Decimal("0.00")
+
+
+def _transfer_briefs(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, TransferBrief]:
+    transfers = svc.transfers_of(db, tx_ids)
+    if not transfers:
+        return {}
+    counter_ids = {t.in_transaction_id if i == t.out_transaction_id else t.out_transaction_id
+                   for i, t in transfers.items()}  # fmt: skip
+    counters = {t.id: t for t in db.scalars(select(AccountTransaction).where(AccountTransaction.id.in_(counter_ids)))}
+    names = {a.id: a.name for a in db.scalars(select(FinanceAccount))}
+    out: dict[uuid.UUID, TransferBrief] = {}
+    for tx_id, t in transfers.items():
+        if tx_id not in tx_ids:
+            continue
+        other = counters[t.in_transaction_id if tx_id == t.out_transaction_id else t.out_transaction_id]
+        out[tx_id] = TransferBrief(
+            id=t.id,
+            counterpart_transaction_id=other.id,
+            counterpart_account_id=other.account_id,
+            counterpart_account_name=names.get(other.account_id, ""),
+            note=t.note,
+        )
+    return out
 
 
 def _tx_out(
@@ -251,22 +287,36 @@ def list_transactions(
     ids = [t.id for t in txs]
     allocated = svc.allocated_sums(db, ids)
     reversed_ = svc.reversed_ids(db, ids)
+    transfers = _transfer_briefs(db, ids)
     running = acc.opening_balance
     items: list[TransactionOut] = []
-    sum_in = sum_out = Decimal("0.00")
+    sum_in = sum_out = transfer_in = transfer_out = Decimal("0.00")
     for tx in txs:
         running += tx.amount
         if (date_from and tx.booking_date < date_from) or (date_to and tx.booking_date > date_to):
             continue
         out = _tx_out(tx, allocated.get(tx.id, Decimal("0.00")), tx.id in reversed_)
         out.running_balance = running.quantize(Decimal("0.01"))
+        out.transfer = transfers.get(tx.id)
         items.append(out)
-        if tx.amount > 0:
+        if out.transfer is not None:
+            if tx.amount > 0:
+                transfer_in += tx.amount
+            else:
+                transfer_out += tx.amount
+        elif tx.amount > 0:
             sum_in += tx.amount
         else:
             sum_out += tx.amount
     balance = svc.balances(db, [acc.id])[acc.id]
-    return TransactionPage(account=_account_out(acc, balance), items=items, sum_in=sum_in, sum_out=sum_out)
+    return TransactionPage(
+        account=_account_out(acc, balance),
+        items=items,
+        sum_in=sum_in,
+        sum_out=sum_out,
+        transfer_in=transfer_in,
+        transfer_out=transfer_out,
+    )
 
 
 @router.get("/transactions/{transaction_id}", response_model=TransactionOut)
@@ -280,7 +330,9 @@ def get_transaction(
         )
         for a, i in svc.allocations_of_transaction(db, tx.id)
     ]
-    return _tx_out(tx, svc.allocated_sum(db, tx.id), svc.reversal_of(db, tx.id) is not None, allocs)
+    out = _tx_out(tx, svc.allocated_sum(db, tx.id), svc.reversal_of(db, tx.id) is not None, allocs)
+    out.transfer = _transfer_briefs(db, [tx.id]).get(tx.id)
+    return out
 
 
 @router.post("/accounts/{account_id}/cash-entries", response_model=TransactionOut, status_code=201)

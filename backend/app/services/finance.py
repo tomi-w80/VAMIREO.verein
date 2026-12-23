@@ -28,6 +28,7 @@ from app.core.time import berlin_today, utcnow
 from app.domain import sepa
 from app.models import (
     AccountTransaction,
+    AccountTransfer,
     Contact,
     FinanceAccount,
     Invoice,
@@ -278,6 +279,8 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
         raise bad_request("Eine Storno-Buchung lässt sich nicht stornieren.")
     if reversal_of(db, tx.id) is not None:
         raise bad_request("Die Buchung ist bereits storniert.")
+    if transfer_of(db, tx.id) is not None:
+        raise bad_request("Die Buchung ist als Umbuchung verknüpft. Bitte zuerst die Umbuchung lösen.")
     if allocated_sum(db, tx.id) > 0:
         raise bad_request("Die Buchung ist einer Rechnung zugeordnet. Bitte zuerst die Zuordnung lösen.")
     if db.scalar(select(TransactionOffset.id).where(TransactionOffset.debit_transaction_id == tx.id)) is not None:
@@ -309,6 +312,44 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
     return rev
 
 
+def transfer_of(db: Session, tx_id: uuid.UUID) -> AccountTransfer | None:
+    """Aktive Umbuchung, an der ein Umsatz beteiligt ist (0.4.3)."""
+    return db.scalar(
+        select(AccountTransfer).where(
+            AccountTransfer.released_at.is_(None),
+            or_(AccountTransfer.out_transaction_id == tx_id, AccountTransfer.in_transaction_id == tx_id),
+        )
+    )
+
+
+def transfers_of(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, AccountTransfer]:
+    """Aktive Umbuchungen je beteiligtem Umsatz (Ausgang und Eingang)."""
+    if not tx_ids:
+        return {}
+    out: dict[uuid.UUID, AccountTransfer] = {}
+    for t in db.scalars(
+        select(AccountTransfer).where(
+            AccountTransfer.released_at.is_(None),
+            or_(AccountTransfer.out_transaction_id.in_(tx_ids), AccountTransfer.in_transaction_id.in_(tx_ids)),
+        )
+    ):
+        out[t.out_transaction_id] = t
+        out[t.in_transaction_id] = t
+    return out
+
+
+def _transfer_in_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """Eingänge einer Umbuchung gelten als vollständig verbraucht: keiner Rechnung zuzuordnen (0.4.3)."""
+    if not tx_ids:
+        return {}
+    rows = db.execute(
+        select(AccountTransaction.id, AccountTransaction.amount)
+        .join(AccountTransfer, AccountTransfer.in_transaction_id == AccountTransaction.id)
+        .where(AccountTransfer.released_at.is_(None), AccountTransaction.id.in_(tx_ids))
+    )
+    return {r[0]: Decimal(r[1]) for r in rows}
+
+
 def _offset_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
     """Mit Rücklastschriften verrechnete Beträge je Gutschrift (0.4.2): gelten als verbraucht."""
     if not tx_ids:
@@ -329,6 +370,7 @@ def allocated_sum(db: Session, tx_id: uuid.UUID) -> Decimal:
         )
     )
     offset = _offset_sums(db, [tx_id]).get(tx_id, Decimal(0))
+    offset += _transfer_in_sums(db, [tx_id]).get(tx_id, Decimal(0))
     return (Decimal(value or 0) + offset).quantize(Decimal("0.01"))
 
 
@@ -342,6 +384,8 @@ def allocated_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Deci
     )
     out = {r[0]: Decimal(r[1]) for r in rows}
     for tx_id, amount in _offset_sums(db, tx_ids).items():
+        out[tx_id] = out.get(tx_id, Decimal(0)) + amount
+    for tx_id, amount in _transfer_in_sums(db, tx_ids).items():
         out[tx_id] = out.get(tx_id, Decimal(0)) + amount
     return {k: v.quantize(Decimal("0.01")) for k, v in out.items()}
 
@@ -366,6 +410,7 @@ def open_incoming(db: Session, search: str | None = None, limit: int = 50) -> li
         .subquery()
     )
     rev = select(AccountTransaction.reverses_id).where(AccountTransaction.reverses_id.is_not(None))
+    transferred = select(AccountTransfer.in_transaction_id).where(AccountTransfer.released_at.is_(None))
     rest = AccountTransaction.amount - func.coalesce(alloc.c.used, 0) - func.coalesce(offs.c.used, 0)
     q = (
         select(AccountTransaction, rest)
@@ -375,6 +420,7 @@ def open_incoming(db: Session, search: str | None = None, limit: int = 50) -> li
             AccountTransaction.amount > 0,
             AccountTransaction.reverses_id.is_(None),
             AccountTransaction.id.not_in(rev),
+            AccountTransaction.id.not_in(transferred),
             rest > 0,
         )
         .order_by(AccountTransaction.booking_date.desc(), AccountTransaction.created_at.desc())
@@ -558,6 +604,10 @@ def allocate(db: Session, body: AllocationIn, actor: Actor) -> PaymentAllocation
         raise bad_request("Zuordnen lassen sich nur Zahlungseingänge.")
     if reversal_of(db, tx.id) is not None:
         raise bad_request("Die Buchung ist storniert.")
+    if transfer_of(db, tx.id) is not None:
+        raise bad_request(
+            "Der Umsatz ist eine Umbuchung zwischen Vereinskonten und lässt sich keiner Rechnung zuordnen."
+        )
     rest = (tx.amount - allocated_sum(db, tx.id)).quantize(Decimal("0.01"))
     open_amount = receivable_sums(db, [inv.id])[inv.id].open_amount(inv.total)
     errors: dict[str, str] = {}

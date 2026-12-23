@@ -634,4 +634,59 @@ Zahler.
 - Die Datei enthält IBAN und Namen der Zahler; laden Sie sie nur auf dem Rechner herunter, mit dem Sie das
   Onlinebanking nutzen, und löschen Sie die heruntergeladene Kopie nach dem Hochladen.
 
+### 9.6 Zuordnungsvorschläge und Umbuchungen (ab 0.4.3)
+
+**Finanzen → Zuordnung** (Recht `receivables.manage`) zeigt die Zahlungseingänge aus den Kontoauszügen und Kassen,
+die noch nicht vollständig zugeordnet sind, und schlägt die passende offene Rechnung vor. **Nichts wird automatisch
+übernommen** (Entscheidung F-7); Sie bestätigen jeden Vorschlag.
+
+**Woran die Anwendung eine Zahlung erkennt** (die Gründe stehen unter jedem Vorschlag):
+- Rechnungsnummer im Verwendungszweck, auch wenn die Bank sie mit Leerzeichen oder Zeilenumbruch trennt;
+- Mitglieds- oder Debitorennummer (`10.081` wird auch als `10081` erkannt);
+- IBAN des Zahlers, wenn sie bei den Bankverbindungen des Mitglieds oder Rechnungsempfängers hinterlegt ist;
+- Mandatsreferenz einer Lastschrift;
+- dazu der Betrag: genau der offene Betrag, die Summe mehrerer Rechnungen desselben Zahlers oder ein Teilbetrag.
+
+Der **Betrag allein** ergibt nie einen Vorschlag, weil viele Mitglieder denselben Beitrag zahlen (K-23).
+
+**Sicherheit:**
+
+| Kennzeichen | Bedeutung |
+|---|---|
+| sicher | Rechnungsnummer oder Mandatsreferenz **und** genau passender Betrag; kein gleich guter anderer Vorschlag |
+| wahrscheinlich | mehrere Merkmale passen, z. B. Mitgliedsnummer und IBAN mit passendem Betrag |
+| möglich | nur ein schwächeres Merkmal passt; bitte genau prüfen |
+| mehrdeutig | zwei oder mehr Vorschläge sind gleich gut; nie „sicher“ (K-24) |
+
+**Bedienung:**
+- Oben wählen Sie, was angezeigt wird: mit Vorschlag, nur „sicher“, ohne Vorschlag oder alle.
+- **„Übernehmen“** beim Vorschlag ordnet die Zahlung sofort zu. Mehrere Zahlungen: Vorschlag jeweils ankreuzen, dann
+  **„Ausgewählte übernehmen“** und bestätigen.
+- Hat sich inzwischen etwas geändert (z. B. jemand hat die Rechnung von Hand zugeordnet), wird nichts übernommen und
+  die Meldung bittet Sie, die Liste neu zu laden (K-27).
+- **Teilzahlung:** Der kleinere Betrag wird als Teilbetrag vorgeschlagen; die Rechnung bleibt teilweise offen.
+  **Überzahlung:** Vorgeschlagen wird nur der offene Betrag; der Rest bleibt am Umsatz und kann von Hand zugeordnet
+  werden. **Sammelzahlung:** Zahlt jemand mehrere Rechnungen auf einmal, schlägt die Anwendung alle vor, wenn die Summe
+  genau passt (K-26).
+- Rechnungen in einem **offenen Lastschriftstapel** erscheinen nicht; sie werden über den Stapel zugeordnet (§9.5, K-25).
+- Eine übernommene Zuordnung lösen Sie wie gewohnt unter Offene Posten → „Zahlungen“.
+
+Auch im Dialog **„Zahlung zuordnen“** der offenen Posten (§9.3) stehen die vorgeschlagenen Umsätze oben, mit dem
+Kennzeichen „Vorschlag: sicher/wahrscheinlich/möglich“ und den Gründen.
+
+**Umbuchungen zwischen Vereinskonten** (z. B. Bareinzahlung aus der Kasse auf das Girokonto oder Übertrag auf ein
+Sparkonto) sind keine Einnahme und keine Ausgabe. So verknüpfen Sie sie (Recht `finance.transfers.manage`):
+- Auf der Seite **Zuordnung** unter **„Mögliche Umbuchungen zwischen Vereinskonten“**: gleicher Betrag auf zwei
+  Vereinskonten, höchstens 5 Tage auseinander. „sicher“, wenn im Umsatz die IBAN des anderen Vereinskontos steht;
+  „möglich“ bei Kasse und Bankkonto (K-28). **„Verknüpfen“** verbindet beide Buchungen.
+- In der **Umsatzliste eines Kontos** mit **„Als Umbuchung“**: Sie wählen die Gegenbuchung auf einem anderen
+  Vereinskonto (umgekehrter Betrag, höchstens 14 Tage auseinander). Bei einem Bankkonto können Sie stattdessen die
+  **Gegenbuchung im Kassenbuch erzeugen** lassen (z. B. Bareinzahlung); dafür brauchen Sie zusätzlich das Recht für
+  Kassenbuchungen. Die Kassenbuchung erhält das Datum des Bankumsatzes und den Text „Umbuchung von/an …“ (K-30).
+
+Verknüpfte Buchungen tragen das Kennzeichen **„Umbuchung von/an …“** mit Link auf das andere Konto. Sie zählen nicht in
+den Summen der Einnahmen und Ausgaben (die Umbuchungen stehen in einer eigenen Zeile darunter), lassen sich keiner
+Rechnung zuordnen und nicht stornieren (K-29). **„Umbuchung lösen“** (mit Grund) hebt die Verknüpfung auf; beide
+Buchungen bleiben bestehen. Eine erzeugte Kassenbuchung stornieren Sie danach bei Bedarf im Kassenbuch.
+
 

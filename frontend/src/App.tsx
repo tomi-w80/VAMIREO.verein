@@ -18,6 +18,7 @@ import { PrintListPage } from "./pages/contributions/PrintListPage";
 import { RevenuesPage } from "./pages/contributions/RevenuesPage";
 import { AccountTransactionsPage, AccountsPage } from "./pages/finance/AccountsPage";
 import { DirectDebitBatchPage, DirectDebitsPage } from "./pages/finance/DirectDebitsPage";
+import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
@@ -201,6 +202,14 @@ export function App() {
           element={
             <Guard perm="finance.read">
               <DirectDebitBatchPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/zuordnung"
+          element={
+            <Guard perm="receivables.manage">
+              <MatchingPage />
             </Guard>
           }
         />
