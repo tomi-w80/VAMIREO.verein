@@ -24,6 +24,9 @@ zeigen sich erst beim Verein). Im Browser nicht durchgespielt ist das Übernehme
 es keine passende festgeschriebene Rechnung); das decken die Backend-Tests ab. Gleichzeitiges Übernehmen ist über
 Sperren und die Prüfung des unveränderten Vorschlags abgesichert, aber nicht eigens getestet.
 
+**Rückmeldung des Vereins zu 0.4.3** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.3` am
+23.12.2026 ohne Fehler durchgelaufen. Zu Vorschlägen mit echten Kontoauszügen liegt noch keine Rückmeldung vor.
+
 ## Version 0.4.2 – 23.12.2026
 
 **Anlass:** SEPA-Mandate und Lastschrift mit Datei pain.008.001.08, Gutschrift und Rücklastschrift (V-F-06, AT-06,
