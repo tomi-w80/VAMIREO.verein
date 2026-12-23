@@ -75,7 +75,7 @@ export function DirectDebitsPage() {
         {batches.isLoading ? (
           <Loading />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Lastschriftstapel" tabIndex={0}>
             <table>
               <thead>
                 <tr>
@@ -212,7 +212,7 @@ function CreateBatchDialog({ meta, onClose }: { meta: DebitMeta; onClose: () => 
         {candidates.isLoading ? (
           <Loading />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Rechnungen zum Einzug" tabIndex={0}>
             <table>
               <thead>
                 <tr>
@@ -435,7 +435,7 @@ export function DirectDebitBatchPage() {
       </section>
       <section className="card">
         <h2 className="h4">Positionen</h2>
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label="Positionen des Stapels" tabIndex={0}>
           <table>
             <thead>
               <tr>
