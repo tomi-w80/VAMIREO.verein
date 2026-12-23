@@ -22,7 +22,7 @@ from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
 from app.db.session import get_db
 from app.domain import bank_statements as bs
-from app.models import FinanceAccount, StatementImport, StatementImportRow, User
+from app.models import BankSyncRun, FinanceAccount, StatementImport, StatementImportRow, User
 from app.services import audit, clamav
 from app.services import finance as finance_svc
 from app.services import statement_import as svc
@@ -47,6 +47,8 @@ class ImportBrief(BaseModel):
     created_at: datetime
     created_by: str | None
     applied_at: datetime | None
+    #: Herkunft (0.4.4): "file" (hochgeladen), "bank" (Abruf) oder "simulation" (Abruf über den Simulationsadapter)
+    origin: str
 
 
 class ImportDetail(ImportBrief):
@@ -123,7 +125,15 @@ def _brief(db: Session, imp: StatementImport) -> dict[str, Any]:
         "created_at": imp.created_at,
         "created_by": _user_name(db, imp.created_by),
         "applied_at": imp.applied_at,
+        "origin": _origin(db, imp),
     }
+
+
+def _origin(db: Session, imp: StatementImport) -> str:
+    run = db.scalar(select(BankSyncRun).where(BankSyncRun.statement_import_id == imp.id).limit(1))
+    if run is None:
+        return "file"
+    return "simulation" if run.simulation else "bank"
 
 
 def _detail(db: Session, imp: StatementImport, principal: Principal) -> ImportDetail:

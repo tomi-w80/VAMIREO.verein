@@ -6,6 +6,7 @@ from fastapi.openapi.utils import get_openapi
 from app.api import health
 from app.api.internal import (
     auth,
+    banking,
     billing,
     contributions,
     direct_debits,
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
         statement_imports,
         direct_debits,
         payment_matching,
+        banking,
         users,
         roles,
         organization,

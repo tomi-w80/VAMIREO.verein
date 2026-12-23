@@ -1090,3 +1090,55 @@ test("Zuordnung und Umbuchung: Vorschlagsliste, Gegenbuchung in der Kasse, löse
   await expect(row).toContainText("nicht zugeordnet");
   expect(problems).toEqual([]);
 });
+
+test("Bankzugang (Simulation): einrichten, synchronisieren mit TAN, Umsätze abrufen, Probelauf (0.4.4, V-F-04, V-F-08)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+
+  // Das Vereinskonto „Girokonto Import“ (Kontoauszug-Test) hat die Beispiel-IBAN des Simulationsadapters und
+  // wird beim Synchronisieren automatisch verknüpft; keine echte Bankverbindung
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Bankzugänge" }).click();
+  await expect(page.getByRole("heading", { name: "Bankzugänge", level: 1 })).toBeVisible();
+  await expect(page.getByText(/verbindet sich mit keiner Bank/)).toBeVisible();
+  await page.getByRole("button", { name: "Bankzugang einrichten" }).click();
+  const create = page.getByRole("dialog", { name: "Bankzugang einrichten" });
+  await create.getByLabel("Bezeichnung").fill("Übungszugang");
+  await create.getByLabel("Anmeldename bei der Bank").fill("uebung.fiktiv");
+  await axe(page, "Bankzugang einrichten");
+  await create.getByRole("button", { name: "Einrichten" }).click();
+  await expect(create).toBeHidden();
+  const card = page.getByRole("region", { name: /^Übungszugang/ });
+  await expect(card).toContainText("noch nicht synchronisiert");
+
+  // Synchronisieren: PIN, dann TAN der Simulation; PIN wird für die Freigabe erneut abgefragt
+  await card.getByRole("button", { name: "Synchronisieren" }).click();
+  const flow = page.getByRole("dialog", { name: /Synchronisieren/ });
+  await flow.getByLabel("PIN").fill("Fiktiv-1234");
+  await flow.getByRole("button", { name: "Weiter" }).click();
+  await expect(flow.getByText(/Bitte geben Sie die TAN 123456 ein/)).toBeVisible();
+  await expect(flow.getByLabel("PIN")).toHaveValue("");
+  await flow.getByLabel("PIN").fill("Fiktiv-1234");
+  await flow.getByLabel("TAN").fill("123456");
+  await axe(page, "Freigabe mit TAN");
+  await flow.getByRole("button", { name: "TAN senden" }).click();
+  await expect(flow.getByText("Abgeschlossen.")).toBeVisible();
+  await flow.getByRole("button", { name: "Schließen" }).click();
+  await expect(card).toContainText("synchronisiert");
+  await expect(card.getByRole("link", { name: "Girokonto Import" })).toBeVisible();
+  await axe(page, "Bankzugänge");
+
+  // Umsätze der letzten 30 Tage: ohne TAN, Ergebnis ist ein Kontoauszug im Probelauf
+  await card.getByRole("button", { name: "Umsätze abrufen" }).click();
+  const fetch = page.getByRole("dialog", { name: "Umsätze abrufen" });
+  await fetch.getByLabel("PIN").fill("Fiktiv-1234");
+  await fetch.getByRole("button", { name: "Weiter" }).click();
+  await expect(page.getByRole("heading", { name: /Kontoauszug: Simulation_2051/, level: 1 })).toBeVisible();
+  await expect(page.getByText(/Diese Umsätze sind erfunden/)).toBeVisible();
+  await expect(page.getByText(/von der Bank abgerufen/)).toBeVisible();
+  await axe(page, "Kontoauszug aus Simulation");
+  expect(problems).toEqual([]);
+});

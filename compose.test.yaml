@@ -5,6 +5,8 @@ services:
   backend:
     environment:
       VEREIN_ENVIRONMENT: test
+      # Simulationsadapter für den Bankabruf (V-F-08): erfundene Konten und Umsätze, keine Bankverbindung
+      VEREIN_BANKING_SIMULATION: "true"
     networks: [edge, internal, egress, testad]
   worker:
     environment:

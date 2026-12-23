@@ -3,6 +3,26 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.4.4 – 23.12.2026
+
+**Anlass:** Bankabruf als Zustandsmaschine mit Simulationsadapter (V-F-04, V-F-08, AT-05 teilweise, Festlegungen
+K-31 bis K-37). **Alle Bankvorgänge sind Simulation**: erfundene Konten mit Beispiel-IBANs aus Bankdokumentationen,
+erfundene Umsätze, erfundene Anmeldenamen und PINs; keine Verbindung zu einer Bank.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 516 bestanden (lokal) |
+| Davon neu (`tests/unit/test_banking_simulation.py` 3, `tests/api/test_banking.py` 5) | Simulation: gültiges CAMT.053 mit Salden, PIN-, TAN-, Abbruch- und App-Freigabe-Fälle, TAN nur für ältere Zeiträume; API: ohne Einstellung kein Adapter, Synchronisieren mit TAN und Wiederanlauf, automatische Verknüpfung, Abruf als Kontoauszug im Probelauf mit Herkunft „simulation“, erneuter Abruf nur Dubletten, PIN/TAN/Anmeldename weder im Zwischenstand noch im Audit noch im Klartext gespeichert, Sperre nach 3 falschen PINs, ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, Versionskonflikt, fremde Zugänge 404, Rechte; Rechteabdeckungstest |
+| Migration 0018 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (133 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 60 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, Simulation eingeschaltet) | 20 bestanden (neu: Bankzugang einrichten, Synchronisieren mit PIN und TAN, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf) |
+| CI auf GitHub ([Lauf 51440614947](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51440614947)): backend, frontend, e2e (Compose-Stack mit nginx, Simulation eingeschaltet), images (Trivy) | alle vier Jobs bestanden |
+
+**Nicht geprüft:** jeder echte Bankabruf (FinTS ist nicht enthalten; Echttests nur nach OE-04 und Freigabe). Im
+Browser nicht durchgespielt sind Sperre, App-Freigabe, Ablauf und Abbruch; das decken die API-Tests ab. Der Ablauf der
+Freigabefrist wird beim nächsten Aufruf festgestellt (nicht durch einen Hintergrundlauf).
+
 ## Version 0.4.3 – 23.12.2026
 
 **Anlass:** Zuordnungsvorschläge und Umbuchungen zwischen Vereinskonten (V-F-07, F-7, Festlegungen K-23 bis K-30).
@@ -23,6 +43,9 @@ Testdaten ausschließlich erfunden (Beispiel-IBAN aus Bankdokumentationen, erfun
 zeigen sich erst beim Verein). Im Browser nicht durchgespielt ist das Übernehmen eines Vorschlags (im Testablauf gibt
 es keine passende festgeschriebene Rechnung); das decken die Backend-Tests ab. Gleichzeitiges Übernehmen ist über
 Sperren und die Prüfung des unveränderten Vorschlags abgesichert, aber nicht eigens getestet.
+
+**Rückmeldung des Vereins zu 0.4.3** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.3` am
+23.12.2026 ohne Fehler durchgelaufen. Zu Vorschlägen mit echten Kontoauszügen liegt noch keine Rückmeldung vor.
 
 ## Version 0.4.2 – 23.12.2026
 

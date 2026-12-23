@@ -127,6 +127,12 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Kassenbuchungen (ab 0.4.3)",
     ),
     _p(
+        "finance.banking.use",
+        _FINANCE,
+        "Eigene Bankzugänge einrichten, synchronisieren und Umsätze abrufen; nur die eigenen Zugänge, der Abruf "
+        "braucht zusätzlich das Recht für Kontoauszüge (ab 0.4.4)",
+    ),
+    _p(
         "receivables.read",
         _FINANCE,
         "Offene Posten mit Zahlungsstatus, Zahlungszuordnungen und Ausgleichen ansehen (ab 0.4.0)",

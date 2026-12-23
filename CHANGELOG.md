@@ -3,6 +3,42 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.4.4] – 2026-12-23
+
+**Bankabruf als Simulation** (Phase 0.4.4, V-F-04, V-F-08, `docs/KONZEPT_PHASE_0.4.md` §8, ADR 0001). Bankzugänge
+je Person, Synchronisieren und Umsatzabruf mit PIN und TAN-Freigabe; das Ergebnis ist ein Kontoauszug im Probelauf.
+**Enthalten ist nur ein Simulationsadapter**, der sich mit keiner Bank verbindet und überall als „Simulation“
+gekennzeichnet ist; er erscheint nur, wenn die Administration ihn einschaltet. Ein echter Bankabruf (FinTS) folgt nach
+OE-04 und Ihrer Freigabe. **Nicht produktionsbereit.**
+
+### Neu
+- **Finanzen → Bankzugänge:** eigene Bankzugänge einrichten (Anmeldename verschlüsselt, nur gekürzt angezeigt),
+  synchronisieren (Konten und TAN-Verfahren), Konten mit Vereinskonten gleicher IBAN automatisch verknüpfen,
+  TAN-Verfahren wählen, Umsätze für einen Zeitraum abrufen. Jeder Abruf erzeugt einen Kontoauszug im Probelauf mit
+  Dublettenprüfung und Saldenvergleich; übernommen wird erst nach Ihrer Prüfung.
+- **Freigabe:** TAN-Eingabe oder Freigabe in der App, höchstens 5 Minuten; je Zugang ein offener Vorgang; Abbrechen;
+  nach Fehler oder Ablauf neu starten, nie automatisch wiederholt. Nach 3 falschen PINs gesperrt, Zurücksetzen mit
+  Begründung.
+- **PIN und TAN** werden nie gespeichert oder protokolliert; die PIN wird deshalb für die Freigabe erneut abgefragt.
+- **Simulationsadapter** (`VEREIN_BANKING_SIMULATION=true`, Vorgabe aus): zwei erfundene Konten mit Beispiel-IBANs,
+  reproduzierbar erfundene Umsätze, TAN `123456`, Testfälle für falsche PIN und Verbindungsabbruch. In der CI
+  eingeschaltet.
+- Kontoauszüge zeigen ihre Herkunft (Datei, Bankabruf, Simulation); simulierte Auszüge tragen einen Warnhinweis.
+- Neues Recht `finance.banking.use` (Standardrolle „Finanzen“ bei Neuinstallation); der Abruf braucht zusätzlich
+  `finance.statements.import`.
+- Festlegungen K-31 bis K-37 zur Bestätigung (OE-24).
+
+### Geändert
+- Festlegungen K-1 bis K-30 der Phase 0.4 vom Verein bestätigt (OE-23); Überzahlungen bleiben als nicht
+  zugeordneter Rest am Umsatz (K-6).
+
+### Hinweise zum Update
+- Die bestehende Rolle „Finanzen“ erhält `finance.banking.use` nicht automatisch; unter sys → Rollen ergänzen.
+- Die Simulation bleibt ausgeschaltet. Nur auf einer Test- oder Schulungsinstallation `VEREIN_BANKING_SIMULATION=true`
+  in `.env` setzen, nie im Echtbetrieb.
+- Migration 0018 legt die Tabellen `bank_connections`, `bank_connection_accounts` und `bank_sync_runs` an; bestehende
+  Daten werden nicht verändert.
+
 ## [0.4.3] – 2026-12-23
 
 **Zuordnungsvorschläge und Umbuchungen** (Phase 0.4.3, V-F-07, `docs/KONZEPT_PHASE_0.4.md` §7, Entscheidung F-7).

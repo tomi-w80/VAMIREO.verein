@@ -125,7 +125,11 @@ export function StatementImportList({ accountId }: { accountId: string }) {
                   </td>
                   <td>
                     <Link to={`/finanzen/importe/${i.id}`}>{i.file_name}</Link>
-                    <div className="small muted">{i.format_label}</div>
+                    <div className="small muted">
+                      {i.format_label}
+                      {i.origin === "simulation" && " · Simulation"}
+                      {i.origin === "bank" && " · Bankabruf"}
+                    </div>
                   </td>
                   <td>{i.period ? `${formatDate(i.period[0])} – ${formatDate(i.period[1])}` : "–"}</td>
                   <td>{IMPORT_STATUS_LABELS[i.status] ?? i.status}</td>
@@ -225,9 +229,13 @@ export function StatementImportPage() {
       </p>
       <div className="page-head">
         <div>
-          <h1>Kontoauszug: {imp.file_name}</h1>
+          <h1>
+            Kontoauszug: {imp.file_name}
+            {imp.origin === "simulation" && <span className="badge warn"> Simulation</span>}
+          </h1>
           <p className="muted">
-            {imp.format_label} · {IMPORT_STATUS_LABELS[imp.status] ?? imp.status} · hochgeladen{" "}
+            {imp.format_label} · {IMPORT_STATUS_LABELS[imp.status] ?? imp.status} ·{" "}
+            {imp.origin === "file" ? "hochgeladen" : "von der Bank abgerufen"}{" "}
             {formatDateTime(imp.created_at)}
             {imp.created_by && <> von {imp.created_by}</>}
             {imp.period && (
@@ -274,6 +282,12 @@ export function StatementImportPage() {
       )}
       {imp.status === "discarded" && (
         <Alert kind="info">Der Probelauf wurde verworfen; gebucht wurde nichts.</Alert>
+      )}
+      {imp.origin === "simulation" && (
+        <Alert kind="warn">
+          Simulation: Diese Umsätze sind erfunden und stammen nicht von einer Bank. Nur auf Test- oder
+          Schulungskonten übernehmen.
+        </Alert>
       )}
       {imp.errors.map((e) => (
         <Alert key={e} kind="error">
