@@ -18,7 +18,7 @@ SWIFT MT940, CSV im Aufbau gängiger Bankexporte) mit Beispiel-IBAN aus Bankdoku
 | ruff, ruff format, mypy (120 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 54 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 17 bestanden (neu: Kontoauszug-Import mit CSV) |
-| CI auf GitHub | steht aus (wird nachgetragen) |
+| CI auf GitHub ([Lauf 51312966636](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51312966636)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Nicht geprüft:** Dateien **echter Banken** (Harzer Volksbank, Harzsparkasse) – die Testdateien sind nach den
 veröffentlichten Formaten erfunden; Abweichungen einzelner Banken (z. B. zusätzliche CSV-Spalten, eigene
