@@ -18,7 +18,7 @@ Bankdokumentationen, Gläubiger-ID `DE98ZZZ09999999999` (Testnummer der Bundesba
 | ruff, ruff format, mypy (125 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 56 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 18 bestanden (neu: Mandat erfassen, Einstellungen, Lastschriften-Seite) |
-| CI auf GitHub | wird nachgetragen; Browser-Tests melden sich bei gedrosselter Anmeldung (nginx, 429) nach kurzer Wartezeit erneut an |
+| CI auf GitHub ([Lauf 51365750610](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51365750610)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden; zuvor zwei Läufe mit Fehlern im Job e2e, beide behoben: Barrierefreiheit (scrollbare Tabelle im Dialog nicht per Tastatur erreichbar) und gedrosselte Anmeldung durch nginx (Tests melden sich jetzt nach kurzer Wartezeit erneut an; Wiederholung lokal mit zweimal 429 geprüft) |
 
 **Nicht geprüft:** Annahme einer erzeugten Datei durch eine **echte Bank** bzw. Banksoftware (geprüft ist nur das
 offizielle Schema pain.008.001.08; einzelne Banken prüfen zusätzliche Regeln) – das braucht einen Test beim Verein mit
