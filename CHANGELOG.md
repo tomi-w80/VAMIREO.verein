@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen K-31 bis K-37 zum Bankabruf vom Verein bestätigt (OE-24). An der Anwendung ändert sich nichts.
+
 ## [0.4.4] – 2026-12-23
 
 **Bankabruf als Simulation** (Phase 0.4.4, V-F-04, V-F-08, `docs/KONZEPT_PHASE_0.4.md` §8, ADR 0001). Bankzugänge

@@ -196,7 +196,7 @@ dieser Rechte (Regel 5).
 - **Audit:** `banking.connection_created/updated/deleted/unlocked`, `banking.account_linked`, `banking.run_started`,
   `banking.run_finished` – nie mit PIN, TAN oder Anmeldenamen.
 
-### 8.1 Festlegungen der Entwicklung für 0.4.4 (bitte bestätigen)
+### 8.1 Festlegungen der Entwicklung für 0.4.4 (bestätigt am 24.12.2026)
 
 | Nr. | Festlegung | Begründung |
 |---|---|---|
