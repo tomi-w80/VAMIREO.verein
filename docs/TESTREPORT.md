@@ -24,8 +24,8 @@ Browser nicht durchgespielt sind Sperre, App-Freigabe, Ablauf und Abbruch; das d
 Freigabefrist wird beim nächsten Aufruf festgestellt (nicht durch einen Hintergrundlauf).
 
 **Rückmeldung des Vereins zu 0.4.4** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.4` am
-24.12.2026 ohne Fehler durchgelaufen. Die Simulation ist auf der Installation des Vereins nicht eingeschaltet; ein
-Bankabruf hat dort nicht stattgefunden.
+24.12.2026 ohne Fehler durchgelaufen. Zur Seite Bankzugänge und zur Simulation liegt keine Rückmeldung vor; ein
+echter Bankabruf ist nicht möglich (FinTS nicht enthalten).
 
 ## Version 0.4.3 – 23.12.2026
 
