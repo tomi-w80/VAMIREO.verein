@@ -1,15 +1,15 @@
 # Entscheidungsvorlage Phase 0.5 – Buchungen, Belege, Förderprojekte, Auswertungen
 
-Stand 24.12.2026. Zu jeder Frage steht ein Vorschlag. Es genügt, die Nummer und „Vorschlag“ oder Ihre Abweichung zu
+Stand 24.12.2026 (P-1 bis P-4 beantwortet). Zu jeder Frage steht ein Vorschlag. Es genügt, die Nummer und „Vorschlag“ oder Ihre Abweichung zu
 nennen. Wie die Antworten umgesetzt werden, beschreibt `KONZEPT_PHASE_0.5.md`. Die Fragen ersetzen OE-10
 (Klassifikation) und betreffen OE-15 (Aufbewahrung) teilweise.
 
 | Nr. | Frage | Vorschlag | Gebraucht für | Status |
 |---|---|---|---|---|
-| P-1 | **Startbestand der Klassifikation:** Mit welchen Kategorien, Kosten-/Erlösarten und Verwendungen beginnt eine Installation? | Die Vorschlagsliste im Anhang wird bei der Einrichtung auf Wunsch eingespielt und ist danach frei änderbar; ohne Einspielen beginnt die Liste leer | 0.5.0 | offen |
-| P-2 | **Verwendung Pflicht?** Muss jede Teilposition eine Verwendung haben? | Ja; je Kosten-/Erlösart gibt es die bewusst wählbare Verwendung „Allgemein“. „Noch nicht zugeordnet“ ist kein Wert, sondern der offene Rest der Buchung | 0.5.0 | offen |
-| P-3 | **Projekte:** Nur Förderprojekte oder auch allgemeine Projekte (z. B. Sommerfest, Jugendfreizeit)? | Eine gemeinsame Projektliste; ein Projekt kann zusätzlich als Förderprojekt mit Fördergeber, Bescheid und Budget gekennzeichnet werden | 0.5.0 / 0.5.4 | offen |
-| P-4 | **Vorbelegung aus Rechnungen:** Sollen Zahlungen, die einer Beitrags- oder Erlösrechnung zugeordnet sind, automatisch klassifiziert werden? | Ja: Jeder Pooleintrag und jeder Erlös erhält eine Vorgabe (Kategorie, Art, Verwendung); die Teilpositionen entstehen daraus automatisch, festgeschrieben wird erst durch eine Person | 0.5.1 | offen |
+| P-1 | **Startbestand der Klassifikation:** Mit welchen Kategorien, Kosten-/Erlösarten und Verwendungen beginnt eine Installation? | Die Vorschlagsliste im Anhang wird bei der Einrichtung auf Wunsch eingespielt und ist danach frei änderbar; ohne Einspielen beginnt die Liste leer | 0.5.0 | **entschieden** (24.12.2026, Verein): wie vorgeschlagen, Vorschlagsliste bei der Einrichtung einspielbar, danach frei änderbar |
+| P-2 | **Verwendung Pflicht?** Muss jede Teilposition eine Verwendung haben? | Ja; je Kosten-/Erlösart gibt es die bewusst wählbare Verwendung „Allgemein“. „Noch nicht zugeordnet“ ist kein Wert, sondern der offene Rest der Buchung | 0.5.0 | **entschieden** (24.12.2026, Verein): wie vorgeschlagen, Verwendung Pflicht mit „Allgemein“ je Kosten-/Erlösart |
+| P-3 | **Projekte:** Nur Förderprojekte oder auch allgemeine Projekte (z. B. Sommerfest, Jugendfreizeit)? | Eine gemeinsame Projektliste; ein Projekt kann zusätzlich als Förderprojekt mit Fördergeber, Bescheid und Budget gekennzeichnet werden | 0.5.0 / 0.5.4 | **entschieden** (24.12.2026, Verein): wie vorgeschlagen, eine Projektliste, Förderung optional |
+| P-4 | **Vorbelegung aus Rechnungen:** Sollen Zahlungen, die einer Beitrags- oder Erlösrechnung zugeordnet sind, automatisch klassifiziert werden? | Ja: Jeder Pooleintrag und jeder Erlös erhält eine Vorgabe (Kategorie, Art, Verwendung); die Teilpositionen entstehen daraus automatisch, festgeschrieben wird erst durch eine Person | 0.5.1 | **entschieden** (24.12.2026, Verein): wie vorgeschlagen, Vorgabe-Klassifikation je Pooleintrag und Erlös, Festschreiben durch eine Person |
 | P-5 | **Belegnummern:** Wie werden Buchungen nummeriert? | Fortlaufend je Vereinskonto und Geschäftsjahr, vergeben beim Festschreiben, z. B. `2027-GIRO-0001`, `2027-KASSE-0001` (Kürzel je Konto einstellbar); keine Lücken durch Entwürfe | 0.5.1 | offen |
 | P-6 | **Festschreiben:** Wer schreibt fest, mit Vier-Augen-Prinzip? | Eigenes Recht „Buchungen festschreiben“; Vier-Augen-Prinzip einschaltbar, zunächst aus (wie bei Rechnungen und Lastschriften) | 0.5.1 | offen |
 | P-7 | **Periodenabschluss:** Monatlich oder jährlich? | Abschluss für frei wählbare Zeiträume (typisch Monat), Jahresabschluss Pflicht vor dem Export für die Kassenprüfung; Wiederöffnen nur mit eigenem Recht und Begründung | 0.5.1 | offen |
