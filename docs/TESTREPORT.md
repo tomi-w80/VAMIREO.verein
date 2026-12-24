@@ -23,6 +23,10 @@ erfundene Umsätze, erfundene Anmeldenamen und PINs; keine Verbindung zu einer B
 Browser nicht durchgespielt sind Sperre, App-Freigabe, Ablauf und Abbruch; das decken die API-Tests ab. Der Ablauf der
 Freigabefrist wird beim nächsten Aufruf festgestellt (nicht durch einen Hintergrundlauf).
 
+**Rückmeldung des Vereins zu 0.4.4** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.4` am
+24.12.2026 ohne Fehler durchgelaufen. Die Simulation ist auf der Installation des Vereins nicht eingeschaltet; ein
+Bankabruf hat dort nicht stattgefunden.
+
 ## Version 0.4.3 – 23.12.2026
 
 **Anlass:** Zuordnungsvorschläge und Umbuchungen zwischen Vereinskonten (V-F-07, F-7, Festlegungen K-23 bis K-30).
