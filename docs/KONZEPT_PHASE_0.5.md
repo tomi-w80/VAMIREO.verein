@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 24.12.2026, Entwurf (noch nichts umgesetzt) |
+| Stand | 25.12.2026, Entwurf (noch nichts umgesetzt); alle Fragen P-1 bis P-15 entschieden |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
@@ -68,7 +68,10 @@ Buchung mit Grund an, die alte bleibt in der Historie (V-K-04).
 Konto bestätigt. Danach gesperrt; Wiederöffnen nur mit eigenem Recht und Begründung, mit Audit-Eintrag.
 
 **Belege (0.5.2):** Upload an der Buchung, an einer Teilposition oder zunächst ohne Zuordnung (Belegeingang). Prüfung
-wie beim Kontoauszug-Import: Virenscanner, MIME-Typ nach Inhalt, Positivliste, Größenlimit (P-9). Vorschau getrennt vom
+wie beim Kontoauszug-Import: Virenscanner, MIME-Typ nach Inhalt, Positivliste, Größenlimit (P-9: PDF, XML, JPEG,
+PNG, WebP, DOCX, XLSX bis 20 MB). Office-Dateien nur ohne Makros: DOCM, XLSM und die alten Formate DOC/XLS werden
+abgelehnt, ebenso DOCX/XLSX mit eingebettetem Makroprojekt (`vbaProject.bin`); die Vorschau zeigt Office-Dateien nicht
+an, sie werden nur heruntergeladen. Vorschau getrennt vom
 Original. Belegstatus je Buchung: vorhanden, fehlt, nicht nötig (z. B. Bankgebühren laut Kontoauszug).
 
 **Auswertungen (0.5.3):** Grundlage sind ausschließlich die **Teilpositionen** aktiver Buchungen (kein Doppelzählen,
