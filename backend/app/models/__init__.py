@@ -2,10 +2,13 @@ from app.models.accounting import (
     Booking,
     BookingSplit,
     ClassCategory,
+    ClassDefault,
     ClassNameHistory,
     ClassPurpose,
     ClassType,
+    PeriodLock,
     Project,
+    ReceiptCounter,
 )
 from app.models.audit import AuditEntry
 from app.models.banking import BankConnection, BankConnectionAccount, BankSyncRun
@@ -69,10 +72,13 @@ __all__ = [
     "Booking",
     "BookingSplit",
     "ClassCategory",
+    "ClassDefault",
     "ClassNameHistory",
     "ClassPurpose",
     "ClassType",
+    "PeriodLock",
     "Project",
+    "ReceiptCounter",
     "AuditEntry",
     "BankConnection",
     "BankConnectionAccount",

@@ -6,13 +6,17 @@
 - ``Project``: gemeinsame Projektliste; ein Projekt kann als Förderprojekt gekennzeichnet sein (P-3).
 - ``Booking`` / ``BookingSplit``: fachliche Zuordnung eines Umsatzes bzw. einer Kassenbuchung in beliebig viele
   Teilpositionen (V-K-03). Der Umsatz selbst bleibt unverändert; Auswertungen zählen nur die Teilpositionen.
+- Ab 0.5.1: Festschreiben mit Belegnummer (``ReceiptCounter``, P-5), Korrektur als neue Buchung mit Verweis auf die
+  ersetzte (V-K-04), Vorgabe-Klassifikation für Rechnungen (``ClassDefault``, P-4) und Periodenabschluss
+  (``PeriodLock``, P-7). Festgeschriebene Buchungen und ihre Teilpositionen sind per Datenbank-Trigger unveränderlich.
 """
 
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Index, Integer, Numeric, String, text
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -23,6 +27,10 @@ DIRECTIONS = ("income", "expense", "both")
 SPHERES = ("ideell", "vermoegen", "zweck", "wirtschaft")
 BOOKING_STATUSES = ("open", "partial", "complete")
 CLASS_OBJECTS = ("category", "type", "purpose", "project")
+#: Herkunft einer Teilposition: von Hand oder Vorbelegung aus einer zugeordneten Rechnung (P-4)
+SPLIT_ORIGINS = ("manual", "invoice")
+#: Vorgabe-Klassifikation für Rechnungen: Pooleintrag (Beitrag), zzgl. Betrag eines Pooleintrags, Erlös
+DEFAULT_OBJECTS = ("pool", "pool_extra", "revenue")
 
 _VALIDITY = "valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to"
 
@@ -156,7 +164,13 @@ class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
         CheckConstraint(check_in("status", BOOKING_STATUSES), name="status"),
-        Index("uq_bookings_transaction", "transaction_id", unique=True),
+        CheckConstraint(
+            "finalized_at IS NULL OR (receipt_number IS NOT NULL AND status = 'complete')", name="finalized_complete"
+        ),
+        CheckConstraint("superseded_at IS NULL OR finalized_at IS NOT NULL", name="superseded_only_finalized"),
+        #: je Umsatz höchstens eine aktive Buchung; ersetzte Buchungen bleiben als Historie (V-K-04)
+        Index("uq_bookings_transaction", "transaction_id", unique=True, postgresql_where=text("superseded_at IS NULL")),
+        Index("uq_bookings_receipt_number", "receipt_number", unique=True),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -165,6 +179,15 @@ class Booking(Base):
     )
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="open")
     booking_text: Mapped[str | None] = mapped_column(String(200))
+    finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finalized_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    #: Belegnummer, vergeben beim Festschreiben: Geschäftsjahr-Kontokürzel-laufende Nummer (P-5)
+    receipt_number: Mapped[str | None] = mapped_column(String(40))
+    #: Buchung, die diese Buchung korrigiert (ersetzt)
+    replaces_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("bookings.id", ondelete="RESTRICT"))
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    superseded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    correction_reason: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = updated_at()
@@ -181,6 +204,7 @@ class BookingSplit(Base):
     __table_args__ = (
         CheckConstraint("amount <> 0", name="amount_not_zero"),
         CheckConstraint(f"sphere IS NULL OR {check_in('sphere', SPHERES)}", name="sphere"),
+        CheckConstraint(check_in("origin", SPLIT_ORIGINS), name="origin"),
         Index("uq_booking_splits_position", "booking_id", "position", unique=True),
         Index("ix_booking_splits_purpose", "purpose_id"),
         Index("ix_booking_splits_project", "project_id"),
@@ -198,3 +222,67 @@ class BookingSplit(Base):
     project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id", ondelete="RESTRICT"))
     sphere: Mapped[str | None] = mapped_column(String(12))
     comment: Mapped[str | None] = mapped_column(String(300))
+    origin: Mapped[str] = mapped_column(String(10), nullable=False, default="manual", server_default="manual")
+    #: Rechnung, aus deren Zuordnung die Teilposition vorbelegt wurde
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("invoices.id", ondelete="RESTRICT"))
+
+
+class ClassDefault(Base):
+    """Vorgabe-Klassifikation für Zahlungen auf Rechnungen (P-4): je Pooleintrag, zzgl. Betrag und Erlös."""
+
+    __tablename__ = "class_defaults"
+    __table_args__ = (
+        CheckConstraint(check_in("object_type", DEFAULT_OBJECTS), name="object_type"),
+        Index("uq_class_defaults_object", "object_type", "object_id", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    object_type: Mapped[str] = mapped_column(String(12), nullable=False)
+    object_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("class_categories.id", ondelete="RESTRICT"), nullable=False
+    )
+    type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("class_types.id", ondelete="RESTRICT"), nullable=False)
+    purpose_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("class_purposes.id", ondelete="RESTRICT"), nullable=False)
+    updated_at: Mapped[datetime] = updated_at()
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class ReceiptCounter(Base):
+    """Fortlaufende Belegnummer je Vereinskonto und Geschäftsjahr (P-5); Vergabe erst beim Festschreiben."""
+
+    __tablename__ = "receipt_counters"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("finance_accounts.id", ondelete="RESTRICT"), primary_key=True
+    )
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    last_number: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class PeriodLock(Base):
+    """Abgeschlossener Zeitraum (P-7). Solange nicht wiedergeöffnet, sind Umsätze und Buchungen darin gesperrt."""
+
+    __tablename__ = "period_locks"
+    __table_args__ = (
+        CheckConstraint("date_from <= date_to", name="period"),
+        CheckConstraint("reopened_at IS NULL OR reopen_reason IS NOT NULL", name="reopen_reason_required"),
+        Index("ix_period_locks_range", "date_from", "date_to"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    date_from: Mapped[date] = mapped_column(Date, nullable=False)
+    date_to: Mapped[date] = mapped_column(Date, nullable=False)
+    #: Zeitraum entspricht genau einem Geschäftsjahr (Jahresabschluss)
+    is_fiscal_year: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    #: Stand je Konto zum Ende des Zeitraums, beim Abschluss bestätigt
+    balances: Mapped[list] = mapped_column(JSONB, nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500))
+    closed_at: Mapped[datetime] = created_at()
+    closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reopened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reopened_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reopen_reason: Mapped[str | None] = mapped_column(String(500))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}

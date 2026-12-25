@@ -67,7 +67,7 @@ export const WORK_NAV: NavEntry[] = [
   },
   {
     // 0.4.0 bis 0.4.4: Konten, Kassenbuch, offene Posten, Kontoauszüge, SEPA, Zuordnung, Bankabruf (Simulation);
-    // 0.5.0: Buchungen mit Teilpositionen und Klassifikation
+    // 0.5.0: Buchungen mit Teilpositionen und Klassifikation; 0.5.1: Periodenabschluss
     id: "finanzen",
     label: "Finanzen",
     icon: "wallet",
@@ -90,12 +90,17 @@ export const WORK_NAV: NavEntry[] = [
       {
         to: "/finanzen/buchungen",
         label: "Buchungen",
-        perm: "accounting.read|accounting.write|accounting.master_data",
+        perm: "accounting.read|accounting.write|accounting.master_data|accounting.finalize",
       },
       {
         to: "/finanzen/klassifikation",
         label: "Klassifikation",
         perm: "accounting.read|accounting.write|accounting.master_data",
+      },
+      {
+        to: "/finanzen/abschluss",
+        label: "Periodenabschluss",
+        perm: "accounting.read|accounting.finalize|accounting.close|accounting.reopen|accounting.settings",
       },
     ],
   },

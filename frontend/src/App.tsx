@@ -21,6 +21,7 @@ import { DirectDebitBatchPage, DirectDebitsPage } from "./pages/finance/DirectDe
 import { BankingPage } from "./pages/finance/BankingPage";
 import { BookingsPage } from "./pages/accounting/BookingsPage";
 import { ClassificationPage } from "./pages/accounting/ClassificationPage";
+import { PeriodsPage } from "./pages/accounting/PeriodsPage";
 import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
@@ -219,7 +220,7 @@ export function App() {
         <Route
           path="finanzen/buchungen"
           element={
-            <Guard perm="accounting.read|accounting.write|accounting.master_data">
+            <Guard perm="accounting.read|accounting.write|accounting.master_data|accounting.finalize">
               <BookingsPage />
             </Guard>
           }
@@ -229,6 +230,14 @@ export function App() {
           element={
             <Guard perm="accounting.read|accounting.write|accounting.master_data">
               <ClassificationPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/abschluss"
+          element={
+            <Guard perm="accounting.read|accounting.finalize|accounting.close|accounting.reopen|accounting.settings">
+              <PeriodsPage />
             </Guard>
           }
         />

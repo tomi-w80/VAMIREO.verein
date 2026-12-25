@@ -269,6 +269,17 @@ Bankverbindungen (Abgleich über `iban_hmac`) und Mandaten berechnet; übernomme
 | `bookings` | Buchung je Umsatz bzw. Kassenbuchung: Status (`open`, `partial`, `complete`), eigener Buchungstext, Version | höchstens eine je Umsatz (`uq_bookings_transaction`); neutrale Umsätze (Umbuchung, Storno) erhalten keine Teilpositionen |
 | `booking_splits` | Teilposition: Position, Betrag mit dem Vorzeichen des Umsatzes, Kategorie, Art, Verwendung, Projekt, steuerlicher Bereich, Kommentar | Betrag ≠ 0; Summe höchstens der Umsatz (Prüfung im Dienst); Kombination Kategorie → Art → Verwendung, Richtung, Gültigkeit und Aktivstatus serverseitig geprüft |
 
+## 3k. Festschreiben, Korrektur und Periodenabschluss (umgesetzt in 0.5.1, Migration 0020)
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `bookings` (erweitert) | festgeschrieben am/von, Belegnummer, ersetzt Buchung (`replaces_id`), ersetzt am/von, Korrekturgrund | höchstens eine **aktive** (nicht ersetzte) Buchung je Umsatz; festgeschrieben nur vollständig zugeordnet und mit Belegnummer; Belegnummer eindeutig; Trigger `bookings_protect`: festgeschriebene Buchung nur einmal als ersetzt markierbar, sonst unveränderlich und nicht löschbar |
+| `booking_splits` (erweitert) | Herkunft (`manual`, `invoice`), Rechnung | Trigger `booking_splits_protect`: Teilpositionen festgeschriebener Buchungen unveränderlich |
+| `finance_accounts` (erweitert) | Kürzel für die Belegnummer (A–Z, 0–9, bis 12 Zeichen) | eindeutig; Migration belegt es aus der Kontoart; nach dem ersten Beleg unveränderlich (Dienst) |
+| `class_defaults` | Vorgabe-Klassifikation je Pooleintrag (`pool`), zzgl. Betrag (`pool_extra`) und Erlös (`revenue`) | eindeutig je Objekt; Kombination und Richtung (Einnahme) geprüft |
+| `receipt_counters` | letzte Belegnummer je Konto und Geschäftsjahr | Vergabe unter Zeilensperre, lückenlos |
+| `period_locks` | abgeschlossener Zeitraum: von, bis, Jahresabschluss ja/nein, Salden je Konto (JSON), Bemerkung, abgeschlossen am/von, wiedergeöffnet am/von mit Grund, Version | keine Überschneidung aktiver Abschlüsse (Dienst); Wiederöffnen nur mit Grund (Check) |
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

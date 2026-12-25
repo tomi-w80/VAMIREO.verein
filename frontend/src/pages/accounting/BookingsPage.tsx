@@ -12,6 +12,8 @@ import {
   type BookingRow,
   type BookingStatus,
   type Classification,
+  type FinalizeResult,
+  type Split,
   type SplitDraft,
 } from "../../api/accounting";
 import { api } from "../../api/client";
@@ -20,19 +22,31 @@ import type { FinanceAccount } from "../../api/finance";
 import { useAction } from "../../api/hooks";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
-import { Alert, Dialog, ErrorAlert, Field, Loading, SelectField, fieldError } from "../../components/ui";
+import {
+  Alert,
+  Dialog,
+  ErrorAlert,
+  Field,
+  Loading,
+  SelectField,
+  TextArea,
+  fieldError,
+} from "../../components/ui";
 
 const STATUS_FILTERS: { value: "" | BookingStatus; label: string }[] = [
   { value: "", label: "alle" },
   { value: "open", label: "offen" },
   { value: "partial", label: "teilweise zugeordnet" },
   { value: "complete", label: "vollständig zugeordnet" },
+  { value: "finalized", label: "festgeschrieben" },
   { value: "neutral", label: "neutral (Umbuchung, Storno)" },
 ];
 
 /**
  * Finanzen → Buchungen (0.5.0, V-K-01, V-K-03): Umsätze und Kassenbuchungen in Teilpositionen aufteilen und
  * klassifizieren. Der Umsatz selbst bleibt unverändert; Auswertungen zählen nur die Teilpositions-Beträge.
+ * Ab 0.5.1: Vorbelegung aus Rechnungen nachholen, vollständig zugeordnete Buchungen festschreiben (Belegnummer),
+ * festgeschriebene Buchungen mit Grund korrigieren (V-K-04).
  */
 export function BookingsPage() {
   const { can } = useAuth();
@@ -60,6 +74,36 @@ export function BookingsPage() {
     enabled: can("finance.read"),
   });
   const counts = list.data?.counts ?? {};
+  const canFinalize = can("accounting.finalize");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [result, setResult] = useState<FinalizeResult | null>(null);
+  const [prefilled, setPrefilled] = useState<number | null>(null);
+  const finalizable = (list.data?.items ?? []).filter((r) => r.status === "complete");
+  const chosen = finalizable.filter((r) => selected.has(r.transaction_id));
+  const finalize = useAction(
+    (ids: string[]) => api.post<FinalizeResult>("/accounting/bookings/finalize", { transaction_ids: ids }),
+    [["bookings"], ["booking"]],
+  );
+  const prefill = useAction(
+    () => api.post<{ changed: number }>("/accounting/bookings/prefill", {}),
+    [["bookings"], ["booking"]],
+  );
+  function toggle(id: string) {
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }
+  async function finalizeChosen() {
+    const r = await finalize.mutateAsync(chosen.map((c) => c.transaction_id)).catch(() => null);
+    if (r) {
+      setResult(r);
+      setSelected(new Set());
+    }
+  }
+  const byId = new Map((list.data?.items ?? []).map((r) => [r.transaction_id, r]));
 
   return (
     <>
@@ -69,10 +113,53 @@ export function BookingsPage() {
           <p className="muted">
             Ordnen Sie jeden Umsatz und jede Kassenbuchung einer oder mehreren Teilpositionen zu. Erst wenn
             die Teilbeträge den Umsatz auf den Cent genau ergeben, ist die Buchung vollständig zugeordnet.
-            Umbuchungen zwischen Vereinskonten und stornierte Buchungen sind neutral.
+            Umbuchungen zwischen Vereinskonten und stornierte Buchungen sind neutral. Vollständig zugeordnete
+            Buchungen werden festgeschrieben und erhalten eine Belegnummer.
           </p>
         </div>
+        {can("accounting.write") && (
+          <button
+            className="btn"
+            type="button"
+            disabled={prefill.isPending}
+            onClick={async () => {
+              const r = await prefill.mutateAsync(undefined).catch(() => null);
+              if (r) setPrefilled(r.changed);
+            }}
+          >
+            Vorbelegung aus Rechnungen nachholen
+          </button>
+        )}
       </div>
+      <ErrorAlert error={prefill.error ?? finalize.error} />
+      {prefilled !== null && (
+        <Alert kind="info">
+          {prefilled === 0
+            ? "Keine Buchung geändert."
+            : `${prefilled} Buchung${prefilled === 1 ? "" : "en"} aus Rechnungen vorbelegt.`}
+        </Alert>
+      )}
+      {result && (
+        <Alert kind={result.skipped.length ? "warn" : "info"}>
+          {result.finalized.length} Buchung{result.finalized.length === 1 ? "" : "en"} festgeschrieben
+          {result.finalized.length > 0 &&
+            ` (Belege ${result.finalized[0]?.receipt_number}${
+              result.finalized.length > 1
+                ? ` bis ${result.finalized[result.finalized.length - 1]?.receipt_number}`
+                : ""
+            })`}
+          .
+          {result.skipped.length > 0 && (
+            <ul>
+              {result.skipped.map((x) => (
+                <li key={x.transaction_id}>
+                  {byId.get(x.transaction_id)?.counterparty_name ?? "Umsatz"}: {x.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Alert>
+      )}
       <section className="card" aria-label="Filter">
         <div className="row">
           <SelectField
@@ -116,7 +203,19 @@ export function BookingsPage() {
         </div>
       </section>
       <section className="card" aria-labelledby="bookings-head">
-        <h2 id="bookings-head">Umsätze{list.data ? ` (${list.data.total})` : ""}</h2>
+        <div className="row">
+          <h2 id="bookings-head">Umsätze{list.data ? ` (${list.data.total})` : ""}</h2>
+          {canFinalize && finalizable.length > 0 && (
+            <button
+              className="btn primary"
+              type="button"
+              disabled={chosen.length === 0 || finalize.isPending}
+              onClick={finalizeChosen}
+            >
+              Ausgewählte festschreiben ({chosen.length})
+            </button>
+          )}
+        </div>
         <ErrorAlert error={list.error} />
         {list.isLoading ? (
           <Loading />
@@ -125,22 +224,54 @@ export function BookingsPage() {
             <table>
               <thead>
                 <tr>
+                  {canFinalize && (
+                    <th>
+                      {finalizable.length > 0 && (
+                        <input
+                          type="checkbox"
+                          aria-label="Alle vollständig zugeordneten Buchungen dieser Seite auswählen"
+                          checked={chosen.length === finalizable.length}
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? new Set(finalizable.map((r) => r.transaction_id))
+                                : new Set(),
+                            )
+                          }
+                        />
+                      )}
+                    </th>
+                  )}
                   <th>Datum</th>
                   <th>Konto</th>
                   <th>Gegenpartei und Text</th>
                   <th className="num">Betrag</th>
                   <th className="num">Rest</th>
                   <th>Status</th>
+                  <th>Beleg</th>
                   <th>Aktionen</th>
                 </tr>
               </thead>
               <tbody>
                 {(list.data?.items ?? []).map((r) => (
-                  <Row key={r.transaction_id} r={r} onOpen={() => setOpen(r.transaction_id)} />
+                  <Row
+                    key={r.transaction_id}
+                    r={r}
+                    onOpen={() => setOpen(r.transaction_id)}
+                    select={
+                      canFinalize
+                        ? {
+                            show: r.status === "complete",
+                            checked: selected.has(r.transaction_id),
+                            toggle: () => toggle(r.transaction_id),
+                          }
+                        : undefined
+                    }
+                  />
                 ))}
                 {list.data?.items.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="muted">
+                    <td colSpan={canFinalize ? 9 : 8} className="muted">
                       Keine Umsätze für diese Auswahl.
                     </td>
                   </tr>
@@ -156,15 +287,42 @@ export function BookingsPage() {
           </div>
         )}
       </section>
-      {open && <BookingDialog txId={open} onClose={() => setOpen(null)} editable={can("accounting.write")} />}
+      {open && (
+        <BookingDialog
+          txId={open}
+          onClose={() => setOpen(null)}
+          editable={can("accounting.write")}
+          canFinalize={canFinalize}
+        />
+      )}
     </>
   );
 }
 
-function Row({ r, onOpen }: { r: BookingRow; onOpen: () => void }) {
+function Row({
+  r,
+  onOpen,
+  select,
+}: {
+  r: BookingRow;
+  onOpen: () => void;
+  select?: { show: boolean; checked: boolean; toggle: () => void };
+}) {
   const [label, cls] = BOOKING_STATUS[r.status];
   return (
     <tr>
+      {select && (
+        <td>
+          {select.show && (
+            <input
+              type="checkbox"
+              aria-label={`Buchung vom ${formatDate(r.booking_date)} (${r.counterparty_name ?? "ohne Gegenpartei"}) auswählen`}
+              checked={select.checked}
+              onChange={select.toggle}
+            />
+          )}
+        </td>
+      )}
       <td>{formatDate(r.booking_date)}</td>
       <td>{r.account_name}</td>
       <td>
@@ -177,9 +335,10 @@ function Row({ r, onOpen }: { r: BookingRow; onOpen: () => void }) {
       <td>
         <span className={cls}>{label}</span>
       </td>
+      <td>{r.receipt_number ?? "–"}</td>
       <td className="actions">
         <button className="btn small" type="button" onClick={onOpen}>
-          {r.status === "neutral" ? "Ansehen" : "Zuordnen"}
+          {r.status === "neutral" || r.status === "finalized" ? "Ansehen" : "Zuordnen"}
         </button>
       </td>
     </tr>
@@ -206,10 +365,12 @@ function BookingDialog({
   txId,
   onClose,
   editable,
+  canFinalize,
 }: {
   txId: string;
   onClose: () => void;
   editable: boolean;
+  canFinalize: boolean;
 }) {
   const detail = useQuery({
     queryKey: ["booking", txId],
@@ -221,16 +382,21 @@ function BookingDialog({
   });
   const d = detail.data;
   return (
-    <Dialog open title="Buchung zuordnen" onClose={onClose}>
+    <Dialog
+      open
+      title={d?.receipt_number ? `Buchung ${d.receipt_number}` : "Buchung zuordnen"}
+      onClose={onClose}
+    >
       <ErrorAlert error={detail.error ?? tree.error} />
       {!d || !tree.data ? (
         <Loading />
       ) : (
         <BookingEditor
-          key={`${d.version ?? 0}`}
+          key={`${d.version ?? 0}-${d.receipt_number ?? ""}`}
           d={d}
           tree={tree.data}
           editable={editable}
+          canFinalize={canFinalize}
           onClose={onClose}
         />
       )}
@@ -242,29 +408,46 @@ function BookingEditor({
   d,
   tree,
   editable,
+  canFinalize,
   onClose,
 }: {
   d: BookingDetail;
   tree: Classification;
   editable: boolean;
+  canFinalize: boolean;
   onClose: () => void;
 }) {
   const [drafts, setDrafts] = useState<SplitDraft[]>(() => toDrafts(d));
   const [text, setText] = useState(d.booking_text ?? "");
+  const [dirty, setDirty] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
+  const [reason, setReason] = useState("");
   const neutral = d.status === "neutral";
-  const canEdit = editable && !neutral;
+  const finalized = d.status === "finalized";
+  const canEdit = editable && !neutral && !finalized && !d.period_locked;
   const amountCents = toCents(d.amount) ?? 0;
   const rest = remainingCents(d.amount, drafts);
   const save = useAction(
     (body: unknown) => api.put<BookingDetail>(`/accounting/bookings/${d.transaction_id}`, body),
     [["bookings"], ["booking", d.transaction_id], ["classification"]],
   );
+  const finalizeOne = useAction(
+    () => api.post<FinalizeResult>("/accounting/bookings/finalize", { transaction_ids: [d.transaction_id] }),
+    [["bookings"], ["booking", d.transaction_id]],
+  );
+  const correct = useAction(
+    (body: unknown) => api.post<BookingDetail>(`/accounting/bookings/${d.transaction_id}/correct`, body),
+    [["bookings"], ["booking", d.transaction_id]],
+  );
   const err = (k: string) => fieldError(save.error, k);
+  const skipped = finalizeOne.data?.skipped[0]?.reason;
 
   function update(key: string, patch: Partial<SplitDraft>) {
+    setDirty(true);
     setDrafts((list) => list.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   }
   function add() {
+    setDirty(true);
     const open = rest !== null && rest > 0 ? centsToApi(rest).replace(".", ",") : "";
     setDrafts((list) => [
       ...list,
@@ -292,7 +475,8 @@ function BookingEditor({
 
   return (
     <form onSubmit={submit} noValidate>
-      <ErrorAlert error={save.error} />
+      <ErrorAlert error={save.error ?? finalizeOne.error ?? correct.error} />
+      {skipped && <Alert kind="warn">{skipped}</Alert>}
       <dl className="facts">
         <dt>Konto</dt>
         <dd>{d.account_name}</dd>
@@ -318,6 +502,15 @@ function BookingEditor({
             <dd>{d.bank_booking_text}</dd>
           </>
         )}
+        {d.receipt_number && (
+          <>
+            <dt>Beleg</dt>
+            <dd>
+              <strong>{d.receipt_number}</strong>
+              {d.finalized_at && ` (festgeschrieben am ${formatDate(d.finalized_at.slice(0, 10))})`}
+            </dd>
+          </>
+        )}
         {d.allocations.length > 0 && (
           <>
             <dt>Zugeordnete Rechnungen</dt>
@@ -330,6 +523,17 @@ function BookingEditor({
       {neutral && (
         <Alert kind="info">Der Umsatz ist neutral ({d.neutral_reason}) und wird nicht zugeordnet.</Alert>
       )}
+      {d.period_locked && (
+        <Alert kind="info">
+          Der Buchungstag liegt in einem abgeschlossenen Zeitraum. Änderungen sind gesperrt.
+        </Alert>
+      )}
+      {finalized && !d.period_locked && (
+        <Alert kind="info">
+          Die Buchung ist festgeschrieben und unveränderlich. Eine Änderung legt mit „Korrigieren“ eine neue
+          Buchung an; die bisherige bleibt im Verlauf erhalten.
+        </Alert>
+      )}
       {!neutral && tree.categories.length === 0 && (
         <Alert kind="warn">Es sind noch keine Kategorien angelegt (Finanzen → Klassifikation).</Alert>
       )}
@@ -338,7 +542,10 @@ function BookingEditor({
           <Field
             label="Eigener Buchungstext (optional)"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setDirty(true);
+            }}
             maxLength={200}
             disabled={!canEdit}
           />
@@ -348,6 +555,7 @@ function BookingEditor({
             <SplitEditor
               key={x.key}
               index={i}
+              origin={d.splits[i] && !dirty ? d.splits[i] : undefined}
               x={x}
               tree={tree}
               day={d.booking_date}
@@ -355,7 +563,10 @@ function BookingEditor({
               disabled={!canEdit}
               error={err(`splits.${i}`)}
               onChange={(p) => update(x.key, p)}
-              onRemove={() => setDrafts((list) => list.filter((y) => y.key !== x.key))}
+              onRemove={() => {
+                setDirty(true);
+                setDrafts((list) => list.filter((y) => y.key !== x.key));
+              }}
             />
           ))}
           <p className={rest === 0 ? "ok-text" : "warn-text"} role="status">
@@ -368,12 +579,51 @@ function BookingEditor({
                   : `Die Teilbeträge übersteigen den Umsatz um ${formatEuro(centsToApi(-rest))}.`}
           </p>
           {err("splits") && <p className="error">{err("splits")}</p>}
+          {canFinalize && !finalized && d.status === "complete" && d.finalize_blocker && !dirty && (
+            <p className="small muted">{d.finalize_blocker}</p>
+          )}
+          {correcting && (
+            <section className="card" aria-label="Korrigieren">
+              <TextArea
+                label="Grund der Korrektur"
+                value={reason}
+                onChange={setReason}
+                maxLength={500}
+                required
+                error={fieldError(correct.error, "reason")}
+              />
+              <button
+                className="btn primary"
+                type="button"
+                disabled={!reason.trim() || correct.isPending}
+                onClick={() => correct.mutate({ reason: reason.trim(), version: d.version })}
+              >
+                Korrektur anlegen
+              </button>
+            </section>
+          )}
+          {d.history.length > 0 && <History entries={d.history} />}
         </>
       )}
       <div className="dlg-foot">
         <button className="btn" type="button" onClick={onClose}>
           {canEdit ? "Abbrechen" : "Schließen"}
         </button>
+        {canFinalize && finalized && !d.period_locked && !correcting && (
+          <button className="btn" type="button" onClick={() => setCorrecting(true)}>
+            Korrigieren
+          </button>
+        )}
+        {canFinalize && d.status === "complete" && !dirty && (
+          <button
+            className="btn primary"
+            type="button"
+            disabled={finalizeOne.isPending || Boolean(d.finalize_blocker)}
+            onClick={() => finalizeOne.mutate(undefined)}
+          >
+            Festschreiben
+          </button>
+        )}
         {canEdit && (
           <>
             <button className="btn" type="button" onClick={add}>
@@ -393,8 +643,36 @@ function BookingEditor({
   );
 }
 
+function History({ entries }: { entries: BookingDetail["history"] }) {
+  return (
+    <details>
+      <summary>
+        Verlauf: {entries.length} ersetzte Buchung{entries.length === 1 ? "" : "en"}
+      </summary>
+      {entries.map((h) => (
+        <div key={h.receipt_number ?? h.superseded_at} className="small">
+          <p>
+            <strong>Beleg {h.receipt_number ?? "–"}</strong>
+            {h.superseded_at && `, ersetzt am ${formatDate(h.superseded_at.slice(0, 10))}`}
+            {h.correction_reason && ` – Grund: ${h.correction_reason}`}
+          </p>
+          <ul>
+            {h.splits.map((s) => (
+              <li key={s.position}>
+                {formatEuro(s.amount)} · {s.type_label} · {s.purpose_label}
+                {s.project_label && ` · ${s.project_label}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </details>
+  );
+}
+
 function SplitEditor({
   index,
+  origin,
   x,
   tree,
   day,
@@ -405,6 +683,7 @@ function SplitEditor({
   onRemove,
 }: {
   index: number;
+  origin?: Split;
   x: SplitDraft;
   tree: Classification;
   day: string;
@@ -429,6 +708,9 @@ function SplitEditor({
   return (
     <fieldset className="split" aria-label={`Teilposition ${index + 1}`}>
       <legend>Teilposition {index + 1}</legend>
+      {origin?.origin === "invoice" && (
+        <p className="small muted">Vorbelegt aus Rechnung {origin.invoice_number ?? ""}</p>
+      )}
       {error && <p className="error">{error}</p>}
       <div className="row">
         <Field

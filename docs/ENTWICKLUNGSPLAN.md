@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.5 – Buchhaltung: Version 0.5.0 umgesetzt** (Klassifikation Kategorie → Kosten-/Erlösart → Verwendung mit Projekten und Vorschlagsliste, Buchungen mit Teilpositionen und centgenauer Restanzeige, neutrale Umbuchungen und Stornos; Fragen P-1 bis P-15 entschieden, OE-10). Nächster Schritt 0.5.1: Vorbelegung aus Rechnungen, Festschreiben mit Belegnummer, Periodenabschluss. Phase 0.4 bis auf den echten Bankabruf (FinTS, OE-04) abgeschlossen. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.5 – Buchhaltung: Version 0.5.1 umgesetzt** (0.5.0: Klassifikation und Buchungen mit Teilpositionen; 0.5.1: Vorbelegung aus Rechnungen, Festschreiben mit Belegnummer je Konto und Geschäftsjahr, Korrektur mit Verlauf, Periodenabschluss mit Sperre und begründetem Wiederöffnen; Festlegungen L-1 bis L-9 bestätigt, OE-25). Nächster Schritt 0.5.2: Belege mit Virenprüfung (vorher Löschkonzept OE-15). Phase 0.4 bis auf den echten Bankabruf (FinTS, OE-04) abgeschlossen. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 

@@ -147,6 +147,7 @@ function AccountDialog({ account, onClose }: { account: FinanceAccount | null; o
     opening_date: account?.opening_date ?? today(),
     active: account?.active ?? true,
     note: account?.note ?? "",
+    short_code: account?.short_code ?? "",
   });
   const [missingKind, setMissingKind] = useState(false);
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm({ ...form, [k]: v });
@@ -176,6 +177,7 @@ function AccountDialog({ account, onClose }: { account: FinanceAccount | null; o
       opening_date: form.opening_date,
       active: form.active,
       note: form.note || null,
+      short_code: form.short_code.trim().toUpperCase() || null,
     };
     if (await save.mutateAsync(body).catch(() => null)) onClose();
   }
@@ -221,6 +223,14 @@ function AccountDialog({ account, onClose }: { account: FinanceAccount | null; o
           error={err("name")}
           required
           maxLength={120}
+        />
+        <Field
+          label="Kürzel für Belegnummern"
+          hint="z. B. GIRO oder KASSE; leer = aus der Kontoart vorbelegt. Nach dem ersten Beleg nicht mehr änderbar."
+          value={form.short_code}
+          onChange={(e) => set("short_code")(e.target.value)}
+          error={err("short_code")}
+          maxLength={12}
         />
         {form.kind === "bank" && (
           <>

@@ -260,3 +260,19 @@ def test_rights(db, client_factory, staff, treasurer):  # noqa: ANN001, F811
     assert reader.client.post(
         f"{FIN}/statement-imports/{imp['id']}/discard", json={"version": imp["version"]}
     ).status_code == 403  # fmt: skip
+
+
+def test_apply_blocked_in_closed_period(db, treasurer):  # noqa: ANN001, F811
+    """Umsätze mit Buchungstag in einem abgeschlossenen Zeitraum werden nicht übernommen (0.5.1, P-7)."""
+    from datetime import date
+
+    from app.models import PeriodLock
+
+    acc = _bank(treasurer)
+    db.add(PeriodLock(date_from=date(2027, 3, 1), date_to=date(2027, 3, 3), balances=[]))
+    db.commit()
+    imp = _upload(treasurer, acc).json()
+    r = _apply(treasurer, imp)
+    assert r.status_code == 400 and r.json()["code"] == "period_locked"
+    assert "2 Buchungstage" in r.json()["message"]
+    assert db.scalar(select(AccountTransaction).where(AccountTransaction.account_id == acc["id"])) is None

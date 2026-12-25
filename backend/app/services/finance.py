@@ -33,10 +33,11 @@ from app.models import (
     FinanceAccount,
     Invoice,
     PaymentAllocation,
+    ReceiptCounter,
     ReceivableSettlement,
     TransactionOffset,
 )
-from app.services import accounting, audit
+from app.services import accounting, audit, ledger, periods
 from app.services.audit import Actor
 
 ZERO = Decimal("0.00")
@@ -94,6 +95,32 @@ class AccountIn(BaseModel):
     opening_date: date
     active: bool = True
     note: str | None = Field(default=None, max_length=500)
+    #: Kürzel für die Belegnummer (P-5); leer = aus der Kontoart vorbelegt (BANK, KASSE, bei Bedarf mit Ziffer)
+    short_code: str | None = Field(default=None, max_length=12)
+
+
+def _short_code(db: Session, acc: FinanceAccount, body: AccountIn, errors: dict[str, str]) -> str:
+    """Kürzel prüfen bzw. vorbelegen; nach dem ersten Beleg nicht mehr änderbar (Belegnummern bleiben eindeutig)."""
+    wanted = (body.short_code or "").strip().upper()
+    taken = set(db.scalars(select(FinanceAccount.short_code).where(FinanceAccount.id != acc.id)))
+    if not wanted:
+        if acc.id is not None and acc.short_code:
+            return acc.short_code
+        base, n = ("KASSE" if body.kind == "cash" else "BANK"), 1
+        wanted = base
+        while wanted in taken:
+            n += 1
+            wanted = f"{base}{n}"
+        return wanted
+    if not wanted.isascii() or not wanted.isalnum():
+        errors["short_code"] = "Nur Buchstaben A–Z und Ziffern, höchstens 12 Zeichen"
+    elif wanted in taken:
+        errors["short_code"] = "Kürzel wird schon für ein anderes Konto verwendet"
+    elif acc.id is not None and acc.short_code and wanted != acc.short_code:
+        used = db.scalar(select(func.count()).select_from(ReceiptCounter).where(ReceiptCounter.account_id == acc.id))
+        if used:
+            errors["short_code"] = "Nach dem ersten Beleg nicht mehr änderbar"
+    return wanted
 
 
 def _apply_account(db: Session, acc: FinanceAccount, body: AccountIn) -> None:
@@ -114,6 +141,7 @@ def _apply_account(db: Session, acc: FinanceAccount, body: AccountIn) -> None:
         bic = bic.replace(" ", "").upper()
         if len(bic) not in (8, 11) or not bic.isalnum():
             errors["bic"] = "Keine gültige BIC (8 oder 11 Zeichen)"
+    short_code = _short_code(db, acc, body, errors)
     if errors:
         raise bad_request("Bitte prüfen Sie die markierten Eingaben.", errors)
     if acc.id is not None and acc.kind != body.kind and has_transactions(db, acc.id):
@@ -134,6 +162,7 @@ def _apply_account(db: Session, acc: FinanceAccount, body: AccountIn) -> None:
     acc.holder = _clean(body.holder) if body.kind == "bank" else None
     acc.opening_balance = _money(body.opening_balance)
     acc.opening_date, acc.active, acc.note = body.opening_date, body.active, _clean(body.note)
+    acc.short_code = short_code
 
 
 def has_transactions(db: Session, account_id: uuid.UUID) -> bool:
@@ -228,6 +257,8 @@ def create_cash_entry(db: Session, account_id: uuid.UUID, body: CashEntryIn, act
         errors["booking_date"] = f"Frühestens am Anfangsdatum {acc.opening_date:%d.%m.%Y}"
     if body.booking_date > berlin_today():
         errors["booking_date"] = "Nicht in der Zukunft"
+    elif periods.lock_on(db, body.booking_date) is not None:
+        errors["booking_date"] = "Der Zeitraum ist abgeschlossen"
     purpose = _clean(body.purpose)
     if not purpose:
         errors["purpose"] = "Pflichtfeld"
@@ -288,6 +319,7 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
     if db.scalar(select(TransactionOffset.id).where(TransactionOffset.debit_transaction_id == tx.id)) is not None:
         raise bad_request("Die Buchung ist als Rücklastschrift verrechnet und lässt sich nicht stornieren.")
     today = berlin_today()
+    periods.ensure_open(db, max(today, tx.booking_date))
     rev = AccountTransaction(
         account_id=tx.account_id,
         booking_date=max(today, tx.booking_date),
@@ -637,6 +669,7 @@ def allocate(db: Session, body: AllocationIn, actor: Actor) -> PaymentAllocation
             "number": inv.number,
         },
     )
+    ledger.prefill(db, tx.id, actor)  # Vorbelegung der Buchung aus der Rechnung (P-4)
     return alloc
 
 
@@ -657,6 +690,7 @@ def release_allocation(db: Session, alloc_id: uuid.UUID, reason: str, actor: Act
         object_id=alloc.invoice_id,
         details={"allocation_id": str(alloc.id), "amount": str(alloc.amount)},
     )
+    ledger.prefill(db, alloc.transaction_id, actor)
     return alloc
 
 

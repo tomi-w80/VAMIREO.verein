@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import bad_request
 from app.core.time import utcnow
 from app.models import AccountTransaction, AccountTransfer, DirectDebitItem, FinanceAccount, TransactionOffset
-from app.services import accounting, audit, finance
+from app.services import accounting, audit, finance, periods
 from app.services.audit import Actor
 
 #: Höchster Abstand der Buchungstage für Vorschläge (K-28)
@@ -71,6 +71,7 @@ def link(db: Session, out_id: uuid.UUID, in_id: uuid.UUID, note: str | None, act
         reason = _blocked_reason(db, tx)
         if reason:
             raise bad_request(reason)
+        periods.ensure_open(db, tx.booking_date)
     transfer = AccountTransfer(
         out_transaction_id=out_tx.id, in_transaction_id=in_tx.id, note=_clean(note), created_by=actor.user_id
     )
@@ -119,6 +120,10 @@ def release(db: Session, transfer_id: uuid.UUID, reason: str, actor: Actor) -> A
         raise bad_request("Bitte einen Grund angeben.", {"reason": "Pflichtfeld"})
     if t.released_at is not None:
         raise bad_request("Die Umbuchung ist bereits gelöst.")
+    for tx_id in (t.out_transaction_id, t.in_transaction_id):
+        tx = db.get(AccountTransaction, tx_id)
+        assert tx is not None
+        periods.ensure_open(db, tx.booking_date)
     t.released_at, t.released_by, t.release_reason = utcnow(), actor.user_id, text[:500]
     db.flush()
     audit.record(db, "finance.transfer_released", actor, object_type="account_transfer", object_id=t.id,

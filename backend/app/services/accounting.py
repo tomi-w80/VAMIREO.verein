@@ -19,7 +19,7 @@ from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import Select, case, exists, func, or_, select
+from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.errors import bad_request, conflict
@@ -33,10 +33,11 @@ from app.models import (
     ClassPurpose,
     ClassType,
     FinanceAccount,
+    Invoice,
     Project,
 )
 from app.models.accounting import DIRECTIONS, SPHERES
-from app.services import audit
+from app.services import audit, periods
 from app.services.audit import Actor
 
 CENT = Decimal("0.01")
@@ -545,10 +546,34 @@ def neutral_reason(db: Session, tx: AccountTransaction) -> str | None:
     return None
 
 
+def neutral_ids(db: Session, tx_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Neutrale Umsätze aus ``tx_ids`` (Storno-Buchung, stornierte Buchung, aktive Umbuchung)."""
+    if not tx_ids:
+        return set()
+    return set(db.scalars(select(AccountTransaction.id).where(AccountTransaction.id.in_(tx_ids), _neutral_expr())))
+
+
+def active_join():  # noqa: ANN201 – Bedingung für die aktive (nicht ersetzte) Buchung eines Umsatzes
+    return and_(Booking.transaction_id == AccountTransaction.id, Booking.superseded_at.is_(None))
+
+
+def active_booking(db: Session, tx_id: uuid.UUID, *, lock: bool = False) -> Booking | None:
+    stmt = select(Booking).where(Booking.transaction_id == tx_id, Booking.superseded_at.is_(None))
+    return db.scalar(stmt.with_for_update() if lock else stmt)
+
+
 def has_splits(db: Session, tx_id: uuid.UUID) -> bool:
     """Für Umbuchung und Storno: ein bereits klassifizierter Umsatz muss erst freigegeben werden."""
     return bool(
-        db.scalar(select(exists().where(BookingSplit.booking_id == Booking.id, Booking.transaction_id == tx_id)))
+        db.scalar(
+            select(
+                exists().where(
+                    BookingSplit.booking_id == Booking.id,
+                    Booking.transaction_id == tx_id,
+                    Booking.superseded_at.is_(None),
+                )
+            )
+        )
     )
 
 
@@ -640,12 +665,17 @@ def save_booking(db: Session, tx_id: uuid.UUID, body: BookingIn, actor: Actor) -
     reason = neutral_reason(db, tx)
     if reason is not None:
         raise bad_request(f"Der Umsatz ist neutral ({NEUTRAL_REASONS[reason]}) und wird nicht zugeordnet.")
-    booking = db.scalar(select(Booking).where(Booking.transaction_id == tx.id).with_for_update())
+    periods.ensure_open(db, tx.booking_date)
+    booking = active_booking(db, tx.id, lock=True)
     if booking is None:
         if body.version is not None:
             raise conflict()
     elif body.version != booking.version:
         raise conflict()
+    if booking is not None and booking.finalized_at is not None:
+        raise bad_request(
+            f"Die Buchung ist festgeschrieben (Beleg {booking.receipt_number}). Änderungen nur über „Korrigieren“."
+        )
     old = list(db.scalars(select(BookingSplit).where(BookingSplit.booking_id == booking.id))) if booking else []
     keep: set[uuid.UUID] = set()
     for o in old:
@@ -728,6 +758,7 @@ def _status_expr():  # noqa: ANN202
     return case(
         (_neutral_expr(), "neutral"),
         (Booking.id.is_(None), "open"),
+        (Booking.finalized_at.is_not(None), "finalized"),
         else_=Booking.status,
     )
 
@@ -770,7 +801,7 @@ def _base() -> Select:
     return (
         select(AccountTransaction, Booking, FinanceAccount, _status_expr().label("bstatus"))
         .join(FinanceAccount, FinanceAccount.id == AccountTransaction.account_id)
-        .outerjoin(Booking, Booking.transaction_id == AccountTransaction.id)
+        .outerjoin(Booking, active_join())
     )
 
 
@@ -780,9 +811,7 @@ def list_bookings(
     status = _status_expr()
     stmt = _filtered(_base(), f)
     counts_stmt = _filtered(
-        select(status.label("s"), func.count())
-        .select_from(AccountTransaction)
-        .outerjoin(Booking, Booking.transaction_id == AccountTransaction.id),
+        select(status.label("s"), func.count()).select_from(AccountTransaction).outerjoin(Booking, active_join()),
         f,
     ).group_by("s")
     counts = {s: n for s, n in db.execute(counts_stmt)}
@@ -806,6 +835,10 @@ def list_bookings(
         )
     out = [(tx, b, acc, st, sums.get(b.id, Decimal("0")) if b else Decimal("0")) for tx, b, acc, st in rows]
     return out, total, counts
+
+
+def invoice_number(db: Session, invoice_id: uuid.UUID) -> str | None:
+    return db.scalar(select(Invoice.number).where(Invoice.id == invoice_id))
 
 
 def splits_of(db: Session, booking_id: uuid.UUID) -> list[BookingSplit]:

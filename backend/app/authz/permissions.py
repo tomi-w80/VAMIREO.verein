@@ -147,7 +147,21 @@ CATALOG: tuple[PermissionDef, ...] = (
     _p(
         "accounting.master_data",
         _ACCOUNTING,
-        "Kategorien, Kosten-/Erlösarten, Verwendungen und Projekte pflegen; Vorschlagsliste einspielen (ab 0.5.0)",
+        "Kategorien, Kosten-/Erlösarten, Verwendungen und Projekte pflegen; Vorschlagsliste einspielen und Vorgaben "
+        "für Rechnungen festlegen (ab 0.5.0, Vorgaben ab 0.5.1)",
+    ),
+    _p(
+        "accounting.finalize",
+        _ACCOUNTING,
+        "Vollständig zugeordnete Buchungen festschreiben (Belegnummer) und festgeschriebene Buchungen mit Grund "
+        "korrigieren (ab 0.5.1)",
+    ),
+    _p("accounting.close", _ACCOUNTING, "Zeiträume abschließen, auch den Jahresabschluss (ab 0.5.1)"),
+    _p("accounting.reopen", _ACCOUNTING, "Abgeschlossene Zeiträume mit Begründung wieder öffnen (ab 0.5.1)"),
+    _p(
+        "accounting.settings",
+        _ACCOUNTING,
+        "Einstellungen der Buchhaltung ändern, z. B. das Vier-Augen-Prinzip beim Festschreiben (ab 0.5.1)",
     ),
     _p(
         "receivables.read",
@@ -308,8 +322,10 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "accounting",
         "Buchhaltung",
         "Umsätze und Kassenbuchungen in Teilpositionen aufteilen und klassifizieren, Kategorien, Kosten-/Erlösarten, "
-        "Verwendungen und Projekte pflegen (ab 0.5.0).",
-        frozenset(_with_prefix("accounting.")),
+        "Verwendungen und Projekte pflegen (ab 0.5.0), Buchungen festschreiben und korrigieren, Zeiträume "
+        "abschließen (ab 0.5.1). Wiederöffnen (accounting.reopen) und die Einstellungen (accounting.settings) "
+        "gehören bewusst nicht dazu.",
+        frozenset(_with_prefix("accounting.") - {"accounting.reopen", "accounting.settings"}),
     ),
 )
 

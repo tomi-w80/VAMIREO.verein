@@ -3,6 +3,31 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.5.1 – 25.12.2026
+
+**Anlass:** Vorbelegung aus Rechnungen, Festschreiben mit Belegnummer, Korrektur und Periodenabschluss (V-K-04, AT-07,
+Entscheidungen P-4 bis P-7; Festlegungen L-1 bis L-9). Alle Testdaten sind erfunden.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 535 bestanden (lokal) |
+| Davon neu (`tests/api/test_ledger.py` 9, `tests/api/test_statement_import.py` 1, `tests/unit/test_ledger_distribute.py` 1) | Rechte und Rolle; Belegnummern je Konto und Jahr in Reihenfolge des Buchungstags, Unveränderlichkeit per Trigger, Kürzel; Vier-Augen-Prinzip; Korrektur mit Verlauf und neuer Nummer; Periodenabschluss mit Sperren und Wiederöffnen; Jahresabschluss; Vorbelegung aus einer Beitragsrechnung mit Überzahlung, Lösen, Nachholen; Sperre für Umbuchung und Kontoauszug-Übernahme; centgenaue anteilige Verteilung auch bei negativen Beträgen |
+| Migration 0020 auf Datenbank mit Stand 0019, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (138 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 65 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 22 bestanden (neu: Festschreiben per Auswahl, Korrektur mit Verlauf und erneutem Festschreiben, Jahresabschluss eines vergangenen Geschäftsjahres, kein Wiederöffnen ohne Recht) |
+| CI auf GitHub ([Lauf 51773403121](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51773403121)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
+
+**Dabei gefunden und behoben:** Die anteilige Verteilung der Vorbelegung verlor bei negativen Beträgen (z. B.
+Gutschrift) bis zu einige Cent, weil beim Abrunden zur Null hin gerundet wurde; sie rechnet jetzt ohne Vorzeichen und
+setzt es danach. ESLint meldete in der neuen Vorgaben-Tabelle die Verwendung einer Variablen vor ihrer
+Deklaration (`react-hooks/immutability`); die Reihenfolge ist korrigiert.
+
+**Nicht geprüft:** Vorbelegung aus einer Rechnung über Erlöse mit mehreren Positionen im Browser (nur im Dienst, über
+dieselbe Aufteilung wie bei Beiträgen; kein eigener API-Test mit mehreren Erlöspositionen); Zuordnung echter Umsätze;
+Abschluss eines Zeitraums mit importierten Bankumsätzen im Browser (die Tests verwenden Kassenbuchungen); gleichzeitiges
+Festschreiben durch zwei Personen (über Zeilensperren abgesichert, nicht eigens getestet).
+
 ## Version 0.5.0 – 25.12.2026
 
 **Anlass:** Klassifikation (Kategorie → Kosten-/Erlösart → Verwendung, Projekte) und Buchungen mit Teilpositionen
@@ -25,6 +50,10 @@ beginnt jetzt mit dem sichtbaren Text.
 **Nicht geprüft:** Zuordnung echter Umsätze; Aufteilung importierter Bankumsätze (die Tests verwenden Kassenbuchungen;
 der Dienst behandelt Bankumsätze und Kassenbuchungen gleich). Festschreiben und Periodenabschluss sind nicht
 enthalten (0.5.1).
+
+**Rückmeldung des Vereins zu 0.5.0** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.5.0` am
+25.12.2026 ohne Fehler durchgelaufen. Zur Klassifikation und zur Aufteilung von Buchungen liegt keine Rückmeldung
+vor.
 
 ## Version 0.4.4 – 23.12.2026
 

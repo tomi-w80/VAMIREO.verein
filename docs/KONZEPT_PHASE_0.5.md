@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden |
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) und 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1) |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
@@ -40,7 +40,7 @@ klassifiziert und zählen in keiner Auswertung als Einnahme oder Ausgabe (V-A-01
 | `projects` | Code, Name, Art (Projekt oder Förderprojekt), Laufzeit, aktiv; bei Förderprojekten Fördergeber, Aktenzeichen, Budget, Eigenanteil, förderfähige Arten/Verwendungen, Berichtsstichtag (0.5.4) | gemeinsame Projekt-ID über mehrere Verwendungen (V-K-02) |
 | `bookings` | je Umsatz höchstens eine aktive Buchung: Status (offen, teilweise, vollständig, festgeschrieben), Belegnummer (P-5), eigener Buchungstext, festgeschrieben am/von, Version | Umbuchungen erhalten keine Buchung; festgeschriebene Buchungen unveränderlich (Datenbank-Trigger wie bei Umsätzen) |
 | `booking_splits` | Teilposition: Betrag, Kategorie, Kosten-/Erlösart, Verwendung, Projekt, Sphäre, Kommentar, Herkunft (von Hand, Vorbelegung aus Rechnung) | Summe der Teilbeträge = Umsatzbetrag, centgenau, Vorzeichen wie der Umsatz; Kombination serverseitig geprüft |
-| `booking_corrections` | Korrektur einer festgeschriebenen Buchung: alte und neue Buchung, Grund, am/von | alte Buchung bleibt lesbar, Auswertungen nutzen nur die aktive (V-K-04) |
+| `booking_corrections` | Korrektur einer festgeschriebenen Buchung: alte und neue Buchung, Grund, am/von | alte Buchung bleibt lesbar, Auswertungen nutzen nur die aktive (V-K-04). **Umgesetzt in 0.5.1 ohne eigene Tabelle:** die neue Buchung verweist mit `replaces_id` auf die alte, die alte trägt ersetzt am/von und Grund (`DATENMODELL.md` §3k) |
 | `period_locks` | Abschluss je Zeitraum (P-7): von, bis, abgeschlossen am/von, Abstimmung (Salden je Konto), wiedergeöffnet am/von mit Grund | in einem abgeschlossenen Zeitraum keine neuen Umsätze, Kassenbuchungen, Zuordnungen oder Korrekturen |
 | `documents` | Beleg: Typ, Nummer, Datum, Aussteller, Beschreibung, Dateiname, MIME-Typ, Größe, SHA-256, Original (verschlüsselt im Dokumentenverzeichnis), Virenprüfung, hochgeladen am/von | Original nie verändert; gebundene Belege nicht löschbar (V-D-01, OE-15) |
 | `document_links` | Beleg ↔ Buchung oder Teilposition, ↔ Projekt, ↔ Rechnung | ein Beleg an mehreren Buchungen ohne Kopie |
@@ -82,6 +82,20 @@ V-K-03); unzugeordnete Beträge erscheinen getrennt; Umbuchungen neutral. Datums
 Projektseite mit Budget, zweckgebundenen Einnahmen, Ausgaben, Restmitteln und fehlenden Nachweisen. Nachweispaket je
 Projekt und Zeitraum mit Manifest (Dateinamen, IDs, Prüfsummen), wiederholbar zum Stichtag; als „unvollständig“
 gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
+
+### 3.1 Festlegungen der Entwicklung zu 0.5.1 (L-1 bis L-9, am 25.12.2026 vom Verein wie umgesetzt bestätigt)
+
+| Nr. | Festlegung |
+|---|---|
+| L-1 | Vorbelegung einer Beitragsrechnung anteilig nach Grundbetrag und zzgl. Betrag; ohne eigene Vorgabe für den zzgl. Betrag gilt die des Beitrags. Rechnungen über Erlöse anteilig nach den Bruttobeträgen ihrer Positionen; Rundung centgenau nach dem größten Rest. Ohne Vorgabe bleibt der Anteil offen. |
+| L-2 | Vorbelegung nur, solange keine Person die Buchung gespeichert hat; danach bleibt die Zuordnung von Hand unverändert. Lösen der Zahlungszuordnung entfernt die vorbelegten Teilpositionen. „Vorbelegung nachholen“ wirkt auf alle noch nicht von Hand bearbeiteten Buchungen. |
+| L-3 | Das Jahr der Belegnummer ist das Geschäftsjahr, benannt nach dem Jahr seines Beginns (z. B. Geschäftsjahr 01.07.2026–30.06.2027 → `2026-…`). Beim gemeinsamen Festschreiben werden die Nummern in der Reihenfolge des Buchungstags vergeben, ohne Lücken. |
+| L-4 | Das Kürzel des Kontos wird aus der Kontoart vorbelegt (KASSE, BANK, ab dem zweiten Konto mit Ziffer), ist frei änderbar (A–Z, 0–9, bis 12 Zeichen, eindeutig) und nach dem ersten Beleg unveränderlich. |
+| L-5 | Festgeschrieben werden nur vollständig zugeordnete Buchungen; neutrale Umsätze nie. Ein festgeschriebener Umsatz lässt sich nicht mehr stornieren. Vier-Augen-Prinzip: Wer die Teilpositionen zuletzt gespeichert hat, schreibt nicht fest; reine Vorbelegungen zählen nicht als gespeichert. |
+| L-6 | Korrektur nur festgeschriebener Buchungen, mit Grund. Es entsteht eine neue Buchung mit kopierten Teilpositionen; sie erhält beim erneuten Festschreiben eine neue Belegnummer. Die bisherige bleibt im Verlauf. Im abgeschlossenen Zeitraum ist keine Korrektur möglich. |
+| L-7 | Abschluss nur vergangener Zeiträume (Ende vor heute), ohne Überschneidung mit anderen aktiven Abschlüssen, wenn alle Umsätze festgeschrieben oder neutral sind und die Salden bestätigt wurden. Die Salden werden gespeichert. „Jahresabschluss“ ist ein Abschluss, der genau ein Geschäftsjahr umfasst. |
+| L-8 | Die Sperre richtet sich nach dem Buchungstag und gilt für Kassenbuchungen, Stornos (Datum des Stornos), Übernahme von Kontoauszügen, Zuordnen, Festschreiben, Korrigieren, Vorbelegen sowie Verknüpfen und Lösen von Umbuchungen. Die Zuordnung von Zahlungen zu Rechnungen (offene Posten) bleibt möglich; sie ändert eine festgeschriebene Buchung nicht. |
+| L-9 | `accounting.finalize` und `accounting.close` gehören zur Rolle „Buchhaltung“. `accounting.reopen` und das neue Recht `accounting.settings` (Vier-Augen-Schalter) sind bewusst nicht in der Rolle (abweichend von §4: dort war nur `accounting.reopen` ausgenommen). |
 
 ## 4. Rechte (Entwurf)
 

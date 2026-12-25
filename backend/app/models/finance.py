@@ -53,6 +53,8 @@ class FinanceAccount(Base):
         CheckConstraint("(kind = 'bank') = (iban IS NOT NULL)", name="iban_for_bank"),
         Index("uq_finance_accounts_iban", "iban", unique=True, postgresql_where=text("iban IS NOT NULL")),
         Index("uq_finance_accounts_name", text("lower(name)"), unique=True),
+        Index("uq_finance_accounts_short_code", "short_code", unique=True),
+        CheckConstraint("short_code ~ '^[A-Z0-9]{1,12}$'", name="short_code"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -66,6 +68,8 @@ class FinanceAccount(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="EUR")
     opening_balance: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
     opening_date: Mapped[date] = mapped_column(Date, nullable=False)
+    #: Kürzel für die Belegnummer (P-5), z. B. GIRO oder KASSE; nach dem ersten Beleg nicht mehr änderbar
+    short_code: Mapped[str] = mapped_column(String(12), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     note: Mapped[str | None] = mapped_column(String(500))
     #: zuletzt verwendete CSV-Spaltenzuordnung (Profil je Konto, 0.4.1)
