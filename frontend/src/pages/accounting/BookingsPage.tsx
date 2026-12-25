@@ -20,8 +20,10 @@ import { api } from "../../api/client";
 import { formatEuro } from "../../api/contributions";
 import type { FinanceAccount } from "../../api/finance";
 import { useAction } from "../../api/hooks";
+import { RECEIPT_STATUS, type ReceiptStatus } from "../../api/receipts";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
+import { BookingReceipts } from "./BookingReceipts";
 import {
   Alert,
   Dialog,
@@ -56,6 +58,7 @@ export function BookingsPage() {
   const [account, setAccount] = useState("");
   const [direction, setDirection] = useState("");
   const [q, setQ] = useState("");
+  const [receipt, setReceipt] = useState<"" | ReceiptStatus>("");
   const [open, setOpen] = useState<string | null>(null);
   const params = new URLSearchParams();
   if (status) params.set("status", status);
@@ -64,6 +67,7 @@ export function BookingsPage() {
   if (account) params.set("account_id", account);
   if (direction) params.set("direction", direction);
   if (q.trim()) params.set("q", q.trim());
+  if (receipt) params.set("receipt", receipt);
   const list = useQuery({
     queryKey: ["bookings", params.toString()],
     queryFn: () => api.get<BookingList>(`/accounting/bookings?${params.toString()}`),
@@ -192,6 +196,17 @@ export function BookingsPage() {
               { value: "", label: "Einnahmen und Ausgaben" },
               { value: "income", label: "nur Einnahmen" },
               { value: "expense", label: "nur Ausgaben" },
+            ]}
+          />
+          <SelectField
+            label="Belegstatus"
+            value={receipt}
+            onChange={(v) => setReceipt(v as "" | ReceiptStatus)}
+            options={[
+              { value: "", label: "alle" },
+              { value: "missing", label: "Beleg fehlt" },
+              { value: "present", label: "Beleg vorhanden" },
+              { value: "not_needed", label: "Beleg nicht nötig" },
             ]}
           />
           <Field
@@ -335,7 +350,10 @@ function Row({
       <td>
         <span className={cls}>{label}</span>
       </td>
-      <td>{r.receipt_number ?? "–"}</td>
+      <td>
+        {r.receipt_number && <div>{r.receipt_number}</div>}
+        <span className={RECEIPT_STATUS[r.receipt_status][1]}>{RECEIPT_STATUS[r.receipt_status][0]}</span>
+      </td>
       <td className="actions">
         <button className="btn small" type="button" onClick={onOpen}>
           {r.status === "neutral" || r.status === "finalized" ? "Ansehen" : "Zuordnen"}
@@ -400,6 +418,7 @@ function BookingDialog({
           onClose={onClose}
         />
       )}
+      {d && <BookingReceipts txId={txId} amount={d.amount} />}
     </Dialog>
   );
 }
