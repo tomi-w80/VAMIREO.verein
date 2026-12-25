@@ -1,0 +1,111 @@
+# Feinkonzept Phase 0.5 – Buchungen, Belege, Förderprojekte und Auswertungen
+
+| Merkmal | Wert |
+|---|---|
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden |
+| Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
+| Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
+| Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
+
+Dieses Dokument beschreibt, **wie** Phase 0.5 umgesetzt werden soll. Wo eine fachliche Regel offen ist, steht der
+Verweis auf die Frage in der Entscheidungsvorlage (z. B. **P-5**). Die Anwendung bleibt eine
+**Einnahmen-/Ausgabenrechnung** (V-K-04); sie behauptet weder eine doppelte Buchführung noch steuerliche Konformität.
+
+## 1. Zuschnitt in Teilversionen
+
+| Version | Inhalt | Anforderungen | Abnahme | Braucht vorher |
+|---|---|---|---|---|
+| **0.5.0** | **Klassifikation** als Stammdaten (Kategorie → Kosten-/Erlösart → Verwendung, Projekte als Liste), sortier-, deaktivier- und historisierbar, kaskadierende Auswahl mit Serverprüfung; optional Startbestand aus der Vorschlagsliste. **Buchung je Umsatz** mit beliebig vielen **Teilpositionen**, centgenaue Summenkontrolle, Status offen → teilweise → vollständig zugeordnet | V-K-01, V-K-02, V-K-03 | AT-07, AT-11 (Teil) | P-1 bis P-4 |
+| **0.5.1** | **Vorbelegung** aus Zahlungszuordnungen (Beitrag bzw. Erlös der Rechnung → Klassifikation), **Festschreiben** mit Belegnummer, Korrektur nur als nachvollziehbare Neuzuordnung, **Periodenabschluss** mit Sperre und begründeter Wiederöffnung; Vereinssphären (falls gewünscht) | V-K-04, V-K-05 | – | P-4 bis P-8 |
+| **0.5.2** | **Belege**: Upload (mehrfach, Drag & Drop) mit Virenprüfung und Positivliste, Typ, Nummer, Datum, Aussteller, an Buchung oder Teilposition, ein Beleg an mehreren Buchungen; **Kontoauszug-PDF** als Belegtyp mit Konto und Zeitraum; Belegstatus („Beleg fehlt“) | V-D-01, V-D-02 (Teil) | AT-08 | P-9 bis P-11 |
+| **0.5.3** | **Auswertungen**: interne Umsatzübersicht (Tag, Monat, Zeitraum; PDF und CSV, gekennzeichnet „kein Bank-Original“), frei filterbare Auswertung mit Aufklappen bis zur Teilposition, Jahresübersicht nach Monat und Kategorie, fehlende Belege, Kassenbericht, Export für Kassenprüfung (CSV und PDF) | V-D-02, V-A-01, V-A-02, V-K-05 (Kassenbericht) | AT-09, AT-11 | P-12, P-14 |
+| **0.5.4** | **Förderprojekte**: Fördergeber, Bescheid, Laufzeit, Budget, Eigenanteil, förderfähige Kostenarten bzw. Verwendungen, Stichtag; zweckgebundene Einnahmen, Ausgaben, Restmittel, fehlende Nachweise; **Nachweispaket** (PDF-Übersicht und ZIP mit Originalen und Manifest) | V-D-03, V-D-04 | AT-10 | P-13 |
+
+**Nicht in Phase 0.5:** Mitgliederstatistik und Beitragsabrechnung Soll/Ist als eigener Bericht (V-A-02; Teile gibt es
+schon in den offenen Posten) folgen mit 0.7, ebenso XLSX, Vorjahresvergleich, Budgets/Plan-Ist (V-A-03, SOLL) und
+wiederverwendbare Aufteilungsregeln (V-K-06, KANN). DATEV nur nach bestätigter Spezifikation (V-A-03).
+
+## 2. Datenmodell (Entwurf)
+
+Grundsatz aus Phase 0.4: Der Umsatz bzw. die Kassenbuchung (`account_transactions`) bleibt **unverändert**. Die
+fachliche Zuordnung liegt getrennt daneben (V-K-01). Umbuchungen zwischen Vereinskonten (0.4.3) werden nicht
+klassifiziert und zählen in keiner Auswertung als Einnahme oder Ausgabe (V-A-01 „Transfers neutral“).
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `class_categories` | Code, Name, Richtung (Einnahme, Ausgabe, beides), Sortierung, aktiv, gültig von/bis | Code eindeutig; verwendete Werte nur deaktivieren, nie löschen |
+| `class_types` | Kosten-/Erlösart: Kategorie, Code, Name, Richtung, Vorgabe-Sphäre (P-8), Sortierung, aktiv, gültig von/bis | gehört genau einer Kategorie; Richtung passt zur Kategorie |
+| `class_purposes` | Verwendung: Kosten-/Erlösart, Code, Name, optional Projekt, Sortierung, aktiv, gültig von/bis | gehört genau einer Kosten-/Erlösart; „Allgemein“ je Art möglich (P-2) |
+| `class_name_history` | frühere Namen und Codes mit Zeitraum | Umbenennungen bleiben nachvollziehbar (V-K-02) |
+| `projects` | Code, Name, Art (Projekt oder Förderprojekt), Laufzeit, aktiv; bei Förderprojekten Fördergeber, Aktenzeichen, Budget, Eigenanteil, förderfähige Arten/Verwendungen, Berichtsstichtag (0.5.4) | gemeinsame Projekt-ID über mehrere Verwendungen (V-K-02) |
+| `bookings` | je Umsatz höchstens eine aktive Buchung: Status (offen, teilweise, vollständig, festgeschrieben), Belegnummer (P-5), eigener Buchungstext, festgeschrieben am/von, Version | Umbuchungen erhalten keine Buchung; festgeschriebene Buchungen unveränderlich (Datenbank-Trigger wie bei Umsätzen) |
+| `booking_splits` | Teilposition: Betrag, Kategorie, Kosten-/Erlösart, Verwendung, Projekt, Sphäre, Kommentar, Herkunft (von Hand, Vorbelegung aus Rechnung) | Summe der Teilbeträge = Umsatzbetrag, centgenau, Vorzeichen wie der Umsatz; Kombination serverseitig geprüft |
+| `booking_corrections` | Korrektur einer festgeschriebenen Buchung: alte und neue Buchung, Grund, am/von | alte Buchung bleibt lesbar, Auswertungen nutzen nur die aktive (V-K-04) |
+| `period_locks` | Abschluss je Zeitraum (P-7): von, bis, abgeschlossen am/von, Abstimmung (Salden je Konto), wiedergeöffnet am/von mit Grund | in einem abgeschlossenen Zeitraum keine neuen Umsätze, Kassenbuchungen, Zuordnungen oder Korrekturen |
+| `documents` | Beleg: Typ, Nummer, Datum, Aussteller, Beschreibung, Dateiname, MIME-Typ, Größe, SHA-256, Original (verschlüsselt im Dokumentenverzeichnis), Virenprüfung, hochgeladen am/von | Original nie verändert; gebundene Belege nicht löschbar (V-D-01, OE-15) |
+| `document_links` | Beleg ↔ Buchung oder Teilposition, ↔ Projekt, ↔ Rechnung | ein Beleg an mehreren Buchungen ohne Kopie |
+| `bank_statements` | Kontoauszug-PDF: Konto, Auszugsnummer, Zeitraum, Salden laut Auszug, Beleg | verknüpft mit den Umsätzen des Zeitraums (V-D-02) |
+
+## 3. Abläufe
+
+**Zuordnen (0.5.0):** Finanzen → **Buchungen** zeigt alle Umsätze und Kassenbuchungen eines Zeitraums mit Status.
+Eine Buchung öffnet die Detailansicht: oben der Umsatz im Original (Banktext, Gegenpartei, IBAN, Referenz), darunter
+die Teilpositionen. Jede Teilposition wählt kaskadierend Kategorie → Kosten-/Erlösart → Verwendung; die Auswahl zeigt
+nur gültige und aktive Werte passender Richtung. Die Restdifferenz steht sichtbar unter den Teilpositionen; „vollständig
+zugeordnet“ erst bei Differenz 0,00 €. Beispiel aus dem Pflichtenheft: 120 € Telekom → 50 € Verwaltung, 40 € Projekt A,
+30 € Projekt B, jeweils Betriebskosten / Telefon-Internet.
+
+**Vorbelegung (0.5.1, P-4):** Ist ein Zahlungseingang einer Rechnung zugeordnet (0.4.0), kennt die Anwendung die
+Rechnungspositionen: Beitrag aus dem Pool bzw. Erlös. Jeder Pooleintrag und jeder Erlös erhält eine Vorgabe-Klassifikation;
+daraus entstehen die Teilpositionen automatisch (Herkunft „aus Rechnung“). Ein Rest (z. B. Überzahlung, K-6) bleibt
+unzugeordnet.
+
+**Festschreiben (0.5.1, P-6):** Vollständig zugeordnete Buchungen werden einzeln oder gesammelt festgeschrieben; dabei
+entsteht die Belegnummer (P-5). Danach sind Buchung und Teilpositionen unveränderlich; eine Korrektur legt eine neue
+Buchung mit Grund an, die alte bleibt in der Historie (V-K-04).
+
+**Periodenabschluss (0.5.1, P-7):** Abschluss eines Zeitraums nach Abstimmung: alle Buchungen festgeschrieben, Salden je
+Konto bestätigt. Danach gesperrt; Wiederöffnen nur mit eigenem Recht und Begründung, mit Audit-Eintrag.
+
+**Belege (0.5.2):** Upload an der Buchung, an einer Teilposition oder zunächst ohne Zuordnung (Belegeingang). Prüfung
+wie beim Kontoauszug-Import: Virenscanner, MIME-Typ nach Inhalt, Positivliste, Größenlimit (P-9: PDF, XML, JPEG,
+PNG, WebP, DOCX, XLSX bis 20 MB). Office-Dateien nur ohne Makros: DOCM, XLSM und die alten Formate DOC/XLS werden
+abgelehnt, ebenso DOCX/XLSX mit eingebettetem Makroprojekt (`vbaProject.bin`); die Vorschau zeigt Office-Dateien nicht
+an, sie werden nur heruntergeladen. Vorschau getrennt vom
+Original. Belegstatus je Buchung: vorhanden, fehlt, nicht nötig (z. B. Bankgebühren laut Kontoauszug).
+
+**Auswertungen (0.5.3):** Grundlage sind ausschließlich die **Teilpositionen** aktiver Buchungen (kein Doppelzählen,
+V-K-03); unzugeordnete Beträge erscheinen getrennt; Umbuchungen neutral. Datumsfeld ist das Buchungsdatum des Umsatzes
+(Zuflussprinzip der Einnahmen-/Ausgabenrechnung). Jede Auswertung zeigt Filter, Datumsfeld und Erstellungszeitpunkt.
+
+**Förderprojekte (0.5.4):** Teilpositionen einem Projekt zuordnen; mehrere Finanzierungsquellen durch Aufteilung.
+Projektseite mit Budget, zweckgebundenen Einnahmen, Ausgaben, Restmitteln und fehlenden Nachweisen. Nachweispaket je
+Projekt und Zeitraum mit Manifest (Dateinamen, IDs, Prüfsummen), wiederholbar zum Stichtag; als „unvollständig“
+gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
+
+## 4. Rechte (Entwurf)
+
+| Recht | Zweck |
+|---|---|
+| `accounting.read` | Buchungen, Teilpositionen, Belege und Auswertungen ansehen (Kassenprüfung lesend, V-R-02) |
+| `accounting.write` | Teilpositionen erfassen und ändern, solange nicht festgeschrieben |
+| `accounting.finalize` | Buchungen festschreiben und korrigieren (Neuzuordnung mit Grund) |
+| `accounting.close` | Zeitraum abschließen |
+| `accounting.reopen` | abgeschlossenen Zeitraum mit Begründung wieder öffnen |
+| `accounting.master_data` | Klassifikation und Projekte pflegen |
+| `documents.write` | Belege hochladen und verknüpfen |
+| `accounting.export` | Exporte für Kassenprüfung und Steuerberatung (V-R-02: Export ist eigenes Recht) |
+
+Neue Standardrollen „Buchhaltung“ (alles außer `accounting.reopen`) und „Kassenprüfung“ (nur lesen und exportieren),
+niemandem zugewiesen; bestehende Rollen bleiben beim Update unverändert. Die Administration erhält keines dieser Rechte.
+
+## 5. Risiken und Grenzen
+
+- **Steuerliche Einordnung** (Sphären, Zweckbindung, Spenden vs. Beiträge) bleibt Sache des Vereins; die Anwendung
+  speichert sie nur. Keine Zuwendungsbestätigungen in Phase 0.5 (S-7).
+- **Kontoauszug-PDFs** der Banken werden nicht ausgelesen (keine Texterkennung); Konto und Zeitraum gibt die Person an
+  (P-10). Die maschinenlesbaren Umsätze kommen weiter aus CAMT, MT940, CSV oder dem Bankabruf.
+- **Altbestand aus WISO** (Buchungen, Belege) ist nicht Teil von Phase 0.5; die Anwendung beginnt mit den Umsätzen ab
+  dem Anfangsdatum der Vereinskonten (B-15 „Neubeginn ab Stichtag“).
+- **Aufbewahrung und Löschung** (OE-15) betrifft Belege direkt; bis zur Entscheidung werden gebundene Belege nie
+  gelöscht.

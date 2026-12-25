@@ -1142,3 +1142,88 @@ test("Bankzugang (Simulation): einrichten, synchronisieren mit TAN, Umsätze abr
   await axe(page, "Kontoauszug aus Simulation");
   expect(problems).toEqual([]);
 });
+
+test("Buchungen: Vorschlagsliste, Projekt, Aufteilung 50/40/30 mit Restanzeige (0.5.0, AT-07, V-K-02, V-K-03)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  // Rolle „Buchhaltung“ entsteht beim Update automatisch, wird aber nicht automatisch vergeben
+  await loginWithCode(page);
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("link", { name: /Mitgliedertest/ }).click();
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  const assign = page.getByRole("dialog", { name: "Rolle zuweisen" });
+  await assign.getByLabel("Rolle").selectOption({ label: "Buchhaltung" });
+  await assign.getByLabel("Begründung").fill("E2E-Test Buchhaltung, fiktive Daten");
+  await assign.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Buchhaltung", exact: true })).toBeVisible();
+  await page.context().clearCookies();
+
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Klassifikation" }).click();
+  await expect(page.getByRole("heading", { name: "Klassifikation", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Vorschlagsliste einspielen" }).click();
+  await page.getByRole("dialog", { name: "Bitte bestätigen" }).getByRole("button", { name: "Bestätigen" }).click();
+  const tel = page.getByRole("row", { name: /^A10\.03 Telefon\/Internet/ });
+  await expect(tel).toContainText("ideeller Bereich");
+
+  await page.getByRole("button", { name: "Projekt anlegen" }).click();
+  const prj = page.getByRole("dialog", { name: "Projekt anlegen" });
+  await prj.getByLabel("Code").fill("PA");
+  await prj.getByLabel("Bezeichnung").fill("Projekt A");
+  await prj.getByRole("button", { name: "Speichern" }).click();
+  await expect(prj).toBeHidden();
+  await tel.getByRole("button", { name: "Verwendung anlegen in Telefon/Internet" }).click();
+  const pur = page.getByRole("dialog", { name: "Verwendung anlegen" });
+  await pur.getByLabel("Code").fill("PA");
+  await pur.getByLabel("Bezeichnung").fill("Projekt A");
+  await pur.getByLabel("Projekt (optional)").selectOption({ label: "PA Projekt A" });
+  await axe(page, "Verwendung anlegen");
+  await pur.getByRole("button", { name: "Speichern" }).click();
+  await expect(pur).toBeHidden();
+  await expect(page.getByRole("row", { name: /^PA Projekt A · Projekt Projekt A/ })).toBeVisible();
+  await axe(page, "Klassifikation");
+
+  // Ausgabe in der Kasse, die auf drei Verwendungen aufgeteilt wird
+  await work.getByRole("link", { name: "Konten und Kassen" }).click();
+  await page.getByRole("row", { name: /Barkasse Test/ }).getByRole("link", { name: "Kassenbuch" }).click();
+  await page.getByRole("button", { name: "Buchung erfassen" }).click();
+  const entry = page.getByRole("dialog", { name: "Buchung im Kassenbuch „Barkasse Test“" });
+  await entry.getByLabel("Art").selectOption({ label: "Ausgabe" });
+  await entry.getByLabel("Betrag in €").fill("120,00");
+  await entry.getByLabel("Verwendungszweck").fill("Telefon Dezember, fiktiv");
+  await entry.getByRole("button", { name: "Buchen" }).click();
+  await expect(entry).toBeHidden();
+
+  await work.getByRole("link", { name: "Buchungen" }).click();
+  await expect(page.getByRole("heading", { name: "Buchungen", level: 1 })).toBeVisible();
+  await page.getByLabel("Suche").fill("Telefon Dezember");
+  const row = page.getByRole("row", { name: /Telefon Dezember, fiktiv/ });
+  await expect(row).toContainText("offen");
+  await axe(page, "Buchungen");
+  await row.getByRole("button", { name: "Zuordnen" }).click();
+  const dlg = page.getByRole("dialog", { name: "Buchung zuordnen" });
+  const fill = async (n: number, amount: string, purpose: string) => {
+    await dlg.getByRole("button", { name: "Teilposition hinzufügen" }).click();
+    const g = dlg.getByRole("group", { name: `Teilposition ${n}` });
+    await g.getByLabel("Betrag in €").fill(amount);
+    await g.getByLabel("Kategorie").selectOption({ label: "A10 Verwaltung" });
+    await g.getByLabel("Kosten-/Erlösart").selectOption({ label: "A10.03 Telefon/Internet" });
+    await g.getByLabel("Verwendung").selectOption({ label: purpose });
+  };
+  await fill(1, "50,00", "Allgemein");
+  await fill(2, "40,00", "Projekt A");
+  await expect(dlg.getByRole("group", { name: "Teilposition 2" }).getByLabel("Projekt (optional)")).toHaveValue(/.+/);
+  await fill(3, "29,99", "Allgemein");
+  await expect(dlg.getByText("Noch nicht zugeordnet: 0,01 €")).toBeVisible();
+  await dlg.getByRole("group", { name: "Teilposition 3" }).getByLabel("Betrag in €").fill("30,00");
+  await expect(dlg.getByText("Vollständig zugeordnet.")).toBeVisible();
+  await axe(page, "Buchung zuordnen");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+  await page.getByLabel("Status").selectOption("complete");
+  await expect(page.getByRole("row", { name: /Telefon Dezember, fiktiv/ })).toContainText("vollständig zugeordnet");
+  expect(problems).toEqual([]);
+});

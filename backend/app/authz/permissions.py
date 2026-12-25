@@ -25,6 +25,7 @@ _MEMBERS = "Mitglieder"
 _CONTRIB = "Beiträge"
 _BILLING = "Abrechnung"
 _FINANCE = "Finanzen"
+_ACCOUNTING = "Buchhaltung"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
 # sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
 # 0.3.3: Festschreibung und Storno.
@@ -133,6 +134,22 @@ CATALOG: tuple[PermissionDef, ...] = (
         "braucht zusätzlich das Recht für Kontoauszüge (ab 0.4.4)",
     ),
     _p(
+        "accounting.read",
+        _ACCOUNTING,
+        "Buchungen mit Teilpositionen, Kategorien, Kosten-/Erlösarten, Verwendungen und Projekte ansehen (ab 0.5.0)",
+    ),
+    _p(
+        "accounting.write",
+        _ACCOUNTING,
+        "Umsätze und Kassenbuchungen in Teilpositionen aufteilen und klassifizieren, solange nicht festgeschrieben "
+        "(ab 0.5.0)",
+    ),
+    _p(
+        "accounting.master_data",
+        _ACCOUNTING,
+        "Kategorien, Kosten-/Erlösarten, Verwendungen und Projekte pflegen; Vorschlagsliste einspielen (ab 0.5.0)",
+    ),
+    _p(
         "receivables.read",
         _FINANCE,
         "Offene Posten mit Zahlungsstatus, Zahlungszuordnungen und Ausgleichen ansehen (ab 0.4.0)",
@@ -208,7 +225,9 @@ OBJECT_PERMISSIONS = frozenset(p.key for p in CATALOG if p.kind == "object")
 PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
     p.key
     for p in CATALOG
-    if p.key.startswith(("members.", "contributions.", "billing.", "invoices.", "finance.", "receivables."))
+    if p.key.startswith(
+        ("members.", "contributions.", "billing.", "invoices.", "finance.", "receivables.", "accounting.")
+    )
 )
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
 MFA_SENSITIVE_PREFIX = "system."
@@ -284,6 +303,13 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "freigeben, offene Posten ansehen, "
         "Zahlungen zuordnen und Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0).",
         frozenset(_with_prefix("finance.") | _with_prefix("receivables.") | {"members.read"}),
+    ),
+    RoleDef(
+        "accounting",
+        "Buchhaltung",
+        "Umsätze und Kassenbuchungen in Teilpositionen aufteilen und klassifizieren, Kategorien, Kosten-/Erlösarten, "
+        "Verwendungen und Projekte pflegen (ab 0.5.0).",
+        frozenset(_with_prefix("accounting.")),
     ),
 )
 

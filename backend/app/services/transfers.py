@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import bad_request
 from app.core.time import utcnow
 from app.models import AccountTransaction, AccountTransfer, DirectDebitItem, FinanceAccount, TransactionOffset
-from app.services import audit, finance
+from app.services import accounting, audit, finance
 from app.services.audit import Actor
 
 #: Höchster Abstand der Buchungstage für Vorschläge (K-28)
@@ -40,6 +40,8 @@ def _blocked_reason(db: Session, tx: AccountTransaction) -> str | None:
         return "Die Buchung ist storniert."
     if finance.transfer_of(db, tx.id) is not None:
         return "Die Buchung ist bereits als Umbuchung verknüpft."
+    if accounting.has_splits(db, tx.id):
+        return "Die Buchung ist bereits in Teilpositionen zugeordnet. Bitte zuerst die Teilpositionen entfernen."
     if tx.amount > 0 and finance.allocated_sum(db, tx.id) > 0:
         return "Der Zahlungseingang ist einer Rechnung zugeordnet oder verrechnet. Bitte zuerst die Zuordnung lösen."
     if tx.amount < 0:

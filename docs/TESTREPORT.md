@@ -3,6 +3,29 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.5.0 – 25.12.2026
+
+**Anlass:** Klassifikation (Kategorie → Kosten-/Erlösart → Verwendung, Projekte) und Buchungen mit Teilpositionen
+(V-K-01 bis V-K-03, AT-07, AT-11 teilweise, Entscheidungen P-1 bis P-4 und P-8). Alle Testdaten sind erfunden.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 524 bestanden (lokal) |
+| Davon neu (`tests/api/test_accounting.py` 8) | Rechte; Vorschlagsliste nur einmal; Aufteilung 120 € in 50/40/30 und 50/40/29,99 mit 0,01 € Rest, Überschreitung abgelehnt, Versionskonflikt (AT-07); ungültige Kombinationen, Richtung und Vorzeichen (AT-11 teilweise); deaktivierte Werte, Namenshistorie; Stammdatenregeln; stornierte Buchungen und Umbuchungen neutral |
+| Migration 0019 auf Datenbank mit Stand 0018, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (136 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 64 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 21 bestanden (neu: Rolle „Buchhaltung“ zuweisen, Vorschlagsliste, Projekt und Verwendung mit Projekt, Kassenbuchung in 50/40/30 aufteilen mit Restanzeige) |
+| CI auf GitHub ([Lauf 51759298875](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51759298875)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
+
+**Dabei gefunden und behoben:** Die Schaltflächen „+ Art“ und „+ Verwendung“ hatten eine Beschriftung für
+Bildschirmleser, die nicht mit dem sichtbaren Text beginnt (axe `label-content-name-mismatch`); die Beschriftung
+beginnt jetzt mit dem sichtbaren Text.
+
+**Nicht geprüft:** Zuordnung echter Umsätze; Aufteilung importierter Bankumsätze (die Tests verwenden Kassenbuchungen;
+der Dienst behandelt Bankumsätze und Kassenbuchungen gleich). Festschreiben und Periodenabschluss sind nicht
+enthalten (0.5.1).
+
 ## Version 0.4.4 – 23.12.2026
 
 **Anlass:** Bankabruf als Zustandsmaschine mit Simulationsadapter (V-F-04, V-F-08, AT-05 teilweise, Festlegungen
@@ -22,6 +45,10 @@ erfundene Umsätze, erfundene Anmeldenamen und PINs; keine Verbindung zu einer B
 **Nicht geprüft:** jeder echte Bankabruf (FinTS ist nicht enthalten; Echttests nur nach OE-04 und Freigabe). Im
 Browser nicht durchgespielt sind Sperre, App-Freigabe, Ablauf und Abbruch; das decken die API-Tests ab. Der Ablauf der
 Freigabefrist wird beim nächsten Aufruf festgestellt (nicht durch einen Hintergrundlauf).
+
+**Rückmeldung des Vereins zu 0.4.4** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.4.4` am
+24.12.2026 ohne Fehler durchgelaufen. Zur Seite Bankzugänge und zur Simulation liegt keine Rückmeldung vor; ein
+echter Bankabruf ist nicht möglich (FinTS nicht enthalten).
 
 ## Version 0.4.3 – 23.12.2026
 

@@ -36,7 +36,7 @@ from app.models import (
     ReceivableSettlement,
     TransactionOffset,
 )
-from app.services import audit
+from app.services import accounting, audit
 from app.services.audit import Actor
 
 ZERO = Decimal("0.00")
@@ -283,6 +283,8 @@ def reverse_cash_entry(db: Session, tx_id: uuid.UUID, reason: str, actor: Actor)
         raise bad_request("Die Buchung ist als Umbuchung verknüpft. Bitte zuerst die Umbuchung lösen.")
     if allocated_sum(db, tx.id) > 0:
         raise bad_request("Die Buchung ist einer Rechnung zugeordnet. Bitte zuerst die Zuordnung lösen.")
+    if accounting.has_splits(db, tx.id):
+        raise bad_request("Die Buchung ist in Teilpositionen zugeordnet. Bitte zuerst die Teilpositionen entfernen.")
     if db.scalar(select(TransactionOffset.id).where(TransactionOffset.debit_transaction_id == tx.id)) is not None:
         raise bad_request("Die Buchung ist als Rücklastschrift verrechnet und lässt sich nicht stornieren.")
     today = berlin_today()

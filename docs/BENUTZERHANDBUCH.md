@@ -726,3 +726,55 @@ Bank aufheben und klicken Sie dann „Sperre zurücksetzen“ (mit Begründung).
 **Simulation zum Üben:** Jede PIN außer `0000` gilt; `0000` simuliert eine falsche PIN. Die TAN lautet `123456`;
 `000000` simuliert einen Verbindungsabbruch. Für die letzten 90 Tage ist keine TAN nötig, für ältere Zeiträume schon.
 
+
+## 10. Buchhaltung (ab 0.5.0)
+
+Die Buchhaltung ordnet jeden Umsatz und jede Kassenbuchung fachlich zu. Der Umsatz selbst bleibt unverändert; die
+Zuordnung liegt daneben. Die Anwendung ist eine **Einnahmen-/Ausgabenrechnung**, keine doppelte Buchführung.
+Benötigte Rechte: „Buchungen ansehen“, „Buchungen zuordnen“ und für die Stammdaten „Klassifikation pflegen“ (Rolle
+„Buchhaltung“).
+
+### 10.1 Klassifikation
+
+Unter Finanzen → **Klassifikation** pflegen Sie drei Stufen: **Kategorie** (z. B. Verwaltung) → **Kosten- bzw.
+Erlösart** (z. B. Telefon/Internet) → **Verwendung** (z. B. Allgemein, Projekt A). Dazu kommen **Projekte**; ein
+Projekt kann als Förderprojekt gekennzeichnet werden.
+
+- **Vorschlagsliste:** Solange noch keine Kategorie besteht, lässt sich eine Liste für gemeinnützige Vereine
+  einspielen (14 Kategorien, jede Art mit der Verwendung „Allgemein“). Danach ist alles frei änderbar. Die Liste ist
+  keine steuerliche Beratung.
+- **Richtung:** Kategorie und Art gelten für Einnahmen, Ausgaben oder beides. Bei einer Buchung werden nur passende
+  Werte angeboten.
+- **Steuerlicher Bereich** (ideeller Bereich, Vermögensverwaltung, Zweckbetrieb, wirtschaftlicher Geschäftsbetrieb):
+  optional als Vorgabe je Art; bei der Teilposition änderbar.
+- **Verwendung mit Projekt:** Ist einer Verwendung ein Projekt zugeordnet, erhält jede Teilposition mit dieser
+  Verwendung das Projekt automatisch.
+- **Gültigkeit:** „Gültig ab/bis“ begrenzt, für welche Buchungstage ein Wert gewählt werden kann.
+- **Deaktivieren statt löschen:** Verwendete Werte (oder Werte mit untergeordneten Werten) lassen sich nur
+  deaktivieren. Bestehende Teilpositionen behalten sie. Eine Änderung von Code oder Bezeichnung wird mit dem
+  bisherigen Stand protokolliert. Art bzw. Verwendung eines bereits verwendeten Werts lassen sich nicht umhängen;
+  legen Sie dafür einen neuen Wert an.
+
+### 10.2 Buchungen zuordnen
+
+Finanzen → **Buchungen** zeigt Umsätze und Kassenbuchungen mit Status:
+
+| Status | Bedeutung |
+|---|---|
+| offen | noch keine Teilposition |
+| teilweise zugeordnet | Teilpositionen vorhanden, aber ein Rest ist offen |
+| vollständig zugeordnet | die Teilbeträge ergeben den Umsatz auf den Cent genau |
+| neutral | Umbuchung zwischen Vereinskonten, stornierte Buchung oder Storno-Buchung; wird nicht zugeordnet |
+
+„Zuordnen“ öffnet den Umsatz mit allen Angaben der Bank. Mit **„Teilposition hinzufügen“** legen Sie beliebig viele
+Teilpositionen an; der noch offene Betrag wird vorgeschlagen. Je Teilposition: **Betrag ohne Vorzeichen**, Kategorie,
+Kosten-/Erlösart, Verwendung, optional Projekt, steuerlicher Bereich und Kommentar. Unter den Teilpositionen steht der
+offene Rest. Die Teilbeträge dürfen den Umsatz nicht übersteigen.
+
+**Beispiel:** Telefonrechnung 120 € → 50 € Verwaltung „Allgemein“, 40 € „Projekt A“, 30 € „Projekt B“. Bei 50 + 40 +
+29,99 € bleibt die Buchung „teilweise zugeordnet“ mit 0,01 € Rest.
+
+**Umbuchung und Storno:** Ein bereits in Teilpositionen zugeordneter Umsatz lässt sich weder als Umbuchung verknüpfen
+noch stornieren. Entfernen Sie zuerst die Teilpositionen (alle entfernen und speichern).
+
+Festschreiben mit Belegnummer und Periodenabschluss folgen mit 0.5.1; bis dahin bleiben Teilpositionen änderbar.

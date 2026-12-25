@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 23.12.2026, Version 0.4.2 |
+| Stand | 25.12.2026, Version 0.5.0 |
 | Fachliche Grundlage | `docs/PFLICHTENHEFT_VAMIREO.verein.md`, Fassung 0.1 vom 21.12.2026 |
 | Technische Grundlage | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 vom 11.12.2026 (Blob `e81d45b5`); wird referenziert, nicht kopiert |
 
@@ -93,11 +93,11 @@
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-K-01 | Einnahmen/Ausgaben, Decimal, Bankumsatz unverändert | MUSS | 0.4 / 0.5 | Regel in `CLAUDE.md` | offen |
-| V-K-02 | Dreistufige Klassifikation | MUSS | 0.5 | – | offen |
-| V-K-03 | Aufteilung mit centgenauer Summenkontrolle | MUSS | 0.5 | – | offen |
-| V-K-04 | Status, Festschreibung, Periodenabschluss | MUSS | 0.5 | – | offen |
-| V-K-05 | Vereinssphären, Kasse | SOLL | 0.5 / 0.7 | – | offen |
+| V-K-01 | Einnahmen/Ausgaben, Decimal, Bankumsatz unverändert | MUSS | 0.4 / 0.5 | 0.4.0: Umsätze unveränderlich (Trigger), `numeric`; 0.5.0: fachliche Zuordnung getrennt (`bookings`, `booking_splits`), eigener Buchungstext, Audit; Belegnummer folgt mit 0.5.1 | teilweise |
+| V-K-02 | Dreistufige Klassifikation | MUSS | 0.5 | 0.5.0: `app/services/accounting.py`, Finanzen → Klassifikation; Kategorie → Art → Verwendung, Projekte, Richtung, Gültigkeit, Deaktivieren statt Löschen, Namenshistorie, kaskadierende Auswahl, serverseitige Prüfung; Vorschlagsliste (P-1); `backend/tests/api/test_accounting.py` | umgesetzt, getestet |
+| V-K-03 | Aufteilung mit centgenauer Summenkontrolle | MUSS | 0.5 | 0.5.0: Teilpositionen mit Vorzeichen des Umsatzes, Restanzeige, Status teilweise/vollständig, Überschreitung abgelehnt; Detailansicht mit Umsatz und Teilpositionen; Belegbezug folgt mit 0.5.2, Auswertung auf Teilpositionen mit 0.5.3 | teilweise |
+| V-K-04 | Status, Festschreibung, Periodenabschluss | MUSS | 0.5 | 0.5.0: Status offen/teilweise/vollständig; Festschreibung und Periodenabschluss folgen mit 0.5.1 | teilweise |
+| V-K-05 | Vereinssphären, Kasse | SOLL | 0.5 / 0.7 | 0.5.0: steuerlicher Bereich optional je Art und Teilposition (P-8); Kasse seit 0.4.0; Kassenbericht folgt mit 0.5.3 | teilweise |
 | V-K-06 | Wiederverwendbare Aufteilungsregeln | KANN | nach 1.0 | – | offen |
 
 ### 1.8 Dokumente, Kontoauszüge, Fördermittel (§8)
@@ -328,11 +328,11 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | AT-04 | V-B-05 | 0.3 | Erfundene Rechnung (Raummiete 19 % und steuerfreier Kurs) als XRechnung und ZUGFeRD mit dem KoSIT-Prüfwerkzeug (Daemon, in der CI als Container) angenommen; Beträge im XML = Beträge der Rechnung (130,00 / 15,20 / 145,20), Nummer im PDF, ZUGFeRD-XML im PDF = archiviertes XML; Gutschrift 381; Beitragsrechnung ohne E-Rechnung durch Datenbankregel (`test_xrechnung_finalize_archive_download_and_send`, `test_zugferd_pdf_embeds_xml_and_cancel_creates_credit_note`, `test_contribution_invoices_never_get_einvoice`). PDF/A-3 nicht bescheinigt (OE-21); Abnahme durch den Auftraggeber offen | umgesetzt, getestet (erfundene Daten) |
 | AT-05 | V-F-02, V-F-04, V-F-08 | 0.4 / 0.9 | Simulation automatisiert; Echtbank manuell mit Freigabe | teilweise (Simulation automatisiert ab 0.4.4; Echtbank offen) |
 | AT-06 | V-F-06 | 0.4 | pytest + XSD + E2E (fehlendes/widerrufenes Mandat gesperrt, Stapel und Datei gegen XSD pain.008.001.08, Rücklastschrift öffnet die Forderung) | umgesetzt, getestet (Annahme durch die Bank des Vereins noch offen) |
-| AT-07 | V-K-03 | 0.5 | pytest | offen |
+| AT-07 | V-K-03 | 0.5 | pytest, Playwright | teilweise (0.5.0: Aufteilung und Restdifferenz; Sperre der Festschreibung folgt mit 0.5.1) |
 | AT-08 | V-D-01, V-D-02 | 0.5 | pytest + E2E | offen |
 | AT-09 | V-D-02 | 0.5 | pytest | offen |
 | AT-10 | V-D-03, V-D-04 | 0.5 | pytest | offen |
-| AT-11 | V-K-02, V-A-01 | 0.5 | pytest | offen |
+| AT-11 | V-K-02, V-A-01 | 0.5 | pytest | teilweise (0.5.0: ungültige Kombinationen abgelehnt; Doppelzählung in Auswertungen folgt mit 0.5.3) |
 | AT-12 | V-P-02, V-P-03, V-R-03 | 0.6 | pytest + E2E | offen |
 | AT-13 | V-R-02 | ab 0.1 | Sys-Admin ohne Fachrechte (`test_sys_admin_role_contains_no_business_rights`, `test_admin_cannot_grant_roles_to_self`, `test_without_member_rights_everything_is_forbidden`, `test_without_contribution_rights_everything_is_forbidden`, E2E „Admin sieht keine Mitglieder“), Leserollen ohne Ändern/Export (`test_read_only_role_cannot_change_or_export`, `test_read_only_role_cannot_change`); Kassenprüfer und Bankfreigabe folgen | teilweise |
 | AT-14 | V-X-02 | 0.9 | Skript + manuell | offen |
