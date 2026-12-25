@@ -1,10 +1,11 @@
 /**
- * Klassifikation und Buchungen mit Teilpositionen (0.5.0, V-K-01 bis V-K-03).
+ * Klassifikation und Buchungen mit Teilpositionen (0.5.0, V-K-01 bis V-K-03), Vorbelegung, Festschreiben und
+ * Periodenabschluss (0.5.1, V-K-04, P-4 bis P-7).
  * Beträge kommen als Zeichenkette vom Server und werden hier nur in ganzen Cent verglichen, nie als Gleitkommazahl.
  */
 
 export type Direction = "income" | "expense" | "both";
-export type BookingStatus = "open" | "partial" | "complete" | "neutral";
+export type BookingStatus = "open" | "partial" | "complete" | "finalized" | "neutral";
 
 interface ValueBase {
   id: string;
@@ -67,6 +68,7 @@ export interface BookingRow {
   allocated: string;
   remaining: string;
   booking_text: string | null;
+  receipt_number: string | null;
 }
 
 export interface BookingList {
@@ -88,6 +90,16 @@ export interface Split {
   project_label: string | null;
   sphere: string | null;
   comment: string | null;
+  origin: "manual" | "invoice";
+  invoice_number: string | null;
+}
+
+export interface HistoryEntry {
+  receipt_number: string | null;
+  finalized_at: string | null;
+  superseded_at: string | null;
+  correction_reason: string | null;
+  splits: Split[];
 }
 
 export interface BookingDetail {
@@ -114,12 +126,100 @@ export interface BookingDetail {
   allocations: { invoice_number: string | null; amount: string }[];
   version: number | null;
   updated_at: string | null;
+  receipt_number: string | null;
+  finalized_at: string | null;
+  finalize_blocker: string | null;
+  period_locked: boolean;
+  history: HistoryEntry[];
+}
+
+export interface FinalizeResult {
+  finalized: { transaction_id: string; receipt_number: string }[];
+  skipped: { transaction_id: string; reason: string }[];
+}
+
+export type DefaultObject = "pool" | "pool_extra" | "revenue";
+
+export interface ClassDefaultRow {
+  object_type: DefaultObject;
+  object_id: string;
+  name: string;
+  active: boolean;
+  category_id: string | null;
+  type_id: string | null;
+  purpose_id: string | null;
+}
+
+export const DEFAULT_OBJECT_LABEL: Record<DefaultObject, string> = {
+  pool: "Beitrag",
+  pool_extra: "zzgl. Betrag",
+  revenue: "Erlös",
+};
+
+export interface AccountingSettings {
+  four_eyes: boolean;
+  version: number;
+}
+
+export interface Balance {
+  account_id: string;
+  name: string;
+  kind: "bank" | "cash";
+  short_code: string;
+  balance: string;
+}
+
+export interface PeriodLock {
+  id: string;
+  date_from: string;
+  date_to: string;
+  is_fiscal_year: boolean;
+  balances: Balance[];
+  note: string | null;
+  closed_at: string;
+  reopened_at: string | null;
+  reopen_reason: string | null;
+  version: number;
+}
+
+export interface PeriodList {
+  items: PeriodLock[];
+  fiscal_year_start_month: number;
+}
+
+export interface PeriodCheck {
+  date_from: string;
+  date_to: string;
+  is_fiscal_year: boolean;
+  overlap: PeriodLock | null;
+  open_count: number;
+  open_items: {
+    transaction_id: string;
+    booking_date: string;
+    amount: string;
+    account_name: string;
+    counterparty_name: string | null;
+    purpose: string | null;
+    status: string;
+  }[];
+  balances: Balance[];
+}
+
+/** Erster und letzter Tag des Geschäftsjahres ``year`` (Jahr seines Beginns) als „JJJJ-MM-TT“. */
+export function fiscalYearRange(year: number, startMonth: number): [string, string] {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const start = `${year}-${pad(startMonth)}-01`;
+  const endYear = startMonth === 1 ? year : year + 1;
+  const endMonth = startMonth === 1 ? 12 : startMonth - 1;
+  const lastDay = new Date(Date.UTC(endYear, endMonth, 0)).getUTCDate();
+  return [start, `${endYear}-${pad(endMonth)}-${pad(lastDay)}`];
 }
 
 export const BOOKING_STATUS: Record<BookingStatus, [string, string]> = {
   open: ["offen", "badge warn"],
   partial: ["teilweise zugeordnet", "badge warn"],
   complete: ["vollständig zugeordnet", "badge ok"],
+  finalized: ["festgeschrieben", "badge ok"],
   neutral: ["neutral", "badge"],
 };
 

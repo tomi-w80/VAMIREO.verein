@@ -189,14 +189,16 @@ def distribute(total: Decimal, weights: list[Decimal]) -> list[Decimal]:
     whole = sum(weights, ZERO)
     if whole <= 0 or total == 0:
         return [ZERO for _ in weights]
-    cents = int((total / CENT).to_integral_value())
+    # Ohne Vorzeichen verteilen: int() rundet negative Anteile zur Null hin, der Rest stimmte sonst nicht
+    sign = -1 if total < 0 else 1
+    cents = abs(int((total / CENT).to_integral_value()))
     raw = [Decimal(cents) * w / whole for w in weights]
     base = [int(r) for r in raw]
     rest = cents - sum(base)
     order = sorted(range(len(raw)), key=lambda i: raw[i] - base[i], reverse=True)
     for i in order[:rest]:
         base[i] += 1
-    return [Decimal(b) * CENT for b in base]
+    return [Decimal(sign * b) * CENT for b in base]
 
 
 def _gross(net: Decimal, rate: Decimal) -> Decimal:

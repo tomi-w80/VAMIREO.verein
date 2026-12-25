@@ -731,8 +731,9 @@ Bank aufheben und klicken Sie dann „Sperre zurücksetzen“ (mit Begründung).
 
 Die Buchhaltung ordnet jeden Umsatz und jede Kassenbuchung fachlich zu. Der Umsatz selbst bleibt unverändert; die
 Zuordnung liegt daneben. Die Anwendung ist eine **Einnahmen-/Ausgabenrechnung**, keine doppelte Buchführung.
-Benötigte Rechte: „Buchungen ansehen“, „Buchungen zuordnen“ und für die Stammdaten „Klassifikation pflegen“ (Rolle
-„Buchhaltung“).
+Benötigte Rechte: „Buchungen ansehen“, „Buchungen zuordnen“, für die Stammdaten „Klassifikation pflegen“, ab 0.5.1
+„Buchungen festschreiben“ und „Zeitraum abschließen“ (Rolle „Buchhaltung“). Das Wiederöffnen eines Zeitraums und die
+Einstellungen der Buchhaltung sind eigene Rechte außerhalb der Rolle, z. B. für den Vorstand.
 
 ### 10.1 Klassifikation
 
@@ -764,6 +765,7 @@ Finanzen → **Buchungen** zeigt Umsätze und Kassenbuchungen mit Status:
 | offen | noch keine Teilposition |
 | teilweise zugeordnet | Teilpositionen vorhanden, aber ein Rest ist offen |
 | vollständig zugeordnet | die Teilbeträge ergeben den Umsatz auf den Cent genau |
+| festgeschrieben | mit Belegnummer festgeschrieben und unveränderlich (ab 0.5.1) |
 | neutral | Umbuchung zwischen Vereinskonten, stornierte Buchung oder Storno-Buchung; wird nicht zugeordnet |
 
 „Zuordnen“ öffnet den Umsatz mit allen Angaben der Bank. Mit **„Teilposition hinzufügen“** legen Sie beliebig viele
@@ -777,4 +779,60 @@ offene Rest. Die Teilbeträge dürfen den Umsatz nicht übersteigen.
 **Umbuchung und Storno:** Ein bereits in Teilpositionen zugeordneter Umsatz lässt sich weder als Umbuchung verknüpfen
 noch stornieren. Entfernen Sie zuerst die Teilpositionen (alle entfernen und speichern).
 
-Festschreiben mit Belegnummer und Periodenabschluss folgen mit 0.5.1; bis dahin bleiben Teilpositionen änderbar.
+### 10.3 Vorbelegung aus Rechnungen (ab 0.5.1)
+
+Wird ein Zahlungseingang einer Rechnung zugeordnet (Finanzen → Offene Posten oder Zuordnung), legt die Anwendung die
+Teilpositionen selbst an. Die Klassifikation dafür hinterlegen Sie unter Finanzen → Klassifikation im Abschnitt
+**„Vorgaben für Rechnungen“**:
+
+- **Beitrag** (je Eintrag des Beitrags-Pools) und **zzgl. Betrag** (der individuelle Zusatzbetrag dieses Eintrags).
+  Ohne eigene Vorgabe für den zzgl. Betrag gilt die des Beitrags.
+- **Erlös** (je Erlös): Eine Rechnung über Erlöse wird nach ihren Positionen aufgeteilt.
+
+Beispiel: Beitrag 40 € mit zzgl. Betrag 10 €, Zahlung 50 € → zwei Teilpositionen über 40 € und 10 €. Zahlt ein Mitglied
+mehr als offen ist, bleibt der Rest als „teilweise zugeordnet“ offen (K-6). Vorbelegte Teilpositionen tragen den Hinweis
+„Vorbelegt aus Rechnung …“. Gibt es keine Vorgabe, bleibt der Anteil offen.
+
+Die Vorbelegung gilt nur, solange niemand die Buchung von Hand gespeichert hat; danach bleibt Ihre Zuordnung
+unverändert. Wird die Zahlungszuordnung gelöst, verschwinden die vorbelegten Teilpositionen wieder. Haben Sie eine
+Vorgabe erst nachträglich hinterlegt, holt **„Vorbelegung aus Rechnungen nachholen“** (Finanzen → Buchungen) die
+Vorbelegung für alle betroffenen Buchungen nach.
+
+### 10.4 Festschreiben (ab 0.5.1)
+
+Vollständig zugeordnete Buchungen schreiben Sie fest: einzeln im Dialog mit **„Festschreiben“** oder gesammelt, indem
+Sie in der Liste die Zeilen ankreuzen und **„Ausgewählte festschreiben“** wählen. Dabei entsteht die **Belegnummer**
+je Konto und Geschäftsjahr, z. B. `2027-KASSE-0001`, `2027-GIRO-0001`. Mehrere Buchungen erhalten ihre Nummern in der
+Reihenfolge des Buchungstags. Das Jahr in der Nummer ist das Geschäftsjahr, benannt nach dem Jahr seines Beginns.
+
+Das **Kürzel** des Kontos (KASSE, GIRO …) legen Sie unter Finanzen → Konten und Kassen fest. Ohne Angabe wird es aus der
+Kontoart vorbelegt (KASSE bzw. BANK, ab dem zweiten Konto mit Ziffer). Nach dem ersten Beleg lässt es sich nicht mehr
+ändern.
+
+Danach sind Buchung und Teilpositionen **unveränderlich**; auch der Umsatz lässt sich nicht mehr stornieren. Ist das
+**Vier-Augen-Prinzip** eingeschaltet (Finanzen → Periodenabschluss, Abschnitt „Einstellungen der Buchhaltung“), schreibt
+nicht fest, wer die Teilpositionen zuletzt gespeichert hat; die Anwendung nennt dann den Grund.
+
+**Korrigieren:** Öffnen Sie die festgeschriebene Buchung und wählen Sie **„Korrigieren“**. Nach Angabe eines Grunds
+entsteht eine neue, noch nicht festgeschriebene Buchung mit denselben Teilpositionen, die Sie ändern und erneut
+festschreiben; sie erhält eine neue Belegnummer. Die bisherige Buchung bleibt mit Belegnummer und Grund im **Verlauf**
+sichtbar.
+
+### 10.5 Periodenabschluss (ab 0.5.1)
+
+Unter Finanzen → **Periodenabschluss** schließen Sie einen frei wählbaren Zeitraum ab, typischerweise einen Monat.
+Vor dem Export für die Kassenprüfung (ab 0.5.3) ist das **Geschäftsjahr** abzuschließen; „Geschäftsjahr übernehmen“
+trägt Beginn und Ende ein.
+
+1. Zeitraum eintragen und **„Prüfen“** wählen. Die Anwendung zeigt, welche Umsätze noch nicht festgeschrieben sind, und
+   die Salden aller Konten zum Ende des Zeitraums.
+2. Sind alle Umsätze festgeschrieben oder neutral, bestätigen Sie, dass die Salden mit Kontoauszügen und Kassenzählung
+   übereinstimmen, und schließen ab. Die Salden werden mit dem Abschluss gespeichert.
+
+Abschließen lassen sich nur vergangene Zeiträume, die sich mit keinem anderen abgeschlossenen Zeitraum überschneiden.
+Im abgeschlossenen Zeitraum sind gesperrt: neue Kassenbuchungen und Stornos, die Übernahme von Kontoauszügen,
+Zuordnen, Festschreiben und Korrigieren von Buchungen sowie Umbuchungen verknüpfen und lösen. Maßgeblich ist der
+Buchungstag.
+
+**Wiederöffnen** darf nur, wer das eigene Recht dazu hat (nicht in der Rolle „Buchhaltung“), und nur mit Begründung.
+Festgeschriebene Buchungen bleiben dabei festgeschrieben. Abschluss und Wiederöffnen stehen im Audit-Protokoll.

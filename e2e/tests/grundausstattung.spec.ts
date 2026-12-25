@@ -1227,3 +1227,53 @@ test("Buchungen: Vorschlagsliste, Projekt, Aufteilung 50/40/30 mit Restanzeige (
   await expect(page.getByRole("row", { name: /Telefon Dezember, fiktiv/ })).toContainText("vollständig zugeordnet");
   expect(problems).toEqual([]);
 });
+
+test("Festschreiben, Korrektur und Jahresabschluss (0.5.1, V-K-04, P-5 bis P-7)", async ({ page }) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Buchungen" }).click();
+  await page.getByLabel("Status").selectOption("complete");
+  await page.getByLabel("Suche").fill("Telefon Dezember");
+  const row = page.getByRole("row", { name: /Telefon Dezember, fiktiv/ });
+  await row.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Ausgewählte festschreiben (1)" }).click();
+  await expect(page.getByText(/1 Buchung festgeschrieben \(Belege \d{4}-KASSE-0001\)/)).toBeVisible();
+  await page.getByLabel("Status").selectOption("finalized");
+  const done = page.getByRole("row", { name: /Telefon Dezember, fiktiv/ });
+  await expect(done).toContainText("festgeschrieben");
+  await expect(done).toContainText(/\d{4}-KASSE-0001/);
+  await axe(page, "Buchungen festgeschrieben");
+
+  // Korrektur: neue Buchung, alte bleibt im Verlauf
+  await done.getByRole("button", { name: "Ansehen" }).click();
+  const dlg = page.getByRole("dialog", { name: /^Buchung \d{4}-KASSE-0001$/ });
+  await expect(dlg.getByText("Die Buchung ist festgeschrieben und unveränderlich.", { exact: false })).toBeVisible();
+  await dlg.getByRole("button", { name: "Korrigieren" }).click();
+  await dlg.getByLabel("Grund der Korrektur").fill("E2E: Aufteilung ändern, fiktiv");
+  await axe(page, "Korrektur");
+  await dlg.getByRole("button", { name: "Korrektur anlegen" }).click();
+  const edit = page.getByRole("dialog", { name: "Buchung zuordnen" });
+  await expect(edit.getByText("Verlauf: 1 ersetzte Buchung")).toBeVisible();
+  await edit.getByRole("button", { name: "Festschreiben" }).click();
+  await expect(page.getByRole("dialog", { name: /^Buchung \d{4}-KASSE-0002$/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Jahresabschluss eines vergangenen, leeren Geschäftsjahres
+  await work.getByRole("link", { name: "Periodenabschluss" }).click();
+  await expect(page.getByRole("heading", { name: "Periodenabschluss", level: 1 })).toBeVisible();
+  await page.getByLabel("Geschäftsjahr").fill("2025");
+  await page.getByRole("button", { name: "Geschäftsjahr übernehmen" }).click();
+  await page.getByRole("button", { name: "Prüfen" }).click();
+  await expect(page.getByText("Alle Umsätze im Zeitraum sind festgeschrieben oder neutral.")).toBeVisible();
+  await page.getByRole("checkbox", { name: /Salden mit Kontoauszügen und Kassenzählung abgeglichen/ }).check();
+  await axe(page, "Periodenabschluss");
+  await page.getByRole("button", { name: "Geschäftsjahr abschließen" }).click();
+  const locked = page.getByRole("row", { name: /01\.01\.2025 – 31\.12\.2025/ });
+  await expect(locked).toContainText("Jahresabschluss");
+  await expect(locked).toContainText("gesperrt");
+  // Wiederöffnen ist nicht Teil der Rolle „Buchhaltung“
+  await expect(locked.getByRole("button", { name: "Wieder öffnen" })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});

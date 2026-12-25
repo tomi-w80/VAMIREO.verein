@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   centsToApi,
+  fiscalYearRange,
   fitsDirection,
   remainingCents,
   selectable,
@@ -56,5 +57,13 @@ describe("Buchungen mit Teilpositionen (0.5.0)", () => {
     expect(ids("b")).toEqual(["a", "b"]);
     expect(fitsDirection("both", 100)).toBe(true);
     expect(validOn({ valid_from: "2027-01-01", valid_to: null }, "2026-12-15")).toBe(false);
+  });
+});
+
+describe("fiscalYearRange", () => {
+  it("Kalenderjahr und abweichendes Geschäftsjahr", () => {
+    expect(fiscalYearRange(2027, 1)).toEqual(["2027-01-01", "2027-12-31"]);
+    expect(fiscalYearRange(2026, 7)).toEqual(["2026-07-01", "2027-06-30"]);
+    expect(fiscalYearRange(2027, 3)).toEqual(["2027-03-01", "2028-02-29"]);
   });
 });

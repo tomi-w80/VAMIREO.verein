@@ -3,6 +3,34 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.5.1] – 2026-12-25
+
+**Vorbelegung, Festschreiben und Periodenabschluss** (Phase 0.5.1, V-K-04, P-4 bis P-7). Zahlungen auf Rechnungen
+werden automatisch klassifiziert, vollständig zugeordnete Buchungen erhalten beim Festschreiben eine Belegnummer und
+sind danach unveränderlich, Zeiträume lassen sich abschließen. **Nicht produktionsbereit.**
+
+### Neu
+- **Vorbelegung aus Rechnungen (P-4):** Finanzen → Klassifikation, Abschnitt „Vorgaben für Rechnungen“, je
+  Pooleintrag, zzgl. Betrag und Erlös. Wird ein Zahlungseingang einer Rechnung zugeordnet, entstehen die
+  Teilpositionen automatisch (Hinweis „Vorbelegt aus Rechnung“); eine Überzahlung bleibt offen. „Vorbelegung aus
+  Rechnungen nachholen“ für nachträglich hinterlegte Vorgaben.
+- **Festschreiben (P-5, P-6):** einzeln oder gesammelt; Belegnummer je Konto und Geschäftsjahr, z. B.
+  `2027-KASSE-0001`; Status „festgeschrieben“ mit Filter und Belegnummer in der Liste. Buchung und Teilpositionen sind
+  danach per Datenbank-Trigger unveränderlich. Vier-Augen-Prinzip einschaltbar, zunächst aus.
+- **Korrigieren:** festgeschriebene Buchung mit Grund ersetzen; neue Buchung mit neuer Belegnummer, die bisherige
+  bleibt im Verlauf sichtbar.
+- **Finanzen → Periodenabschluss (P-7):** Zeitraum prüfen (offene Umsätze, Salden je Konto), Salden bestätigen,
+  abschließen; Geschäftsjahr übernehmen für den Jahresabschluss; Wiederöffnen mit Begründung. Im abgeschlossenen
+  Zeitraum sind Kassenbuchungen, Stornos, Kontoauszug-Übernahmen, Zuordnungen, Korrekturen und Umbuchungen gesperrt.
+- **Kürzel je Konto** für die Belegnummer (Finanzen → Konten und Kassen), aus der Kontoart vorbelegt.
+- Neue Rechte `accounting.finalize`, `accounting.close` (in der Rolle „Buchhaltung“), `accounting.reopen` und
+  `accounting.settings` (nicht in der Rolle).
+
+### Geändert
+- Ein festgeschriebener Umsatz lässt sich nicht mehr stornieren.
+- Bestehende Rollen erhalten die neuen Rechte beim Update nicht automatisch (`ADMINISTRATION.md`).
+- Festlegungen L-1 bis L-9 zur Bestätigung (OE-25).
+
 ## [0.5.0] – 2026-12-25
 
 **Klassifikation und Buchungen mit Teilpositionen** (Phase 0.5.0, V-K-01 bis V-K-03, `docs/KONZEPT_PHASE_0.5.md`).

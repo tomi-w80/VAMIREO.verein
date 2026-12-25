@@ -19,6 +19,8 @@ export interface FinanceAccount {
   opening_date: string;
   active: boolean;
   note: string | null;
+  /** Kürzel für die Belegnummer (0.5.1, P-5) */
+  short_code: string;
   /** Anfangssaldo + erfasste Buchungen */
   balance: string;
   last_booking_date: string | null;
@@ -38,6 +40,7 @@ export interface FinanceAccountIn {
   opening_date: string;
   active: boolean;
   note: string | null;
+  short_code: string | null;
 }
 
 export interface AllocationBrief {

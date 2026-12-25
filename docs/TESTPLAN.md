@@ -268,6 +268,18 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4r. Tests der Version 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss; V-K-04, P-4 bis P-7, AT-07)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Rechte | Lesen erlaubt kein Festschreiben, keine Vorbelegung, keine Einstellungen; Rolle „Buchhaltung“ ohne Einstellungen und Wiederöffnen | `backend/tests/api/test_ledger.py` |
+| Festschreiben (P-5) | Belegnummern je Konto und Jahr in Reihenfolge des Buchungstags; teilweise zugeordnet übersprungen mit Grund; kein Speichern, Storno oder zweites Festschreiben; Datenbank-Trigger gegen Ändern von Buchung und Teilpositionen; Statusfilter; Kürzel vorbelegt, eindeutig, nach dem ersten Beleg fest | `backend/tests/api/test_ledger.py` |
+| Vier-Augen-Prinzip (P-6) | eigenes Recht für den Schalter; wer zuletzt gespeichert hat, schreibt nicht fest, eine andere Person schon | `backend/tests/api/test_ledger.py` |
+| Korrektur (V-K-04) | Grund Pflicht, Versionskonflikt, neue Buchung mit kopierten Teilpositionen und Verlauf, neue Belegnummer; nur festgeschriebene Buchungen; ersetzte Buchung per Trigger fest | `backend/tests/api/test_ledger.py` |
+| Periodenabschluss (P-7) | offene Umsätze verhindern den Abschluss; Bestätigung der Salden; nur vergangene Zeiträume; keine Überschneidung; Sperre für Kassenbuchung, Korrektur, Umbuchung lösen und Kontoauszug-Übernahme; Wiederöffnen nur mit Recht und Begründung; Jahresabschluss erkannt | `backend/tests/api/test_ledger.py`, `backend/tests/api/test_statement_import.py` |
+| Vorbelegung (P-4) | Vorgabe je Pooleintrag, Ausgabe-Art abgelehnt; 40 € aus Rechnung, 10 € Überzahlung offen; Lösen entfernt Vorbelegung; von Hand gespeicherte Buchung unberührt; ohne Vorgabe offen, „nachholen“ nach Festlegen; Vorgabe entfernen | `backend/tests/api/test_ledger.py` |
+| Oberfläche | Festschreiben per Auswahl, Belegnummer in der Liste, Korrektur mit Verlauf und erneutem Festschreiben, Jahresabschluss eines vergangenen Geschäftsjahres, kein Wiederöffnen ohne Recht; axe auf Buchungen, Korrektur und Periodenabschluss; Geschäftsjahresgrenzen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/accounting.test.ts` |
+
 ## 4q. Tests der Version 0.5.0 (Klassifikation und Teilpositionen, V-K-01 bis V-K-03, AT-07, AT-11 teilweise)
 
 | Bereich | Testfälle | Datei |

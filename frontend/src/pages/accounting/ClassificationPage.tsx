@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import {
+  DEFAULT_OBJECT_LABEL,
   DIRECTION_LABEL,
   type Category,
+  type ClassDefaultRow,
   type ClassType,
   type Classification,
   type Direction,
@@ -233,10 +235,107 @@ export function ClassificationPage() {
               </table>
             </div>
           </section>
+          <DefaultsSection c={c} editable={editable} />
           {editing && <Editor editing={editing} c={c} onClose={() => setEditing(null)} />}
         </>
       )}
     </>
+  );
+}
+
+/** Vorgaben für Zahlungen auf Rechnungen (0.5.1, P-4): je Pooleintrag, zzgl. Betrag und Erlös. */
+function DefaultsSection({ c, editable }: { c: Classification; editable: boolean }) {
+  const rows = useQuery({
+    queryKey: ["class-defaults"],
+    queryFn: () => api.get<ClassDefaultRow[]>("/accounting/defaults"),
+  });
+  // Nur aktive Werte, die für Einnahmen taugen
+  const options = c.categories
+    .filter((cat) => cat.active && cat.direction !== "expense")
+    .flatMap((cat) =>
+      cat.types
+        .filter((t) => t.active && t.direction !== "expense")
+        .flatMap((t) =>
+          t.purposes
+            .filter((p) => p.active)
+            .map((p) => ({
+              category: cat.id,
+              type: t.id,
+              purpose: p.id,
+              label: `${t.code} ${t.name} · ${p.name}`,
+            })),
+        ),
+    );
+  const save = useAction(
+    (a: { row: ClassDefaultRow; purpose: string }) => {
+      const url = `/accounting/defaults/${a.row.object_type}/${a.row.object_id}`;
+      const choice = options.find((o) => o.purpose === a.purpose);
+      return api.put<ClassDefaultRow[]>(
+        url,
+        choice
+          ? { category_id: choice.category, type_id: choice.type, purpose_id: choice.purpose }
+          : undefined,
+      );
+    },
+    [["class-defaults"]],
+  );
+  const label = (r: ClassDefaultRow) => `${DEFAULT_OBJECT_LABEL[r.object_type]} „${r.name}“`;
+  return (
+    <section className="card" aria-labelledby="defaults-head">
+      <h2 id="defaults-head">Vorgaben für Rechnungen</h2>
+      <p className="muted">
+        Wird ein Zahlungseingang einer Rechnung zugeordnet, entstehen daraus die Teilpositionen der Buchung:
+        anteilig nach Beitrag und zzgl. Betrag bzw. nach den Positionen einer Rechnung über Erlöse. Ohne
+        Vorgabe für den zzgl. Betrag gilt die des Beitrags. Ohne Vorgabe bleibt der Anteil offen.
+      </p>
+      <ErrorAlert error={rows.error ?? save.error} />
+      {rows.isLoading ? (
+        <Loading />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Für</th>
+                <th>Kosten-/Erlösart und Verwendung</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(rows.data ?? []).map((r) => (
+                <tr key={`${r.object_type}-${r.object_id}`}>
+                  <td>
+                    {label(r)}
+                    {!r.active && <span className="badge"> inaktiv</span>}
+                  </td>
+                  <td>
+                    <SelectField
+                      label={`Vorgabe für ${label(r)}`}
+                      value={r.purpose_id ?? ""}
+                      onChange={(v) => save.mutate({ row: r, purpose: v })}
+                      options={[
+                        {
+                          value: "",
+                          label: r.object_type === "pool_extra" ? "wie der Beitrag" : "keine Vorgabe",
+                        },
+                        ...options.map((o) => ({ value: o.purpose, label: o.label })),
+                      ]}
+                      disabled={!editable || save.isPending}
+                    />
+                  </td>
+                </tr>
+              ))}
+              {rows.data?.length === 0 && (
+                <tr>
+                  <td colSpan={2} className="muted">
+                    Noch keine Pooleinträge oder Erlöse angelegt.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
