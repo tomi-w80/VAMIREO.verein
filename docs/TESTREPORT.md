@@ -28,6 +28,11 @@ dieselbe Aufteilung wie bei Beiträgen; kein eigener API-Test mit mehreren Erlö
 Abschluss eines Zeitraums mit importierten Bankumsätzen im Browser (die Tests verwenden Kassenbuchungen); gleichzeitiges
 Festschreiben durch zwei Personen (über Zeilensperren abgesichert, nicht eigens getestet).
 
+**Rückmeldung des Vereins zu 0.5.1** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.5.1` am
+25.12.2026 durchgelaufen. Das fehlende Recht `members.functions` in der seit 0.3.5 bestehenden Rolle
+„Mitgliederverwaltung“ wurde von Hand ergänzt; danach ließen sich Funktionen anlegen. Zu Vorbelegung, Festschreiben
+und Periodenabschluss liegt keine Rückmeldung vor.
+
 ## Version 0.5.0 – 25.12.2026
 
 **Anlass:** Klassifikation (Kategorie → Kosten-/Erlösart → Verwendung, Projekte) und Buchungen mit Teilpositionen
