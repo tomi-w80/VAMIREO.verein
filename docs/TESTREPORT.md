@@ -18,7 +18,7 @@ E-Rechnungen).
 | ruff, ruff format, mypy (142 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 69 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 23 bestanden (neu: Quittung hochladen, Angaben ergänzen, mit Umsatz verknüpfen, Belegstatus und Filter, Beleg im Buchungsdialog) |
-| CI auf GitHub | läuft (Ergebnis wird nachgetragen) |
+| CI auf GitHub ([Lauf 51781058919](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51781058919)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Beim Anlegen des Belegdienstes wurde versehentlich die vorhandene Datei
 `backend/app/services/documents.py` (Nummernkreise und Formatierung der Rechnungs-PDFs) überschrieben. Die Typprüfung
