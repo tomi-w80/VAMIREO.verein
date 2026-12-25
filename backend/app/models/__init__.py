@@ -1,3 +1,12 @@
+from app.models.accounting import (
+    Booking,
+    BookingSplit,
+    ClassCategory,
+    ClassNameHistory,
+    ClassPurpose,
+    ClassType,
+    Project,
+)
 from app.models.audit import AuditEntry
 from app.models.banking import BankConnection, BankConnectionAccount, BankSyncRun
 from app.models.config import BrandingAsset, LdapConfig, Setting
@@ -57,6 +66,13 @@ from app.models.revenues import RevenueItem
 from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
 
 __all__ = [
+    "Booking",
+    "BookingSplit",
+    "ClassCategory",
+    "ClassNameHistory",
+    "ClassPurpose",
+    "ClassType",
+    "Project",
     "AuditEntry",
     "BankConnection",
     "BankConnectionAccount",
