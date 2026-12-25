@@ -76,7 +76,7 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 | `members.archive` | archivieren und wiederherstellen |
 | `members.export` | CSV-Export und WISO-Export mit Formelschutz |
 | `members.import` | Import (WISO und Mitgliederliste) sowie WISO-Export als Rohdaten (verlustfrei, ohne Formelschutz) |
-| `members.functions` | Liste der Funktionen pflegen und Mitgliedern Funktionen zuordnen (ab 0.3.7) |
+| `members.functions` | Liste der Funktionen pflegen: anlegen, ändern, deaktivieren, löschen (ab 0.3.7). Das Zuordnen einer Funktion zu einem Mitglied (Reiter „Funktionen“) braucht `members.write` |
 | `members.bank.read` | Bankverbindungen der Mitglieder gekürzt sehen und die vollständige IBAN abrufen; jeder Abruf steht im Audit-Protokoll (ab 0.3.7) |
 | `members.bank.write` | Bankverbindungen anlegen, ändern und löschen (ab 0.3.7) |
 
