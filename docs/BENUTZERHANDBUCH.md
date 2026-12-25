@@ -836,3 +836,45 @@ Buchungstag.
 
 **Wiederöffnen** darf nur, wer das eigene Recht dazu hat (nicht in der Rolle „Buchhaltung“), und nur mit Begründung.
 Festgeschriebene Buchungen bleiben dabei festgeschrieben. Abschluss und Wiederöffnen stehen im Audit-Protokoll.
+
+### 10.6 Belege (ab 0.5.2)
+
+Unter Finanzen → **Belege** legen Sie Rechnungen, Quittungen, Lieferscheine, Zahlungsnachweise und Förderbescheide als
+Datei ab. Erlaubt sind PDF, XML (E-Rechnung), JPEG, PNG, WebP sowie Word (DOCX) und Excel (XLSX) **ohne Makros**, je
+höchstens 20 MB. Alte Office-Formate (DOC, XLS), Dateien mit Makros und ZIP-Archive werden abgelehnt. Jede Datei wird
+vor dem Speichern auf Viren geprüft und verschlüsselt abgelegt; sie lässt sich danach nicht mehr verändern oder
+ersetzen. Dieselbe Datei kann nur einmal abgelegt werden.
+
+**Hochladen:** Dateien auswählen oder in das Feld ziehen, auch mehrere auf einmal. Bei einer **E-Rechnung** (XRechnung
+oder ZUGFeRD) übernimmt die Anwendung Nummer, Aussteller, Datum und Betrag aus der Datei, soweit Sie diese Angaben nicht
+selbst eingetragen haben; bitte prüfen. Mit „Angaben ergänzen“ tragen Sie Belegart, Nummer, Datum, Aussteller, Betrag
+und Beschreibung nach.
+
+**Belegeingang:** Noch nicht verknüpfte Belege stehen im Belegeingang (Anzeige „Belegeingang“). Eingangsrechnungen
+werden nicht vorab gebucht: Sie warten im Belegeingang, bis die Zahlung als Umsatz vorliegt, und werden dann damit
+verknüpft.
+
+**Verknüpfen:** Im Beleg unter „Mit Umsatz verknüpfen“ den Umsatz suchen; angezeigt werden zuerst Umsätze ohne Beleg.
+Optional geben Sie die Nummer der Teilposition an. Ein Beleg kann an mehreren Umsätzen hängen, z. B. eine
+Sammelrechnung, die in zwei Raten bezahlt wurde. Alternativ öffnen Sie unter Finanzen → Buchungen den Umsatz und hängen
+im Abschnitt **„Belege“** eine neue Datei an oder wählen einen Beleg aus dem Belegeingang; „(Betrag passt)“ markiert
+Belege mit gleichem Betrag.
+
+**Belegstatus:** In der Liste der Buchungen zeigt die Spalte „Beleg“ „vorhanden“, „fehlt“ oder „nicht nötig“; der
+Filter „Belegstatus“ zeigt z. B. alle Umsätze ohne Beleg. Umbuchungen und Stornos brauchen keinen Beleg. Für andere
+Umsätze ohne eigenen Beleg, etwa eine Kontoführungsgebühr, wählen Sie im Buchungsdialog „Beleg nicht nötig, weil …“ mit
+Grund. Festschreiben ist auch ohne Beleg möglich.
+
+**Kontoauszug als PDF:** „Kontoauszug (PDF) ablegen“, dann Bankkonto, Auszugsnummer und Zeitraum angeben (die Anwendung
+liest das PDF nicht aus). Der Auszug wird mit allen Umsätzen des Kontos in diesem Zeitraum verknüpft, auch mit Umsätzen,
+die erst später importiert werden. Als Beleg einer Buchung zählt er nur, wenn Sie ihn dort zusätzlich von Hand anhängen.
+
+**Ändern, Lösen, Verwerfen:** Die Angaben eines Belegs lassen sich ändern, bis er an einer festgeschriebenen Buchung
+oder in einem abgeschlossenen Zeitraum hängt. Eine Verknüpfung lösen Sie im Beleg mit Grund, solange die Buchung nicht
+festgeschrieben und der Zeitraum offen ist. Einen falsch hochgeladenen Beleg, der nie verknüpft war, können Sie mit Grund
+**verwerfen**: Die Datei wird entfernt, der Eintrag bleibt sichtbar („verworfene anzeigen“). Andere Belege lassen sich
+nicht löschen; sie werden nach Ablauf der Aufbewahrungsfrist (am Beleg angezeigt, 8 Jahre) über eine Löschliste mit
+Freigabe entfernt, sobald diese Funktion verfügbar ist.
+
+Hochladen, Ändern, Verknüpfen, Lösen, Verwerfen und jeder Abruf einer Datei stehen im Audit-Protokoll. Belege ansehen
+darf, wer ein Recht der Buchhaltung hat; Belege ablegen und verknüpfen braucht das Recht „Belege“ (`documents.write`).

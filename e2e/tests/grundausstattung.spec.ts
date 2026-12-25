@@ -1223,7 +1223,7 @@ test("Buchungen: Vorschlagsliste, Projekt, Aufteilung 50/40/30 mit Restanzeige (
   await axe(page, "Buchung zuordnen");
   await dlg.getByRole("button", { name: "Speichern" }).click();
   await expect(dlg).toBeHidden();
-  await page.getByLabel("Status").selectOption("complete");
+  await page.getByLabel("Status", { exact: true }).selectOption("complete");
   await expect(page.getByRole("row", { name: /Telefon Dezember, fiktiv/ })).toContainText("vollständig zugeordnet");
   expect(problems).toEqual([]);
 });
@@ -1234,13 +1234,13 @@ test("Festschreiben, Korrektur und Jahresabschluss (0.5.1, V-K-04, P-5 bis P-7)"
   const work = page.getByRole("navigation", { name: "Hauptnavigation" });
   await work.getByRole("button", { name: "Finanzen" }).click();
   await work.getByRole("link", { name: "Buchungen" }).click();
-  await page.getByLabel("Status").selectOption("complete");
+  await page.getByLabel("Status", { exact: true }).selectOption("complete");
   await page.getByLabel("Suche").fill("Telefon Dezember");
   const row = page.getByRole("row", { name: /Telefon Dezember, fiktiv/ });
   await row.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Ausgewählte festschreiben (1)" }).click();
   await expect(page.getByText(/1 Buchung festgeschrieben \(Belege \d{4}-KASSE-0001\)/)).toBeVisible();
-  await page.getByLabel("Status").selectOption("finalized");
+  await page.getByLabel("Status", { exact: true }).selectOption("finalized");
   const done = page.getByRole("row", { name: /Telefon Dezember, fiktiv/ });
   await expect(done).toContainText("festgeschrieben");
   await expect(done).toContainText(/\d{4}-KASSE-0001/);
@@ -1275,5 +1275,56 @@ test("Festschreiben, Korrektur und Jahresabschluss (0.5.1, V-K-04, P-5 bis P-7)"
   await expect(locked).toContainText("gesperrt");
   // Wiederöffnen ist nicht Teil der Rolle „Buchhaltung“
   await expect(locked.getByRole("button", { name: "Wieder öffnen" })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("Belege: hochladen, Angaben ergänzen, mit Umsatz verknüpfen, Belegstatus (0.5.2, V-D-01, V-D-02)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Belege" }).click();
+  await expect(page.getByRole("heading", { name: "Belege", level: 1 })).toBeVisible();
+  await expect(page.getByText("Der Belegeingang ist leer.")).toBeVisible();
+  await axe(page, "Belege leer");
+
+  // Fiktive Quittung (1×1-PNG)
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page.getByLabel("Dateien auswählen oder hierher ziehen").setInputFiles({
+    name: "quittung-fiktiv.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect(page.getByText("quittung-fiktiv.png: abgelegt")).toBeVisible();
+  await expect(page.getByRole("row", { name: /quittung-fiktiv\.png/ })).toContainText("offen");
+  await page.getByRole("button", { name: "Angaben ergänzen" }).click();
+  const dlg = page.getByRole("dialog", { name: /^Sonstiges/ });
+  await dlg.getByLabel("Belegart").selectOption("invoice");
+  await dlg.getByLabel("Nummer").fill("Q-2027-01");
+  await dlg.getByLabel("Aussteller").fill("Muster Bürobedarf, fiktiv");
+  await dlg.getByRole("button", { name: "Angaben speichern" }).click();
+  const doc = page.getByRole("dialog", { name: "Rechnung Q-2027-01" });
+  await expect(doc).toBeVisible();
+  await doc.getByLabel("Umsatz suchen").fill("Telefon Dezember");
+  await doc.getByRole("button", { name: /^Mit Umsatz vom .* verknüpfen$/ }).first().click();
+  await expect(doc.getByText(/Telefon Dezember, fiktiv/).first()).toBeVisible();
+  await axe(page, "Beleg verknüpft");
+  await page.keyboard.press("Escape");
+
+  // Belegstatus in den Buchungen
+  await work.getByRole("link", { name: "Buchungen" }).click();
+  await page.getByLabel("Status", { exact: true }).selectOption("");
+  await page.getByLabel("Belegstatus").selectOption("present");
+  const row = page.getByRole("row", { name: /Telefon Dezember, fiktiv/ }).first();
+  await expect(row).toContainText("vorhanden");
+  await row.getByRole("button", { name: "Ansehen" }).click();
+  const booking = page.getByRole("dialog", { name: /^Buchung / });
+  await expect(booking.getByRole("link", { name: "Rechnung Q-2027-01" })).toBeVisible();
+  await axe(page, "Buchung mit Beleg");
   expect(problems).toEqual([]);
 });

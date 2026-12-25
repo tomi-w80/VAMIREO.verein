@@ -22,6 +22,7 @@ import { BankingPage } from "./pages/finance/BankingPage";
 import { BookingsPage } from "./pages/accounting/BookingsPage";
 import { ClassificationPage } from "./pages/accounting/ClassificationPage";
 import { PeriodsPage } from "./pages/accounting/PeriodsPage";
+import { ReceiptsPage } from "./pages/accounting/ReceiptsPage";
 import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
@@ -222,6 +223,14 @@ export function App() {
           element={
             <Guard perm="accounting.read|accounting.write|accounting.master_data|accounting.finalize">
               <BookingsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/belege"
+          element={
+            <Guard perm="accounting.read|accounting.write|accounting.finalize|accounting.close|documents.write">
+              <ReceiptsPage />
             </Guard>
           }
         />

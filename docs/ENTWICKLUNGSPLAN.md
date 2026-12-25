@@ -4,7 +4,7 @@
 |---|---|
 | Dokumentstatus | fortgeschrieben mit jeder Phase |
 | Stand | 21.12.2026 |
-| Aktueller Projektstatus | **Phase 0.5 – Buchhaltung: Version 0.5.1 umgesetzt** (0.5.0: Klassifikation und Buchungen mit Teilpositionen; 0.5.1: Vorbelegung aus Rechnungen, Festschreiben mit Belegnummer je Konto und Geschäftsjahr, Korrektur mit Verlauf, Periodenabschluss mit Sperre und begründetem Wiederöffnen; Festlegungen L-1 bis L-9 bestätigt, OE-25). Nächster Schritt 0.5.2: Belege mit Virenprüfung (vorher Löschkonzept OE-15). Phase 0.4 bis auf den echten Bankabruf (FinTS, OE-04) abgeschlossen. Die Anwendung ist **nicht produktionsbereit**. |
+| Aktueller Projektstatus | **Phase 0.5 – Buchhaltung: Version 0.5.2 umgesetzt** (0.5.0: Klassifikation und Buchungen mit Teilpositionen; 0.5.1: Vorbelegung aus Rechnungen, Festschreiben mit Belegnummer je Konto und Geschäftsjahr, Korrektur mit Verlauf, Periodenabschluss mit Sperre und begründetem Wiederöffnen; Festlegungen L-1 bis L-9 bestätigt, OE-25; 0.5.2: Belege mit Virenprüfung und verschlüsselter Ablage, Belegeingang, Kontoauszug als PDF, Belegstatus; Festlegungen M-1 bis M-9 zur Bestätigung, OE-26). Löschkonzept entschieden (OE-15). Nächster Schritt 0.5.3: Auswertungen, interne Umsatzübersicht, Kassenbericht, Export für die Kassenprüfung; Löschliste mit Freigabe und Auskunfts-PDF als eigene Version vorgeschlagen (0.5.5). Phase 0.4 bis auf den echten Bankabruf (FinTS, OE-04) abgeschlossen. Die Anwendung ist **nicht produktionsbereit**. |
 
 ## 1. Vorgehen
 

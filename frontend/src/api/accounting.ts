@@ -69,6 +69,8 @@ export interface BookingRow {
   remaining: string;
   booking_text: string | null;
   receipt_number: string | null;
+  /** Belegstatus (ab 0.5.2) */
+  receipt_status: "present" | "missing" | "not_needed";
 }
 
 export interface BookingList {

@@ -3,6 +3,34 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.5.2 – 25.12.2026
+
+**Anlass:** Belege mit Virenprüfung, Inhaltsprüfung und verschlüsselter Ablage, Belegeingang, Kontoauszug als PDF,
+Belegstatus (V-D-01, V-D-02 teilweise, AT-08 teilweise, Entscheidungen P-9 bis P-11 und P-15; Festlegungen M-1 bis
+M-9). Alle Testdateien sind erzeugt und erfunden (leeres PDF, 1×1-PNG, Office-Gerüste, EICAR-Testsignatur, erfundene
+E-Rechnungen).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 560 bestanden (lokal) |
+| Davon neu (`tests/unit/test_receipt_files.py` 15, `tests/api/test_receipts.py` 10) | Positivliste und abgelehnte Dateiarten (DOC/XLS, DOCM, Makro, ZIP, DTD, Größe); E-Rechnung aus CII, UBL und ZUGFeRD-PDF; Rechte; verschlüsselte Ablage, Abruf mit Prüfsumme, Vorschau-Header, Dublette, Virus; Belegeingang, Verknüpfen, Belegstatus mit Filter, „nicht nötig“, Storno neutral, Lösen mit Grund; festgeschriebene Buchung; Ändern und Verwerfen; Kontoauszug über den Zeitraum mit nachträglicher Verknüpfung; Sperre im abgeschlossenen Zeitraum; Datenbank-Trigger |
+| Migration 0021 auf Datenbank mit Stand 0020, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (142 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 69 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 23 bestanden (neu: Quittung hochladen, Angaben ergänzen, mit Umsatz verknüpfen, Belegstatus und Filter, Beleg im Buchungsdialog) |
+| CI auf GitHub ([Lauf 51781058919](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51781058919)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
+
+**Dabei gefunden und behoben:** Beim Anlegen des Belegdienstes wurde versehentlich die vorhandene Datei
+`backend/app/services/documents.py` (Nummernkreise und Formatierung der Rechnungs-PDFs) überschrieben. Die Typprüfung
+meldete das sofort; die Datei wurde unverändert aus Git wiederhergestellt (kein Unterschied zum Stand 0.5.1), der
+Belegdienst heißt jetzt `receipts.py`. Im Browser-Test war die Beschriftung „Status“ durch den neuen Filter
+„Belegstatus“ nicht mehr eindeutig; die Tests wählen das Feld jetzt exakt.
+
+**Nicht geprüft:** echte Belege und echte Kontoauszüge der Banken (nur erzeugte Dateien); E-Rechnungen anderer
+Hersteller als der eigenen Erzeugung bzw. eines erfundenen UBL-Beispiels; Upload per Ziehen und Ablegen im Browser (der
+Test wählt die Datei über das Dateifeld); große Dateien nahe 20 MB im Browser; das Verknüpfen eines Kontoauszugs mit
+Umsätzen aus einem echten Kontoauszug-Import im Browser (im Dienst über dieselbe Funktion getestet).
+
 ## Version 0.5.1 – 25.12.2026
 
 **Anlass:** Vorbelegung aus Rechnungen, Festschreiben mit Belegnummer, Korrektur und Periodenabschluss (V-K-04, AT-07,
@@ -27,6 +55,11 @@ Deklaration (`react-hooks/immutability`); die Reihenfolge ist korrigiert.
 dieselbe Aufteilung wie bei Beiträgen; kein eigener API-Test mit mehreren Erlöspositionen); Zuordnung echter Umsätze;
 Abschluss eines Zeitraums mit importierten Bankumsätzen im Browser (die Tests verwenden Kassenbuchungen); gleichzeitiges
 Festschreiben durch zwei Personen (über Zeilensperren abgesichert, nicht eigens getestet).
+
+**Rückmeldung des Vereins zu 0.5.1** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.5.1` am
+25.12.2026 durchgelaufen. Das fehlende Recht `members.functions` in der seit 0.3.5 bestehenden Rolle
+„Mitgliederverwaltung“ wurde von Hand ergänzt; danach ließen sich Funktionen anlegen. Zu Vorbelegung, Festschreiben
+und Periodenabschluss liegt keine Rückmeldung vor.
 
 ## Version 0.5.0 – 25.12.2026
 

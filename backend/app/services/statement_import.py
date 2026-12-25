@@ -29,7 +29,7 @@ from app.core.time import berlin_today, utcnow
 from app.domain import bank_statements as bs
 from app.domain import sepa
 from app.models import AccountTransaction, FinanceAccount, StatementImport, StatementImportRow
-from app.services import audit, periods
+from app.services import audit, periods, receipts
 
 ACTION_LABELS = {
     "new": "neu",
@@ -478,6 +478,10 @@ def apply(db: Session, imp: StatementImport, version: int, actor: Actor) -> dict
     imp.applied_at = utcnow()
     imp.applied_by = actor.user_id
     imp.summary = {**imp.summary, "counts": _counts(rows), "imported": created}
+    if created:
+        # bereits abgelegte Kontoauszüge (PDF) des Zeitraums auch mit den neuen Umsätzen verknüpfen (P-10)
+        new_days = {e.booking_date for r, e in zip(rows, entries, strict=True) if r.transaction_id and e.booking_date}
+        receipts.relink_statements(db, acc.id, new_days, actor)
     if imp.format == "csv" and imp.csv_mapping:
         acc.csv_profile = imp.csv_mapping
     db.flush()

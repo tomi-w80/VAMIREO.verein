@@ -550,7 +550,7 @@ def neutral_ids(db: Session, tx_ids: list[uuid.UUID]) -> set[uuid.UUID]:
     """Neutrale Umsätze aus ``tx_ids`` (Storno-Buchung, stornierte Buchung, aktive Umbuchung)."""
     if not tx_ids:
         return set()
-    return set(db.scalars(select(AccountTransaction.id).where(AccountTransaction.id.in_(tx_ids), _neutral_expr())))
+    return set(db.scalars(select(AccountTransaction.id).where(AccountTransaction.id.in_(tx_ids), neutral_expr())))
 
 
 def active_join():  # noqa: ANN201 – Bedingung für die aktive (nicht ersetzte) Buchung eines Umsatzes
@@ -738,7 +738,7 @@ def save_booking(db: Session, tx_id: uuid.UUID, body: BookingIn, actor: Actor) -
 # ---------------------------------------------------------------------------------------------------- Übersicht
 
 
-def _neutral_expr():  # noqa: ANN202 – SQL-Ausdruck
+def neutral_expr():  # noqa: ANN201 – SQL-Ausdruck (öffentlich für den Belegstatus)
     rev = aliased(AccountTransaction)
     active = AccountTransfer.released_at.is_(None)
     return or_(
@@ -756,7 +756,7 @@ def _neutral_expr():  # noqa: ANN202 – SQL-Ausdruck
 
 def _status_expr():  # noqa: ANN202
     return case(
-        (_neutral_expr(), "neutral"),
+        (neutral_expr(), "neutral"),
         (Booking.id.is_(None), "open"),
         (Booking.finalized_at.is_not(None), "finalized"),
         else_=Booking.status,
@@ -771,6 +771,8 @@ class BookingFilter:
     status: str | None = None
     direction: str | None = None
     search: str | None = None
+    #: Belegstatus (ab 0.5.2): present, missing, not_needed
+    receipt: str | None = None
 
 
 def _filtered(stmt: Select, f: BookingFilter) -> Select:
@@ -817,6 +819,10 @@ def list_bookings(
     counts = {s: n for s, n in db.execute(counts_stmt)}
     if f.status:
         stmt = stmt.where(status == f.status)
+    if f.receipt:
+        from app.services import receipts
+
+        stmt = stmt.where(receipts.receipt_expr() == f.receipt)
     total = db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
     rows = db.execute(
         stmt.order_by(AccountTransaction.booking_date.desc(), AccountTransaction.created_at.desc())

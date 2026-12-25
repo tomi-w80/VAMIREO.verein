@@ -268,6 +268,20 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4s. Tests der Version 0.5.2 (Belege, V-D-01, V-D-02 teilweise, AT-08, M-1 bis M-9)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Dateiprüfung (P-9) | PDF, PNG, JPEG, WebP, XML, DOCX, XLSX erkannt; leer, Programmdatei, DOC/XLS, DOCM, Makro in DOCX, ZIP, XML mit DTD, nicht wohlgeformtes XML und über 20 MB abgelehnt | `backend/tests/unit/test_receipt_files.py` |
+| E-Rechnung (P-11) | CII und UBL gelesen, ZUGFeRD-PDF mit eingebettetem XML, PDF ohne Anhang und fremdes XML ohne Ergebnis; Vorbelegung nur leerer Felder | `backend/tests/unit/test_receipt_files.py`, `backend/tests/api/test_receipts.py` |
+| Rechte | Lesen mit `accounting.read`, kein Upload; ohne Buchhaltungsrecht weder Liste noch Datei | `backend/tests/api/test_receipts.py` |
+| Ablage (M-1) | Datei verschlüsselt auf dem Datenträger, Abruf liefert das Original, Vorschau nur für Bilder/PDF mit Sandbox-Header, Office nur als Download; Dublette abgelehnt; veränderte Datei beim Abruf erkannt; Virus (EICAR) abgelehnt und protokolliert | `backend/tests/api/test_receipts.py` |
+| Verknüpfung und Status (M-3, M-6) | Belegeingang; Verknüpfen, doppelt abgelehnt, ungültige Teilposition; Belegstatus und Filter; „nicht nötig“ setzen und zurücknehmen; Storno neutral; Lösen nur mit Grund; einmal verknüpft nicht mehr verwerfbar; Upload mit direkter Verknüpfung; festgeschriebene Buchung: Angaben fest, Lösen gesperrt, weitere Belege möglich | `backend/tests/api/test_receipts.py` |
+| Ändern und Verwerfen (M-4, M-7) | Angaben ändern mit Aufbewahrungsende, Versionskonflikt; Verwerfen mit Grund entfernt die Datei, Eintrag bleibt; danach erneuter Upload derselben Datei möglich; Datenbank-Trigger gegen Ändern der Datei-Angaben und Löschen | `backend/tests/api/test_receipts.py` |
+| Kontoauszug (M-5, P-10) | Verknüpfung aller Umsätze im Zeitraum, nicht als Beleg gezählt; später importierter Umsatz nachträglich verknüpft; Zeitraum geändert; Kassenkonto abgelehnt | `backend/tests/api/test_receipts.py` |
+| Periodenabschluss | Lösen und „nicht nötig“ im abgeschlossenen Zeitraum gesperrt | `backend/tests/api/test_receipts.py` |
+| Oberfläche | Upload einer Quittung, Angaben ergänzen, mit Umsatz verknüpfen, Belegstatus und Filter in den Buchungen, Beleg im Buchungsdialog; axe auf Belege, Beleg und Buchung; Hilfsfunktionen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/receipts.test.ts` |
+
 ## 4r. Tests der Version 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss; V-K-04, P-4 bis P-7, AT-07)
 
 | Bereich | Testfälle | Datei |

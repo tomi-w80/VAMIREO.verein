@@ -20,6 +20,7 @@ from app.models.contributions import (
     PaymentTerm,
     TextTemplate,
 )
+from app.models.documents import Document, DocumentLink, ReceiptExemption
 from app.models.finance import (
     AccountTransaction,
     AccountTransfer,
@@ -69,6 +70,9 @@ from app.models.revenues import RevenueItem
 from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
 
 __all__ = [
+    "Document",
+    "DocumentLink",
+    "ReceiptExemption",
     "Booking",
     "BookingSplit",
     "ClassCategory",

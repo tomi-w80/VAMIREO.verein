@@ -37,7 +37,7 @@ from app.models import (
     Project,
 )
 from app.services import accounting as svc
-from app.services import finance, ledger, periods
+from app.services import finance, ledger, periods, receipts
 
 router = APIRouter(prefix="/accounting", tags=["Buchhaltung"])
 _view = require_any_object_permission(
@@ -356,6 +356,8 @@ class BookingRowOut(BaseModel):
     remaining: Decimal
     booking_text: str | None
     receipt_number: str | None
+    #: Belegstatus (ab 0.5.2): present, missing, not_needed
+    receipt_status: str = "missing"
 
 
 class BookingListOut(BaseModel):
@@ -392,14 +394,17 @@ def list_bookings(
     status: Literal["open", "partial", "complete", "finalized", "neutral"] | None = Query(default=None),
     direction: Literal["income", "expense"] | None = Query(default=None),
     q: str | None = Query(default=None, max_length=100),
+    receipt: Literal["present", "missing", "not_needed"] | None = Query(default=None),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     _: Principal = Depends(_view),
     db: Session = Depends(get_db),
 ) -> BookingListOut:
-    f = svc.BookingFilter(date_from, date_to, account_id, status, direction, (q or "").strip() or None)
+    f = svc.BookingFilter(date_from, date_to, account_id, status, direction, (q or "").strip() or None, receipt)
     rows, total, counts = svc.list_bookings(db, f, offset=offset, limit=limit)
-    return BookingListOut(items=[_row(*r) for r in rows], total=total, counts=counts)
+    receipt_map = receipts.receipt_statuses(db, [r[0].id for r in rows])
+    items = [_row(*r).model_copy(update={"receipt_status": receipt_map.get(r[0].id, "missing")}) for r in rows]
+    return BookingListOut(items=items, total=total, counts=counts)
 
 
 class SplitOut(BaseModel):

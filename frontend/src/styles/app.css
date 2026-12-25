@@ -1649,3 +1649,20 @@ fieldset.split {
   color: var(--warn-fg);
   font-weight: 600;
 }
+
+/* Belege: Ablegen per Ziehen (0.5.2) */
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.dropzone.over {
+  border-color: var(--brand);
+  background: var(--surface);
+}
+ul.plain li.error {
+  color: var(--err-fg);
+}

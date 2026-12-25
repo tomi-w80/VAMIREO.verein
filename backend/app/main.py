@@ -17,6 +17,7 @@ from app.api.internal import (
     members,
     notifications,
     payment_matching,
+    receipts,
     revenues,
     statement_imports,
 )
@@ -72,6 +73,7 @@ def create_app() -> FastAPI:
         payment_matching,
         banking,
         accounting,
+        receipts,
         users,
         roles,
         organization,
