@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Löschkonzept entschieden (OE-15, `docs/DATENSCHUTZ.md` §4): Liste „Zur Löschung fällig“ mit Freigabe im
+  Vier-Augen-Prinzip statt automatischer Löschung; Fristen für ausgetretene Mitglieder, Kontakte, Rechnungen, Belege,
+  Jahresabschlüsse, Mandate und Förderprojekte; Auskunfts-PDF nach Art. 15 DSGVO. Noch nicht umgesetzt.
+- Administrationshandbuch: Recht `members.functions` genauer beschrieben (Zuordnen braucht `members.write`).
+
 ## [0.5.1] – 2026-12-25
 
 **Vorbelegung, Festschreiben und Periodenabschluss** (Phase 0.5.1, V-K-04, P-4 bis P-7). Zahlungen auf Rechnungen

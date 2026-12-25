@@ -121,5 +121,7 @@ niemandem zugewiesen; bestehende Rollen bleiben beim Update unverändert. Die Ad
   (P-10). Die maschinenlesbaren Umsätze kommen weiter aus CAMT, MT940, CSV oder dem Bankabruf.
 - **Altbestand aus WISO** (Buchungen, Belege) ist nicht Teil von Phase 0.5; die Anwendung beginnt mit den Umsätzen ab
   dem Anfangsdatum der Vereinskonten (B-15 „Neubeginn ab Stichtag“).
-- **Aufbewahrung und Löschung** (OE-15) betrifft Belege direkt; bis zur Entscheidung werden gebundene Belege nie
-  gelöscht.
+- **Aufbewahrung und Löschung** (OE-15, entschieden 25.12.2026, `DATENSCHUTZ.md` §4): Belege tragen ab 0.5.2 ihr
+  Aufbewahrungsende (8 Jahre ab Ende des Erstellungsjahres, bei Förderprojekten frühestens „Aufbewahren bis“). Gelöscht
+  wird nur über die Liste „Zur Löschung fällig“ mit Freigabe im Vier-Augen-Prinzip; diese Liste und das Auskunfts-PDF
+  sind eine eigene Version (Vorschlag: 0.5.5, nach den Förderprojekten). Bis dahin werden Belege nie gelöscht.

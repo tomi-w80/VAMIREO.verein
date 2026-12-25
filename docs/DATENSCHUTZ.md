@@ -62,21 +62,35 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Bankverbindungen | IBAN verschlüsselt gespeichert, Anzeige gekürzt, vollständige IBAN nur mit eigenem Recht und Audit-Eintrag; nie in Logs, Berichten oder Audit-Protokoll im Klartext (ab 0.3.7) |
 | Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
 
-## 4. Aufbewahrung und Löschung (Entwurf)
+## 4. Aufbewahrung und Löschung (Löschkonzept, entschieden 25.12.2026, OE-15)
 
-| Daten | Vorschlag | Stand |
+Grundlage sind die Entscheidungen des Vereins vom 25.12.2026 (OE-15) und S-6. Die Fristen orientieren sich an § 147 AO
+(Buchungsbelege 8 Jahre, Bücher und Jahresabschlüsse 10 Jahre), an der regelmäßigen Verjährung (§§ 195, 199 BGB: 3 Jahre
+ab Ende des Jahres) und an der Frist des SEPA-Lastschriftverfahrens für Rückgaben nicht autorisierter Lastschriften
+(13 Monate, aufgerundet auf 14). Das ist keine Rechtsberatung; der Verein hat die Fristen selbst festgelegt.
+
+**Ablauf (L-A):** Nach Ablauf einer Frist löscht die Anwendung **nichts selbst**. Sie führt eine Liste **„Zur
+Löschung fällig“**. Eine Person mit dem neuen Recht „Löschungen freigeben“ schlägt vor, eine **zweite Person** mit
+demselben Recht gibt frei (Vier-Augen-Prinzip). Erst dann wird gelöscht bzw. anonymisiert, mit Eintrag im
+Audit-Protokoll. Das Recht gehört zu keiner Standardrolle; die Administration erhält es nie.
+
+| Daten | Frist und Behandlung | Stand |
 |---|---|---|
 | Gelesene Benachrichtigungen | 90 Tage (einstellbar) | umgesetzt |
 | Audit-Protokoll | 24 Monate (einstellbar), Löschung per Befehl | umgesetzt |
 | Sitzungen, Anmeldeversuche | automatische Bereinigung | umgesetzt |
-| Ausgetretene Mitglieder ohne offene Vorgänge | Archivierung, Anonymisierung nach Frist | offen – OE-15 |
-| Rechnungen, Buchungen, Belege | steuer- und handelsrechtliche Aufbewahrungsfristen | offen – OE-09, OE-15 |
-| SEPA-Mandate | nach letzter Nutzung entsprechend den Vorgaben des Lastschriftverfahrens | offen – OE-15 |
+| Ausgetretene Mitglieder | **3 Jahre nach Ende des Jahres, in dem die Mitgliedschaft endete**, und nur ohne offene Posten: Vorschlag zur Anonymisierung. Name, Anschrift, Geburtsdatum, Telefon, E-Mail, Bankverbindung und freie Texte werden entfernt; Mitgliedsnummer (nie wiederverwendet), Mitgliedszeitraum, Personenart und Funktionen bleiben ohne Personenbezug für Statistiken. Festgeschriebene Rechnungen behalten ihre eigene Kopie von Name und Anschrift bis zum Ende ihrer Frist. Beispiel: Austritt 2027 → fällig ab 01.01.2031 | entschieden, Umsetzung offen |
+| Kontakte ohne Mitgliedschaft (Spender, Lieferanten, Mieter) | **3 Jahre nach Ende des Jahres der letzten Rechnung oder Zahlung**, ohne offene Posten; Kontakte ganz ohne Vorgang 3 Jahre nach Ende des Jahres der Anlage; Behandlung wie bei Mitgliedern | entschieden, Umsetzung offen |
+| Rechnungen, Stornos, E-Rechnungen, Belege, Lastschriftdateien, Kontoauszüge | **8 Jahre** ab Ende des Kalenderjahres der Erstellung (S-6). Danach werden **Dateien und Personenbezug** gelöscht: Belegdateien, Rechnungs-PDFs, E-Rechnungen, Kontoauszug-Originale und Lastschriftdateien; Namen, Anschriften, IBAN und Verwendungszwecke in Rechnungen und Umsätzen werden entfernt. Beträge, Datum, Rechnungs- und Belegnummer und Klassifikation bleiben für Auswertungen über die Jahre | entschieden, Umsetzung offen |
+| Jahresabschlüsse (Periodenabschluss als Jahresabschluss, Salden) | **10 Jahre** ab Ende des Kalenderjahres, in dem das Geschäftsjahr endete (S-6); enthalten keine Personendaten | entschieden, Umsetzung offen |
+| Belege und Buchungen von Förderprojekten | frühestens nach dem am Förderprojekt eingetragenen **„Aufbewahren bis“** (ab 0.5.4), auch wenn die 8 Jahre schon um sind | entschieden, Umsetzung mit 0.5.4 |
+| SEPA-Mandate und Bankverbindungen der Mitglieder | **14 Monate nach dem letzten Einzug** bzw. nach Ende (Widerruf, Verfall) des Mandats; bei Bankverbindungen ohne Mandat 14 Monate nach Ende der Nutzung bzw. nach dem Austritt. Danach werden IBAN, BIC, Kontoinhaber und Mandatsangaben gelöscht; die Mandatsreferenz bleibt, weil sie in Lastschriftdateien und Umsätzen steht | entschieden, Umsetzung offen |
 | Importquelldateien | geschützt in der Datenbank (Mitgliederliste verschlüsselt); Löschung von Hand nach Abstimmung, automatisch 90 Tage nach dem Hochladen (nie übernommene Importe werden dabei samt Vorschau verworfen) | umgesetzt (0.3.4) – OE-17 |
-| Datensicherungen | 30 Tage, Kopie auf getrenntem System mit derselben Frist | umgesetzt (0.3.4, `scripts/backup.sh`) – OE-18 |
+| Datensicherungen | 30 Tage, Kopie auf getrenntem System mit derselben Frist; gelöschte Daten verschwinden aus den Sicherungen spätestens nach 30 Tagen | umgesetzt (0.3.4, `scripts/backup.sh`) – OE-18 |
 
-Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nach bestätigtem Löschkonzept (V-X-03).
-Altbestände werden nicht ohne Freigabe gelöscht.
+Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nur über die Liste mit Freigabe (V-X-03).
+Altbestände werden nicht ohne Freigabe gelöscht. Bis die Liste umgesetzt ist, löscht die Anwendung keine Mitglieder-,
+Rechnungs-, Buchungs- oder Belegdaten.
 
 ## 5. Betroffenenrechte
 
@@ -85,4 +99,5 @@ Stand 0.2.0:
 - **Auskunft:** Auswahl der Person in der Mitgliederliste → „Auswahl als CSV“ mit allen Spalten bzw. Mitgliedsmaske mit Historie. Ein eigenes Auskunftsdokument (PDF) fehlt noch.
 - **Berichtigung:** in der Mitgliedsmaske; jede Änderung an Mitgliedschaftsangaben steht in der Historie.
 - **Einschränkung:** Archivieren (schreibgeschützt, aus dem laufenden Bestand genommen).
-- **Löschung/Anonymisierung:** noch nicht umgesetzt; folgt mit dem Löschkonzept (OE-15). Bis dahin werden keine Mitgliederdaten gelöscht.
+- **Löschung/Anonymisierung:** Regeln entschieden (§4, OE-15); die Liste „Zur Löschung fällig“ mit Freigabe ist noch nicht umgesetzt. Bis dahin werden keine Mitgliederdaten gelöscht.
+- **Auskunftsdokument (Art. 15 DSGVO):** entschieden (OE-15): PDF je Person mit Stammdaten, Funktionen, Beiträgen, Bankverbindung (maskiert), Mandaten, Rechnungen und Historie; eigenes Recht, Eintrag im Audit-Protokoll. Umsetzung zusammen mit der Löschliste.
