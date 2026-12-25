@@ -57,6 +57,18 @@ def decrypt_secret(blob: bytes, context: str) -> str:
     return AESGCM(derive_key("secret-encryption")).decrypt(nonce, ct, context.encode()).decode()
 
 
+def encrypt_bytes(data: bytes, context: str, purpose: str = "document-encryption") -> bytes:
+    """Binärdaten (z. B. Belegdateien) mit einem zweckgebundenen Schlüssel verschlüsseln; ``context`` als AAD."""
+    nonce = os.urandom(12)
+    return _FORMAT + nonce + AESGCM(derive_key(purpose)).encrypt(nonce, data, context.encode())
+
+
+def decrypt_bytes(blob: bytes, context: str, purpose: str = "document-encryption") -> bytes:
+    if not blob.startswith(_FORMAT):
+        raise CryptoConfigError("Unbekanntes Format eines verschlüsselten Werts.")
+    return AESGCM(derive_key(purpose)).decrypt(blob[2:14], blob[14:], context.encode())
+
+
 def hmac_hex(purpose: str, value: str) -> str:
     return hmac.new(derive_key(purpose), value.encode(), hashlib.sha256).hexdigest()
 
