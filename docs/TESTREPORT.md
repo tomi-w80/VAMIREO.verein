@@ -16,7 +16,7 @@ Entscheidungen P-4 bis P-7; Festlegungen L-1 bis L-9). Alle Testdaten sind erfun
 | ruff, ruff format, mypy (138 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 65 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 22 bestanden (neu: Festschreiben per Auswahl, Korrektur mit Verlauf und erneutem Festschreiben, Jahresabschluss eines vergangenen Geschäftsjahres, kein Wiederöffnen ohne Recht) |
-| CI auf GitHub | steht aus |
+| CI auf GitHub ([Lauf 51773403121](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51773403121)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Die anteilige Verteilung der Vorbelegung verlor bei negativen Beträgen (z. B.
 Gutschrift) bis zu einige Cent, weil beim Abrunden zur Null hin gerundet wurde; sie rechnet jetzt ohne Vorzeichen und

@@ -29,7 +29,7 @@ sind danach unveränderlich, Zeiträume lassen sich abschließen. **Nicht produk
 ### Geändert
 - Ein festgeschriebener Umsatz lässt sich nicht mehr stornieren.
 - Bestehende Rollen erhalten die neuen Rechte beim Update nicht automatisch (`ADMINISTRATION.md`).
-- Festlegungen L-1 bis L-9 zur Bestätigung (OE-25).
+- Festlegungen L-1 bis L-9 vom Verein wie umgesetzt bestätigt (OE-25).
 
 ## [0.5.0] – 2026-12-25
 
