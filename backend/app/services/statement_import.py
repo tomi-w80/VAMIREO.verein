@@ -29,7 +29,7 @@ from app.core.time import berlin_today, utcnow
 from app.domain import bank_statements as bs
 from app.domain import sepa
 from app.models import AccountTransaction, FinanceAccount, StatementImport, StatementImportRow
-from app.services import audit
+from app.services import audit, periods
 
 ACTION_LABELS = {
     "new": "neu",
@@ -434,6 +434,18 @@ def apply(db: Session, imp: StatementImport, version: int, actor: Actor) -> dict
                 r.action, r.messages, r.include = action, messages, False
         imp.summary = {**imp.summary, "counts": _counts(rows)}
         raise StaleAnalysis
+    taken = [
+        e.booking_date
+        for r, e in zip(rows, entries, strict=True)
+        if e.booking_date is not None and (r.action == "new" or (r.action == "possible_duplicate" and r.include))
+    ]
+    locked = periods.locked_days(db, taken)
+    if locked:
+        raise bad_request(
+            f"{len(locked)} Buchungstage liegen in einem abgeschlossenen Zeitraum (zuerst {locked[0]:%d.%m.%Y}). "
+            "Übernahme erst nach dem Wiederöffnen.",
+            code="period_locked",
+        )
     created = 0
     for r, entry in zip(rows, entries, strict=True):
         if not (r.action == "new" or (r.action == "possible_duplicate" and r.include)):

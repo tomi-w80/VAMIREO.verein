@@ -82,6 +82,7 @@ class AccountOut(BaseModel):
     opening_date: date
     active: bool
     note: str | None
+    short_code: str
     #: Anfangssaldo + erfasste Buchungen; bei Bankkonten bis zum Import nicht der Stand der Bank
     balance: Decimal
     last_booking_date: date | None
@@ -109,6 +110,7 @@ def _account_out(acc: FinanceAccount, balance: tuple[Decimal, date | None]) -> A
         opening_date=acc.opening_date,
         active=acc.active,
         note=acc.note,
+        short_code=acc.short_code,
         balance=balance[0],
         last_booking_date=balance[1],
         has_transactions=balance[1] is not None,

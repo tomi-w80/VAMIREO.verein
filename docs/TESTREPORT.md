@@ -26,6 +26,10 @@ beginnt jetzt mit dem sichtbaren Text.
 der Dienst behandelt Bankumsätze und Kassenbuchungen gleich). Festschreiben und Periodenabschluss sind nicht
 enthalten (0.5.1).
 
+**Rückmeldung des Vereins zu 0.5.0** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.5.0` am
+25.12.2026 ohne Fehler durchgelaufen. Zur Klassifikation und zur Aufteilung von Buchungen liegt keine Rückmeldung
+vor.
+
 ## Version 0.4.4 – 23.12.2026
 
 **Anlass:** Bankabruf als Zustandsmaschine mit Simulationsadapter (V-F-04, V-F-08, AT-05 teilweise, Festlegungen
