@@ -280,6 +280,14 @@ Bankverbindungen (Abgleich über `iban_hmac`) und Mandaten berechnet; übernomme
 | `receipt_counters` | letzte Belegnummer je Konto und Geschäftsjahr | Vergabe unter Zeilensperre, lückenlos |
 | `period_locks` | abgeschlossener Zeitraum: von, bis, Jahresabschluss ja/nein, Salden je Konto (JSON), Bemerkung, abgeschlossen am/von, wiedergeöffnet am/von mit Grund, Version | keine Überschneidung aktiver Abschlüsse (Dienst); Wiederöffnen nur mit Grund (Check) |
 
+## 3l. Belege (umgesetzt in 0.5.2, Migration 0021)
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `documents` | Beleg: Art (Rechnung, Lieferschein, Kontoauszug, Zahlungsnachweis, Förderbescheid, Sonstiges), Nummer, Datum, Aussteller, Beschreibung, Betrag laut Beleg, Dateiname, erkannte Dateiart und MIME-Typ, Größe, SHA-256, Ablageort, Zeitpunkt der Virenprüfung, erkannte E-Rechnung (UBL, CII); beim Kontoauszug Konto, Auszugsnummer, Zeitraum, Salden; Aufbewahren bis; erstmals verknüpft am; verworfen am/von mit Grund; Version | Datei verschlüsselt in der Dokumentablage (`<2 Zeichen>/<id>.bin`, AES-256-GCM, Kontext = Beleg-ID); Prüfsumme eindeutig unter nicht verworfenen Belegen; Kontoauszug nur mit Konto und Zeitraum (Check); Trigger `documents_protect`: Datei-Angaben unveränderlich, Löschen verboten |
+| `document_links` | Beleg ↔ Umsatz bzw. Kassenbuchung, optional Teilposition (Nummer), Herkunft (`manual`, `statement`) | je Beleg und Umsatz höchstens einmal |
+| `receipt_exemptions` | „Beleg nicht nötig“ je Umsatz mit Grund | ein Eintrag je Umsatz |
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

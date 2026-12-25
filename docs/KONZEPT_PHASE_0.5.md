@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) und 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1) |
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss) und 0.5.2 (Belege) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 zur Bestätigung (§3.2, OE-26) |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
@@ -96,6 +96,22 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 | L-7 | Abschluss nur vergangener Zeiträume (Ende vor heute), ohne Überschneidung mit anderen aktiven Abschlüssen, wenn alle Umsätze festgeschrieben oder neutral sind und die Salden bestätigt wurden. Die Salden werden gespeichert. „Jahresabschluss“ ist ein Abschluss, der genau ein Geschäftsjahr umfasst. |
 | L-8 | Die Sperre richtet sich nach dem Buchungstag und gilt für Kassenbuchungen, Stornos (Datum des Stornos), Übernahme von Kontoauszügen, Zuordnen, Festschreiben, Korrigieren, Vorbelegen sowie Verknüpfen und Lösen von Umbuchungen. Die Zuordnung von Zahlungen zu Rechnungen (offene Posten) bleibt möglich; sie ändert eine festgeschriebene Buchung nicht. |
 | L-9 | `accounting.finalize` und `accounting.close` gehören zur Rolle „Buchhaltung“. `accounting.reopen` und das neue Recht `accounting.settings` (Vier-Augen-Schalter) sind bewusst nicht in der Rolle (abweichend von §4: dort war nur `accounting.reopen` ausgenommen). |
+
+### 3.2 Festlegungen der Entwicklung zu 0.5.2 (M-1 bis M-9, zur Bestätigung durch den Verein, OE-26)
+
+| Nr. | Festlegung |
+|---|---|
+| M-1 | Belegdateien liegen verschlüsselt (AES-256-GCM, Schlüssel aus dem Master-Key) in der Dokumentablage (Volume `documents`, Teil der Datensicherung). Die Prüfsumme wird bei jedem Abruf geprüft. Dieselbe Datei (gleiche Prüfsumme) gibt es nur einmal; ein zweiter Upload nennt den vorhandenen Beleg. |
+| M-2 | Die Dateiart wird am Inhalt erkannt, nicht an der Endung. Abgelehnt werden alte Office-Formate (DOC, XLS), makrofähige Formate (DOCM, XLSM), Office-Dateien mit Makros, ZIP-Archive und XML mit DTD. Eine Vorschau im Browser gibt es nur für PDF und Bilder (abgeschottet), Word und Excel nur zum Herunterladen. |
+| M-3 | Verknüpft wird mit dem Umsatz bzw. der Kassenbuchung, optional mit einer Teilposition (Nummer), nicht mit der Buchung; die Verknüpfung überdauert eine Korrektur. Hinzufügen geht immer, auch an festgeschriebene Buchungen und im abgeschlossenen Zeitraum. Lösen nur mit Grund und nur, solange die Buchung nicht festgeschrieben und der Zeitraum offen ist. |
+| M-4 | Die Angaben eines Belegs (Art, Nummer, Datum, Aussteller, Betrag, Beschreibung) lassen sich ändern, bis er an einer festgeschriebenen Buchung oder in einem abgeschlossenen Zeitraum hängt. Jede Änderung steht mit altem und neuem Wert im Audit-Protokoll. |
+| M-5 | Ein Kontoauszug (PDF) wird mit allen Umsätzen seines Bankkontos im angegebenen Zeitraum verknüpft, auch mit später importierten. Wird der Zeitraum geändert, entstehen die automatischen Verknüpfungen neu. Als Beleg einer Buchung zählt er nur, wenn er zusätzlich von Hand angehängt wird. |
+| M-6 | Belegstatus je Umsatz: „vorhanden“, „fehlt“ oder „nicht nötig“ (neutraler Umsatz oder „Beleg nicht nötig“ mit Grund; setzen und zurücknehmen nur bei offenem Zeitraum). Das Festschreiben setzt keinen Beleg voraus; fehlende Belege zeigt die Liste mit Filter. |
+| M-7 | Verwerfen nur für Belege, die nie verknüpft waren (Fehlupload), mit Grund: Die Datei wird entfernt, der Eintrag bleibt mit Grund sichtbar. Sonst lassen sich Belege nicht löschen; ein Datenbank-Trigger schützt Datei-Angaben und verhindert das Löschen. |
+| M-8 | E-Rechnungen (XRechnung bzw. ZUGFeRD, UBL und CII, auch im PDF eingebettet) werden gelesen; sie füllen nur leere Angaben (Nummer, Aussteller, Datum, Betrag) und setzen die Art „Rechnung“. Keine Prüfung mit dem KoSIT-Werkzeug (P-11). |
+| M-9 | Aufbewahrungsende: 31.12. des achten Jahres nach dem Belegdatum (beim Kontoauszug nach dem Zeitraumende, ohne Datum nach dem Tag der Ablage), gespeichert am Beleg (OE-15). Recht `documents.write` gehört zur Rolle „Buchhaltung“; Lesen mit den Rechten der Buchhaltung. |
+
+**Abweichung vom Entwurf (§2):** Belege hängen am Umsatz (optional mit Teilposition), nicht an der Buchung, damit sie eine Korrektur der Buchung überdauern. Kontoauszüge sind ein Belegtyp mit Konto und Zeitraum statt einer eigenen Tabelle.
 
 ## 4. Rechte (Entwurf)
 

@@ -3,9 +3,30 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.5.2] – 2026-12-25
+
+**Belege** (Phase 0.5.2, V-D-01, V-D-02 teilweise, P-9 bis P-11, P-15). Rechnungen, Quittungen und Kontoauszüge
+werden als Datei geprüft, verschlüsselt abgelegt und mit den Umsätzen verknüpft; der Belegstatus zeigt, wo ein Beleg
+fehlt. **Nicht produktionsbereit.**
+
+### Neu
+- **Finanzen → Belege:** Upload mehrerer Dateien, auch per Ziehen und Ablegen. Erlaubt sind PDF, XML, JPEG, PNG, WebP,
+  DOCX und XLSX ohne Makros bis 20 MB; die Dateiart wird am Inhalt erkannt. Jede Datei läuft durch die Virenprüfung
+  und wird verschlüsselt in der Dokumentablage gespeichert; sie ist danach unveränderlich.
+- **Belegeingang:** nicht verknüpfte Belege, z. B. Eingangsrechnungen bis zur Zahlung (P-15).
+- **E-Rechnung lesen (P-11):** XRechnung und ZUGFeRD (UBL, CII, auch im PDF) belegen Nummer, Aussteller, Datum und
+  Betrag vor.
+- **Verknüpfen:** ein Beleg an einem oder mehreren Umsätzen, optional mit Teilposition; im Buchungsdialog neuen
+  Beleg anhängen oder aus dem Belegeingang wählen.
+- **Kontoauszug als PDF (P-10):** mit Konto, Auszugsnummer und Zeitraum; verknüpft alle Umsätze des Zeitraums, auch
+  später importierte.
+- **Belegstatus** in den Buchungen („vorhanden“, „fehlt“, „nicht nötig“) mit Filter; „Beleg nicht nötig“ mit Grund.
+- Nie verknüpfte Belege lassen sich mit Grund verwerfen; sonst sind Belege nicht löschbar.
+- Neues Recht `documents.write` (in der Rolle „Buchhaltung“), Migration 0021.
 
 ### Geändert
+- Bestehende Rollen erhalten das neue Recht beim Update nicht automatisch (`ADMINISTRATION.md`).
+- Festlegungen M-1 bis M-9 zur Bestätigung (OE-26).
 - Löschkonzept entschieden (OE-15, `docs/DATENSCHUTZ.md` §4): Liste „Zur Löschung fällig“ mit Freigabe im
   Vier-Augen-Prinzip statt automatischer Löschung; Fristen für ausgetretene Mitglieder, Kontakte, Rechnungen, Belege,
   Jahresabschlüsse, Mandate und Förderprojekte; Auskunfts-PDF nach Art. 15 DSGVO. Noch nicht umgesetzt.

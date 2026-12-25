@@ -74,6 +74,7 @@
 | `accounting.close` | Buchhaltung | Zeitraum abschließen (ab 0.5.1) | nein |
 | `accounting.reopen` | – (eigene Rolle) | abgeschlossenen Zeitraum mit Begründung wieder öffnen (ab 0.5.1) | nein |
 | `accounting.settings` | – (eigene Rolle) | Einstellungen der Buchhaltung, Vier-Augen-Prinzip beim Festschreiben (ab 0.5.1) | nein |
+| `documents.write` | Buchhaltung | Belege hochladen, pflegen, verknüpfen und lösen, Kontoauszüge als PDF ablegen, „Beleg nicht nötig“, nie verknüpfte Belege verwerfen (ab 0.5.2) | nein |
 | `receivables.read` | Finanzen | offene Posten, Zahlungsstand und Verlauf ansehen (ab 0.4.0) | nein |
 | `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Zuordnungsvorschläge übernehmen (ab 0.4.3, F-7), Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
 

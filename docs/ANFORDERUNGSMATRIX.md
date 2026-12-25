@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026, Version 0.5.1 |
+| Stand | 25.12.2026, Version 0.5.2 |
 | Fachliche Grundlage | `docs/PFLICHTENHEFT_VAMIREO.verein.md`, Fassung 0.1 vom 21.12.2026 |
 | Technische Grundlage | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 vom 11.12.2026 (Blob `e81d45b5`); wird referenziert, nicht kopiert |
 
@@ -104,8 +104,8 @@
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-D-01 | Mehrere Dokumente je Buchung, sichere Uploads | MUSS | 0.5 | Upload-Prüfung (Typ, Größe) für Logo als Muster; ClamAV-Anbindung aus Vorlage | offen |
-| V-D-02 | Kontoauszüge, interne Umsatzübersicht | MUSS | 0.5 | – | offen |
+| V-D-01 | Mehrere Dokumente je Buchung, sichere Uploads | MUSS | 0.5 | 0.5.2: Belege mit Virenprüfung, Inhaltsprüfung (Positivliste, keine Makros), verschlüsselter Ablage; mehrere Belege je Umsatz und Teilposition, ein Beleg an mehreren Umsätzen; Belegeingang; E-Rechnung gelesen (`app/services/receipts.py`, `app/domain/receipt_files.py`, Seite Finanzen → Belege) | umgesetzt, getestet |
+| V-D-02 | Kontoauszüge, interne Umsatzübersicht | MUSS | 0.5 | 0.5.2: Kontoauszug als PDF mit Konto, Nummer und Zeitraum, verknüpft mit allen Umsätzen des Zeitraums; interne Umsatzübersicht folgt mit 0.5.3 | teilweise (Kontoauszug umgesetzt, getestet; Umsatzübersicht offen) |
 | V-D-03 | Förderprojekte | MUSS | 0.5 | – | offen |
 | V-D-04 | Nachweispaket | MUSS | 0.5 | – | offen |
 
@@ -329,7 +329,7 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | AT-05 | V-F-02, V-F-04, V-F-08 | 0.4 / 0.9 | Simulation automatisiert; Echtbank manuell mit Freigabe | teilweise (Simulation automatisiert ab 0.4.4; Echtbank offen) |
 | AT-06 | V-F-06 | 0.4 | pytest + XSD + E2E (fehlendes/widerrufenes Mandat gesperrt, Stapel und Datei gegen XSD pain.008.001.08, Rücklastschrift öffnet die Forderung) | umgesetzt, getestet (Annahme durch die Bank des Vereins noch offen) |
 | AT-07 | V-K-03 | 0.5 | pytest, Playwright | bestanden (0.5.0: Aufteilung und Restdifferenz; 0.5.1: Festschreiben nur bei vollständiger Zuordnung, teilweise zugeordnete Buchungen werden mit Grund übersprungen) |
-| AT-08 | V-D-01, V-D-02 | 0.5 | pytest + E2E | offen |
+| AT-08 | V-D-01, V-D-02 | 0.5 | pytest + E2E | teilweise: mit erfundenen Dateien bestanden (Rechnung und Kontoauszug am Umsatz, Beleg an Teilposition, Original unverändert abrufbar); Abnahme mit echtem Bankauszug beim Verein offen |
 | AT-09 | V-D-02 | 0.5 | pytest | offen |
 | AT-10 | V-D-03, V-D-04 | 0.5 | pytest | offen |
 | AT-11 | V-K-02, V-A-01 | 0.5 | pytest | teilweise (0.5.0: ungültige Kombinationen abgelehnt; Doppelzählung in Auswertungen folgt mit 0.5.3) |

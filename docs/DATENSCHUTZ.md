@@ -42,7 +42,7 @@
 | Rechnungsversand | je Versand: Kanal, E-Mail-Adresse des Empfängers zum Zeitpunkt des Versands, Zustand, Zeiten und handelnde Personen; E-Mail mit Rechnungs-PDF als Anhang | 0.3.4 | `invoice_deliveries`, `email_messages`, `email_attachments`; nie gelöscht, Anhänge unveränderlich; Zugriff auf den Versandstand mit den Rechnungsrechten, auf das Versandprotokoll nur `system.smtp.manage` (ohne Nachrichtentext); Audit-Protokoll ohne E-Mail-Adresse; Löschung mit den Rechnungen über das Löschkonzept (OE-15) |
 | Briefpapier | PDF des Vereins ohne Personenbezug (ggf. Namen des Vorstands im Briefkopf) | 0.3.3 | `letterheads`; nur `system.org.manage` |
 | Finanzdaten | Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.4–0.5 | geplant |
-| Belege | Rechnungen, Kontoauszüge, Förderbescheide | 0.5 | geplant |
+| Belege | Rechnungen, Quittungen, Kontoauszüge, Förderbescheide als Datei (können Namen, Anschriften und Bankdaten enthalten); verschlüsselt in der Dokumentablage, Abruf nur über die Anwendung mit Protokoll | 0.5.2 | umgesetzt; Löschung nach Frist über die Löschliste (geplant 0.5.5) |
 | Portal-Anträge | Antragsdaten, Kenntnisnahmen, Einwilligungen | 0.6 | geplant |
 
 Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder (z. B. INDIVIDUELL1–20 aus WISO) können solche Angaben enthalten; ihre Bedeutung wird bei der Migration geklärt (`MIGRATION.md`, E-09).
