@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026, Entwurf (noch nichts umgesetzt); alle Fragen P-1 bis P-15 entschieden |
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |

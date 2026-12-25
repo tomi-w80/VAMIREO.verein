@@ -3,10 +3,38 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.5.0] – 2026-12-25
+
+**Klassifikation und Buchungen mit Teilpositionen** (Phase 0.5.0, V-K-01 bis V-K-03, `docs/KONZEPT_PHASE_0.5.md`).
+Umsätze und Kassenbuchungen lassen sich in beliebig viele Teilpositionen aufteilen und nach Kategorie, Kosten- bzw.
+Erlösart und Verwendung zuordnen. Festschreiben mit Belegnummer und Periodenabschluss folgen mit 0.5.1.
+**Nicht produktionsbereit.**
+
+### Neu
+- **Finanzen → Klassifikation:** Kategorien, Kosten-/Erlösarten und Verwendungen mit Richtung (Einnahme, Ausgabe,
+  beides), Sortierung, Gültigkeit und optionalem steuerlichem Bereich als Vorgabe; Projekte, optional als
+  Förderprojekt gekennzeichnet. Verwendete Werte nur deaktivierbar; Umbenennungen werden mit dem bisherigen Stand
+  protokolliert. Vorschlagsliste für gemeinnützige Vereine einmalig einspielbar (P-1), danach frei änderbar.
+- **Finanzen → Buchungen:** Umsätze und Kassenbuchungen mit Status offen, teilweise zugeordnet, vollständig zugeordnet
+  oder neutral; Filter nach Zeitraum, Konto, Richtung, Status und Text. Zuordnen in Teilpositionen mit Betrag,
+  kaskadierender Auswahl Kategorie → Art → Verwendung, Projekt, steuerlichem Bereich und Kommentar; der offene Rest
+  wird angezeigt, die Teilbeträge dürfen den Umsatz nicht übersteigen (AT-07). Ungültige Kombinationen lehnt der
+  Server ab (AT-11).
+- Umbuchungen zwischen Vereinskonten, stornierte Buchungen und Storno-Buchungen sind neutral und werden nicht
+  zugeordnet.
+- Neue Rechte `accounting.read`, `accounting.write`, `accounting.master_data` und Standardrolle „Buchhaltung“.
 
 ### Geändert
-- Festlegungen K-31 bis K-37 zum Bankabruf vom Verein bestätigt (OE-24). An der Anwendung ändert sich nichts.
+- Ein in Teilpositionen zugeordneter Umsatz lässt sich erst nach Entfernen der Teilpositionen als Umbuchung
+  verknüpfen oder stornieren.
+- Festlegungen K-31 bis K-37 zum Bankabruf vom Verein bestätigt (OE-24); Fragen P-1 bis P-15 zu Phase 0.5
+  entschieden (OE-10).
+
+### Hinweise zum Update
+- Die Rolle „Buchhaltung“ wird automatisch angelegt, aber **niemandem zugewiesen**. Die Administration weist sie unter
+  sys → Benutzer zu (Begründung erforderlich).
+- Die Klassifikation ist zunächst leer. Unter Finanzen → Klassifikation lässt sich die Vorschlagsliste einspielen.
+- Datenbankänderung (Migration 0019): nur neue Tabellen; bestehende Daten bleiben unverändert.
 
 ## [0.4.4] – 2026-12-23
 

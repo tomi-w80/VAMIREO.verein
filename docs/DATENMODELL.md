@@ -257,6 +257,18 @@ Bankverbindungen (Abgleich über `iban_hmac`) und Mandaten berechnet; übernomme
 | `bank_connection_accounts` | Konten der Bank je Zugang: IBAN, Name, Währung, verknüpftes Vereinskonto (`finance_account_id`) | je Zugang jede IBAN einmal (`uq_bank_connection_accounts_iban`) |
 | `bank_sync_runs` | Vorgang: Art (`sync`, `statement`), Zustand (`tan_required`, `completed`, `failed`, `cancelled`, `expired`), Simulation ja/nein, Vereinskonto und Zeitraum, Hinweistext der Freigabe, entkoppelt ja/nein, verschlüsselter Zwischenstand, Ablaufzeit, Zahl der Prüfungen, erzeugter Kontoauszug-Import, Fehlertext | Zwischenstand nur solange offen (Check `resume_only_while_open`); Umsatzabruf mit Konto und gültigem Zeitraum (Check `statement_period`); je Zugang höchstens ein offener Vorgang (Teilindex `uq_bank_sync_runs_open`) |
 
+## 3j. Klassifikation und Buchungen (umgesetzt in 0.5.0, Migration 0019)
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `class_categories` | Kategorie: Code, Name, Richtung (`income`, `expense`, `both`), Sortierung, aktiv, gültig von/bis | Code eindeutig (ohne Groß-/Kleinschreibung); verwendete Werte nur deaktivierbar |
+| `class_types` | Kosten-/Erlösart: Kategorie, Code, Name, Richtung, Vorgabe für den steuerlichen Bereich (`ideell`, `vermoegen`, `zweck`, `wirtschaft`), Sortierung, aktiv, gültig von/bis | Richtung passt zur Kategorie; verwendete Art lässt sich keiner anderen Kategorie zuordnen |
+| `class_purposes` | Verwendung: Art, Code, Name, optional Projekt, Sortierung, aktiv, gültig von/bis | Code je Art eindeutig; gebuchte Verwendung behält Art und Projekt |
+| `projects` | Projekt: Code, Name, Förderprojekt ja/nein, Laufzeit, Beschreibung, Sortierung, aktiv | Code eindeutig; Förderangaben folgen mit 0.5.4 |
+| `class_name_history` | frühere Codes und Namen je Wert mit Zeitpunkt und Person | wird bei jeder Umbenennung geschrieben |
+| `bookings` | Buchung je Umsatz bzw. Kassenbuchung: Status (`open`, `partial`, `complete`), eigener Buchungstext, Version | höchstens eine je Umsatz (`uq_bookings_transaction`); neutrale Umsätze (Umbuchung, Storno) erhalten keine Teilpositionen |
+| `booking_splits` | Teilposition: Position, Betrag mit dem Vorzeichen des Umsatzes, Kategorie, Art, Verwendung, Projekt, steuerlicher Bereich, Kommentar | Betrag ≠ 0; Summe höchstens der Umsatz (Prüfung im Dienst); Kombination Kategorie → Art → Verwendung, Richtung, Gültigkeit und Aktivstatus serverseitig geprüft |
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
