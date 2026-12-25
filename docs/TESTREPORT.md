@@ -16,6 +16,7 @@ Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tes
 | ruff, ruff format, mypy (136 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 64 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 21 bestanden (neu: Rolle „Buchhaltung“ zuweisen, Vorschlagsliste, Projekt und Verwendung mit Projekt, Kassenbuchung in 50/40/30 aufteilen mit Restanzeige) |
+| CI auf GitHub ([Lauf 51759298875](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51759298875)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Die Schaltflächen „+ Art“ und „+ Verwendung“ hatten eine Beschriftung für
 Bildschirmleser, die nicht mit dem sichtbaren Text beginnt (axe `label-content-name-mismatch`); die Beschriftung
