@@ -66,7 +66,8 @@ export const WORK_NAV: NavEntry[] = [
     ],
   },
   {
-    // 0.4.0 bis 0.4.4: Konten, Kassenbuch, offene Posten, Kontoauszüge, SEPA, Zuordnung, Bankabruf (Simulation)
+    // 0.4.0 bis 0.4.4: Konten, Kassenbuch, offene Posten, Kontoauszüge, SEPA, Zuordnung, Bankabruf (Simulation);
+    // 0.5.0: Buchungen mit Teilpositionen und Klassifikation
     id: "finanzen",
     label: "Finanzen",
     icon: "wallet",
@@ -86,6 +87,16 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) => p.startsWith("/finanzen/lastschriften/"),
       },
       { to: "/finanzen/bankzugaenge", label: "Bankzugänge", perm: "finance.banking.use" },
+      {
+        to: "/finanzen/buchungen",
+        label: "Buchungen",
+        perm: "accounting.read|accounting.write|accounting.master_data",
+      },
+      {
+        to: "/finanzen/klassifikation",
+        label: "Klassifikation",
+        perm: "accounting.read|accounting.write|accounting.master_data",
+      },
     ],
   },
 ];

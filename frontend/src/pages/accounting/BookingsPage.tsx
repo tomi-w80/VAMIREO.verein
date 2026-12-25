@@ -1,0 +1,509 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import {
+  BOOKING_STATUS,
+  centsToApi,
+  remainingCents,
+  selectable,
+  splitsForApi,
+  toCents,
+  type BookingDetail,
+  type BookingList,
+  type BookingRow,
+  type BookingStatus,
+  type Classification,
+  type SplitDraft,
+} from "../../api/accounting";
+import { api } from "../../api/client";
+import { formatEuro } from "../../api/contributions";
+import type { FinanceAccount } from "../../api/finance";
+import { useAction } from "../../api/hooks";
+import { useAuth } from "../../auth/AuthContext";
+import { formatDate } from "../../components/format";
+import { Alert, Dialog, ErrorAlert, Field, Loading, SelectField, fieldError } from "../../components/ui";
+
+const STATUS_FILTERS: { value: "" | BookingStatus; label: string }[] = [
+  { value: "", label: "alle" },
+  { value: "open", label: "offen" },
+  { value: "partial", label: "teilweise zugeordnet" },
+  { value: "complete", label: "vollständig zugeordnet" },
+  { value: "neutral", label: "neutral (Umbuchung, Storno)" },
+];
+
+/**
+ * Finanzen → Buchungen (0.5.0, V-K-01, V-K-03): Umsätze und Kassenbuchungen in Teilpositionen aufteilen und
+ * klassifizieren. Der Umsatz selbst bleibt unverändert; Auswertungen zählen nur die Teilpositions-Beträge.
+ */
+export function BookingsPage() {
+  const { can } = useAuth();
+  const [status, setStatus] = useState<"" | BookingStatus>("open");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [account, setAccount] = useState("");
+  const [direction, setDirection] = useState("");
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (from) params.set("date_from", from);
+  if (to) params.set("date_to", to);
+  if (account) params.set("account_id", account);
+  if (direction) params.set("direction", direction);
+  if (q.trim()) params.set("q", q.trim());
+  const list = useQuery({
+    queryKey: ["bookings", params.toString()],
+    queryFn: () => api.get<BookingList>(`/accounting/bookings?${params.toString()}`),
+  });
+  const accounts = useQuery({
+    queryKey: ["finance-accounts"],
+    queryFn: () => api.get<FinanceAccount[]>("/finance/accounts"),
+    enabled: can("finance.read"),
+  });
+  const counts = list.data?.counts ?? {};
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Buchungen</h1>
+          <p className="muted">
+            Ordnen Sie jeden Umsatz und jede Kassenbuchung einer oder mehreren Teilpositionen zu. Erst wenn
+            die Teilbeträge den Umsatz auf den Cent genau ergeben, ist die Buchung vollständig zugeordnet.
+            Umbuchungen zwischen Vereinskonten und stornierte Buchungen sind neutral.
+          </p>
+        </div>
+      </div>
+      <section className="card" aria-label="Filter">
+        <div className="row">
+          <SelectField
+            label="Status"
+            value={status}
+            onChange={(v) => setStatus(v as "" | BookingStatus)}
+            options={STATUS_FILTERS.map((s) => ({
+              value: s.value,
+              label: s.value ? `${s.label} (${counts[s.value] ?? 0})` : s.label,
+            }))}
+          />
+          <Field label="Von" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <Field label="Bis" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          {accounts.data && (
+            <SelectField
+              label="Konto"
+              value={account}
+              onChange={setAccount}
+              options={[
+                { value: "", label: "alle Konten" },
+                ...accounts.data.map((a) => ({ value: a.id, label: a.name })),
+              ]}
+            />
+          )}
+          <SelectField
+            label="Richtung"
+            value={direction}
+            onChange={setDirection}
+            options={[
+              { value: "", label: "Einnahmen und Ausgaben" },
+              { value: "income", label: "nur Einnahmen" },
+              { value: "expense", label: "nur Ausgaben" },
+            ]}
+          />
+          <Field
+            label="Suche"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Gegenpartei, Text"
+          />
+        </div>
+      </section>
+      <section className="card" aria-labelledby="bookings-head">
+        <h2 id="bookings-head">Umsätze{list.data ? ` (${list.data.total})` : ""}</h2>
+        <ErrorAlert error={list.error} />
+        {list.isLoading ? (
+          <Loading />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Datum</th>
+                  <th>Konto</th>
+                  <th>Gegenpartei und Text</th>
+                  <th className="num">Betrag</th>
+                  <th className="num">Rest</th>
+                  <th>Status</th>
+                  <th>Aktionen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(list.data?.items ?? []).map((r) => (
+                  <Row key={r.transaction_id} r={r} onOpen={() => setOpen(r.transaction_id)} />
+                ))}
+                {list.data?.items.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="muted">
+                      Keine Umsätze für diese Auswahl.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            {list.data && list.data.total > list.data.items.length && (
+              <p className="small muted">
+                Angezeigt werden die neuesten {list.data.items.length} von {list.data.total} Umsätzen.
+                Schränken Sie den Zeitraum ein, um ältere zu sehen.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+      {open && <BookingDialog txId={open} onClose={() => setOpen(null)} editable={can("accounting.write")} />}
+    </>
+  );
+}
+
+function Row({ r, onOpen }: { r: BookingRow; onOpen: () => void }) {
+  const [label, cls] = BOOKING_STATUS[r.status];
+  return (
+    <tr>
+      <td>{formatDate(r.booking_date)}</td>
+      <td>{r.account_name}</td>
+      <td>
+        <strong>{r.counterparty_name ?? "–"}</strong>
+        {r.purpose && <div className="small muted">{r.purpose}</div>}
+        {r.booking_text && <div className="small">{r.booking_text}</div>}
+      </td>
+      <td className="num">{formatEuro(r.amount)}</td>
+      <td className="num">{r.status === "neutral" ? "–" : formatEuro(r.remaining)}</td>
+      <td>
+        <span className={cls}>{label}</span>
+      </td>
+      <td className="actions">
+        <button className="btn small" type="button" onClick={onOpen}>
+          {r.status === "neutral" ? "Ansehen" : "Zuordnen"}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+let draftKey = 0;
+const newKey = () => `d${++draftKey}`;
+
+function toDrafts(d: BookingDetail): SplitDraft[] {
+  return d.splits.map((s) => ({
+    key: newKey(),
+    amount: (s.amount.startsWith("-") ? s.amount.slice(1) : s.amount).replace(".", ","),
+    category_id: s.category_id,
+    type_id: s.type_id,
+    purpose_id: s.purpose_id,
+    project_id: s.project_id ?? "",
+    sphere: s.sphere ?? "",
+    comment: s.comment ?? "",
+  }));
+}
+
+function BookingDialog({
+  txId,
+  onClose,
+  editable,
+}: {
+  txId: string;
+  onClose: () => void;
+  editable: boolean;
+}) {
+  const detail = useQuery({
+    queryKey: ["booking", txId],
+    queryFn: () => api.get<BookingDetail>(`/accounting/bookings/${txId}`),
+  });
+  const tree = useQuery({
+    queryKey: ["classification"],
+    queryFn: () => api.get<Classification>("/accounting/classification"),
+  });
+  const d = detail.data;
+  return (
+    <Dialog open title="Buchung zuordnen" onClose={onClose}>
+      <ErrorAlert error={detail.error ?? tree.error} />
+      {!d || !tree.data ? (
+        <Loading />
+      ) : (
+        <BookingEditor
+          key={`${d.version ?? 0}`}
+          d={d}
+          tree={tree.data}
+          editable={editable}
+          onClose={onClose}
+        />
+      )}
+    </Dialog>
+  );
+}
+
+function BookingEditor({
+  d,
+  tree,
+  editable,
+  onClose,
+}: {
+  d: BookingDetail;
+  tree: Classification;
+  editable: boolean;
+  onClose: () => void;
+}) {
+  const [drafts, setDrafts] = useState<SplitDraft[]>(() => toDrafts(d));
+  const [text, setText] = useState(d.booking_text ?? "");
+  const neutral = d.status === "neutral";
+  const canEdit = editable && !neutral;
+  const amountCents = toCents(d.amount) ?? 0;
+  const rest = remainingCents(d.amount, drafts);
+  const save = useAction(
+    (body: unknown) => api.put<BookingDetail>(`/accounting/bookings/${d.transaction_id}`, body),
+    [["bookings"], ["booking", d.transaction_id], ["classification"]],
+  );
+  const err = (k: string) => fieldError(save.error, k);
+
+  function update(key: string, patch: Partial<SplitDraft>) {
+    setDrafts((list) => list.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+  }
+  function add() {
+    const open = rest !== null && rest > 0 ? centsToApi(rest).replace(".", ",") : "";
+    setDrafts((list) => [
+      ...list,
+      {
+        key: newKey(),
+        amount: open,
+        category_id: "",
+        type_id: "",
+        purpose_id: "",
+        project_id: "",
+        sphere: "",
+        comment: "",
+      },
+    ]);
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const body = {
+      booking_text: text.trim() || null,
+      splits: splitsForApi(d.amount, drafts),
+      version: d.version,
+    };
+    if (await save.mutateAsync(body).catch(() => null)) onClose();
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <ErrorAlert error={save.error} />
+      <dl className="facts">
+        <dt>Konto</dt>
+        <dd>{d.account_name}</dd>
+        <dt>Buchungstag</dt>
+        <dd>
+          {formatDate(d.booking_date)}
+          {d.value_date && d.value_date !== d.booking_date && ` (Wertstellung ${formatDate(d.value_date)})`}
+        </dd>
+        <dt>Betrag</dt>
+        <dd>
+          <strong>{formatEuro(d.amount)}</strong> ({amountCents > 0 ? "Einnahme" : "Ausgabe"})
+        </dd>
+        <dt>Gegenpartei</dt>
+        <dd>
+          {d.counterparty_name ?? "–"}
+          {d.counterparty_iban && <span className="small muted"> · {d.counterparty_iban}</span>}
+        </dd>
+        <dt>Verwendungszweck</dt>
+        <dd>{d.purpose ?? "–"}</dd>
+        {d.bank_booking_text && (
+          <>
+            <dt>Buchungstext der Bank</dt>
+            <dd>{d.bank_booking_text}</dd>
+          </>
+        )}
+        {d.allocations.length > 0 && (
+          <>
+            <dt>Zugeordnete Rechnungen</dt>
+            <dd>
+              {d.allocations.map((a) => `${a.invoice_number ?? "–"} (${formatEuro(a.amount)})`).join(", ")}
+            </dd>
+          </>
+        )}
+      </dl>
+      {neutral && (
+        <Alert kind="info">Der Umsatz ist neutral ({d.neutral_reason}) und wird nicht zugeordnet.</Alert>
+      )}
+      {!neutral && tree.categories.length === 0 && (
+        <Alert kind="warn">Es sind noch keine Kategorien angelegt (Finanzen → Klassifikation).</Alert>
+      )}
+      {!neutral && (
+        <>
+          <Field
+            label="Eigener Buchungstext (optional)"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={200}
+            disabled={!canEdit}
+          />
+          <h3>Teilpositionen</h3>
+          {drafts.length === 0 && <p className="muted">Noch keine Teilposition.</p>}
+          {drafts.map((x, i) => (
+            <SplitEditor
+              key={x.key}
+              index={i}
+              x={x}
+              tree={tree}
+              day={d.booking_date}
+              amountCents={amountCents}
+              disabled={!canEdit}
+              error={err(`splits.${i}`)}
+              onChange={(p) => update(x.key, p)}
+              onRemove={() => setDrafts((list) => list.filter((y) => y.key !== x.key))}
+            />
+          ))}
+          <p className={rest === 0 ? "ok-text" : "warn-text"} role="status">
+            {rest === null
+              ? "Bitte gültige Beträge (größer als 0) eingeben."
+              : rest === 0
+                ? "Vollständig zugeordnet."
+                : rest > 0
+                  ? `Noch nicht zugeordnet: ${formatEuro(centsToApi(rest))}`
+                  : `Die Teilbeträge übersteigen den Umsatz um ${formatEuro(centsToApi(-rest))}.`}
+          </p>
+          {err("splits") && <p className="error">{err("splits")}</p>}
+        </>
+      )}
+      <div className="dlg-foot">
+        <button className="btn" type="button" onClick={onClose}>
+          {canEdit ? "Abbrechen" : "Schließen"}
+        </button>
+        {canEdit && (
+          <>
+            <button className="btn" type="button" onClick={add}>
+              Teilposition hinzufügen
+            </button>
+            <button
+              className="btn primary"
+              type="submit"
+              disabled={save.isPending || rest === null || rest < 0}
+            >
+              Speichern
+            </button>
+          </>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function SplitEditor({
+  index,
+  x,
+  tree,
+  day,
+  amountCents,
+  disabled,
+  error,
+  onChange,
+  onRemove,
+}: {
+  index: number;
+  x: SplitDraft;
+  tree: Classification;
+  day: string;
+  amountCents: number;
+  disabled: boolean;
+  error?: string;
+  onChange: (p: Partial<SplitDraft>) => void;
+  onRemove: () => void;
+}) {
+  const cats = selectable(tree.categories, day, x.category_id || null, (c) => c.direction, amountCents);
+  const cat = tree.categories.find((c) => c.id === x.category_id);
+  const types = cat ? selectable(cat.types, day, x.type_id || null, (t) => t.direction, amountCents) : [];
+  const typ = cat?.types.find((t) => t.id === x.type_id);
+  const purposes = typ ? selectable(typ.purposes, day, x.purpose_id || null) : [];
+  const pur = typ?.purposes.find((p) => p.id === x.purpose_id);
+  const projects = tree.projects.filter((p) => p.active || p.id === x.project_id);
+  const opt = (list: { id: string; code: string; name: string }[], withCode = true) => [
+    { value: "", label: "Bitte wählen" },
+    ...list.map((v) => ({ value: v.id, label: withCode ? `${v.code} ${v.name}` : v.name })),
+  ];
+
+  return (
+    <fieldset className="split" aria-label={`Teilposition ${index + 1}`}>
+      <legend>Teilposition {index + 1}</legend>
+      {error && <p className="error">{error}</p>}
+      <div className="row">
+        <Field
+          label="Betrag in €"
+          value={x.amount}
+          onChange={(e) => onChange({ amount: e.target.value })}
+          inputMode="decimal"
+          disabled={disabled}
+          hint="ohne Vorzeichen"
+        />
+        <SelectField
+          label="Kategorie"
+          value={x.category_id}
+          onChange={(v) => onChange({ category_id: v, type_id: "", purpose_id: "" })}
+          options={opt(cats)}
+          disabled={disabled}
+        />
+        <SelectField
+          label="Kosten-/Erlösart"
+          value={x.type_id}
+          onChange={(v) => {
+            const t = cat?.types.find((y) => y.id === v);
+            const usable = t ? selectable(t.purposes, day, null) : [];
+            onChange({
+              type_id: v,
+              purpose_id: usable.length === 1 ? (usable[0]?.id ?? "") : "",
+              sphere: x.sphere || t?.default_sphere || "",
+            });
+          }}
+          options={opt(types)}
+          disabled={disabled || !cat}
+        />
+        <SelectField
+          label="Verwendung"
+          value={x.purpose_id}
+          onChange={(v) => {
+            const p = typ?.purposes.find((y) => y.id === v);
+            onChange({ purpose_id: v, project_id: p?.project_id ?? x.project_id });
+          }}
+          options={opt(purposes, false)}
+          disabled={disabled || !typ}
+        />
+        <SelectField
+          label="Projekt (optional)"
+          value={x.project_id}
+          onChange={(v) => onChange({ project_id: v })}
+          options={[
+            { value: "", label: "kein Projekt" },
+            ...projects.map((p) => ({ value: p.id, label: `${p.code} ${p.name}` })),
+          ]}
+          disabled={disabled || Boolean(pur?.project_id)}
+        />
+        <SelectField
+          label="Steuerlicher Bereich (optional)"
+          value={x.sphere}
+          onChange={(v) => onChange({ sphere: v })}
+          options={[
+            { value: "", label: "keine Angabe" },
+            ...Object.entries(tree.spheres).map(([v, l]) => ({ value: v, label: l })),
+          ]}
+          disabled={disabled}
+        />
+        <Field
+          label="Kommentar (optional)"
+          value={x.comment}
+          onChange={(e) => onChange({ comment: e.target.value })}
+          maxLength={300}
+          disabled={disabled}
+        />
+      </div>
+      {!disabled && (
+        <button className="btn small danger" type="button" onClick={onRemove}>
+          Teilposition entfernen
+        </button>
+      )}
+    </fieldset>
+  );
+}

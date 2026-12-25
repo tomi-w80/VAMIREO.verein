@@ -1624,3 +1624,28 @@ mark {
   margin-top: 0.25rem;
   padding-top: 0.5rem;
 }
+
+/* Buchhaltung (0.5.0): Klassifikationsbaum und Teilpositionen */
+tr.group-row > td {
+  background: var(--surface-2);
+}
+td.indent-1 {
+  padding-left: calc(var(--space-3) * 2);
+}
+td.indent-2 {
+  padding-left: calc(var(--space-3) * 4);
+}
+fieldset.split {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+}
+.ok-text {
+  color: var(--ok-fg);
+  font-weight: 600;
+}
+.warn-text {
+  color: var(--warn-fg);
+  font-weight: 600;
+}
