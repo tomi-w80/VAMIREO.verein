@@ -268,6 +268,18 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4v. Tests der Version 0.5.5 (Löschliste und Auskunft, OE-15, Q-1 bis Q-10)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Rechte (Q-8) | ohne `privacy.deletions`/`privacy.disclosure` 403, auch für die Administration; keine Standardrolle enthält ein Datenschutzrecht | `backend/tests/api/test_privacy.py`, `test_policy_coverage.py` |
+| Fälligkeit (Q-2) | Austritt 2026 → fällig 01.01.2030; Austritt 2028 noch nicht fällig; aktives Mitglied nie; Kontakt ohne Vorgang mit Grundlage „Angelegt“ | `backend/tests/api/test_privacy.py` |
+| Vier-Augen und Ausführung (Q-5, Q-7) | doppelter Vorschlag abgelehnt; Freigabe des eigenen Vorschlags abgelehnt; Freigabe durch zweite Person anonymisiert Felder, Zusatzfelder, Ansprechpartner, Importrohwerte und Bankdaten; Eintrag archiviert; Wiederherstellen abgelehnt; keine Namen im Audit-Protokoll | `backend/tests/api/test_privacy.py` |
+| Sperren und Zurückstellen (Q-4, Q-7) | Zahler für ein anderes Mitglied gesperrt; Grund und Datum (nach heute, höchstens 5 Jahre) geprüft; zurückgestellter Fall in eigener Liste; Vorschlag zurückstellen; zurückgestellter Vorschlag nicht freigebbar | `backend/tests/api/test_privacy.py` |
+| Bankdaten (Q-3, Q-6) | widerrufenes Mandat → fällig 14 Monate danach mit Grundlage „Mandat beendet“; Ergebnis 1 Bankverbindung, 1 Mandat; gelöschte Verbindung: IBAN anzeigen, Bearbeiten und neues Mandat abgelehnt | `backend/tests/api/test_privacy.py` |
+| Auskunft (Q-9) | PDF enthält Name, E-Mail, Ort; keine vollständige IBAN; Audit-Eintrag | `backend/tests/api/test_privacy.py` |
+| Oberfläche | Hilfsfunktionen (Umfangstext, Fallbezeichnung, Wiedervorlage); Browser: Rolle mit beiden Rechten für zwei Personen, ehemaliges Mitglied anlegen, Auskunft als PDF, Vorschlag mit Hinweis, eigener Vorschlag nicht freigebbar, Freigabe durch zweite Person, Verlauf, anonymisierte Mitgliedsmaske ohne Wiederherstellen; axe auf Liste und Dialogen | `frontend/src/api/privacy.test.ts`, `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4u. Tests der Version 0.5.4 (Förderprojekte, V-D-03, V-D-04, AT-10, P-13, O-1 bis O-10)
 
 | Bereich | Testfälle | Datei |

@@ -3,6 +3,32 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.5.5 – 26.12.2026
+
+**Anlass:** Löschliste nach dem Löschkonzept (OE-15) für Personen und Bankdaten mit Vier-Augen-Freigabe und
+Zurückstellen, Anonymisierung, Auskunft nach Art. 15 DSGVO als PDF; Festlegungen Q-1 bis Q-10 (OE-29). Alle Testdaten
+sind erfunden (ehemalige Mitglieder, Spender, IBAN aus dem Beispielbereich, Adressen `example.invalid`).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 579 bestanden (lokal) |
+| Davon neu (`tests/api/test_privacy.py` 5) | Rechte ohne Standardrolle und ohne Administration; Fälligkeit nach Austritt, Anlage und noch nicht fällige Fälle; doppelter Vorschlag und Freigabe des eigenen Vorschlags abgelehnt; Anonymisierung durch die zweite Person mit Prüfung aller Felder, kein Name im Audit-Protokoll, Wiederherstellen abgelehnt; Sperre „zahlt für ein anderes Mitglied“, Zurückstellen mit Prüfung von Grund und Datum; Bankdaten 14 Monate nach Widerruf, gelöschte Verbindung nicht anzeigbar, nicht bearbeitbar, nicht für Mandate wählbar; Auskunfts-PDF ohne vollständige IBAN, mit Audit-Eintrag |
+| Migrationen bis 0023 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (151 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 79 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 26 bestanden (neu: Rolle mit beiden Datenschutzrechten für zwei Personen, Auskunft als PDF, Vorschlag, eigener Vorschlag nicht freigebbar, Freigabe durch die zweite Person, Verlauf, anonymisierte Mitgliedsmaske ohne Wiederherstellen) |
+| CI auf GitHub | steht aus |
+
+**Dabei gefunden und behoben:** Die acht Wiederherstellungscodes der Administration reichten im Browser-Test nicht mehr
+für alle Anmeldungen; der Test wartet jetzt auf ein noch nicht verwendetes TOTP-Zeitfenster (nur Test, keine Änderung
+an der Anwendung). Zwei eigene Testschritte waren falsch (Menügruppe war schon aufgeklappt, Seitenwechsel vor Abschluss
+der Passwortänderung).
+
+**Nicht geprüft:** die Löschliste mit dem echten Bestand des Vereins; Sperrgründe „offene Posten“, „Rechnungsentwurf“
+und „laufende Lastschrift“ nur im Code, nicht in eigenen Tests; Zurückstellen und gelöschte Bankverbindungen nur im
+Backend, nicht im Browser; das Druckbild des Auskunfts-PDF. Belege und Rechnungen nach 8 Jahren sind nicht enthalten
+(0.5.6).
+
 ## Version 0.5.4 – 26.12.2026
 
 **Anlass:** Förderprojekte mit Förderangaben, förderfähigen Kosten als Prüfhilfe, Übersicht mit fehlenden Nachweisen,

@@ -8,6 +8,7 @@ import {
   HISTORY_FIELDS,
   KIND_LABELS,
   STATUS_BADGE,
+  downloadUrl,
   fullName,
   type ContactPerson,
   type CustomFieldMeta,
@@ -216,13 +217,32 @@ function MemberView({ id }: { id?: string }) {
             </p>
           )}
         </div>
-        {m && meta.data?.can_archive && (
-          <button className="btn" type="button" onClick={() => setArchiveOpen(true)}>
-            {m.archived_at ? "Wiederherstellen" : "Archivieren"}
-          </button>
-        )}
+        <div className="row">
+          {m && can("privacy.disclosure") && (
+            <button
+              className="btn"
+              type="button"
+              onClick={() => downloadUrl(`/privacy/disclosure/${m.id}`)}
+              title="Auskunft nach Art. 15 DSGVO als PDF; der Abruf wird protokolliert"
+            >
+              Auskunft (PDF)
+            </button>
+          )}
+          {m && meta.data?.can_archive && !m.anonymized_at && (
+            <button className="btn" type="button" onClick={() => setArchiveOpen(true)}>
+              {m.archived_at ? "Wiederherstellen" : "Archivieren"}
+            </button>
+          )}
+        </div>
       </div>
-      {m?.archived_at && (
+      {m?.anonymized_at && (
+        <Alert kind="info">
+          Anonymisiert am {formatDateTime(m.anonymized_at)} nach dem Löschkonzept: Name, Anschrift, Kontakt-
+          und Bankdaten sind entfernt. Nummer, Mitgliedszeitraum und Funktionen bleiben ohne Personenbezug.
+          Der Eintrag lässt sich nicht wiederherstellen.
+        </Alert>
+      )}
+      {m?.archived_at && !m.anonymized_at && (
         <Alert kind="warn">
           Archiviert am {formatDateTime(m.archived_at)}: {m.archive_reason}. Archivierte Einträge sind
           schreibgeschützt.

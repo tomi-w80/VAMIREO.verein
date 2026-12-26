@@ -24,6 +24,7 @@ import { ClassificationPage } from "./pages/accounting/ClassificationPage";
 import { PeriodsPage } from "./pages/accounting/PeriodsPage";
 import { ReceiptsPage } from "./pages/accounting/ReceiptsPage";
 import { FundingPage } from "./pages/accounting/FundingPage";
+import { DeletionListPage } from "./pages/privacy/DeletionListPage";
 import { ReportsPage } from "./pages/accounting/ReportsPage";
 import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
@@ -241,6 +242,14 @@ export function App() {
           element={
             <Guard perm="accounting.read|accounting.write|accounting.finalize|accounting.close|accounting.export">
               <ReportsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="datenschutz/loeschliste"
+          element={
+            <Guard perm="privacy.deletions">
+              <DeletionListPage />
             </Guard>
           }
         />

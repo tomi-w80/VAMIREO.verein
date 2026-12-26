@@ -299,7 +299,11 @@ export function BankAccounts({
               {(items.data ?? []).map((a) => (
                 <tr key={a.id}>
                   <td>
-                    <span className="mono">{revealed[a.id] ?? a.iban_masked}</span>
+                    {a.erased_at ? (
+                      <span className="muted">Bankdaten gelöscht am {formatDate(a.erased_at)}</span>
+                    ) : (
+                      <span className="mono">{revealed[a.id] ?? a.iban_masked}</span>
+                    )}
                     {a.bank_name && <div className="small muted">{a.bank_name}</div>}
                   </td>
                   <td>{a.bic ?? "–"}</td>
@@ -309,12 +313,12 @@ export function BankAccounts({
                     {!a.current && <div className="small muted">nicht aktuell</div>}
                   </td>
                   <td className="actions">
-                    {meta?.can_read_bank && !revealed[a.id] && (
+                    {meta?.can_read_bank && !a.erased_at && !revealed[a.id] && (
                       <button className="btn small" type="button" onClick={() => reveal.mutate(a)}>
                         IBAN anzeigen
                       </button>
                     )}
-                    {editable && (
+                    {editable && !a.erased_at && (
                       <>
                         <button className="btn small" type="button" onClick={() => setEditing(a)}>
                           Bearbeiten
@@ -487,6 +491,8 @@ export function Mandates({
   const accounts = useQuery({
     queryKey: ["bank-accounts", contactId],
     queryFn: () => api.get<BankAccount[]>(`/members/${contactId}/bank-accounts`),
+    // Gelöschte Bankdaten (Löschkonzept, 0.5.5) stehen für Mandate nicht zur Wahl
+    select: (list) => list.filter((a) => !a.erased_at),
   });
   const [editing, setEditing] = useState<SepaMandate | "new" | null>(null);
   const [revoking, setRevoking] = useState<SepaMandate | null>(null);
@@ -543,7 +549,7 @@ export function Mandates({
                   <td className="mono">{m.reference}</td>
                   <td>{m.mandate_type === "one_off" ? "einmalig" : "wiederkehrend"}</td>
                   <td>{formatDate(m.signed_on)}</td>
-                  <td className="mono">{m.iban_masked}</td>
+                  <td className="mono">{m.iban_masked ?? "gelöscht"}</td>
                   <td>
                     <span className={MANDATE_BADGE[m.status]}>{m.status_label}</span>
                     <div className="small muted">

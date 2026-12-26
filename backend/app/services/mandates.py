@@ -95,7 +95,7 @@ def usable_problem(db: Session, m: SepaMandate, on: date) -> str | None:
     if m.signed_on > on:
         return f"Mandat {m.reference} ist erst ab {m.signed_on:%d.%m.%Y} unterschrieben."
     acc = db.get(MemberBankAccount, m.bank_account_id)
-    if acc is None:
+    if acc is None or acc.erased_at is not None:
         return f"Zum Mandat {m.reference} fehlt die Bankverbindung."
     if (acc.valid_from and acc.valid_from > on) or (acc.valid_to and acc.valid_to < on):
         return f"Die Bankverbindung des Mandats {m.reference} ist am Einzugstag nicht gültig."
@@ -153,6 +153,8 @@ def _check(db: Session, contact: Contact, body: MandateIn, m: SepaMandate | None
     acc = db.get(MemberBankAccount, body.bank_account_id)
     if acc is None or acc.contact_id != contact.id:
         errors["bank_account_id"] = "Bitte eine Bankverbindung dieses Kontakts wählen"
+    elif acc.erased_at is not None:
+        errors["bank_account_id"] = "Die Bankdaten dieser Verbindung sind gelöscht"
     if body.mandate_type not in MANDATE_TYPES:
         errors["mandate_type"] = "Unzulässiger Wert"
     if body.signed_on > berlin_today():

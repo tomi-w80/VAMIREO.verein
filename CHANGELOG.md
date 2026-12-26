@@ -3,10 +3,24 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.5.5] – 2026-12-26
+
+### Hinzugefügt
+- **Löschliste** unter Mitglieder → Löschliste nach dem Löschkonzept des Vereins (OE-15): ausgetretene Mitglieder und Kontakte ohne Mitgliedschaft 3 Jahre nach Ende des Jahres von Austritt bzw. letztem Vorgang, Bankverbindungen und SEPA-Mandate 14 Monate nach dem letzten Einzug bzw. dem Ende der Nutzung. Sperrgründe wie offene Posten, Rechnungsentwurf oder laufende Lastschrift werden angezeigt.
+- **Vier-Augen-Freigabe:** Eine Person schlägt vor, eine zweite gibt frei; erst dann wird anonymisiert bzw. werden die Bankdaten gelöscht. Fälle und Vorschläge lassen sich mit Grund bis zu 5 Jahre zurückstellen. Verlauf mit vorschlagender und freigebender Person.
+- **Anonymisierung:** Name, Anschrift, Geburtsdatum, Kontaktdaten, Notizen, Zusatzfelder, Ansprechpartner, Bankdaten und Importrohwerte werden entfernt; Nummer, Mitgliedszeitraum und Funktionen bleiben. Anonymisierte Einträge sind nicht wiederherstellbar; die Mitgliedsmaske zeigt einen Hinweis.
+- **Auskunft nach Art. 15 DSGVO als PDF** in der Mitgliedsmaske („Auskunft (PDF)“), Bankverbindungen nur gekürzt; jeder Abruf steht im Audit-Protokoll.
+- Neue Rechte `privacy.deletions` und `privacy.disclosure` in **keiner** Standardrolle; die Administration erhält sie nie.
+- Migration 0023: Tabelle `deletion_requests` (Vier-Augen-Prinzip auch in der Datenbank), Kennzeichen für anonymisierte Kontakte, gelöschte Bankverbindungen und geleerte Mandate.
 
 ### Geändert
+- Gelöschte Bankverbindungen erscheinen als „Bankdaten gelöscht“, lassen sich nicht bearbeiten und nicht mehr für Mandate wählen.
 - Festlegungen O-1 bis O-10 zu den Förderprojekten vom Verein wie umgesetzt bestätigt (OE-28).
+
+### Hinweise
+- Festlegungen Q-1 bis Q-10 der Umsetzung zur Bestätigung (OE-29, `docs/KONZEPT_PHASE_0.5.md` §3.5).
+- Belege, Rechnungen, Kontoauszüge und Lastschriftdateien (8 Jahre) und Jahresabschlüsse (10 Jahre) werden erst mit 0.5.6 gelöscht; fällig wird davon frühestens am 01.01.2035.
+- Beim Update erhält keine Rolle die neuen Rechte; die Administration legt dafür eine Rolle an und weist sie zwei Personen zu.
 
 ## [0.5.4] – 2026-12-26
 

@@ -84,6 +84,8 @@ export interface MemberDetail {
   contact_persons: ContactPerson[];
   external_ids: { source: string; external_id: string }[];
   archived_at: string | null;
+  /** Anonymisiert nach dem Löschkonzept (0.5.5); nicht wiederherstellbar */
+  anonymized_at: string | null;
   archive_reason: string | null;
   created_at: string;
   updated_at: string;
@@ -137,7 +139,9 @@ export interface ContactFunction {
 /** Bankverbindung eines Kontakts; die IBAN kommt nur maskiert (0.3.7). */
 export interface BankAccount {
   id: string;
-  iban_masked: string;
+  /** null, wenn die Bankdaten nach dem Löschkonzept gelöscht sind (0.5.5) */
+  iban_masked: string | null;
+  erased_at: string | null;
   bic: string | null;
   account_holder: string | null;
   bank_name: string | null;
@@ -152,7 +156,7 @@ export interface BankAccount {
 export interface SepaMandate {
   id: string;
   bank_account_id: string;
-  iban_masked: string;
+  iban_masked: string | null;
   reference: string;
   mandate_type: "recurring" | "one_off";
   signed_on: string;

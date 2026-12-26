@@ -26,6 +26,7 @@ _CONTRIB = "Beiträge"
 _BILLING = "Abrechnung"
 _FINANCE = "Finanzen"
 _ACCOUNTING = "Buchhaltung"
+_PRIVACY = "Datenschutz"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
 # sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
 # 0.3.3: Festschreibung und Storno.
@@ -174,6 +175,18 @@ CATALOG: tuple[PermissionDef, ...] = (
         _ACCOUNTING,
         "Belege hochladen, Angaben pflegen, mit Umsätzen verknüpfen und lösen, Kontoauszüge als PDF ablegen, „Beleg "
         "nicht nötig“ setzen und nie verknüpfte Belege mit Grund verwerfen (ab 0.5.2)",
+    ),
+    # Datenschutz (0.5.5, OE-15): bewusst in keiner Standardrolle; die Administration erhält sie nie
+    _p(
+        "privacy.deletions",
+        _PRIVACY,
+        "Liste „Zur Löschung fällig“ ansehen, Anonymisierung von Personen und Löschung von Bankdaten vorschlagen, "
+        "zurückstellen und freigeben; die Freigabe erteilt immer eine zweite Person (ab 0.5.5)",
+    ),
+    _p(
+        "privacy.disclosure",
+        _PRIVACY,
+        "Auskunft nach Art. 15 DSGVO zu einer Person als PDF erstellen; jeder Abruf wird protokolliert (ab 0.5.5)",
     ),
     _p(
         "receivables.read",

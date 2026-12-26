@@ -309,6 +309,19 @@ Kontoauszügen, den Befreiungen „Beleg nicht nötig“ und den Periodenabschl�
 Download steht im Audit-Protokoll (`reports.exported`, `report: funding`). Die Migration verändert keine bestehenden
 Daten.
 
+## 3o. Löschliste und Anonymisierung (0.5.5, Migration 0023)
+
+| Tabelle / Spalte | Inhalt |
+|---|---|
+| `deletion_requests` | Vorschlag, Freigabe oder Zurückstellung eines Falls: `kind` (`contact` \| `bank_account`), `status` (`proposed` \| `executed` \| `deferred`), `contact_id` und bei Bankdaten `bank_account_id` (je `RESTRICT`), `due_on`, Vorschlag (`proposed_at`, `proposed_by`, `proposal_note`), Freigabe (`approved_by`, `executed_at`, `result` als Zähler ohne Inhalte), Zurückstellung (`decided_at`, `decided_by`, `decision_reason`, `deferred_until`), `version`. Prüfbedingungen: Bankfall mit Bankverbindung, vollständige Ausführung bzw. Zurückstellung, **`approved_by <> proposed_by`** (Vier-Augen-Prinzip in der Datenbank). Höchstens ein offener Vorschlag je Person bzw. Bankverbindung (Teilindizes `uq_deletion_requests_open_contact`, `uq_deletion_requests_open_bank`) |
+| `contacts.anonymized_at`, `anonymized_by` | Zeitpunkt und Person der Anonymisierung; anonymisierte Kontakte sind archiviert und nicht wiederherstellbar |
+| `member_bank_accounts.erased_at`, `erased_by` | Bankdaten gelöscht; `iban_encrypted`, `iban_masked`, `iban_hmac` sind dann leer, ebenso BIC, Kontoinhaber und Bank (Prüfbedingungen `ck_member_bank_accounts_iban_present`, `ck_member_bank_accounts_erased_empty`) |
+| `sepa_mandates.erased_at` | Mandatsangaben geleert (Nachweis, Notiz, frühere IBAN und Gläubiger-ID); Referenz, Unterschriftsdatum und Nutzung bleiben |
+
+Fälligkeit und Sperrgründe werden bei jedem Aufruf berechnet und nicht gespeichert (Q-2 bis Q-4). Die Auskunft nach
+Art. 15 DSGVO wird bei jedem Abruf aus den gespeicherten Daten erzeugt und nicht abgelegt. Die Migration verändert
+keine bestehenden Daten.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

@@ -15,6 +15,7 @@ const ORIGINAL_LOGO = new URL("../../assets/branding/vamireo-verein-logo-origina
 test.describe.configure({ mode: "serial" });
 let secret = "";
 let recovery: string[] = [];
+let lastTotpStep = 0;
 
 function watchProblems(page: Page) {
   const problems: string[] = [];
@@ -72,8 +73,15 @@ async function login(page: Page) {
 
 async function loginWithCode(page: Page) {
   await login(page);
-  // Wiederherstellungscodes: der TOTP-Code eines Zeitfensters ist nur einmal verwendbar
-  await page.getByLabel("Code").fill(recovery.shift()!);
+  // Wiederherstellungscodes: der TOTP-Code eines Zeitfensters ist nur einmal verwendbar. Sind die acht Codes
+  // aufgebraucht, wird auf das nächste noch nicht verwendete Zeitfenster gewartet.
+  let code = recovery.shift();
+  if (!code) {
+    while (Math.floor(Date.now() / 30000) <= lastTotpStep) await page.waitForTimeout(500);
+    lastTotpStep = Math.floor(Date.now() / 30000);
+    code = totp(secret);
+  }
+  await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Bestätigen" }).click();
   await expect(page.getByRole("navigation", { name: "Systemverwaltung" })).toBeVisible();
 }
@@ -98,6 +106,7 @@ test("Administrator: Zwei-Faktor-Pflicht, danach direkt sys in der Pflichtgliede
   await expect(page.getByRole("heading", { name: "Zwei-Faktor-Anmeldung einrichten" })).toBeVisible();
   await page.getByRole("button", { name: "Einrichtung starten" }).click();
   secret = (await page.locator("code").first().innerText()).trim();
+  lastTotpStep = Math.floor(Date.now() / 30000);
   await page.getByLabel("Code aus der App").fill(totp(secret));
   await page.getByRole("button", { name: "Aktivieren" }).click();
   await expect(page.locator(".codes li")).toHaveCount(8);
@@ -1420,5 +1429,116 @@ test("Förderprojekte: Förderangaben, Teilbetrag aus aufgeteilter Buchung, Nach
   const zip = page.waitForEvent("download");
   await page.getByRole("button", { name: "Nachweispaket (ZIP) herunterladen" }).click();
   expect((await zip).suggestedFilename()).toMatch(/^Nachweis_PA_.*\.zip$/);
+  expect(problems).toEqual([]);
+});
+
+test("Löschliste: Vorschlag, Freigabe durch zweite Person, Anonymisierung, Auskunft als PDF (0.5.5, OE-15)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  test.setTimeout(120_000); // ggf. Warten auf ein neues TOTP-Zeitfenster
+  const DS_USER = "ds.e2e";
+  const DS_START = "Start-Passwort-Datenschutz-2026";
+  const DS_PW = "Datenschutz-Passwort-E2E-2026";
+  // Die Administration legt eine Rolle mit den Datenschutzrechten an und weist sie zwei Personen zu (Vier-Augen)
+  await loginWithCode(page);
+  await page.goto("/app/admin/rollen");
+  await page.getByRole("button", { name: "Neue Rolle" }).click();
+  await page.getByLabel("Name").fill("Datenschutz E2E");
+  await page.getByRole("checkbox", { name: /privacy\.deletions/ }).check();
+  await page.getByRole("checkbox", { name: /privacy\.disclosure/ }).check();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Datenschutz E2E", level: 2 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Löschliste" })).toHaveCount(0); // Administration erhält das Recht nicht
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("link", { name: /Mitgliedertest/ }).click();
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rolle zuweisen" });
+  await dialog.getByLabel("Rolle").selectOption({ label: "Datenschutz E2E" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Löschliste, fiktive Daten");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Datenschutz E2E" })).toBeVisible();
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("button", { name: "Lokales Konto anlegen" }).click();
+  await page.getByLabel("Benutzername").fill(DS_USER);
+  await page.getByLabel("Vorname").fill("Dana");
+  await page.getByLabel("Nachname").fill("Datenschutztest");
+  await page.getByLabel("Startpasswort").fill(DS_START);
+  await page.getByRole("dialog").getByRole("button", { name: "Anlegen" }).click();
+  await page.getByRole("button", { name: "Rolle zuweisen" }).click();
+  await dialog.getByLabel("Rolle").selectOption({ label: "Datenschutz E2E" });
+  await dialog.getByLabel("Begründung").fill("E2E-Test Löschliste, zweite Person");
+  await dialog.getByRole("button", { name: "Zuweisen" }).click();
+  await expect(page.getByRole("cell", { name: "Datenschutz E2E" })).toBeVisible();
+  await page.context().clearCookies();
+
+  // Erste Person: ehemaliges Mitglied anlegen (Austritt 2021, also seit 01.01.2025 fällig), Auskunft, Vorschlag
+  await loginMember(page);
+  await page.goto("/app/mitglieder/neu");
+  await page.getByLabel("Nachname").fill("Altmitglied");
+  await page.getByLabel("Vorname").fill("Alfred");
+  await page.getByLabel("E-Mail").first().fill("alfred.altmitglied@example.invalid");
+  await page.getByRole("button", { name: "Mitgliedschaft", exact: true }).click();
+  await page.getByLabel("Eintritt").fill("2015-04-01");
+  await page.getByLabel("Austritt").fill("2021-03-31");
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("heading", { name: "Altmitglied, Alfred" })).toBeVisible();
+  await expect(page).toHaveURL(/\/mitglieder\/[0-9a-f-]{36}$/);
+  const memberUrl = page.url();
+  const [disclosure] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Auskunft (PDF)" }).click(),
+  ]);
+  expect(disclosure.suggestedFilename()).toMatch(/^Auskunft_.*\.pdf$/);
+  expect(readFileSync((await disclosure.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+
+  // Menüpunkt im Bereich Mitglieder (die Gruppe ist auf der Mitgliedsmaske bereits aufgeklappt)
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("link", { name: "Löschliste" }).click();
+  await expect(page.getByRole("heading", { name: "Löschliste", level: 1 })).toBeVisible();
+  const due = page.getByRole("table", { name: /Zur Löschung fällig/ }).getByRole("row", { name: /Altmitglied, Alfred/ });
+  await expect(due).toContainText("01.01.2025");
+  await expect(due).toContainText("Austritt 31.03.2021");
+  await axe(page, "Löschliste");
+  await due.getByRole("button", { name: "Vorschlagen" }).click();
+  const propose = page.getByRole("dialog", { name: "Zur Löschung vorschlagen" });
+  await propose.getByLabel(/Hinweis/).fill("Austritt 2021, keine offenen Posten");
+  await axe(page, "Löschliste Vorschlag");
+  await propose.getByRole("button", { name: "Vorschlagen" }).click();
+  const proposal = page.getByRole("table", { name: /Offene Vorschläge/ }).getByRole("row", { name: /Altmitglied, Alfred/ });
+  await expect(proposal).toContainText("wartet auf Freigabe durch eine zweite Person");
+  await expect(proposal.getByRole("button", { name: "Freigeben" })).toBeDisabled(); // eigener Vorschlag
+  await page.context().clearCookies();
+
+  // Zweite Person gibt frei
+  await page.goto("/app/");
+  await page.getByRole("button", { name: "Lokales Konto" }).click();
+  await page.getByLabel("Benutzername").fill(DS_USER);
+  await submitLogin(page, DS_START);
+  await page.getByLabel("Aktuelles Passwort").fill(DS_START);
+  await page.getByLabel("Neues Passwort", { exact: true }).fill(DS_PW);
+  await page.getByLabel("Neues Passwort wiederholen").fill(DS_PW);
+  await page.getByRole("button", { name: "Passwort ändern" }).click();
+  await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
+  await page.goto("/app/datenschutz/loeschliste");
+  const open = page.getByRole("table", { name: /Offene Vorschläge/ }).getByRole("row", { name: /Altmitglied, Alfred/ });
+  await expect(open).toContainText("bereit zur Freigabe");
+  await open.getByRole("button", { name: "Freigeben" }).click();
+  await expect(page.getByRole("dialog", { name: "Löschung freigeben" })).toContainText("nicht rückgängig");
+  await axe(page, "Löschliste Freigabe");
+  await page.getByRole("dialog", { name: "Löschung freigeben" }).getByRole("button", { name: "Endgültig löschen" }).click();
+  const done = page.getByRole("table", { name: "Verlauf" }).getByRole("row").filter({ hasText: "ausgeführt" });
+  await expect(done).toContainText("Person anonymisiert");
+  await expect(done).toContainText("freigegeben: Dana Datenschutztest");
+  await expect(page.getByRole("table", { name: /Offene Vorschläge/ })).toHaveCount(0);
+  await page.context().clearCookies();
+
+  // Die Mitgliedsmaske zeigt den anonymisierten Eintrag ohne Wiederherstellen
+  await loginMember(page);
+  await page.goto(memberUrl);
+  await expect(page.getByRole("heading", { name: /Anonymisiert/ })).toBeVisible();
+  await expect(page.getByText(/Anonymisiert am/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Wiederherstellen" })).toHaveCount(0);
+  await expect(page.getByText("Altmitglied")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
