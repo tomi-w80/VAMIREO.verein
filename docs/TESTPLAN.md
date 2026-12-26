@@ -268,6 +268,17 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4u. Tests der Version 0.5.4 (Förderprojekte, V-D-03, V-D-04, AT-10, P-13, O-1 bis O-10)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Förderangaben (O-1, O-2, O-7) | nur Förderprojekte in der Liste, anderes Projekt 404; Fördergeber und Budget Pflicht; förderfähige Arten gespeichert; Versionsprüfung, auch wenn sich nur die förderfähigen Arten ändern; Lesen mit `accounting.read`, kein Ändern und kein Download; ohne Buchhaltungsrecht 403 | `backend/tests/api/test_funding.py` |
+| Übersicht (O-3 bis O-5, AT-10) | Teilbeträge aus Kasse und Bank, Projektanteil 80 € einer Kassenbuchung über 120 € (kein Doppelzählen); Einnahmen, Ausgaben, Restmittel, Restbudget; ein Bankumsatz ohne Kontoauszug als „Kontoauszug fehlt“ markiert, nach nachgereichtem Auszug vollständig; Kasse ohne Auszug vollständig; Förderfähigkeit nur bei Ausgaben; Zeitraum eingrenzen, ungültiger Zeitraum abgelehnt | `backend/tests/api/test_funding.py` |
+| Nachweispaket (O-6, V-D-04) | ZIP mit Übersicht, Belegliste, Originalen, Kontoauszug, Projektunterlage und Manifest; Prüfsumme jeder Datei stimmt; Original byte-gleich; „UNVOLLSTÄNDIG“ in Manifest und PDF; Projektanteil und Umsatzbetrag in der Belegliste; Audit-Eintrag; PDF und CSV einzeln | `backend/tests/api/test_funding.py` |
+| Geschwärzte Kopien (O-8) | Kopie übernimmt Angaben, steht nicht in der Belegliste, nur beim Original; nicht verknüpfbar; keine Kopie einer Kopie; Verweis per Trigger unveränderlich; im Paket nur auf Wunsch, gekennzeichnet | `backend/tests/api/test_funding.py` |
+| Projektunterlagen (O-9) | doppelt abgelehnt; nicht im Belegeingang, nicht verwerfbar; Entfernen nur mit Grund | `backend/tests/api/test_funding.py` |
+| Oberfläche | Projekt als Förderprojekt kennzeichnen, Pflichtangaben, Förderangaben mit förderfähiger Art, Übersicht mit Projektanteil „von −120,00 €“ und Kassenbuch, ZIP-Download; axe; Hilfsfunktionen für Budgetanteil, Nachweisstand und Exportparameter | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/funding.test.ts` |
+
 ## 4t. Tests der Version 0.5.3 (Auswertungen, V-A-01, V-A-02 teilweise, V-D-02, V-K-05, AT-09, AT-11, N-1 bis N-8)
 
 | Bereich | Testfälle | Datei |

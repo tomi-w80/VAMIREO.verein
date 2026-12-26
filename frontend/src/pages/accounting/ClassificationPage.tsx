@@ -727,7 +727,7 @@ function Editor({ editing, c, onClose }: { editing: Editing; c: Classification; 
                 checked={form.is_funding}
                 onChange={(e) => set("is_funding")(e.target.checked)}
               />
-              <span>Förderprojekt (Fördergeber, Bescheid und Budget folgen mit Version 0.5.4)</span>
+              <span>Förderprojekt (Fördergeber, Budget und Nachweise unter Finanzen → Förderprojekte)</span>
             </label>
           </>
         ) : (

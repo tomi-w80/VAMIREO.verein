@@ -41,6 +41,7 @@ from app.models import (
     Document,
     DocumentLink,
     FinanceAccount,
+    ProjectDocument,
     ReceiptExemption,
 )
 from app.services import accounting, audit, periods
@@ -190,9 +191,32 @@ def create(
     *,
     transaction_id: uuid.UUID | None = None,
     split_position: int | None = None,
+    redacted_of: Document | None = None,
 ) -> tuple[Document, Prefill | None]:
     """Beleg anlegen (Datei bereits vom Virenscanner geprüft). Die Datei wird abgelegt; Aufrufer entfernt sie bei
-    einem späteren Fehler mit ``remove_file``."""
+    einem späteren Fehler mit ``remove_file``. Mit ``redacted_of`` entsteht eine geschwärzte Kopie (P-13): Sie
+    übernimmt die Angaben des Originals, wird nie mit Umsätzen verknüpft und ersetzt das Original nur im
+    Nachweispaket für die externe Vorlage."""
+    if redacted_of is not None:
+        if redacted_of.discarded_at is not None or redacted_of.redacted_of_id is not None:
+            raise bad_request("Zu diesem Beleg lässt sich keine geschwärzte Kopie ablegen.")
+        if transaction_id is not None:
+            raise bad_request("Eine geschwärzte Kopie wird nicht mit Umsätzen verknüpft.")
+        meta = DocumentMeta(
+            doc_type=redacted_of.doc_type,
+            number=redacted_of.number,
+            doc_date=redacted_of.doc_date,
+            issuer=redacted_of.issuer,
+            description="Geschwärzte Kopie für die externe Vorlage"
+            + (f": {meta.description}" if meta.description else ""),
+            amount=redacted_of.amount,
+            account_id=redacted_of.account_id,
+            statement_number=redacted_of.statement_number,
+            period_from=redacted_of.period_from,
+            period_to=redacted_of.period_to,
+            opening_balance=redacted_of.opening_balance,
+            closing_balance=redacted_of.closing_balance,
+        )
     try:
         kind = dd.detect(data)
     except dd.DocumentFileError as exc:
@@ -203,7 +227,7 @@ def create(
         label = dup.number or dup.file_name
         raise bad_request(f"Diese Datei ist bereits als Beleg „{label}“ vorhanden.", code="duplicate")
     prefill: Prefill | None = None
-    einv = dd.read_einvoice(kind, data)
+    einv = dd.read_einvoice(kind, data) if redacted_of is None else None
     if einv is not None:
         filled: list[str] = []
         updates: dict[str, object] = {}
@@ -234,6 +258,9 @@ def create(
         updated_by=actor.user_id,
     )
     _apply(doc, meta)
+    if redacted_of is not None:
+        doc.redacted_of_id = redacted_of.id
+        doc.retain_until = redacted_of.retain_until
     db.add(doc)
     db.flush()
     store(doc_id, data)
@@ -249,9 +276,10 @@ def create(
             "size": len(data),
             "type": doc.doc_type,
             "einvoice": doc.einvoice_syntax,
+            "redacted_of": str(redacted_of.id) if redacted_of else None,
         },  # fmt: skip
     )
-    if doc.doc_type == "bank_statement":
+    if doc.doc_type == "bank_statement" and redacted_of is None:
         link_statement_period(db, doc, actor)
     if transaction_id is not None:
         tx = db.get(AccountTransaction, transaction_id)
@@ -326,6 +354,8 @@ def link(
 ) -> DocumentLink | None:
     if doc.discarded_at is not None:
         raise bad_request("Der Beleg wurde verworfen.")
+    if doc.redacted_of_id is not None:
+        raise bad_request("Eine geschwärzte Kopie wird nicht mit Umsätzen verknüpft; bitte das Original verwenden.")
     existing = db.scalar(
         select(DocumentLink).where(DocumentLink.document_id == doc.id, DocumentLink.transaction_id == tx.id)
     )
@@ -379,7 +409,7 @@ def unlink(db: Session, lk: DocumentLink, reason: str, actor: Actor) -> None:
 
 def link_statement_period(db: Session, doc: Document, actor: Actor) -> int:
     """Kontoauszug mit allen Umsätzen seines Kontos im Zeitraum verknüpfen (P-10)."""
-    if doc.doc_type != "bank_statement" or doc.discarded_at is not None:
+    if doc.doc_type != "bank_statement" or doc.discarded_at is not None or doc.redacted_of_id is not None:
         return 0
     txs = db.scalars(
         select(AccountTransaction).where(
@@ -404,6 +434,7 @@ def relink_statements(db: Session, account_id: uuid.UUID, days: set[date], actor
         select(Document).where(
             Document.doc_type == "bank_statement",
             Document.discarded_at.is_(None),
+            Document.redacted_of_id.is_(None),
             Document.account_id == account_id,
             Document.period_from <= max(days),
             Document.period_to >= min(days),
@@ -544,7 +575,8 @@ def list_documents(
     db: Session, f: DocumentFilter, *, offset: int = 0, limit: int = 200
 ) -> tuple[list[tuple[Document, int]], int, dict[str, int]]:
     count = _link_count()
-    stmt: Select = select(Document, count.label("links"))
+    # geschwärzte Kopien erscheinen nur beim Original, nicht in der Belegliste
+    stmt: Select = select(Document, count.label("links")).where(Document.redacted_of_id.is_(None))
     if not f.include_discarded:
         stmt = stmt.where(Document.discarded_at.is_(None))
     if f.doc_type:
@@ -566,13 +598,20 @@ def list_documents(
                 Document.statement_number.ilike(like),
             )
         )
-    inbox = and_(Document.discarded_at.is_(None), ~exists().where(DocumentLink.document_id == Document.id))
+    original = Document.redacted_of_id.is_(None)
+    # Belegeingang: weder mit einem Umsatz verknüpft noch als Unterlage eines Förderprojekts abgelegt (0.5.4)
+    unused = and_(
+        ~exists().where(DocumentLink.document_id == Document.id),
+        ~exists().where(ProjectDocument.document_id == Document.id),
+    )
+    inbox = and_(original, Document.discarded_at.is_(None), unused)
     counts = {
         "inbox": db.scalar(select(func.count()).select_from(Document).where(inbox)) or 0,
-        "all": db.scalar(select(func.count()).select_from(Document).where(Document.discarded_at.is_(None))) or 0,
+        "all": db.scalar(select(func.count()).select_from(Document).where(original, Document.discarded_at.is_(None)))
+        or 0,
     }
     if f.status == "inbox":
-        stmt = stmt.where(~exists().where(DocumentLink.document_id == Document.id))
+        stmt = stmt.where(unused)
     elif f.status == "linked":
         stmt = stmt.where(exists().where(DocumentLink.document_id == Document.id))
     total = db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0

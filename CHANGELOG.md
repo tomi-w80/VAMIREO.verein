@@ -3,6 +3,21 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.5.4] – 2026-12-26
+
+### Neu
+- **Finanzen → Förderprojekte** (V-D-03): Förderangaben je Förderprojekt (Fördergeber, Aktenzeichen, Budget, Eigenanteil, Stichtag des Verwendungsnachweises, „Aufbewahren bis“) und förderfähige Kosten-/Erlösarten oder Verwendungen als Prüfhilfe. Die Übersicht zeigt alle dem Projekt zugeordneten Teilpositionen mit Projektanteil, Einnahmen, Ausgaben, Restmitteln, Restbudget und fehlenden Nachweisen (Beleg, Kontoauszug); bei der Barkasse gilt das Kassenbuch als Zahlungsnachweis (AT-10).
+- **Nachweispaket** (V-D-04): ZIP mit PDF-Übersicht, Belegliste (CSV), den Originalen der Belege und Kontoauszüge, den Projektunterlagen und einem Manifest mit SHA-256-Prüfsumme je Datei; unvollständige Pakete sind als „UNVOLLSTÄNDIG“ gekennzeichnet. PDF-Übersicht und Belegliste auch einzeln.
+- **Geschwärzte Kopien** (P-13): zu jedem Beleg ablegbar; das Original bleibt unverändert. Kopien werden nie mit Umsätzen verknüpft und ersetzen das Original im Nachweispaket nur auf Wunsch, gekennzeichnet in Dateiname und Manifest.
+- **Projektunterlagen** wie der Förderbescheid lassen sich beim Förderprojekt hochladen oder aus den Belegen ablegen; sie stehen dann nicht mehr im Belegeingang.
+
+### Geändert
+- Kein neues Recht: Förderangaben mit „Klassifikation pflegen“ (`accounting.master_data`), Unterlagen und geschwärzte Kopien mit `documents.write`, Downloads mit `accounting.export`. Jeder Download steht im Audit-Protokoll.
+- Festlegungen N-1 bis N-8 zu den Auswertungen vom Verein wie umgesetzt bestätigt (OE-27).
+
+### Technik
+- Migration 0022: Förderangaben an `projects`, Tabellen `project_eligibilities` und `project_documents`, Verweis geschwärzter Kopien `documents.redacted_of_id` (per Trigger unveränderlich). Bestehende Daten bleiben unverändert.
+
 ## [0.5.3] – 2026-12-26
 
 ### Neu

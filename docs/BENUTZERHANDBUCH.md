@@ -739,7 +739,7 @@ Einstellungen der Buchhaltung sind eigene Rechte außerhalb der Rolle, z. B. fü
 
 Unter Finanzen → **Klassifikation** pflegen Sie drei Stufen: **Kategorie** (z. B. Verwaltung) → **Kosten- bzw.
 Erlösart** (z. B. Telefon/Internet) → **Verwendung** (z. B. Allgemein, Projekt A). Dazu kommen **Projekte**; ein
-Projekt kann als Förderprojekt gekennzeichnet werden.
+Projekt kann als Förderprojekt gekennzeichnet werden (Förderangaben und Nachweise ab 0.5.4, §10.8).
 
 - **Vorschlagsliste:** Solange noch keine Kategorie besteht, lässt sich eine Liste für gemeinnützige Vereine
   einspielen (14 Kategorien, jede Art mit der Verwendung „Allgemein“). Danach ist alles frei änderbar. Die Liste ist
@@ -911,3 +911,42 @@ Jede Ansicht lässt sich als **PDF** und als **CSV** herunterladen, der Kassenbe
 UTF-8 mit Semikolon, Dezimalkomma und Datum TT.MM.JJJJ; sie öffnen sich in Excel und LibreOffice. Jede Datei nennt
 Verein, Zeitraum, Filter und Erstellungszeitpunkt. Ansehen darf, wer ein Recht der Buchhaltung hat; Herunterladen
 braucht das Recht „Auswertungen herunterladen“ (`accounting.export`). Jeder Download steht im Audit-Protokoll.
+
+### 10.8 Förderprojekte (ab 0.5.4)
+
+Ein Projekt wird unter Finanzen → **Klassifikation** angelegt und dort als **Förderprojekt** gekennzeichnet (§10.1).
+Unter Finanzen → **Förderprojekte** stehen dann alle Förderprojekte mit Fördergeber, Zeitraum, Budget, Einnahmen,
+Ausgaben, Restbudget und dem Stand der Nachweise. Ein Klick auf das Projekt öffnet drei Bereiche:
+
+- **Förderangaben:** Fördergeber und bewilligtes Budget (Pflicht), Aktenzeichen, Eigenanteil, Stichtag des
+  Verwendungsnachweises, „Aufbewahren bis“ (wenn der Fördergeber länger als 8 Jahre verlangt, Löschkonzept) und
+  Hinweise. Darunter wählen Sie die **förderfähigen Kosten** als Prüfhilfe: ganze Kosten-/Erlösarten oder einzelne
+  Verwendungen. Ausgaben anderer Arten erscheinen in der Übersicht als „nicht förderfähig?“. Das ist nur ein Hinweis;
+  maßgeblich ist der Förderbescheid. Ohne Auswahl gibt es keine Markierung. Ändern darf, wer die Klassifikation pflegt.
+- **Projektunterlagen:** Förderbescheid, Antrag oder Schriftwechsel hochladen oder einen vorhandenen Beleg der Art
+  „Förderbescheid“ ablegen. Abgelegte Unterlagen stehen nicht mehr im Belegeingang und lassen sich nicht verwerfen;
+  entfernen geht nur mit Grund.
+- **Übersicht und Nachweispaket:** für einen Zeitraum (vorbelegt aus Laufzeit bzw. Stichtag) alle Teilpositionen, die
+  diesem Projekt zugeordnet sind. Gezählt wird nur der Projektanteil: Ist eine Telefonrechnung über 120 € zu 40 € dem
+  Projekt zugeordnet, zählen 40 € („von 120,00 €“). Je Position stehen Beleg, Kontoauszug bzw. Kassenbuch und fehlende
+  Nachweise:
+  - **Beleg fehlt**, wenn kein Beleg am Umsatz hängt und nicht „Beleg nicht nötig“ vermerkt ist (§10.6);
+  - **Kontoauszug fehlt**, wenn bei einem Bankkonto kein Kontoauszug-PDF den Buchungstag abdeckt (§10.6). Bei der
+    Barkasse ist das Kassenbuch der Zahlungsnachweis.
+
+  Oben stehen Einnahmen, Ausgaben, **Restmittel** (Einnahmen minus Ausgaben) und **Restbudget** (Budget minus
+  Ausgaben). Hinweise erscheinen, wenn Nachweise fehlen oder wenn Positionen noch nicht festgeschrieben bzw. der Zeitraum
+  nicht abgeschlossen ist; dann kann ein später erzeugtes Paket abweichen.
+
+**Nachweispaket (ZIP):** enthält `00_Uebersicht.pdf` (Projekt, Summen, Belegliste, fehlende Nachweise),
+`01_Belegliste.csv`, die **Originale** aller Belege und Kontoauszüge (Ordner `Belege` und `Kontoauszuege`, nummeriert
+nach Position), die Projektunterlagen und `MANIFEST.csv` mit Prüfsumme (SHA-256) und Größe jeder Datei. Ein Paket mit
+fehlenden Nachweisen ist in Übersicht und Manifest als **„UNVOLLSTÄNDIG“** gekennzeichnet. Einzeln lassen sich auch nur
+die PDF-Übersicht oder die Belegliste herunterladen. Herunterladen braucht das Recht „Auswertungen herunterladen“
+(`accounting.export`); jeder Download steht im Audit-Protokoll.
+
+**Geschwärzte Kopien:** Muss ein Beleg für den Fördergeber geschwärzt werden (z. B. Namen Dritter), schwärzen Sie eine
+Kopie außerhalb der Anwendung und legen sie unter Finanzen → Belege im Beleg unter „Geschwärzte Kopien“ ab. Das Original
+bleibt unverändert. Die Kopie wird nie mit Umsätzen verknüpft und erscheint nicht in der Belegliste. Nur wenn Sie beim
+Herunterladen „geschwärzte Kopien verwenden“ wählen, ersetzt sie im Paket das Original; die Datei heißt dann
+`…_GESCHWAERZT_…` und das Manifest nennt „geschwärzte Kopie, Original intern“.

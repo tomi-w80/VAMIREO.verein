@@ -8,6 +8,8 @@ from app.models.accounting import (
     ClassType,
     PeriodLock,
     Project,
+    ProjectDocument,
+    ProjectEligibility,
     ReceiptCounter,
 )
 from app.models.audit import AuditEntry
@@ -82,6 +84,8 @@ __all__ = [
     "ClassType",
     "PeriodLock",
     "Project",
+    "ProjectDocument",
+    "ProjectEligibility",
     "ReceiptCounter",
     "AuditEntry",
     "BankConnection",

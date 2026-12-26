@@ -1377,3 +1377,48 @@ test("Auswertungen: Summen, Teilpositionen, Umsatzübersicht, Kassenbericht (0.5
   await axe(page, "Kassenprüfung");
   expect(problems).toEqual([]);
 });
+
+test("Förderprojekte: Förderangaben, Teilbetrag aus aufgeteilter Buchung, Nachweispaket (0.5.4, V-D-03, V-D-04, AT-10)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+
+  // Projekt A aus 0.5.0 als Förderprojekt kennzeichnen
+  await work.getByRole("link", { name: "Klassifikation" }).click();
+  const projects = page.getByRole("region", { name: "Projekte" });
+  await projects.getByRole("row", { name: /Projekt A/ }).getByRole("button", { name: "Bearbeiten" }).click();
+  const dlg = page.getByRole("dialog", { name: /Projekt „Projekt A“ bearbeiten/ });
+  await dlg.getByLabel(/Förderprojekt/).check();
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(projects.getByRole("row", { name: /Projekt A/ })).toContainText("Förderprojekt");
+
+  // Förderprojekte: Pflichtangaben, dann Übersicht mit dem Projektanteil der aufgeteilten Telefonrechnung
+  await work.getByRole("link", { name: "Förderprojekte" }).click();
+  await expect(page.getByRole("heading", { name: "Förderprojekte", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "PA Projekt A" }).click();
+  await page.getByRole("button", { name: "Förderangaben speichern" }).click();
+  await expect(page.getByText("Bitte den Fördergeber angeben")).toBeVisible();
+  await page.getByLabel("Fördergeber").fill("Stiftung Muster, fiktiv");
+  await page.getByLabel("Bewilligtes Budget (€)").fill("500,00");
+  await page.getByLabel(/A10\.03 Telefon\/Internet \(alle Verwendungen\)/).check();
+  await page.getByRole("button", { name: "Förderangaben speichern" }).click();
+  await expect(page.getByRole("table", { name: "Förderprojekte" }).getByRole("row", { name: /PA Projekt A/ })).toContainText(
+    "Stiftung Muster, fiktiv",
+  );
+
+  await page.getByLabel("Von", { exact: true }).fill("2026-01-01");
+  const row = page.getByRole("row", { name: /Telefon Dezember, fiktiv/ });
+  await expect(row).toContainText("40,00");
+  await expect(row).toContainText("von -120,00");
+  await expect(row).toContainText("Kassenbuch");
+  await axe(page, "Förderprojekt mit Übersicht");
+
+  // Nachweispaket als ZIP
+  const zip = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Nachweispaket (ZIP) herunterladen" }).click();
+  expect((await zip).suggestedFilename()).toMatch(/^Nachweis_PA_.*\.zip$/);
+  expect(problems).toEqual([]);
+});

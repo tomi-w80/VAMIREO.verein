@@ -303,6 +303,69 @@ function UploadCard({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
+/**
+ * Geschwärzte Kopien (0.5.4, P-13): Die Kopie wird von Hand außerhalb der Anwendung geschwärzt und hier zum
+ * Original abgelegt. Sie wird nie mit Umsätzen verknüpft und ersetzt das Original nur im Nachweispaket eines
+ * Förderprojekts, wenn dort „geschwärzte Kopien verwenden“ gewählt ist. Das Original bleibt unverändert.
+ */
+function RedactedCopies({ d, canWrite }: { d: ReceiptDocumentDetail; canWrite: boolean }) {
+  const [file, setFile] = useState<File | null>(null);
+  const upload = useAction(
+    (fd: FormData) => api.post<ReceiptDocumentDetail>("/accounting/documents", fd),
+    [...RECEIPT_INVALIDATE, ["document", d.id]],
+  );
+  const copies = d.redacted_copies ?? [];
+  return (
+    <>
+      <h3>Geschwärzte Kopien</h3>
+      <p className="small muted">
+        Für die Vorlage beim Fördergeber: Schwärzen Sie eine Kopie von Hand (z. B. Namen Dritter) und legen
+        Sie sie hier ab. Das Original bleibt unverändert und intern; die Kopie wird nie mit Umsätzen
+        verknüpft.
+      </p>
+      {copies.length === 0 ? (
+        <p className="muted">Keine geschwärzte Kopie abgelegt.</p>
+      ) : (
+        <ul className="plain">
+          {copies.map((c) => (
+            <li key={c.id}>
+              <a href={fileUrl(c.id)}>{c.file_name}</a> · {formatDate(c.created_at.slice(0, 10))}
+              {c.created_by_name && ` · ${c.created_by_name}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canWrite && (
+        <div className="row">
+          <div className="field">
+            <label htmlFor={`redacted-${d.id}`}>Geschwärzte Kopie (Datei)</label>
+            <input
+              id={`redacted-${d.id}`}
+              type="file"
+              accept={ACCEPT}
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+          </div>
+          <button
+            className="btn"
+            type="button"
+            disabled={!file || upload.isPending}
+            onClick={async () => {
+              if (!file) return;
+              if (await upload.mutateAsync(uploadForm(file, { redacted_of: d.id })).catch(() => null)) {
+                setFile(null);
+              }
+            }}
+          >
+            Geschwärzte Kopie ablegen
+          </button>
+        </div>
+      )}
+      <ErrorAlert error={upload.error} />
+    </>
+  );
+}
+
 function StatementDialog({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
   const accounts = useQuery({
     queryKey: ["finance-accounts"],
@@ -699,6 +762,7 @@ function DocumentEditor({
         </ul>
       )}
       {canWrite && !d.discarded_at && <LinkPicker docId={d.id} />}
+      {!d.discarded_at && <RedactedCopies d={d} canWrite={canWrite} />}
       {canWrite && d.discardable && (
         <>
           <h3>Verwerfen</h3>

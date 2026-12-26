@@ -90,11 +90,13 @@ class ClassType(Base):
 
 
 class Project(Base):
-    """Projekt, optional Förderprojekt (P-3). Fördergeber, Bescheid und Budget folgen mit 0.5.4."""
+    """Projekt, optional Förderprojekt (P-3) mit Fördergeber, Bescheid, Budget und Stichtag (0.5.4, V-D-03)."""
 
     __tablename__ = "projects"
     __table_args__ = (
         CheckConstraint("starts_on IS NULL OR ends_on IS NULL OR starts_on <= ends_on", name="period"),
+        CheckConstraint("budget IS NULL OR budget >= 0", name="budget"),
+        CheckConstraint("own_share IS NULL OR own_share >= 0", name="own_share"),
         Index("uq_projects_code", text("lower(code)"), unique=True),
     )
 
@@ -107,11 +109,61 @@ class Project(Base):
     description: Mapped[str | None] = mapped_column(String(500))
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    #: Förderangaben (0.5.4, nur bei Förderprojekten belegt)
+    funder: Mapped[str | None] = mapped_column(String(200))
+    file_reference: Mapped[str | None] = mapped_column(String(100))
+    budget: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    own_share: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    report_date: Mapped[date | None] = mapped_column(Date)
+    #: Aufbewahren bis (OE-15): Belege des Projekts frühestens danach zur Löschung vorschlagen
+    retain_until: Mapped[date | None] = mapped_column(Date)
+    funding_note: Mapped[str | None] = mapped_column(String(1000))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     __mapper_args__ = {"version_id_col": version}
+
+
+class ProjectEligibility(Base):
+    """Förderfähige Kosten-/Erlösart oder Verwendung eines Förderprojekts (0.5.4, V-D-03; nur Prüfhilfe)."""
+
+    __tablename__ = "project_eligibilities"
+    __table_args__ = (
+        CheckConstraint("(type_id IS NULL) <> (purpose_id IS NULL)", name="one_target"),
+        Index(
+            "uq_project_eligibilities_type",
+            "project_id",
+            "type_id",
+            unique=True,
+            postgresql_where=text("type_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_project_eligibilities_purpose",
+            "project_id",
+            "purpose_id",
+            unique=True,
+            postgresql_where=text("purpose_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    type_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("class_types.id", ondelete="RESTRICT"))
+    purpose_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("class_purposes.id", ondelete="RESTRICT"))
+
+
+class ProjectDocument(Base):
+    """Dokument eines Projekts, z. B. Förderbescheid (0.5.4, V-D-03)."""
+
+    __tablename__ = "project_documents"
+    __table_args__ = (Index("uq_project_documents", "project_id", "document_id", unique=True),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="RESTRICT"), nullable=False)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
 
 
 class ClassPurpose(Base):
