@@ -18,7 +18,7 @@ Material- und Honorarrechnung, leere PDF-Dateien).
 | ruff, ruff format, mypy (147 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 76 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 25 bestanden (neu: Projekt als Förderprojekt kennzeichnen, Pflichtangaben, Förderangaben, Übersicht mit Projektanteil und Kassenbuch, ZIP-Download); gelaufen vor dem Anheben der Versionsnummer, danach keine Änderung an Oberfläche oder Backend |
-| CI auf GitHub | steht aus |
+| CI auf GitHub ([Lauf 51939460301](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51939460301)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Ein beim Projekt abgelegter Förderbescheid wäre im Belegeingang geblieben und hätte sich
 verwerfen lassen; abgelegte Projektunterlagen gelten jetzt als verwendet. In den Tests waren drei eigene Erwartungen
