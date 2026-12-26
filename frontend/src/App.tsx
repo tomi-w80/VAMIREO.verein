@@ -23,6 +23,7 @@ import { BookingsPage } from "./pages/accounting/BookingsPage";
 import { ClassificationPage } from "./pages/accounting/ClassificationPage";
 import { PeriodsPage } from "./pages/accounting/PeriodsPage";
 import { ReceiptsPage } from "./pages/accounting/ReceiptsPage";
+import { ReportsPage } from "./pages/accounting/ReportsPage";
 import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
@@ -231,6 +232,14 @@ export function App() {
           element={
             <Guard perm="accounting.read|accounting.write|accounting.finalize|accounting.close|documents.write">
               <ReceiptsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/auswertungen"
+          element={
+            <Guard perm="accounting.read|accounting.write|accounting.finalize|accounting.close|accounting.export">
+              <ReportsPage />
             </Guard>
           }
         />

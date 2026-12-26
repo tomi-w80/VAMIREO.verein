@@ -763,6 +763,10 @@ def _status_expr():  # noqa: ANN202
     )
 
 
+def status_expr():  # noqa: ANN201 – Buchungsstatus eines Umsatzes (öffentlich für die Auswertungen, 0.5.3)
+    return _status_expr()
+
+
 @dataclass
 class BookingFilter:
     date_from: date | None = None
