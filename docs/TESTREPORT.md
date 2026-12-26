@@ -31,6 +31,9 @@ Hersteller als der eigenen Erzeugung bzw. eines erfundenen UBL-Beispiels; Upload
 Test wählt die Datei über das Dateifeld); große Dateien nahe 20 MB im Browser; das Verknüpfen eines Kontoauszugs mit
 Umsätzen aus einem echten Kontoauszug-Import im Browser (im Dienst über dieselbe Funktion getestet).
 
+**Rückmeldung des Vereins zu 0.5.2** (Angabe des Auftraggebers, kein eigener Test): Update auf `v0.5.2` am
+26.12.2026 durchgelaufen. Zu Upload, Verknüpfung, Kontoauszug-PDF und Belegstatus liegt keine Rückmeldung vor.
+
 ## Version 0.5.1 – 25.12.2026
 
 **Anlass:** Vorbelegung aus Rechnungen, Festschreiben mit Belegnummer, Korrektur und Periodenabschluss (V-K-04, AT-07,
