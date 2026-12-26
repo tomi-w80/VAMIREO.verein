@@ -577,6 +577,8 @@ def restore_contact(db: Session, contact: Contact, version: int, reason: str, ac
         raise conflict()
     if contact.archived_at is None:
         raise bad_request("Der Kontakt ist nicht archiviert.")
+    if contact.anonymized_at is not None:
+        raise bad_request("Anonymisierte Kontakte lassen sich nicht wiederherstellen.")
     before = _snapshot(contact)
     contact.archived_at = None
     contact.archived_by = None

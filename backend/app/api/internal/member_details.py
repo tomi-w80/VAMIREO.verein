@@ -65,7 +65,9 @@ class ContactFunctionSave(fnsvc.ContactFunctionIn):
 
 class BankAccountOut(BaseModel):
     id: uuid.UUID
-    iban_masked: str
+    #: leer, wenn die Bankdaten nach dem Löschkonzept gelöscht sind (0.5.5)
+    iban_masked: str | None
+    erased_at: datetime | None
     bic: str | None
     account_holder: str | None
     bank_name: str | None
@@ -123,7 +125,8 @@ def _bank_out(a: MemberBankAccount) -> BankAccountOut:
     today = svc.berlin_today()
     current = (a.valid_from is None or a.valid_from <= today) and (a.valid_to is None or a.valid_to >= today)
     return BankAccountOut(
-        id=a.id, iban_masked=a.iban_masked, bic=a.bic, account_holder=a.account_holder, bank_name=a.bank_name,
+        id=a.id, iban_masked=a.iban_masked, erased_at=a.erased_at, bic=a.bic, account_holder=a.account_holder,
+        bank_name=a.bank_name,
         valid_from=a.valid_from, valid_to=a.valid_to, current=current, created_at=a.created_at, version=a.version,
     )  # fmt: skip
 
@@ -313,7 +316,7 @@ def reveal_iban(
 class MandateOut(BaseModel):
     id: uuid.UUID
     bank_account_id: uuid.UUID
-    iban_masked: str
+    iban_masked: str | None
     reference: str
     mandate_type: str
     signed_on: date

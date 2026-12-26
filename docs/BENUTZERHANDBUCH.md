@@ -143,7 +143,7 @@ Haben zwei Personen denselben Eintrag gleichzeitig bearbeitet, wird das zweite S
 
 ### 6.3 Archivieren statt Löschen
 
-Einträge werden nicht gelöscht, sondern **archiviert** (Recht `members.archive`, Begründung erforderlich). Archivierte Einträge sind schreibgeschützt, erscheinen nur mit dem Statusfilter „archiviert“ und lassen sich mit **Wiederherstellen** zurückholen. Das endgültige Löschen nach Ablauf der Aufbewahrungsfristen folgt mit dem Löschkonzept (siehe Datenschutzhinweise der Administration).
+Einträge werden nicht gelöscht, sondern **archiviert** (Recht `members.archive`, Begründung erforderlich). Archivierte Einträge sind schreibgeschützt, erscheinen nur mit dem Statusfilter „archiviert“ und lassen sich mit **Wiederherstellen** zurückholen. Nach Ablauf der Aufbewahrungsfristen werden Einträge über die **Löschliste** anonymisiert (Abschnitt 6.8); anonymisierte Einträge lassen sich nicht wiederherstellen.
 
 ### 6.4 Export
 
@@ -206,6 +206,37 @@ das Mandat gültig ist.
   wechseln; der nächste Einzug meldet den Wechsel an die Bank („Kontowechsel wird beim nächsten Einzug gemeldet“).
 - **„Widerrufen“** ist endgültig. **„Löschen“** gibt es nur für nie genutzte Mandate (Erfassungsfehler).
 - Jede Änderung steht im Audit-Protokoll, die IBAN dort nur gekürzt.
+
+### 6.8 Löschliste und Auskunft (ab 0.5.5)
+
+Die Anwendung löscht nichts selbst. Unter **Mitglieder → Löschliste** (Recht `privacy.deletions`) stehen die Fälle,
+deren Frist nach dem Löschkonzept des Vereins abgelaufen ist:
+
+- **Personen:** ausgetretene Mitglieder und Kontakte ohne Mitgliedschaft 3 Jahre nach Ende des Jahres von Austritt
+  bzw. letzter Rechnung oder Zahlung (bei Kontakten ohne Vorgang: der Anlage). Beispiel: Austritt 31.03.2021 → fällig
+  seit 01.01.2025. Maßgeblich ist das späteste dieser Jahre (Spalte „Grundlage“).
+- **Bankverbindungen:** 14 Monate nach dem letzten Einzug bzw. dem Ende der Nutzung (Gültig bis, Austritt, Mandat
+  widerrufen oder verfallen).
+
+So gehen Sie vor:
+
+1. **Vorschlagen:** Eine Person prüft den Fall und klickt „Vorschlagen“, optional mit einem Hinweis. Fälle mit
+   **Sperre** (z. B. offene Posten, Rechnungsentwurf, laufende Lastschrift, zahlt für ein anderes Mitglied) lassen sich
+   erst vorschlagen, wenn der Grund erledigt ist.
+2. **Freigeben:** Eine **zweite Person** mit demselben Recht öffnet „Offene Vorschläge“ und klickt „Freigeben“ →
+   „Endgültig löschen“. Den eigenen Vorschlag kann man nicht freigeben.
+3. **Zurückstellen:** Soll ein Fall (noch) nicht gelöscht werden, z. B. wegen eines laufenden Verfahrens, „Zurückstellen“
+   mit Grund und Datum (höchstens 5 Jahre). Er erscheint ab diesem Datum wieder.
+
+Bei einer **Person** werden Name (wird „Anonymisiert“), Anschrift, Geburtsdatum, Telefon, E-Mail, Notizen,
+Zusatzfelder, Ansprechpartner und alle Bankdaten entfernt; der Eintrag wird archiviert. Nummer, Mitgliedszeitraum und
+Funktionen bleiben ohne Personenbezug. Bei einer **Bankverbindung** werden IBAN, BIC, Kontoinhaber und Bank gelöscht
+und ihre Mandate widerrufen; die Mandatsreferenz bleibt. Festgeschriebene Rechnungen und Umsätze behalten ihre eigene
+Kopie bis zum Ende ihrer 8-jährigen Aufbewahrung. Der **Verlauf** zeigt, wer vorgeschlagen und freigegeben hat.
+
+**Auskunft (PDF):** In der Mitgliedsmaske erzeugt „Auskunft (PDF)“ (Recht `privacy.disclosure`) eine Auskunft nach
+Art. 15 DSGVO mit allen gespeicherten Angaben der Person, Bankverbindungen nur gekürzt. Das PDF wird nicht gespeichert;
+jeder Abruf steht im Audit-Protokoll. Geben Sie es nur an die betroffene Person heraus.
 
 ## 7. Import
 

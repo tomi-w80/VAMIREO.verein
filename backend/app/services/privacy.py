@@ -1,0 +1,616 @@
+"""Löschliste nach dem Löschkonzept (Phase 0.5.5, OE-15, docs/DATENSCHUTZ.md §4, Festlegungen Q-1 bis Q-10).
+
+Die Anwendung löscht nichts selbst. Sie berechnet, welche Personen und Bankverbindungen fällig sind, und zeigt sie in
+der Liste „Zur Löschung fällig“. Eine Person mit ``privacy.deletions`` schlägt vor, eine zweite gibt frei; erst dann
+wird anonymisiert bzw. werden die Bankdaten gelöscht (Vier-Augen-Prinzip, immer).
+
+Fristen (OE-15):
+
+- Personen: 3 Jahre nach Ende des Bezugsjahres, also ab dem 1. Januar des vierten Folgejahres. Bezugsjahr ist das
+  späteste Jahr aus Austritt, letzter Rechnung und letzter Zahlung, bei Kontakten ohne Mitgliedschaft und ohne Vorgang
+  das Jahr der Anlage (Q-2). Mitglieder ohne Austrittsdatum sind nie fällig.
+- Bankverbindungen und Mandate: 14 Monate nach dem letzten Einzug bzw. nach dem Ende der Nutzung (Gültig bis,
+  Austritt, Ende aller Mandate durch Widerruf, Verfall oder Nutzung eines Einmalmandats) (Q-3).
+
+Eine fällige Person oder Bankverbindung ist gesperrt, solange offene Posten, Rechnungsentwürfe, laufende Lastschriften
+oder Beitragszuordnungen bestehen, die sie für andere Mitglieder bezahlt (Q-4). Die Sperre wird bei der Freigabe erneut
+geprüft.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
+from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, select, update
+from sqlalchemy.orm import Session
+
+from app.core.errors import bad_request, conflict, not_found
+from app.core.ids import uuid7
+from app.core.time import berlin_today, to_berlin, utcnow
+from app.models import (
+    AccountTransaction,
+    Contact,
+    ContactPerson,
+    DeletionRequest,
+    DirectDebitBatch,
+    DirectDebitItem,
+    ExternalIdentity,
+    ImportRow,
+    Invoice,
+    MemberBankAccount,
+    MemberContribution,
+    PaymentAllocation,
+    SepaMandate,
+)
+from app.services import audit
+from app.services import finance as fin
+from app.services import mandates as mandsvc
+from app.services.audit import Actor
+
+CONTACT_YEARS = 3
+BANK_MONTHS = 14
+#: Bezeichnung eines anonymisierten Kontakts (Nachname ist Pflicht)
+ANONYMIZED_NAME = "Anonymisiert"
+ARCHIVE_REASON = "Anonymisiert nach dem Löschkonzept"
+REVOKE_REASON = "Bankdaten nach dem Löschkonzept gelöscht"
+#: Höchstens so lange lässt sich ein Fall zurückstellen
+MAX_DEFER_YEARS = 5
+
+KIND_LABELS = {"contact": "Person anonymisieren", "bank_account": "Bankverbindung und Mandate löschen"}
+
+#: Felder eines Kontakts mit Personenbezug, die beim Anonymisieren geleert werden (Q-5)
+CLEARED_CONTACT_FIELDS = (
+    "salutation",
+    "title",
+    "first_name",
+    "name_addition",
+    "street",
+    "country",
+    "postal_code",
+    "city",
+    "district",
+    "einvoice_buyer_reference",
+    "einvoice_email",
+    "phone1",
+    "phone2",
+    "fax",
+    "mobile",
+    "email",
+    "website",
+    "birth_date",
+    "marital_status",
+    "notes",
+)
+
+
+def _fmt(d: date) -> str:
+    return d.strftime("%d.%m.%Y")
+
+
+def due_after_years(year: int) -> date:
+    """Fälligkeit „3 Jahre nach Ende des Jahres“: 1. Januar des vierten Folgejahres."""
+    return date(year + CONTACT_YEARS + 1, 1, 1)
+
+
+# ------------------------------------------------------------------------------------------------- Fälligkeit
+
+
+@dataclass
+class Candidate:
+    kind: str
+    contact: Contact
+    due_on: date
+    basis: str
+    account: MemberBankAccount | None = None
+    blockers: list[str] = field(default_factory=list)
+    #: Zurückgestellt bis (nur in der Übersicht der zurückgestellten Fälle)
+    deferred: DeletionRequest | None = None
+
+    @property
+    def key(self) -> tuple[str, uuid.UUID]:
+        return (self.kind, self.account.id if self.account else self.contact.id)
+
+
+def _activity_years(db: Session, contact_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Spätestes Jahr einer Rechnung oder Zahlung je Kontakt (als Mitglied oder Empfänger)."""
+    out: dict[uuid.UUID, int] = {}
+    if not contact_ids:
+        return out
+
+    def bump(cid: uuid.UUID, d: date | None) -> None:
+        if d is not None and d.year > out.get(cid, 0):
+            out[cid] = d.year
+
+    for col in (Invoice.contact_id, Invoice.recipient_contact_id):
+        rows = db.execute(
+            select(col, func.max(Invoice.invoice_date))
+            .where(col.in_(contact_ids), Invoice.status != "discarded")
+            .group_by(col)
+        )
+        for cid, d in rows:
+            bump(cid, d)
+        pay = db.execute(
+            select(col, func.max(AccountTransaction.booking_date))
+            .select_from(PaymentAllocation)
+            .join(Invoice, Invoice.id == PaymentAllocation.invoice_id)
+            .join(AccountTransaction, AccountTransaction.id == PaymentAllocation.transaction_id)
+            .where(col.in_(contact_ids), PaymentAllocation.released_at.is_(None))
+            .group_by(col)
+        )
+        for cid, d in pay:
+            bump(cid, d)
+    return out
+
+
+def _contact_blockers(db: Session, contact_ids: list[uuid.UUID], today: date) -> dict[uuid.UUID, list[str]]:
+    out: dict[uuid.UUID, list[str]] = {c: [] for c in contact_ids}
+    if not contact_ids:
+        return out
+    involved = or_(Invoice.contact_id.in_(contact_ids), Invoice.recipient_contact_id.in_(contact_ids))
+    open_amount, _paid = fin._open_amount_sql()
+    seen_open: set[uuid.UUID] = set()
+    seen_draft: set[uuid.UUID] = set()
+    for inv_contact, recipient, status, amount in db.execute(
+        select(Invoice.contact_id, Invoice.recipient_contact_id, Invoice.status, open_amount).where(
+            involved, Invoice.status.in_(("draft", "approved", "finalized"))
+        )
+    ):
+        for cid in {inv_contact, recipient} & set(contact_ids):
+            if status == "finalized" and amount != 0 and cid not in seen_open:
+                seen_open.add(cid)
+                out[cid].append("Offene Posten (Forderung oder Guthaben)")
+            elif status in ("draft", "approved") and cid not in seen_draft:
+                seen_draft.add(cid)
+                out[cid].append("Rechnungsentwurf vorhanden")
+    pending = db.execute(
+        select(SepaMandate.contact_id)
+        .join(DirectDebitItem, DirectDebitItem.mandate_id == SepaMandate.id)
+        .join(DirectDebitBatch, DirectDebitBatch.id == DirectDebitItem.batch_id)
+        .where(
+            SepaMandate.contact_id.in_(contact_ids),
+            DirectDebitItem.status == "pending",
+            DirectDebitBatch.status != "cancelled",
+        )
+        .distinct()
+    )
+    for (cid,) in pending:
+        out[cid].append("Lastschrift läuft")
+    payer = db.execute(
+        select(MemberContribution.payer_contact_id)
+        .where(
+            MemberContribution.payer_contact_id.in_(contact_ids),
+            MemberContribution.contact_id != MemberContribution.payer_contact_id,
+            or_(MemberContribution.valid_to.is_(None), MemberContribution.valid_to >= today),
+        )
+        .distinct()
+    )
+    for (cid,) in payer:
+        if cid is not None:
+            out[cid].append("Zahlt Beiträge für ein anderes Mitglied")
+    return out
+
+
+def contact_candidates(db: Session, today: date, *, contact_id: uuid.UUID | None = None) -> list[Candidate]:
+    """Personen, deren Frist abgelaufen ist (mit Sperrgründen)."""
+    stmt = select(Contact).where(
+        Contact.anonymized_at.is_(None),
+        or_(Contact.is_member.is_(False), Contact.exit_date.is_not(None)),
+    )
+    if contact_id is not None:
+        stmt = stmt.where(Contact.id == contact_id)
+    contacts = list(db.scalars(stmt))
+    activity = _activity_years(db, [c.id for c in contacts])
+    due: list[Candidate] = []
+    for c in contacts:
+        if c.is_member and (c.exit_date is None or c.exit_date > today):
+            continue
+        options: list[tuple[int, str]] = []
+        if c.exit_date is not None:
+            options.append((c.exit_date.year, f"Austritt {_fmt(c.exit_date)}"))
+        if c.id in activity:
+            options.append((activity[c.id], f"Letzte Rechnung oder Zahlung {activity[c.id]}"))
+        if not c.is_member:
+            created = to_berlin(c.created_at).year
+            options.append((created, f"Angelegt {created}"))
+        year, basis = max(options, key=lambda o: o[0])
+        due_on = due_after_years(year)
+        if due_on <= today:
+            due.append(Candidate("contact", c, due_on, basis))
+    blockers = _contact_blockers(db, [c.contact.id for c in due], today)
+    for cand in due:
+        cand.blockers = blockers[cand.contact.id]
+    return due
+
+
+def _mandate_end(m: SepaMandate, today: date) -> date | None:
+    """Ende eines Mandats (Widerruf, Verfall, genutztes Einmalmandat); None = noch nutzbar."""
+    st = mandsvc.status(m, today)
+    if st == "revoked":
+        return m.revoked_on
+    if st == "used":
+        return m.last_used_on
+    if st == "expired":
+        return mandsvc.expires_on(m)
+    return None
+
+
+def bank_candidates(db: Session, today: date, *, account_id: uuid.UUID | None = None) -> list[Candidate]:
+    """Bankverbindungen, deren Frist von 14 Monaten abgelaufen ist (mit Sperrgründen)."""
+    stmt = (
+        select(MemberBankAccount, Contact)
+        .join(Contact, Contact.id == MemberBankAccount.contact_id)
+        .where(MemberBankAccount.erased_at.is_(None), Contact.anonymized_at.is_(None))
+    )
+    if account_id is not None:
+        stmt = stmt.where(MemberBankAccount.id == account_id)
+    rows = list(db.execute(stmt).tuples())
+    by_account: dict[uuid.UUID, list[SepaMandate]] = {}
+    if rows:
+        for m in db.scalars(select(SepaMandate).where(SepaMandate.bank_account_id.in_([a.id for a, _c in rows]))):
+            by_account.setdefault(m.bank_account_id, []).append(m)
+    due: list[Candidate] = []
+    for acc, c in rows:
+        mandates = by_account.get(acc.id, [])
+        ends: list[tuple[date, str]] = []
+        if acc.valid_to is not None and acc.valid_to <= today:
+            ends.append((acc.valid_to, f"Gültig bis {_fmt(acc.valid_to)}"))
+        if c.exit_date is not None and c.exit_date <= today:
+            ends.append((c.exit_date, f"Austritt {_fmt(c.exit_date)}"))
+        mandate_ends = [_mandate_end(m, today) for m in mandates]
+        if mandates and all(e is not None for e in mandate_ends):
+            last = max(e for e in mandate_ends if e is not None)
+            ends.append((last, f"Mandat beendet {_fmt(last)}"))
+        if not ends:
+            continue
+        ref, basis = min(ends, key=lambda e: e[0])
+        for m in mandates:
+            for d, label in ((m.last_used_on, "Letzter Einzug"), (m.revoked_on, "Mandat widerrufen")):
+                if d is not None and d > ref:
+                    ref, basis = d, f"{label} {_fmt(d)}"
+        due_on = mandsvc.add_months(ref, BANK_MONTHS)
+        if due_on <= today:
+            due.append(Candidate("bank_account", c, due_on, basis, account=acc))
+    if due:
+        pending = set(
+            db.scalars(
+                select(SepaMandate.bank_account_id)
+                .join(DirectDebitItem, DirectDebitItem.mandate_id == SepaMandate.id)
+                .join(DirectDebitBatch, DirectDebitBatch.id == DirectDebitItem.batch_id)
+                .where(
+                    SepaMandate.bank_account_id.in_([d.account.id for d in due if d.account]),
+                    DirectDebitItem.status == "pending",
+                    DirectDebitBatch.status != "cancelled",
+                )
+            )
+        )
+        for cand in due:
+            if cand.account and cand.account.id in pending:
+                cand.blockers.append("Lastschrift läuft")
+    return due
+
+
+def _deferrals(db: Session, today: date) -> dict[tuple[str, uuid.UUID], DeletionRequest]:
+    """Zurückgestellte Fälle, deren Datum noch nicht erreicht ist (neuester je Fall)."""
+    out: dict[tuple[str, uuid.UUID], DeletionRequest] = {}
+    for r in db.scalars(
+        select(DeletionRequest)
+        .where(DeletionRequest.status == "deferred", DeletionRequest.deferred_until > today)
+        .order_by(DeletionRequest.decided_at)
+    ):
+        out[(r.kind, r.bank_account_id or r.contact_id)] = r
+    return out
+
+
+def _open_requests(db: Session) -> list[DeletionRequest]:
+    return list(
+        db.scalars(
+            select(DeletionRequest).where(DeletionRequest.status == "proposed").order_by(DeletionRequest.proposed_at)
+        )
+    )
+
+
+@dataclass
+class Overview:
+    candidates: list[Candidate]
+    deferred: list[Candidate]
+    proposals: list[tuple[DeletionRequest, Candidate | None]]
+    history: list[DeletionRequest]
+
+
+def overview(db: Session, today: date | None = None) -> Overview:
+    today = today or berlin_today()
+    all_due = contact_candidates(db, today) + bank_candidates(db, today)
+    deferrals = _deferrals(db, today)
+    requests = _open_requests(db)
+    proposed = {(r.kind, r.bank_account_id or r.contact_id) for r in requests}
+    by_key = {c.key: c for c in all_due}
+    candidates, deferred = [], []
+    for c in sorted(all_due, key=lambda c: (c.due_on, c.contact.last_name)):
+        if c.key in proposed:
+            continue
+        if c.key in deferrals:
+            c.deferred = deferrals[c.key]
+            deferred.append(c)
+        else:
+            candidates.append(c)
+    history = list(
+        db.scalars(
+            select(DeletionRequest)
+            .where(DeletionRequest.status.in_(("executed", "deferred")))
+            .order_by(func.coalesce(DeletionRequest.executed_at, DeletionRequest.decided_at).desc())
+            .limit(50)
+        )
+    )
+    proposals = [(r, by_key.get((r.kind, r.bank_account_id or r.contact_id))) for r in requests]
+    return Overview(candidates, deferred, proposals, history)
+
+
+def _candidate(db: Session, kind: str, contact_id: uuid.UUID, account_id: uuid.UUID | None, today: date) -> Candidate:
+    if kind == "contact":
+        found = contact_candidates(db, today, contact_id=contact_id)
+    elif kind == "bank_account" and account_id is not None:
+        found = [c for c in bank_candidates(db, today, account_id=account_id) if c.contact.id == contact_id]
+    else:
+        raise bad_request("Unzulässige Art des Löschvorgangs.")
+    if not found:
+        raise bad_request(
+            "Dieser Fall ist nicht (mehr) zur Löschung fällig, zum Beispiel wegen eines neuen Vorgangs oder weil er "
+            "bereits erledigt ist."
+        )
+    return found[0]
+
+
+# ------------------------------------------------------------------------------------------------- Vorgänge
+
+
+class ProposeIn(BaseModel):
+    kind: str
+    contact_id: uuid.UUID
+    bank_account_id: uuid.UUID | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class DeferIn(BaseModel):
+    reason: str = Field(max_length=500)
+    until: date
+
+
+class DeferCandidateIn(DeferIn):
+    kind: str
+    contact_id: uuid.UUID
+    bank_account_id: uuid.UUID | None = None
+
+
+def _note(v: str | None) -> str | None:
+    v = (v or "").strip()
+    return v or None
+
+
+def _details(req: DeletionRequest) -> dict[str, str]:
+    d = {"request_id": str(req.id), "kind": req.kind}
+    if req.bank_account_id:
+        d["bank_account_id"] = str(req.bank_account_id)
+    return d
+
+
+def propose(db: Session, body: ProposeIn, actor: Actor, today: date | None = None) -> DeletionRequest:
+    today = today or berlin_today()
+    cand = _candidate(db, body.kind, body.contact_id, body.bank_account_id, today)
+    if cand.blockers:
+        raise bad_request("Dieser Fall ist gesperrt: " + "; ".join(cand.blockers) + ".")
+    open_key = (
+        DeletionRequest.bank_account_id == cand.account.id
+        if cand.account
+        else (DeletionRequest.contact_id == cand.contact.id) & (DeletionRequest.kind == "contact")
+    )
+    if db.scalar(select(DeletionRequest.id).where(DeletionRequest.status == "proposed", open_key)):
+        raise bad_request("Für diesen Fall gibt es bereits einen offenen Vorschlag.")
+    req = DeletionRequest(
+        id=uuid7(),
+        kind=body.kind,
+        status="proposed",
+        contact_id=cand.contact.id,
+        bank_account_id=cand.account.id if cand.account else None,
+        due_on=cand.due_on,
+        proposed_by=actor.user_id,
+        proposal_note=_note(body.note),
+    )
+    db.add(req)
+    db.flush()
+    audit.record(db, "privacy.deletion.proposed", actor, object_type="contact", object_id=cand.contact.id,
+                 details=_details(req))  # fmt: skip
+    return req
+
+
+def get_request(db: Session, request_id: uuid.UUID, *, for_update: bool = False) -> DeletionRequest:
+    stmt = select(DeletionRequest).where(DeletionRequest.id == request_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    req = db.scalar(stmt)
+    if req is None:
+        raise not_found()
+    return req
+
+
+def _check_defer(body: DeferIn, today: date) -> str:
+    errors: dict[str, str] = {}
+    reason = body.reason.strip()
+    if len(reason) < 3:
+        errors["reason"] = "Bitte einen Grund angeben (mindestens 3 Zeichen)"
+    if body.until <= today:
+        errors["until"] = "Das Datum muss in der Zukunft liegen"
+    elif body.until > date(today.year + MAX_DEFER_YEARS, today.month, min(today.day, 28)):
+        errors["until"] = f"Höchstens {MAX_DEFER_YEARS} Jahre"
+    if errors:
+        raise bad_request("Bitte prüfen Sie die markierten Eingaben.", errors)
+    return reason
+
+
+def defer(db: Session, req: DeletionRequest, version: int, body: DeferIn, actor: Actor,
+          today: date | None = None) -> DeletionRequest:  # fmt: skip
+    """Offenen Vorschlag zurückstellen (auch durch die vorschlagende Person, z. B. als Rücknahme)."""
+    today = today or berlin_today()
+    if req.version != version:
+        raise conflict()
+    if req.status != "proposed":
+        raise bad_request("Nur offene Vorschläge lassen sich zurückstellen.")
+    req.decision_reason = _check_defer(body, today)
+    req.status, req.deferred_until = "deferred", body.until
+    req.decided_at, req.decided_by = utcnow(), actor.user_id
+    db.flush()
+    audit.record(db, "privacy.deletion.deferred", actor, object_type="contact", object_id=req.contact_id,
+                 details=_details(req) | {"until": body.until.isoformat()})  # fmt: skip
+    return req
+
+
+def defer_candidate(db: Session, body: DeferCandidateIn, actor: Actor, today: date | None = None) -> DeletionRequest:
+    """Fälligen Fall ohne Vorschlag zurückstellen, z. B. wegen eines laufenden Verfahrens."""
+    today = today or berlin_today()
+    cand = _candidate(db, body.kind, body.contact_id, body.bank_account_id, today)
+    reason = _check_defer(body, today)
+    now = utcnow()
+    req = DeletionRequest(
+        id=uuid7(),
+        kind=body.kind,
+        status="deferred",
+        contact_id=cand.contact.id,
+        bank_account_id=cand.account.id if cand.account else None,
+        due_on=cand.due_on,
+        proposed_by=actor.user_id,
+        decided_at=now,
+        decided_by=actor.user_id,
+        decision_reason=reason,
+        deferred_until=body.until,
+    )
+    db.add(req)
+    db.flush()
+    audit.record(db, "privacy.deletion.deferred", actor, object_type="contact", object_id=cand.contact.id,
+                 details=_details(req) | {"until": body.until.isoformat()})  # fmt: skip
+    return req
+
+
+def approve(
+    db: Session, req: DeletionRequest, version: int, actor: Actor, today: date | None = None
+) -> DeletionRequest:
+    """Freigabe durch eine zweite Person; führt die Löschung sofort aus."""
+    today = today or berlin_today()
+    if req.version != version:
+        raise conflict()
+    if req.status != "proposed":
+        raise bad_request("Dieser Vorschlag ist bereits entschieden.")
+    if req.proposed_by == actor.user_id:
+        raise bad_request("Die Freigabe muss eine zweite Person erteilen (Vier-Augen-Prinzip).")
+    cand = _candidate(db, req.kind, req.contact_id, req.bank_account_id, today)
+    if cand.blockers:
+        raise bad_request("Dieser Fall ist inzwischen gesperrt: " + "; ".join(cand.blockers) + ".")
+    contact = db.scalar(select(Contact).where(Contact.id == req.contact_id).with_for_update())
+    assert contact is not None
+    if req.kind == "contact":
+        result = anonymize_contact(db, contact, actor, today)
+    else:
+        assert cand.account is not None
+        result = erase_bank_account(db, cand.account, actor, today)
+    now = utcnow()
+    req.status, req.approved_by, req.executed_at, req.result = "executed", actor.user_id, now, result
+    req.decided_at, req.decided_by = now, actor.user_id
+    db.flush()
+    audit.record(db, "privacy.deletion.executed", actor, object_type="contact", object_id=req.contact_id,
+                 details=_details(req) | {"result": result})  # fmt: skip
+    return req
+
+
+# ------------------------------------------------------------------------------------------------- Ausführung
+
+
+def erase_bank_account(db: Session, acc: MemberBankAccount, actor: Actor, today: date) -> dict[str, int]:
+    """IBAN, BIC, Kontoinhaber und Bank löschen, Mandate widerrufen und ihre Angaben leeren (Q-6).
+
+    Bleiben: Gültigkeitszeitraum der Verbindung, Mandatsreferenz, Unterschriftsdatum, Gläubiger-ID, letzter Einzug
+    und Anzahl der Einzüge, weil sie in Lastschriftdateien und Umsätzen stehen.
+    """
+    now = utcnow()
+    revoked = 0
+    mandates = list(db.scalars(select(SepaMandate).where(SepaMandate.bank_account_id == acc.id).with_for_update()))
+    for m in mandates:
+        if m.revoked_at is None:
+            m.revoked_on, m.revoked_at, m.revoked_by, m.revoke_reason = today, now, actor.user_id, REVOKE_REASON
+            revoked += 1
+        m.evidence = None
+        m.note = None
+        m.original_iban_encrypted = None
+        m.original_creditor_id = None
+        m.amendment_pending = False
+        m.erased_at = now
+    acc.iban_encrypted = None
+    acc.iban_masked = None
+    acc.iban_hmac = None
+    acc.bic = None
+    acc.account_holder = None
+    acc.bank_name = None
+    acc.erased_at, acc.erased_by = now, actor.user_id
+    db.flush()
+    result = {"bank_accounts": 1, "mandates": len(mandates), "mandates_revoked": revoked}
+    return {k: v for k, v in result.items() if v}
+
+
+def _rows(db: Session, stmt: Any) -> int:
+    """Anzahl der von einer UPDATE-Anweisung geänderten Zeilen."""
+    return int(getattr(db.execute(stmt), "rowcount", 0) or 0)
+
+
+def anonymize_contact(db: Session, contact: Contact, actor: Actor, today: date) -> dict[str, int]:
+    """Personenbezug eines Kontakts entfernen (Q-5).
+
+    Bleiben: Mitglieds- bzw. Kontaktnummer (nie wiederverwendet), Personenart, Mitgliedszeitraum, Funktionen mit
+    Zeitraum, Historie der Mitgliedschaftsangaben, Beitragszuordnungen ohne Notizen. Festgeschriebene Rechnungen,
+    Lastschriftpositionen und Umsätze behalten ihre eigene Kopie von Name und Anschrift bis zum Ende ihrer Frist.
+    """
+    result: dict[str, int] = {"contacts": 1}
+    accounts = list(
+        db.scalars(
+            select(MemberBankAccount)
+            .where(MemberBankAccount.contact_id == contact.id, MemberBankAccount.erased_at.is_(None))
+            .with_for_update()
+        )
+    )
+    for acc in accounts:
+        for k, v in erase_bank_account(db, acc, actor, today).items():
+            result[k] = result.get(k, 0) + v
+    persons = list(db.scalars(select(ContactPerson).where(ContactPerson.contact_id == contact.id)))
+    contact.contact_persons.clear()
+    result["contact_persons"] = len(persons)
+    result["fields"] = sum(1 for f in CLEARED_CONTACT_FIELDS if getattr(contact, f) not in (None, ""))
+    for f in CLEARED_CONTACT_FIELDS:
+        setattr(contact, f, None)
+    if contact.custom_values:
+        result["custom_values"] = len(contact.custom_values)
+    contact.custom_values = {}
+    contact.last_name = ANONYMIZED_NAME
+    now = utcnow()
+    if contact.archived_at is None:
+        contact.archived_at, contact.archived_by, contact.archive_reason = now, actor.user_id, ARCHIVE_REASON
+    contact.anonymized_at, contact.anonymized_by, contact.updated_by = now, actor.user_id, actor.user_id
+    sources = 0
+    for ident in db.scalars(select(ExternalIdentity).where(ExternalIdentity.contact_id == contact.id)):
+        if ident.source_values:
+            ident.source_values = {}
+            sources += 1
+    result["import_sources"] = sources
+    result["import_rows"] = _rows(
+        db, update(ImportRow).where(ImportRow.contact_id == contact.id).values(values={}, changes=[], messages=[])
+    )
+    result["contribution_notes"] = _rows(
+        db,
+        update(MemberContribution)
+        .where(
+            MemberContribution.contact_id == contact.id,
+            or_(MemberContribution.note.is_not(None), MemberContribution.overlap_reason.is_not(None)),
+        )
+        .values(note=None, overlap_reason=None),
+    )
+    db.flush()
+    return {k: v for k, v in result.items() if v}

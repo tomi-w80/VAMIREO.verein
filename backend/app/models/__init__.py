@@ -68,6 +68,7 @@ from app.models.members import (
     NumberHistory,
 )
 from app.models.notifications import Notification
+from app.models.privacy import DeletionRequest
 from app.models.revenues import RevenueItem
 from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
 
@@ -144,4 +145,5 @@ __all__ = [
     "Letterhead",
     "NumberCounter",
     "RenderedDocument",
+    "DeletionRequest",
 ]

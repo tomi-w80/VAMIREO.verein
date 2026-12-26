@@ -42,7 +42,7 @@
 | Rechnungsversand | je Versand: Kanal, E-Mail-Adresse des Empfängers zum Zeitpunkt des Versands, Zustand, Zeiten und handelnde Personen; E-Mail mit Rechnungs-PDF als Anhang | 0.3.4 | `invoice_deliveries`, `email_messages`, `email_attachments`; nie gelöscht, Anhänge unveränderlich; Zugriff auf den Versandstand mit den Rechnungsrechten, auf das Versandprotokoll nur `system.smtp.manage` (ohne Nachrichtentext); Audit-Protokoll ohne E-Mail-Adresse; Löschung mit den Rechnungen über das Löschkonzept (OE-15) |
 | Briefpapier | PDF des Vereins ohne Personenbezug (ggf. Namen des Vorstands im Briefkopf) | 0.3.3 | `letterheads`; nur `system.org.manage` |
 | Finanzdaten | Zahlungen, Umsätze mit Verwendungszweck und Gegenpartei | 0.4–0.5 | geplant |
-| Belege | Rechnungen, Quittungen, Kontoauszüge, Förderbescheide als Datei (können Namen, Anschriften und Bankdaten enthalten); verschlüsselt in der Dokumentablage, Abruf nur über die Anwendung mit Protokoll | 0.5.2 | umgesetzt; Löschung nach Frist über die Löschliste (geplant 0.5.5) |
+| Belege | Rechnungen, Quittungen, Kontoauszüge, Förderbescheide als Datei (können Namen, Anschriften und Bankdaten enthalten); verschlüsselt in der Dokumentablage, Abruf nur über die Anwendung mit Protokoll | 0.5.2 | umgesetzt; Löschung nach Frist über die Löschliste (geplant 0.5.6) |
 | Portal-Anträge | Antragsdaten, Kenntnisnahmen, Einwilligungen | 0.6 | geplant |
 
 Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder (z. B. INDIVIDUELL1–20 aus WISO) können solche Angaben enthalten; ihre Bedeutung wird bei der Migration geklärt (`MIGRATION.md`, E-09).
@@ -61,6 +61,7 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Verfügbarkeit | verschlüsselte Sicherungen (GnuPG, AES-256, Schlüssel getrennt) mit automatisiert getesteter Wiederherstellung (`INSTALLATION.md` §5.1–5.2); täglich, Aufbewahrung 30 Tage, Kopie auf getrenntem System, Schlüssel im Tresor (OE-18) |
 | Bankverbindungen | IBAN verschlüsselt gespeichert, Anzeige gekürzt, vollständige IBAN nur mit eigenem Recht und Audit-Eintrag; nie in Logs, Berichten oder Audit-Protokoll im Klartext (ab 0.3.7) |
 | Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
+| Löschliste und Auskunft | Löschen und Anonymisieren nur nach Vorschlag und Freigabe durch zwei verschiedene Personen (auch in der Datenbank geprüft, `deletion_requests`); Rechte `privacy.deletions` und `privacy.disclosure` in keiner Standardrolle, nie für die Administration; Audit ohne Namen; Auskunfts-PDF wird nicht gespeichert (ab 0.5.5) |
 
 ## 4. Aufbewahrung und Löschung (Löschkonzept, entschieden 25.12.2026, OE-15)
 
@@ -79,25 +80,27 @@ Audit-Protokoll. Das Recht gehört zu keiner Standardrolle; die Administration e
 | Gelesene Benachrichtigungen | 90 Tage (einstellbar) | umgesetzt |
 | Audit-Protokoll | 24 Monate (einstellbar), Löschung per Befehl | umgesetzt |
 | Sitzungen, Anmeldeversuche | automatische Bereinigung | umgesetzt |
-| Ausgetretene Mitglieder | **3 Jahre nach Ende des Jahres, in dem die Mitgliedschaft endete**, und nur ohne offene Posten: Vorschlag zur Anonymisierung. Name, Anschrift, Geburtsdatum, Telefon, E-Mail, Bankverbindung und freie Texte werden entfernt; Mitgliedsnummer (nie wiederverwendet), Mitgliedszeitraum, Personenart und Funktionen bleiben ohne Personenbezug für Statistiken. Festgeschriebene Rechnungen behalten ihre eigene Kopie von Name und Anschrift bis zum Ende ihrer Frist. Beispiel: Austritt 2027 → fällig ab 01.01.2031 | entschieden, Umsetzung offen |
-| Kontakte ohne Mitgliedschaft (Spender, Lieferanten, Mieter) | **3 Jahre nach Ende des Jahres der letzten Rechnung oder Zahlung**, ohne offene Posten; Kontakte ganz ohne Vorgang 3 Jahre nach Ende des Jahres der Anlage; Behandlung wie bei Mitgliedern | entschieden, Umsetzung offen |
-| Rechnungen, Stornos, E-Rechnungen, Belege, Lastschriftdateien, Kontoauszüge | **8 Jahre** ab Ende des Kalenderjahres der Erstellung (S-6). Danach werden **Dateien und Personenbezug** gelöscht: Belegdateien, Rechnungs-PDFs, E-Rechnungen, Kontoauszug-Originale und Lastschriftdateien; Namen, Anschriften, IBAN und Verwendungszwecke in Rechnungen und Umsätzen werden entfernt. Beträge, Datum, Rechnungs- und Belegnummer und Klassifikation bleiben für Auswertungen über die Jahre | entschieden, Umsetzung offen |
-| Jahresabschlüsse (Periodenabschluss als Jahresabschluss, Salden) | **10 Jahre** ab Ende des Kalenderjahres, in dem das Geschäftsjahr endete (S-6); enthalten keine Personendaten | entschieden, Umsetzung offen |
-| Belege und Buchungen von Förderprojekten | frühestens nach dem am Förderprojekt eingetragenen **„Aufbewahren bis“** (ab 0.5.4), auch wenn die 8 Jahre schon um sind | entschieden, Umsetzung mit 0.5.4 |
-| SEPA-Mandate und Bankverbindungen der Mitglieder | **14 Monate nach dem letzten Einzug** bzw. nach Ende (Widerruf, Verfall) des Mandats; bei Bankverbindungen ohne Mandat 14 Monate nach Ende der Nutzung bzw. nach dem Austritt. Danach werden IBAN, BIC, Kontoinhaber und Mandatsangaben gelöscht; die Mandatsreferenz bleibt, weil sie in Lastschriftdateien und Umsätzen steht | entschieden, Umsetzung offen |
+| Ausgetretene Mitglieder | **3 Jahre nach Ende des Jahres, in dem die Mitgliedschaft endete**, und nur ohne offene Posten: Vorschlag zur Anonymisierung. Name, Anschrift, Geburtsdatum, Telefon, E-Mail, Bankverbindung und freie Texte werden entfernt; Mitgliedsnummer (nie wiederverwendet), Mitgliedszeitraum, Personenart und Funktionen bleiben ohne Personenbezug für Statistiken. Festgeschriebene Rechnungen behalten ihre eigene Kopie von Name und Anschrift bis zum Ende ihrer Frist. Beispiel: Austritt 2027 → fällig ab 01.01.2031 | umgesetzt (0.5.5, Q-2, Q-5) |
+| Kontakte ohne Mitgliedschaft (Spender, Lieferanten, Mieter) | **3 Jahre nach Ende des Jahres der letzten Rechnung oder Zahlung**, ohne offene Posten; Kontakte ganz ohne Vorgang 3 Jahre nach Ende des Jahres der Anlage; Behandlung wie bei Mitgliedern | umgesetzt (0.5.5) |
+| Rechnungen, Stornos, E-Rechnungen, Belege, Lastschriftdateien, Kontoauszüge | **8 Jahre** ab Ende des Kalenderjahres der Erstellung (S-6). Danach werden **Dateien und Personenbezug** gelöscht: Belegdateien, Rechnungs-PDFs, E-Rechnungen, Kontoauszug-Originale und Lastschriftdateien; Namen, Anschriften, IBAN und Verwendungszwecke in Rechnungen und Umsätzen werden entfernt. Beträge, Datum, Rechnungs- und Belegnummer und Klassifikation bleiben für Auswertungen über die Jahre | entschieden, Umsetzung mit 0.5.6 (frühestens fällig 01.01.2035) |
+| Jahresabschlüsse (Periodenabschluss als Jahresabschluss, Salden) | **10 Jahre** ab Ende des Kalenderjahres, in dem das Geschäftsjahr endete (S-6); enthalten keine Personendaten | entschieden, Umsetzung mit 0.5.6 |
+| Belege und Buchungen von Förderprojekten | frühestens nach dem am Förderprojekt eingetragenen **„Aufbewahren bis“** (ab 0.5.4), auch wenn die 8 Jahre schon um sind | Frist erfasst (0.5.4), ausgewertet mit 0.5.6 |
+| SEPA-Mandate und Bankverbindungen der Mitglieder | **14 Monate nach dem letzten Einzug** bzw. nach Ende (Widerruf, Verfall) des Mandats; bei Bankverbindungen ohne Mandat 14 Monate nach Ende der Nutzung bzw. nach dem Austritt. Danach werden IBAN, BIC, Kontoinhaber und Mandatsangaben gelöscht; die Mandatsreferenz bleibt, weil sie in Lastschriftdateien und Umsätzen steht | umgesetzt (0.5.5, Q-3, Q-6) |
 | Importquelldateien | geschützt in der Datenbank (Mitgliederliste verschlüsselt); Löschung von Hand nach Abstimmung, automatisch 90 Tage nach dem Hochladen (nie übernommene Importe werden dabei samt Vorschau verworfen) | umgesetzt (0.3.4) – OE-17 |
 | Datensicherungen | 30 Tage, Kopie auf getrenntem System mit derselben Frist; gelöschte Daten verschwinden aus den Sicherungen spätestens nach 30 Tagen | umgesetzt (0.3.4, `scripts/backup.sh`) – OE-18 |
 
 Löschungen verbuchter Daten erfolgen nicht stillschweigend, sondern nur über die Liste mit Freigabe (V-X-03).
-Altbestände werden nicht ohne Freigabe gelöscht. Bis die Liste umgesetzt ist, löscht die Anwendung keine Mitglieder-,
-Rechnungs-, Buchungs- oder Belegdaten.
+Altbestände werden nicht ohne Freigabe gelöscht. Seit 0.5.5 führt die Anwendung die Liste unter Mitglieder →
+Löschliste (Rechte `privacy.deletions`, `privacy.disclosure`, in keiner Standardrolle). Rechnungs-, Buchungs- und
+Belegdaten löscht sie erst mit 0.5.6. Die Festlegungen der Umsetzung stehen in `KONZEPT_PHASE_0.5.md` §3.5 (Q-1 bis
+Q-10, OE-29).
 
 ## 5. Betroffenenrechte
 
-Stand 0.2.0:
+Stand 0.5.5:
 
-- **Auskunft:** Auswahl der Person in der Mitgliederliste → „Auswahl als CSV“ mit allen Spalten bzw. Mitgliedsmaske mit Historie. Ein eigenes Auskunftsdokument (PDF) fehlt noch.
+- **Auskunft:** ab 0.5.5 „Auskunft (PDF)“ in der Mitgliedsmaske (Recht `privacy.disclosure`, Q-9); daneben „Auswahl als CSV“ in der Mitgliederliste.
 - **Berichtigung:** in der Mitgliedsmaske; jede Änderung an Mitgliedschaftsangaben steht in der Historie.
 - **Einschränkung:** Archivieren (schreibgeschützt, aus dem laufenden Bestand genommen).
-- **Löschung/Anonymisierung:** Regeln entschieden (§4, OE-15); die Liste „Zur Löschung fällig“ mit Freigabe ist noch nicht umgesetzt. Bis dahin werden keine Mitgliederdaten gelöscht.
-- **Auskunftsdokument (Art. 15 DSGVO):** entschieden (OE-15): PDF je Person mit Stammdaten, Funktionen, Beiträgen, Bankverbindung (maskiert), Mandaten, Rechnungen und Historie; eigenes Recht, Eintrag im Audit-Protokoll. Umsetzung zusammen mit der Löschliste.
+- **Löschung/Anonymisierung:** ab 0.5.5 über Mitglieder → Löschliste mit Vier-Augen-Freigabe (§4, Q-1 bis Q-8). Ein Löschverlangen vor Ablauf der Frist bearbeitet der Verein gesondert; die Anwendung bietet dafür keine vorgezogene Löschung.
+- **Auskunftsdokument (Art. 15 DSGVO):** umgesetzt in 0.5.5 (Q-9): PDF je Person, eigenes Recht, jeder Abruf im Audit-Protokoll.

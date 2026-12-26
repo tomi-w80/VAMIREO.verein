@@ -91,6 +91,9 @@ class Contact(Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     archive_reason: Mapped[str | None] = mapped_column(String(500))
+    #: Anonymisiert nach dem Löschkonzept (0.5.5, OE-15): Personenbezug entfernt, Nummer und Zeiträume bleiben
+    anonymized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    anonymized_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -185,20 +188,34 @@ class MemberBankAccount(Base):
     __tablename__ = "member_bank_accounts"
     __table_args__ = (
         CheckConstraint("valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from", name="period"),
+        # Nach dem Löschen der Bankdaten (0.5.5, OE-15) sind IBAN, maskierte IBAN und HMAC leer, sonst Pflicht
+        CheckConstraint(
+            "erased_at IS NOT NULL OR (iban_encrypted IS NOT NULL AND iban_masked IS NOT NULL "
+            "AND iban_hmac IS NOT NULL)",
+            name="iban_present",
+        ),  # fmt: skip
+        CheckConstraint(
+            "erased_at IS NULL OR (iban_encrypted IS NULL AND iban_masked IS NULL AND iban_hmac IS NULL "
+            "AND bic IS NULL AND account_holder IS NULL AND bank_name IS NULL)",
+            name="erased_empty",
+        ),  # fmt: skip
         Index("ix_member_bank_accounts_contact", "contact_id"),
         Index("ix_member_bank_accounts_iban_hmac", "iban_hmac"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False)
-    iban_encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
-    iban_masked: Mapped[str] = mapped_column(String(50), nullable=False)
-    iban_hmac: Mapped[str] = mapped_column(String(64), nullable=False)
+    iban_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    iban_masked: Mapped[str | None] = mapped_column(String(50))
+    iban_hmac: Mapped[str | None] = mapped_column(String(64))
     bic: Mapped[str | None] = mapped_column(String(11))
     account_holder: Mapped[str | None] = mapped_column(String(200))
     bank_name: Mapped[str | None] = mapped_column(String(200))
     valid_from: Mapped[date | None] = mapped_column(Date)
     valid_to: Mapped[date | None] = mapped_column(Date)
+    #: Bankdaten gelöscht nach dem Löschkonzept (0.5.5, OE-15); der Datensatz bleibt für Mandate und Historie
+    erased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    erased_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = updated_at()

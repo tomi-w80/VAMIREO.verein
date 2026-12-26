@@ -66,7 +66,7 @@ def _iban_contacts(db: Session, txs: list[AccountTransaction]) -> dict[uuid.UUID
                 MemberBankAccount.iban_hmac.in_(list(by_hmac))
             )
         ):
-            for tx_id in by_hmac[h]:
+            for tx_id in by_hmac.get(h or "", []):
                 out.setdefault(tx_id, []).append(contact_id)
     return {k: tuple(dict.fromkeys(v)) for k, v in out.items()}
 

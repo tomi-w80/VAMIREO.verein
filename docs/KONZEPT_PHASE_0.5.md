@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss), 0.5.2 (Belege), 0.5.3 (Auswertungen) und 0.5.4 (Förderprojekte) umgesetzt; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 am 26.12.2026 vom Verein bestätigt (§3.2, OE-26); N-1 bis N-8 bestätigt (§3.3, OE-27); Festlegungen O-1 bis O-10 zu 0.5.4 zur Bestätigung (§3.4, OE-28) |
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss), 0.5.2 (Belege), 0.5.3 (Auswertungen) und 0.5.4 (Förderprojekte) umgesetzt; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 am 26.12.2026 vom Verein bestätigt (§3.2, OE-26); N-1 bis N-8 bestätigt (§3.3, OE-27); Festlegungen O-1 bis O-10 am 26.12.2026 vom Verein bestätigt (§3.4, OE-28) |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
@@ -126,7 +126,7 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 | N-7 | CSV: UTF-8 mit BOM, Semikolon, alle Felder in Anführungszeichen, Dezimalkomma ohne Tausenderpunkt, Datum TT.MM.JJJJ; vor der Kopfzeile Titel, Verein, Zeitraum, Filter und Erstellungszeitpunkt. Texte, die mit `=`, `+`, `-` oder `@` beginnen, werden gegen Formeln geschützt; reine Beträge bleiben Zahlen. Die Liste der Teilpositionen zeigt höchstens 500 Zeilen (Hinweis), Zeiträume höchstens 10 Jahre. |
 | N-8 | Nicht in 0.5.3: XLSX, Mitgliederstatistik, Beitrags-Soll/Ist, Vorjahresvergleich, Fördermittelübersicht (0.5.4). |
 
-### 3.4 Festlegungen der Entwicklung zu 0.5.4 (O-1 bis O-10, zur Bestätigung durch den Verein, OE-28)
+### 3.4 Festlegungen der Entwicklung zu 0.5.4 (O-1 bis O-10, am 26.12.2026 vom Verein wie umgesetzt bestätigt, OE-28)
 
 | Nr. | Festlegung |
 |---|---|
@@ -139,7 +139,25 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 | O-7 | Kein neues Recht: Ansehen mit einem Recht der Buchhaltung, Förderangaben mit `accounting.master_data`, Projektunterlagen und geschwärzte Kopien mit `documents.write`, Downloads mit `accounting.export` (auch Rolle „Kassenprüfung“). Jeder Download steht im Audit-Protokoll (`reports.exported`, `report: funding`). Das geplante Recht `funding.manage` entfällt. |
 | O-8 | Geschwärzte Kopien (P-13) sind eigene Belege mit unveränderlichem Verweis auf das Original; sie übernehmen dessen Angaben und Aufbewahrungsende, werden nie mit Umsätzen verknüpft, stehen nicht in Belegliste und Belegeingang, und von einer Kopie gibt es keine weitere Kopie. Im Paket ersetzen sie das Original nur auf Wunsch und sind als `GESCHWAERZT_` und im Manifest gekennzeichnet. Geschwärzt wird außerhalb der Anwendung. |
 | O-9 | Projektunterlagen sind Belege beliebiger Art außer geschwärzten Kopien. Abgelegt gelten sie als verwendet: nicht mehr im Belegeingang, nicht verwerfbar (M-7). Entfernen vom Projekt nur mit Grund. |
-| O-10 | Nicht in 0.5.4: Vorlagen und Formulare einzelner Fördergeber, mehrere Fördergeber je Projekt, automatische Schwärzung, Auswertung von „Aufbewahren bis“ (mit der Löschliste, vorgeschlagen 0.5.5). |
+| O-10 | Nicht in 0.5.4: Vorlagen und Formulare einzelner Fördergeber, mehrere Fördergeber je Projekt, automatische Schwärzung, Auswertung von „Aufbewahren bis“ (mit der Löschung der Belege, 0.5.6, Q-1). |
+
+### 3.5 Festlegungen der Entwicklung zu 0.5.5 (Q-1 bis Q-10, zur Bestätigung durch den Verein, OE-29)
+
+Grundlage ist das Löschkonzept vom 25.12.2026 (OE-15, `DATENSCHUTZ.md` §4). Diese Punkte hat die Entwicklung bei der
+Umsetzung selbst festgelegt; sie gelten, bis der Verein sie bestätigt oder ändert.
+
+| Nr. | Festlegung |
+|---|---|
+| Q-1 | Umfang 0.5.5: Personen (Mitglieder und Kontakte ohne Mitgliedschaft) sowie Bankverbindungen und SEPA-Mandate. Belege, Rechnungen, Kontoauszüge, Lastschriftdateien und E-Mails (8 Jahre) und Jahresabschlüsse (10 Jahre) folgen mit 0.5.6; fällig wird davon frühestens am 01.01.2035, weil die Daten erst 2026 beginnen. |
+| Q-2 | Fälligkeit einer Person: 1. Januar des vierten Jahres nach dem Bezugsjahr (3 Jahre nach Ende des Jahres). Bezugsjahr ist das **späteste** von Austrittsjahr, Jahr der letzten Rechnung oder zugeordneten Zahlung und – nur bei Kontakten ohne Mitgliedschaft – Jahr der Anlage. Ein ehemaliges Mitglied, das nach dem Austritt noch eine Rechnung erhielt, wird also später fällig (vorsichtiger als der Wortlaut von OE-15). Mitglieder ohne Austrittsdatum oder mit Austritt in der Zukunft werden nie fällig. |
+| Q-3 | Fälligkeit einer Bankverbindung: Ende der Nutzung ist das früheste von „Gültig bis“, Austritt und Ende aller Mandate (widerrufen, einmaliges Mandat genutzt, verfallen); liegen letzter Einzug oder Widerruf später, zählt dieser Tag. Fällig 14 Monate danach. Bankdaten können so vor der Person gelöscht werden. |
+| Q-4 | Sperrgründe: Bei Personen offene Posten (Forderung oder Guthaben), Rechnungsentwurf oder freigegebene, noch nicht festgeschriebene Rechnung, laufende Lastschrift, Beitragszahlung für ein anderes Mitglied; bei Bankverbindungen eine Position in einem noch nicht abgeschlossenen Lastschriftstapel. Gesperrte Fälle erscheinen in der Liste, lassen sich aber weder vorschlagen noch freigeben. Bei der Freigabe wird erneut geprüft. |
+| Q-5 | Anonymisierung entfernt Anrede, Titel, Vorname, Namenszusatz, Anschrift mit Ortsteil, Geburtsdatum, Telefon, E-Mail, E-Rechnungsangaben, Notizen, Zusatzfelder, Ansprechpartner und alle Bankdaten; der Nachname wird „Anonymisiert“, der Eintrag archiviert und ist **nicht wiederherstellbar**. Gelöscht werden auch die Rohwerte aus Importen (Herkunft, Importzeilen) und Notizen an Beitragszuordnungen. Es bleiben Nummer (nie wiederverwendet), Personenart, Mitglied ja/nein, Eintritt, Austritt, Aktiv von/bis, Statusverlauf, Funktionen und Beitragszuordnungen ohne Notiz. Festgeschriebene Rechnungen, Lastschriftpositionen, Umsätze und versandte E-Mails behalten ihre eigene Kopie bis zur 8-Jahres-Regel (0.5.6). Ein erneuter Import ändert archivierte Kontakte nicht. |
+| Q-6 | Löschen einer Bankverbindung entfernt IBAN, BIC, Kontoinhaber und Bank. Noch nicht widerrufene Mandate werden mit dem Grund „Bankdaten nach dem Löschkonzept gelöscht“ widerrufen; Nachweis, Notiz, frühere IBAN und frühere Gläubiger-ID werden geleert. Mandatsreferenz, Unterschriftsdatum, Gläubiger-ID, letzte Nutzung und Anzahl der Einzüge bleiben (Lastschriftdateien und Umsätze verweisen darauf). Gelöschte Verbindungen lassen sich nicht bearbeiten und nicht für neue Mandate wählen. |
+| Q-7 | Ablauf: Vorschlagen (mit optionalem Hinweis), Freigabe nur durch eine **zweite** Person (immer, nicht abschaltbar; auch in der Datenbank geprüft). Zurückstellen eines Falls oder eines Vorschlags nur mit Grund, höchstens 5 Jahre; danach erscheint der Fall wieder. Der Verlauf zeigt die letzten 50 Ausführungen und Zurückstellungen. Das Audit-Protokoll enthält nur Kennungen, Art und Umfang, keine Namen. |
+| Q-8 | Rechte: `privacy.deletions` (Löschliste ansehen, vorschlagen, freigeben, zurückstellen) und `privacy.disclosure` (Auskunft als PDF). Beide gehören zu keiner Standardrolle; die Administration erhält sie nie. Menüpunkt Mitglieder → Löschliste. |
+| Q-9 | Auskunft (Art. 15 DSGVO) enthält Stammdaten, Ansprechpartner, Zusatzfelder, Funktionen, Beiträge und Spenden, Bankverbindungen (IBAN nur gekürzt), SEPA-Mandate, Rechnungen mit offenem Betrag, Zahlungen, Versand, Lastschriften, Statusverlauf, Herkunft der Daten sowie allgemeine Angaben zu Zwecken, Empfängern, Speicherdauer und Rechten. Das Audit-Protokoll (technisch, 24 Monate) ist nicht enthalten. Das PDF wird nicht gespeichert; jeder Abruf steht im Audit-Protokoll. |
+| Q-10 | Keine automatische Löschung und keine Benachrichtigung: Die Liste wird bei jedem Aufruf neu berechnet. Gelöschte Daten verschwinden aus den Datensicherungen spätestens nach 30 Tagen (OE-18). |
 
 ## 4. Rechte (Entwurf)
 

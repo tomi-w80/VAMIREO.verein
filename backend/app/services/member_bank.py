@@ -46,7 +46,12 @@ def iban_hmac(iban: str) -> str:
     return crypto.hmac_hex(_HMAC_PURPOSE, iban)
 
 
+ERASED_MESSAGE = "Die Bankdaten dieser Verbindung sind nach dem Löschkonzept gelöscht."
+
+
 def reveal(account: MemberBankAccount) -> str:
+    if account.iban_encrypted is None:
+        raise bad_request(ERASED_MESSAGE)
     return crypto.decrypt_secret(account.iban_encrypted, _context(account.id))
 
 
@@ -102,6 +107,8 @@ def save_account(
     else:
         if version != account.version:
             raise conflict()
+        if account.erased_at is not None:
+            raise bad_request(ERASED_MESSAGE + " Bitte eine neue Bankverbindung anlegen.")
         action = "members.bank_account.changed"
         from app.services import mandates  # zyklischer Import (mandates nutzt reveal)
 

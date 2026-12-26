@@ -1,0 +1,97 @@
+/** Löschliste und Auskunft nach Art. 15 DSGVO (0.5.5, OE-15). */
+
+export type DeletionKind = "contact" | "bank_account";
+
+export interface DeletionCandidate {
+  kind: DeletionKind;
+  kind_label: string;
+  contact_id: string;
+  contact_number: string | null;
+  contact_name: string;
+  is_member: boolean;
+  bank_account_id: string | null;
+  iban_masked: string | null;
+  due_on: string;
+  basis: string;
+  blockers: string[];
+  deferred_until: string | null;
+  deferred_reason: string | null;
+}
+
+export interface DeletionRequest {
+  id: string;
+  kind: DeletionKind;
+  kind_label: string;
+  status: "proposed" | "executed" | "deferred";
+  contact_id: string;
+  contact_number: string | null;
+  contact_name: string;
+  bank_account_id: string | null;
+  iban_masked: string | null;
+  due_on: string;
+  proposed_at: string;
+  proposed_by_name: string | null;
+  proposal_note: string | null;
+  approved_by_name: string | null;
+  executed_at: string | null;
+  result: Record<string, number>;
+  decided_at: string | null;
+  decided_by_name: string | null;
+  decision_reason: string | null;
+  deferred_until: string | null;
+  /** Aktuelle Sperrgründe eines offenen Vorschlags; null = nicht mehr fällig. */
+  blockers: string[] | null;
+  can_approve: boolean;
+  version: number;
+}
+
+export interface DeletionOverview {
+  today: string;
+  candidates: DeletionCandidate[];
+  deferred: DeletionCandidate[];
+  proposals: DeletionRequest[];
+  history: DeletionRequest[];
+}
+
+const RESULT_LABELS: Record<string, [string, string]> = {
+  contacts: ["Person anonymisiert", "Personen anonymisiert"],
+  fields: ["Angabe geleert", "Angaben geleert"],
+  contact_persons: ["Ansprechpartner entfernt", "Ansprechpartner entfernt"],
+  custom_values: ["Zusatzfeld geleert", "Zusatzfelder geleert"],
+  bank_accounts: ["Bankverbindung gelöscht", "Bankverbindungen gelöscht"],
+  mandates: ["Mandat geleert", "Mandate geleert"],
+  mandates_revoked: ["Mandat widerrufen", "Mandate widerrufen"],
+  import_sources: ["Importherkunft geleert", "Importherkünfte geleert"],
+  import_rows: ["Importzeile geleert", "Importzeilen geleert"],
+  contribution_notes: ["Beitragsnotiz geleert", "Beitragsnotizen geleert"],
+};
+
+/** Umfang einer Ausführung als lesbarer Text, z. B. „1 Person anonymisiert, 7 Angaben geleert“. */
+export function resultText(result: Record<string, number>): string {
+  return Object.entries(result)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => {
+      const [one, many] = RESULT_LABELS[k] ?? [k, k];
+      return `${n} ${n === 1 ? one : many}`;
+    })
+    .join(", ");
+}
+
+/** Bezeichnung eines Falls, z. B. „Probe, Erika (Nr. 9.010)“ bzw. mit maskierter IBAN. */
+export function caseLabel(c: {
+  contact_name: string;
+  contact_number: string | null;
+  kind: DeletionKind;
+  iban_masked: string | null;
+}): string {
+  const base = c.contact_number ? `${c.contact_name} (Nr. ${c.contact_number})` : c.contact_name;
+  if (c.kind !== "bank_account") return base;
+  return `${base} – ${c.iban_masked ?? "Bankdaten gelöscht"}`;
+}
+
+/** Vorgabe für „Zurückstellen bis“: ein Jahr nach dem Stichtag. */
+export function defaultDeferUntil(today: string): string {
+  const [y = 0, m = 1, d = 1] = today.split("-").map(Number);
+  const target = new Date(Date.UTC(y + 1, m - 1, d));
+  return target.toISOString().slice(0, 10);
+}

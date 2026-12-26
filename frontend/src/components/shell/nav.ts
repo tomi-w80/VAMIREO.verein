@@ -47,6 +47,8 @@ export const WORK_NAV: NavEntry[] = [
         perm: "members.import",
         match: (p) => p.startsWith("/mitglieder/import/"),
       },
+      // 0.5.5: Löschliste nach dem Löschkonzept (OE-15), nur mit privacy.deletions
+      { to: "/datenschutz/loeschliste", label: "Löschliste", perm: "privacy.deletions" },
     ],
   },
   {
