@@ -31,6 +31,10 @@ nur mit einem direkt in der Datenbank angelegten fiktiven Importlauf (die Übern
 große Datenmengen (Liste der Teilpositionen auf 500 Zeilen begrenzt, kein Lasttest); Öffnen der CSV-Dateien in Excel
 und LibreOffice (nur Aufbau geprüft); Druckbild der PDF-Dateien auf Papier.
 
+**Rückmeldung des Vereins zu 0.5.3** (Angabe des Auftraggebers, kein eigener Test): Update auf den Tag `V0.5.3`
+(Merge-Commit `8a7974a`) am 26.12.2026 durchgelaufen. Zu den Auswertungen selbst, den CSV-Dateien in Excel/LibreOffice
+und den PDF-Dateien liegt keine Rückmeldung vor.
+
 ## Version 0.5.2 – 25.12.2026
 
 **Anlass:** Belege mit Virenprüfung, Inhaltsprüfung und verschlüsselter Ablage, Belegeingang, Kontoauszug als PDF,
