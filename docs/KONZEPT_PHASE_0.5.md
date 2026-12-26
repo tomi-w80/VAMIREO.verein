@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss) und 0.5.2 (Belege) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 zur Bestätigung (§3.2, OE-26) |
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss) und 0.5.2 (Belege) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 am 26.12.2026 vom Verein bestätigt (§3.2, OE-26) |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
@@ -97,7 +97,7 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 | L-8 | Die Sperre richtet sich nach dem Buchungstag und gilt für Kassenbuchungen, Stornos (Datum des Stornos), Übernahme von Kontoauszügen, Zuordnen, Festschreiben, Korrigieren, Vorbelegen sowie Verknüpfen und Lösen von Umbuchungen. Die Zuordnung von Zahlungen zu Rechnungen (offene Posten) bleibt möglich; sie ändert eine festgeschriebene Buchung nicht. |
 | L-9 | `accounting.finalize` und `accounting.close` gehören zur Rolle „Buchhaltung“. `accounting.reopen` und das neue Recht `accounting.settings` (Vier-Augen-Schalter) sind bewusst nicht in der Rolle (abweichend von §4: dort war nur `accounting.reopen` ausgenommen). |
 
-### 3.2 Festlegungen der Entwicklung zu 0.5.2 (M-1 bis M-9, zur Bestätigung durch den Verein, OE-26)
+### 3.2 Festlegungen der Entwicklung zu 0.5.2 (M-1 bis M-9, am 26.12.2026 vom Verein wie umgesetzt bestätigt, OE-26)
 
 | Nr. | Festlegung |
 |---|---|
