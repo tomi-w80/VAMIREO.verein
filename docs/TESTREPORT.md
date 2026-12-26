@@ -18,7 +18,7 @@ Kontoauszug-Lauf mit Zeitraum und Salden).
 | ruff, ruff format, mypy (145 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 72 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 24 bestanden (neu: Auswertung mit aufgeklappter Kategorie und Teilpositionen, PDF-Download, Umsatzübersicht mit Kennzeichnung, Kassenbericht mit PDF, fehlende Belege, Kassenprüfung) |
-| CI auf GitHub | steht aus |
+| CI auf GitHub ([Lauf 51927036967](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51927036967)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Nach Monatsabschlüssen lässt sich wegen des Überschneidungsverbots (0.5.1) kein
 zusätzlicher Jahresabschluss anlegen; der Kassenprüfungsexport erkennt das Geschäftsjahr deshalb auch dann als
