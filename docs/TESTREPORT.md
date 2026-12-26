@@ -30,6 +30,10 @@ das Öffnen der ZIP-Datei unter Windows (nur Aufbau und Prüfsummen sind geprüf
 Browser nicht durchgespielt sind Projektunterlagen, geschwärzte Kopien und der Download mit geschwärzten Kopien (im
 Backend getestet).
 
+**Rückmeldung des Vereins zu 0.5.4 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.5.4` ist am
+26.12.2026 auf der Installation des Vereins durchgelaufen. Zu Förderprojekten, Nachweispaket, geschwärzten Kopien und
+zum Öffnen der ZIP-Datei unter Windows liegt noch keine Rückmeldung vor.
+
 ## Version 0.5.3 – 26.12.2026
 
 **Anlass:** Auswertungen bis zur Teilposition, Jahresübersicht, fehlende Belege, interne Umsatzübersicht, Kassenbericht
