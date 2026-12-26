@@ -113,7 +113,7 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 
 **Abweichung vom Entwurf (§2):** Belege hängen am Umsatz (optional mit Teilposition), nicht an der Buchung, damit sie eine Korrektur der Buchung überdauern. Kontoauszüge sind ein Belegtyp mit Konto und Zeitraum statt einer eigenen Tabelle.
 
-### 3.3 Festlegungen der Entwicklung zu 0.5.3 (N-1 bis N-8, Bestätigung durch den Verein offen, OE-27)
+### 3.3 Festlegungen der Entwicklung zu 0.5.3 (N-1 bis N-8, am 26.12.2026 vom Verein wie umgesetzt bestätigt, OE-27)
 
 | Nr. | Festlegung |
 |---|---|
