@@ -17,7 +17,7 @@ sind erfunden (ehemalige Mitglieder, Spender, IBAN aus dem Beispielbereich, Adre
 | ruff, ruff format, mypy (151 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 79 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 26 bestanden (neu: Rolle mit beiden Datenschutzrechten für zwei Personen, Auskunft als PDF, Vorschlag, eigener Vorschlag nicht freigebbar, Freigabe durch die zweite Person, Verlauf, anonymisierte Mitgliedsmaske ohne Wiederherstellen) |
-| CI auf GitHub | steht aus |
+| CI auf GitHub ([Lauf 51967967000](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/51967967000)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Die acht Wiederherstellungscodes der Administration reichten im Browser-Test nicht mehr
 für alle Anmeldungen; der Test wartet jetzt auf ein noch nicht verwendetes TOTP-Zeitfenster (nur Test, keine Änderung
