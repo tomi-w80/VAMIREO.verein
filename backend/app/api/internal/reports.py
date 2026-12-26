@@ -14,11 +14,13 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authn.deps import require_any_object_permission, require_object_permission
 from app.authz.principal import Principal
 from app.db.session import get_db
+from app.models import FinanceAccount
 from app.services import audit, organization
 from app.services import report_pdf as pdf
 from app.services import reports as rp
@@ -247,6 +249,34 @@ class AuditStatusOut(BaseModel):
     date_to: date
     closed: bool
     closed_at: str | None
+
+
+class AccountOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    kind: str
+    short_code: str
+    iban: str | None
+    opening_date: date
+    active: bool
+
+
+@router.get("/accounts", response_model=list[AccountOut], dependencies=[Depends(_view)])
+def get_accounts(db: Session = Depends(get_db)) -> list[AccountOut]:
+    """Konten für die Auswahl in den Auswertungen (auch ohne Recht für die Finanzen, z. B. Kassenprüfung)."""
+    rows = db.scalars(select(FinanceAccount).order_by(FinanceAccount.active.desc(), FinanceAccount.name))
+    return [
+        AccountOut(
+            id=a.id,
+            name=a.name,
+            kind=a.kind,
+            short_code=a.short_code,
+            iban=a.iban,
+            opening_date=a.opening_date,
+            active=a.active,
+        )
+        for a in rows
+    ]
 
 
 # ------------------------------------------------------------------------------------------------- Auswertung

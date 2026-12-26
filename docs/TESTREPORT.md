@@ -3,6 +3,34 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.5.3 – 26.12.2026
+
+**Anlass:** Auswertungen bis zur Teilposition, Jahresübersicht, fehlende Belege, interne Umsatzübersicht, Kassenbericht
+und Export für die Kassenprüfung als PDF und CSV (V-A-01, V-A-02 teilweise, V-D-02, V-K-05, AT-09, AT-11; Entscheidungen
+P-12, P-14; Festlegungen N-1 bis N-8). Alle Testdaten sind erfunden (Kasse, Telefonrechnung, Beiträge, fiktiver
+Kontoauszug-Lauf mit Zeitraum und Salden).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 571 bestanden (lokal) |
+| Davon neu (`tests/api/test_reports.py` 8, `tests/unit/test_reports_helpers.py` 3) | Rechte und Rolle „Kassenprüfung“; Summen ohne Doppelzählung (50/40/30, Rest, Storno neutral); Filter; Teilpositionen und Rest einzeln; Jahresübersicht; Umsatzübersicht für Tag und Monat mit Hinweis vor dem Anfangsdatum; Bankkonto mit Auszugslücken, abweichendem und bestätigtem Saldo; Kassenbericht-PDF; Kassenprüfungsexport erst nach Abschluss, auch über zwei Halbjahresabschlüsse; CSV-Format und Formelschutz |
+| Migrationen bis 0021 auf leerer Datenbank, `alembic check` | ohne Abweichung (0.5.3 ohne neue Migration) |
+| ruff, ruff format, mypy (145 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 72 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 24 bestanden (neu: Auswertung mit aufgeklappter Kategorie und Teilpositionen, PDF-Download, Umsatzübersicht mit Kennzeichnung, Kassenbericht mit PDF, fehlende Belege, Kassenprüfung) |
+| CI auf GitHub | steht aus |
+
+**Dabei gefunden und behoben:** Nach Monatsabschlüssen lässt sich wegen des Überschneidungsverbots (0.5.1) kein
+zusätzlicher Jahresabschluss anlegen; der Kassenprüfungsexport erkennt das Geschäftsjahr deshalb auch dann als
+abgeschlossen, wenn es lückenlos durch abgeschlossene Zeiträume gedeckt ist. Der Formelschutz der CSV-Dateien versah
+negative Beträge mit einem Apostroph; reine Beträge bleiben jetzt Zahlen. Im Browser-Test war die Schaltfläche einer
+Kategorie wegen des Pfeilzeichens nicht eindeutig benannt; das Zeichen ist jetzt für Bildschirmleser ausgeblendet.
+
+**Nicht geprüft:** Auswertungen mit echten Buchungen und echten Kontoauszügen; die Hinweise zu Auszugslücken und Salden
+nur mit einem direkt in der Datenbank angelegten fiktiven Importlauf (die Übernahme selbst ist seit 0.4.1 getestet);
+große Datenmengen (Liste der Teilpositionen auf 500 Zeilen begrenzt, kein Lasttest); Öffnen der CSV-Dateien in Excel
+und LibreOffice (nur Aufbau geprüft); Druckbild der PDF-Dateien auf Papier.
+
 ## Version 0.5.2 – 25.12.2026
 
 **Anlass:** Belege mit Virenprüfung, Inhaltsprüfung und verschlüsselter Ablage, Belegeingang, Kontoauszug als PDF,

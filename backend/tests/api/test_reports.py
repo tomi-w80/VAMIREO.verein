@@ -86,6 +86,8 @@ def test_rights_and_role(db, client_factory, keeper):  # noqa: ANN001, F811
     auditor = login(client_factory(), "pruef.zwei").client
     other = login(client_factory(), "fremd.eins").client
     assert reader.get(f"{REP}/evaluation", params=_q()).status_code == 200
+    assert [x["name"] for x in auditor.get(f"{REP}/accounts").json()] == ["Barkasse"]
+    assert other.get(f"{REP}/accounts").status_code == 403
     assert reader.get(f"{REP}/evaluation/export", params=_q(format="csv")).status_code == 403
     assert other.get(f"{REP}/evaluation", params=_q()).status_code == 403
     r = auditor.get(f"{REP}/evaluation/export", params=_q(format="csv"))

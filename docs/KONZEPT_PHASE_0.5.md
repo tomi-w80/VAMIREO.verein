@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss) und 0.5.2 (Belege) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 am 26.12.2026 vom Verein bestätigt (§3.2, OE-26) |
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss), 0.5.2 (Belege) und 0.5.3 (Auswertungen) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 am 26.12.2026 vom Verein bestätigt (§3.2, OE-26) |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
@@ -112,6 +112,19 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 | M-9 | Aufbewahrungsende: 31.12. des achten Jahres nach dem Belegdatum (beim Kontoauszug nach dem Zeitraumende, ohne Datum nach dem Tag der Ablage), gespeichert am Beleg (OE-15). Recht `documents.write` gehört zur Rolle „Buchhaltung“; Lesen mit den Rechten der Buchhaltung. |
 
 **Abweichung vom Entwurf (§2):** Belege hängen am Umsatz (optional mit Teilposition), nicht an der Buchung, damit sie eine Korrektur der Buchung überdauern. Kontoauszüge sind ein Belegtyp mit Konto und Zeitraum statt einer eigenen Tabelle.
+
+### 3.3 Festlegungen der Entwicklung zu 0.5.3 (N-1 bis N-8, Bestätigung durch den Verein offen, OE-27)
+
+| Nr. | Festlegung |
+|---|---|
+| N-1 | Grundlage aller Summen sind die Teilpositionen aktiver Buchungen nicht neutraler Umsätze. Der nicht zugeordnete Rest (Umsatzbetrag minus Teilpositionen) steht getrennt; Umbuchungen, Stornos und stornierte Umsätze sind neutral, werden nur gezählt und gehen in keine Summe ein. Datumsfeld ist der Buchungstag. Damit ist jeder Betrag genau einmal enthalten (AT-11). |
+| N-2 | Offene Forderungen stehen getrennt nach heutigem Stand und gehen nicht in die Summen ein (Einnahmen-/Ausgabenrechnung, P-15). |
+| N-3 | Ansehen darf, wer ein Recht der Buchhaltung hat; Herunterladen (PDF, CSV) braucht das neue Recht `accounting.export`. Die Rolle „Buchhaltung“ erhält es bei Neuinstallation, die neue Standardrolle „Kassenprüfung“ hat `accounting.read` und `accounting.export` (nur lesend); „Finanzen“ erhält es nicht. Jeder Download wird protokolliert (`reports.exported`). |
+| N-4 | Die interne Umsatzübersicht enthält alle Umsätze des Kontos einschließlich neutraler, mit Anfangs-, laufendem und Endsaldo, Von und Bis jeweils einschließlich, und ist auf jeder Seite als „Interne Umsatzübersicht – kein Bank-Original“ gekennzeichnet. Hinweise: Zeitraum vor dem Anfangsdatum des Kontos (Anfangssaldo unbekannt), Zeitraum über heute hinaus, Bankkonto ohne importierte Kontoauszüge, Lücken zwischen den Zeiträumen importierter Auszüge, Endsaldo laut Auszug weicht vom berechneten ab. Übereinstimmende Salden werden als bestätigt genannt. |
+| N-5 | Der Kassenbericht gilt nur für Kassen: Anfangs- und Endbestand, alle Kassenbuchungen mit Belegnummer, eine Zeile für den gezählten Bestand und Unterschriftszeilen für Kassenwart/in und Kassenprüfer/in (P-14). |
+| N-6 | Der Export für die Kassenprüfung setzt ein abgeschlossenes Geschäftsjahr voraus: als Jahresabschluss oder lückenlos durch nicht wieder geöffnete Zeiträume. Er enthält je Teilposition eine Zeile (neutrale Umsätze eine Zeile mit Grund), Bestände je Konto und Summen je Kategorie (P-12). |
+| N-7 | CSV: UTF-8 mit BOM, Semikolon, alle Felder in Anführungszeichen, Dezimalkomma ohne Tausenderpunkt, Datum TT.MM.JJJJ; vor der Kopfzeile Titel, Verein, Zeitraum, Filter und Erstellungszeitpunkt. Texte, die mit `=`, `+`, `-` oder `@` beginnen, werden gegen Formeln geschützt; reine Beträge bleiben Zahlen. Die Liste der Teilpositionen zeigt höchstens 500 Zeilen (Hinweis), Zeiträume höchstens 10 Jahre. |
+| N-8 | Nicht in 0.5.3: XLSX, Mitgliederstatistik, Beitrags-Soll/Ist, Vorjahresvergleich, Fördermittelübersicht (0.5.4). |
 
 ## 4. Rechte (Entwurf)
 

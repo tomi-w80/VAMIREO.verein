@@ -3,10 +3,22 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.5.3] – 2026-12-26
+
+### Neu
+- **Finanzen → Auswertungen** (V-A-01): Summen nach Kategorie, Kosten-/Erlösart und Verwendung mit Filtern nach Zeitraum, Konto, Einnahmen/Ausgaben, Klassifikation, Projekt, steuerlichem Bereich, Buchungs- und Belegstatus; aufklappbar bis zur einzelnen Teilposition mit Belegen. Grundlage sind die Teilpositionen: Jeder Betrag zählt genau einmal, nicht zugeordnete Beträge stehen getrennt, Umbuchungen und Stornos zählen nicht mit (AT-11).
+- **Jahresübersicht** nach Monat und Kategorie sowie Liste **fehlender Belege** (V-A-02 teilweise).
+- **Interne Umsatzübersicht** je Konto für einen Tag, einen Monat oder einen Zeitraum mit Anfangs- und Endsaldo, gekennzeichnet als „kein Bank-Original“; Hinweise bei unbekanntem Anfangssaldo, fehlenden oder lückenhaften Kontoauszügen und abweichenden Salden (V-D-02, AT-09).
+- **Kassenbericht** der Barkasse als PDF mit Belegnummern, Bestand und Unterschriftszeilen (V-K-05, P-14).
+- **Export für die Kassenprüfung** als CSV und PDF nach Abschluss des Geschäftsjahres (P-12).
+- Alle Auswertungen als PDF und CSV (UTF-8, Semikolon, Dezimalkomma); neues Recht `accounting.export` und Standardrolle **„Kassenprüfung“** (nur lesend). Jeder Download steht im Audit-Protokoll.
 
 ### Geändert
 - Festlegungen M-1 bis M-9 zu den Belegen vom Verein wie umgesetzt bestätigt (OE-26).
+
+### Hinweise zum Update
+- Die bestehende Rolle „Buchhaltung“ erhält das neue Recht `accounting.export` nicht automatisch: unter sys → Rollen ergänzen. Die Rolle „Kassenprüfung“ wird angelegt, aber niemandem zugewiesen.
+- Keine Datenbankmigration.
 
 ## [0.5.2] – 2026-12-25
 

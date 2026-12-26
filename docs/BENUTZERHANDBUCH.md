@@ -878,3 +878,36 @@ Freigabe entfernt, sobald diese Funktion verfügbar ist.
 
 Hochladen, Ändern, Verknüpfen, Lösen, Verwerfen und jeder Abruf einer Datei stehen im Audit-Protokoll. Belege ansehen
 darf, wer ein Recht der Buchhaltung hat; Belege ablegen und verknüpfen braucht das Recht „Belege“ (`documents.write`).
+
+### 10.7 Auswertungen (ab 0.5.3)
+
+Unter Finanzen → **Auswertungen** stehen sechs Bereiche zur Verfügung. Alle Summen beruhen auf den **Teilpositionen** der
+Buchungen (§10.2). Beträge, die noch keiner Teilposition zugeordnet sind, erscheinen getrennt als „nicht zugeordnet“;
+Umbuchungen zwischen Vereinskonten und Stornos sind neutral und zählen nicht mit. Maßgeblich ist der **Buchungstag** des
+Umsatzes. Damit wird jeder Betrag genau einmal gezählt.
+
+- **Auswertung:** Zeitraum und beliebige Filter (Konto, Einnahmen/Ausgaben, Kategorie, Kosten-/Erlösart, Verwendung,
+  Projekt, steuerlicher Bereich, Buchungs- und Belegstatus). Das Ergebnis zeigt Anzahl, Einnahmen, Ausgaben und Saldo je
+  Kategorie; mit einem Klick auf die Kategorie klappen Kosten-/Erlösarten und Verwendungen auf. „anzeigen“ listet die
+  einzelnen Teilpositionen mit Buchungstag, Text, Belegnummer und Links zu den Belegen. Darunter stehen die Summe der
+  zugeordneten Beträge, der nicht zugeordnete Rest und die Gesamtsumme, außerdem die Zahl der neutralen Buchungen und die
+  offenen Forderungen nach heutigem Stand (nicht in den Summen).
+- **Jahresübersicht:** Einnahmen und Ausgaben je Monat des Geschäftsjahres und Kategorie, mit Summen und Saldo.
+- **Umsatzübersicht:** alle Umsätze eines Kontos für einen Tag, einen Kalendermonat oder einen freien Zeitraum (Von und
+  Bis jeweils einschließlich), mit Anfangs- und Endsaldo und laufendem Saldo. Sie ist als **„Interne Umsatzübersicht –
+  kein Bank-Original“** gekennzeichnet und ersetzt den Kontoauszug der Bank nicht. Hinweise erscheinen, wenn der
+  Zeitraum vor dem Anfangsdatum des Kontos beginnt, wenn für ein Bankkonto keine Kontoauszüge importiert sind, wenn
+  zwischen den importierten Auszügen Lücken liegen oder wenn ein Endsaldo laut Kontoauszug vom berechneten Saldo
+  abweicht. Übereinstimmende Salden werden als bestätigt angezeigt.
+- **Kassenbericht:** für eine Barkasse und einen frei wählbaren Zeitraum: Anfangs- und Endbestand, alle Kassenbuchungen
+  mit Belegnummer, eine Zeile für den gezählten Bestand und Unterschriftszeilen für Kassenwart/in und Kassenprüfer/in.
+- **Fehlende Belege:** Umsätze ohne Beleg, bei denen auch nicht „Beleg nicht nötig“ vermerkt ist (§10.6).
+- **Kassenprüfung:** Export aller Umsätze eines Geschäftsjahres mit Teilpositionen, Klassifikation, Belegnummern,
+  Belegen und den unveränderlichen Buchungsreferenzen, dazu Bestände je Konto und Summen je Kategorie. Der Export ist erst
+  möglich, wenn das Geschäftsjahr abgeschlossen ist, als Jahresabschluss oder lückenlos durch abgeschlossene Zeiträume
+  (§10.5).
+
+Jede Ansicht lässt sich als **PDF** und als **CSV** herunterladen, der Kassenbericht als PDF. Die CSV-Dateien sind
+UTF-8 mit Semikolon, Dezimalkomma und Datum TT.MM.JJJJ; sie öffnen sich in Excel und LibreOffice. Jede Datei nennt
+Verein, Zeitraum, Filter und Erstellungszeitpunkt. Ansehen darf, wer ein Recht der Buchhaltung hat; Herunterladen
+braucht das Recht „Auswertungen herunterladen“ (`accounting.export`). Jeder Download steht im Audit-Protokoll.

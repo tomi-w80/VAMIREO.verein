@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026, Version 0.5.2 |
+| Stand | 26.12.2026, Version 0.5.3 |
 | Fachliche Grundlage | `docs/PFLICHTENHEFT_VAMIREO.verein.md`, Fassung 0.1 vom 21.12.2026 |
 | Technische Grundlage | [VAMIREO.sys – Technische Anforderungen](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), Fassung 1.3 vom 11.12.2026 (Blob `e81d45b5`); wird referenziert, nicht kopiert |
 
@@ -97,7 +97,7 @@
 | V-K-02 | Dreistufige Klassifikation | MUSS | 0.5 | 0.5.0: `app/services/accounting.py`, Finanzen → Klassifikation; Kategorie → Art → Verwendung, Projekte, Richtung, Gültigkeit, Deaktivieren statt Löschen, Namenshistorie, kaskadierende Auswahl, serverseitige Prüfung; Vorschlagsliste (P-1); `backend/tests/api/test_accounting.py` | umgesetzt, getestet |
 | V-K-03 | Aufteilung mit centgenauer Summenkontrolle | MUSS | 0.5 | 0.5.0: Teilpositionen mit Vorzeichen des Umsatzes, Restanzeige, Status teilweise/vollständig, Überschreitung abgelehnt; Detailansicht mit Umsatz und Teilpositionen; Belegbezug folgt mit 0.5.2, Auswertung auf Teilpositionen mit 0.5.3 | teilweise |
 | V-K-04 | Status, Festschreibung, Periodenabschluss | MUSS | 0.5 | 0.5.0: Status offen/teilweise/vollständig; 0.5.1: `app/services/ledger.py`, `app/services/periods.py`: Festschreiben mit Belegnummer je Konto und Geschäftsjahr, Unveränderlichkeit per Trigger, Korrektur als neue Buchung mit Grund und Verlauf, Periodenabschluss mit Salden und Sperre, Wiederöffnen mit Recht und Begründung, Vier-Augen-Prinzip einschaltbar; Vorbelegung aus Rechnungen (P-4) | umgesetzt, getestet |
-| V-K-05 | Vereinssphären, Kasse | SOLL | 0.5 / 0.7 | 0.5.0: steuerlicher Bereich optional je Art und Teilposition (P-8); Kasse seit 0.4.0; Kassenbericht folgt mit 0.5.3 | teilweise |
+| V-K-05 | Vereinssphären, Kasse | SOLL | 0.5 / 0.7 | 0.5.0: steuerlicher Bereich optional je Art und Teilposition (P-8); Kasse seit 0.4.0; 0.5.3: Kassenbericht als PDF mit Belegnummern, Bestand und Unterschriftszeilen (P-14), Auswertung nach steuerlichem Bereich | umgesetzt, getestet |
 | V-K-06 | Wiederverwendbare Aufteilungsregeln | KANN | nach 1.0 | – | offen |
 
 ### 1.8 Dokumente, Kontoauszüge, Fördermittel (§8)
@@ -105,7 +105,7 @@
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
 | V-D-01 | Mehrere Dokumente je Buchung, sichere Uploads | MUSS | 0.5 | 0.5.2: Belege mit Virenprüfung, Inhaltsprüfung (Positivliste, keine Makros), verschlüsselter Ablage; mehrere Belege je Umsatz und Teilposition, ein Beleg an mehreren Umsätzen; Belegeingang; E-Rechnung gelesen (`app/services/receipts.py`, `app/domain/receipt_files.py`, Seite Finanzen → Belege) | umgesetzt, getestet |
-| V-D-02 | Kontoauszüge, interne Umsatzübersicht | MUSS | 0.5 | 0.5.2: Kontoauszug als PDF mit Konto, Nummer und Zeitraum, verknüpft mit allen Umsätzen des Zeitraums; interne Umsatzübersicht folgt mit 0.5.3 | teilweise (Kontoauszug umgesetzt, getestet; Umsatzübersicht offen) |
+| V-D-02 | Kontoauszüge, interne Umsatzübersicht | MUSS | 0.5 | 0.5.2: Kontoauszug als PDF mit Konto, Nummer und Zeitraum, verknüpft mit allen Umsätzen des Zeitraums; 0.5.3: interne Umsatzübersicht je Konto (Tag, Monat, Zeitraum; PDF, CSV) mit Kennzeichnung „kein Bank-Original“, Hinweisen auf Datenlücken und Abgleich mit Kontoauszug-Salden | umgesetzt, getestet |
 | V-D-03 | Förderprojekte | MUSS | 0.5 | – | offen |
 | V-D-04 | Nachweispaket | MUSS | 0.5 | – | offen |
 
@@ -113,8 +113,8 @@
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-A-01 | Frei filterbare Auswertung bis Teilbuchung | MUSS | 0.5 | – | offen |
-| V-A-02 | Jahresübersicht, Mitgliederstatistik, Exporte | MUSS | 0.5 | – | offen |
+| V-A-01 | Frei filterbare Auswertung bis Teilbuchung | MUSS | 0.5 | 0.5.3: Finanzen → Auswertungen mit Filtern nach Zeitraum, Konto, Richtung, Klassifikation, Projekt, Bereich, Buchungs- und Belegstatus, aufklappbar bis zur Teilposition mit Belegen; PDF und CSV | umgesetzt, getestet |
+| V-A-02 | Jahresübersicht, Mitgliederstatistik, Exporte | MUSS | 0.5 | 0.5.3: Jahresübersicht nach Monat und Kategorie, fehlende Belege, Export für die Kassenprüfung (CSV, PDF; P-12) | teilweise (Mitgliederstatistik, Beitrags-Soll/Ist, Fördermittelübersicht und XLSX offen) |
 | V-A-03 | Budgets, Steuerberatungsexport | SOLL | 0.7 | – | offen |
 
 ### 1.10 Mitgliederportal (§10)
@@ -330,9 +330,9 @@ Alle 156 Kennungen der Systemvorgabe. Die Spalte „Anforderung“ ist eine Kurz
 | AT-06 | V-F-06 | 0.4 | pytest + XSD + E2E (fehlendes/widerrufenes Mandat gesperrt, Stapel und Datei gegen XSD pain.008.001.08, Rücklastschrift öffnet die Forderung) | umgesetzt, getestet (Annahme durch die Bank des Vereins noch offen) |
 | AT-07 | V-K-03 | 0.5 | pytest, Playwright | bestanden (0.5.0: Aufteilung und Restdifferenz; 0.5.1: Festschreiben nur bei vollständiger Zuordnung, teilweise zugeordnete Buchungen werden mit Grund übersprungen) |
 | AT-08 | V-D-01, V-D-02 | 0.5 | pytest + E2E | teilweise: mit erfundenen Dateien bestanden (Rechnung und Kontoauszug am Umsatz, Beleg an Teilposition, Original unverändert abrufbar); Abnahme mit echtem Bankauszug beim Verein offen |
-| AT-09 | V-D-02 | 0.5 | pytest | offen |
+| AT-09 | V-D-02 | 0.5 | pytest, Playwright | bestanden mit fiktiven Daten (0.5.3: Tag, Monat und Zeitraum einschließlich, Hinweis bei unbekanntem Anfangssaldo und Auszugslücken, Kennzeichnung „kein Bank-Original“) |
 | AT-10 | V-D-03, V-D-04 | 0.5 | pytest | offen |
-| AT-11 | V-K-02, V-A-01 | 0.5 | pytest | teilweise (0.5.0: ungültige Kombinationen abgelehnt; Doppelzählung in Auswertungen folgt mit 0.5.3) |
+| AT-11 | V-K-02, V-A-01 | 0.5 | pytest | bestanden mit fiktiven Daten (0.5.0: ungültige Kombinationen abgelehnt; 0.5.3: Aufteilung genau einmal gezählt, Rest und neutrale Buchungen getrennt) |
 | AT-12 | V-P-02, V-P-03, V-R-03 | 0.6 | pytest + E2E | offen |
 | AT-13 | V-R-02 | ab 0.1 | Sys-Admin ohne Fachrechte (`test_sys_admin_role_contains_no_business_rights`, `test_admin_cannot_grant_roles_to_self`, `test_without_member_rights_everything_is_forbidden`, `test_without_contribution_rights_everything_is_forbidden`, E2E „Admin sieht keine Mitglieder“), Leserollen ohne Ändern/Export (`test_read_only_role_cannot_change_or_export`, `test_read_only_role_cannot_change`); Kassenprüfer und Bankfreigabe folgen | teilweise |
 | AT-14 | V-X-02 | 0.9 | Skript + manuell | offen |

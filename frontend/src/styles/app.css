@@ -1666,3 +1666,28 @@ fieldset.split {
 ul.plain li.error {
   color: var(--err-fg);
 }
+
+/* Auswertungen (0.5.3) */
+tr.row-strong td {
+  font-weight: 600;
+  border-top: 1px solid var(--border);
+}
+tr.row-group td {
+  font-weight: 600;
+  background: var(--surface-2);
+}
+td.indent-1 {
+  padding-left: 1.75rem;
+}
+td.indent-2 {
+  padding-left: 3rem;
+}
+.card.nested {
+  margin-top: var(--space-4);
+  background: var(--surface-2);
+}
+table.compact td,
+table.compact th {
+  padding: 4px 6px;
+  font-size: 0.85rem;
+}

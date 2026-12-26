@@ -1328,3 +1328,52 @@ test("Belege: hochladen, Angaben ergänzen, mit Umsatz verknüpfen, Belegstatus 
   await axe(page, "Buchung mit Beleg");
   expect(problems).toEqual([]);
 });
+
+test("Auswertungen: Summen, Teilpositionen, Umsatzübersicht, Kassenbericht (0.5.3, V-A-01, V-D-02, V-K-05)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Auswertungen" }).click();
+  await expect(page.getByRole("heading", { name: "Auswertungen", level: 1 })).toBeVisible();
+
+  // Auswertung: Kategorie A10 enthält die aufgeteilte Telefonrechnung, aufklappbar bis zur Teilposition
+  const cat = page.getByRole("button", { name: "A10 Verwaltung", exact: true });
+  await expect(cat).toBeVisible();
+  await expect(page.getByRole("row", { name: /Summe zugeordnet/ })).toBeVisible();
+  await cat.click();
+  await expect(page.getByRole("row", { name: /A10\.03 Telefon\/Internet/ }).first()).toContainText("120,00");
+  await page.getByRole("button", { name: /Teilpositionen zu A10\.03 Telefon\/Internet anzeigen/ }).click();
+  await expect(page.getByRole("heading", { name: /Teilpositionen: A10\.03/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Telefon Dezember, fiktiv/ }).first()).toBeVisible();
+  await axe(page, "Auswertung mit Teilpositionen");
+  const pdf = page.waitForEvent("download");
+  await page.getByRole("button", { name: "PDF herunterladen" }).click();
+  expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
+
+  // Interne Umsatzübersicht: deutlich als kein Bank-Original gekennzeichnet
+  await page.getByRole("button", { name: "Umsatzübersicht" }).click();
+  await page.getByLabel("Konto").selectOption({ label: "Barkasse Test" });
+  await expect(page.getByText("Interne Umsatzübersicht – kein Bank-Original")).toBeVisible();
+  await expect(page.getByRole("row", { name: /Anfangssaldo/ })).toBeVisible();
+  await axe(page, "Umsatzübersicht");
+
+  // Kassenbericht mit Belegnummern als PDF
+  await page.getByRole("button", { name: "Kassenbericht" }).click();
+  await expect(page.getByRole("row", { name: /Endsaldo/ })).toBeVisible();
+  const cash = page.waitForEvent("download");
+  await page.getByRole("button", { name: "PDF herunterladen" }).click();
+  expect((await cash).suggestedFilename()).toMatch(/\.pdf$/);
+  await axe(page, "Kassenbericht");
+
+  // Fehlende Belege und Kassenprüfung
+  await page.getByRole("button", { name: "Fehlende Belege" }).click();
+  await expect(page.getByRole("heading", { name: /Umsätze ohne Beleg/ })).toBeVisible();
+  await page.getByRole("button", { name: "Kassenprüfung" }).click();
+  await expect(page.getByRole("heading", { name: "Export für die Kassenprüfung" })).toBeVisible();
+  await expect(page.getByText(/Das Geschäftsjahr \d{4} ist/)).toBeVisible();
+  await axe(page, "Kassenprüfung");
+  expect(problems).toEqual([]);
+});

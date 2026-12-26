@@ -268,6 +268,19 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4t. Tests der Version 0.5.3 (Auswertungen, V-A-01, V-A-02 teilweise, V-D-02, V-K-05, AT-09, AT-11, N-1 bis N-8)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Rechte (N-3) | Ansehen mit `accounting.read`, Download nur mit `accounting.export`; Rolle „Kassenprüfung“; ohne Buchhaltungsrecht weder Ansicht noch Kontenliste | `backend/tests/api/test_reports.py` |
+| Summen (N-1, N-2, AT-11) | Aufteilung 50/40/30 genau einmal gezählt; nicht zugeordneter Rest getrennt; Storno neutral und nur gezählt; Gesamtsaldo; Teilpositionen und Rest einzeln; Filter nach Klassifikation, Buchungs- und Belegstatus; ungültiger Zeitraum abgelehnt | `backend/tests/api/test_reports.py` |
+| Jahresübersicht | Monate des Geschäftsjahres, Einnahmen/Ausgaben je Kategorie, nicht zugeordnet, Saldo; PDF und CSV | `backend/tests/api/test_reports.py` |
+| Umsatzübersicht (N-4, AT-09) | Tag und Monat einschließlich, Anfangs-/Endsaldo, Kennzeichnung „kein Bank-Original“ in PDF und CSV; Hinweis vor Anfangsdatum; Bankkonto ohne Auszug, Lücken zwischen Auszügen, abweichender und bestätigter Endsaldo | `backend/tests/api/test_reports.py` |
+| Kassenbericht (N-5) | Belegnummern, Bestand, Unterschriftszeilen im PDF; Bankkonto abgelehnt | `backend/tests/api/test_reports.py` |
+| Kassenprüfung (N-6) | ohne Abschluss abgelehnt; zwei Halbjahresabschlüsse gelten als Jahresabschluss; CSV mit einer Zeile je Teilposition | `backend/tests/api/test_reports.py` |
+| CSV (N-7) | Lücken-Berechnung, Kopfzeilen vor der Tabelle, Formelschutz, Beträge unverändert, deutsches Zahlen- und Datumsformat | `backend/tests/unit/test_reports_helpers.py` |
+| Oberfläche | Auswertung mit aufgeklappter Kategorie und Teilpositionen, PDF-Download, Umsatzübersicht mit Kennzeichnung, Kassenbericht mit PDF, fehlende Belege, Kassenprüfung; axe auf allen Bereichen; Zeitraum-Hilfsfunktionen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/reports.test.ts` |
+
 ## 4s. Tests der Version 0.5.2 (Belege, V-D-01, V-D-02 teilweise, AT-08, M-1 bis M-9)
 
 | Bereich | Testfälle | Datei |

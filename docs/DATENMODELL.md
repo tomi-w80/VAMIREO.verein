@@ -288,6 +288,13 @@ Bankverbindungen (Abgleich über `iban_hmac`) und Mandaten berechnet; übernomme
 | `document_links` | Beleg ↔ Umsatz bzw. Kassenbuchung, optional Teilposition (Nummer), Herkunft (`manual`, `statement`) | je Beleg und Umsatz höchstens einmal |
 | `receipt_exemptions` | „Beleg nicht nötig“ je Umsatz mit Grund | ein Eintrag je Umsatz |
 
+## 3m. Auswertungen (0.5.3, keine Migration)
+
+Auswertungen, interne Umsatzübersicht, Kassenbericht und Kassenprüfungsexport werden bei jedem Aufruf aus den
+vorhandenen Tabellen berechnet (`account_transactions`, Buchungen und Teilpositionen, Klassifikation, `documents`,
+`period_locks`, angewendete `statement_imports` für Kontoauszug-Zeiträume und -Salden). Es gibt keine neuen Tabellen und
+keine gespeicherten Berichte; jeder Download steht im Audit-Protokoll (`reports.exported`).
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
