@@ -164,6 +164,12 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Einstellungen der Buchhaltung ändern, z. B. das Vier-Augen-Prinzip beim Festschreiben (ab 0.5.1)",
     ),
     _p(
+        "accounting.export",
+        _ACCOUNTING,
+        "Auswertungen, interne Umsatzübersicht, Kassenbericht und Export für die Kassenprüfung als PDF oder CSV "
+        "herunterladen (ab 0.5.3)",
+    ),
+    _p(
         "documents.write",
         _ACCOUNTING,
         "Belege hochladen, Angaben pflegen, mit Umsätzen verknüpfen und lösen, Kontoauszüge als PDF ablegen, „Beleg "
@@ -329,9 +335,16 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Buchhaltung",
         "Umsätze und Kassenbuchungen in Teilpositionen aufteilen und klassifizieren, Kategorien, Kosten-/Erlösarten, "
         "Verwendungen und Projekte pflegen (ab 0.5.0), Buchungen festschreiben und korrigieren, Zeiträume "
-        "abschließen (ab 0.5.1), Belege ablegen und verknüpfen (ab 0.5.2). Wiederöffnen (accounting.reopen) und die "
-        "Einstellungen (accounting.settings) gehören bewusst nicht dazu.",
+        "abschließen (ab 0.5.1), Belege ablegen und verknüpfen (ab 0.5.2), Auswertungen herunterladen (ab 0.5.3). "
+        "Wiederöffnen (accounting.reopen) und die Einstellungen (accounting.settings) gehören bewusst nicht dazu.",
         frozenset((_with_prefix("accounting.") - {"accounting.reopen", "accounting.settings"}) | {"documents.write"}),
+    ),
+    RoleDef(
+        "cash_audit",
+        "Kassenprüfung",
+        "Buchungen, Belege und Auswertungen ansehen und als PDF oder CSV herunterladen, Export für die Kassenprüfung "
+        "(ab 0.5.3); nur lesend, keine Änderungen.",
+        frozenset({"accounting.read", "accounting.export"}),
     ),
 )
 
