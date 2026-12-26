@@ -1,6 +1,6 @@
 [project]
 name = "vamireo-verein"
-version = "0.5.3"
+version = "0.5.4"
 description = "VAMIREO.verein – Vereinsverwaltung (Backend)"
 requires-python = ">=3.12"
 dependencies = [

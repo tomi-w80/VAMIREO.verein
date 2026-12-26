@@ -69,12 +69,12 @@
 | `finance.banking.use` | Finanzen | Eigene Bankzugänge einrichten, synchronisieren und Umsätze abrufen; nur die eigenen Zugänge (K-33), der Abruf zusätzlich mit `finance.statements.import` (ab 0.4.4) | nein |
 | `accounting.read` | Buchhaltung | Buchungen mit Teilpositionen, Klassifikation und Projekte ansehen (ab 0.5.0) | nein |
 | `accounting.write` | Buchhaltung | Umsätze und Kassenbuchungen in Teilpositionen aufteilen und klassifizieren (ab 0.5.0) | nein |
-| `accounting.master_data` | Buchhaltung | Kategorien, Kosten-/Erlösarten, Verwendungen und Projekte pflegen, Vorschlagsliste einspielen (ab 0.5.0), Vorgaben für Rechnungen (ab 0.5.1) | nein |
+| `accounting.master_data` | Buchhaltung | Kategorien, Kosten-/Erlösarten, Verwendungen und Projekte pflegen, Vorschlagsliste einspielen (ab 0.5.0), Vorgaben für Rechnungen (ab 0.5.1), Förderangaben und förderfähige Kosten (ab 0.5.4) | nein |
 | `accounting.finalize` | Buchhaltung | Buchungen festschreiben und mit Grund korrigieren (ab 0.5.1) | nein |
 | `accounting.close` | Buchhaltung | Zeitraum abschließen (ab 0.5.1) | nein |
 | `accounting.reopen` | – (eigene Rolle) | abgeschlossenen Zeitraum mit Begründung wieder öffnen (ab 0.5.1) | nein |
 | `accounting.settings` | – (eigene Rolle) | Einstellungen der Buchhaltung, Vier-Augen-Prinzip beim Festschreiben (ab 0.5.1) | nein |
-| `documents.write` | Buchhaltung | Belege hochladen, pflegen, verknüpfen und lösen, Kontoauszüge als PDF ablegen, „Beleg nicht nötig“, nie verknüpfte Belege verwerfen (ab 0.5.2) | nein |
+| `documents.write` | Buchhaltung | Belege hochladen, pflegen, verknüpfen und lösen, Kontoauszüge als PDF ablegen, „Beleg nicht nötig“, nie verknüpfte Belege verwerfen (ab 0.5.2), geschwärzte Kopien und Projektunterlagen ablegen (ab 0.5.4) | nein |
 | `receivables.read` | Finanzen | offene Posten, Zahlungsstand und Verlauf ansehen (ab 0.4.0) | nein |
 | `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Zuordnungsvorschläge übernehmen (ab 0.4.3, F-7), Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
 
@@ -85,7 +85,7 @@
 - „Beitragsverwaltung“ (ab 0.3.0) = alle `contributions.*`-Rechte + `members.read`. Sie entspricht der Zeile „Tarife und Zuordnungen“ der Rollenmatrix (Schatzmeister); weitere Rechte des Schatzmeisters folgen mit 0.3.1 ff.
 - „Abrechnung“ (ab 0.3.1) = `billing.prepare` + `billing.approve` + `invoices.cancel` (ab 0.3.3) + `invoices.send` (ab 0.3.4) + `revenues.write` (ab 0.3.5) – die drei letzten nur bei Neuinstallation; bestehende Rollen bleiben beim Update unverändert – + `contributions.read` + `members.read`. `billing.settings` ist bewusst nicht enthalten: Das Vier-Augen-Prinzip (B-11) soll nicht von denen abgeschaltet werden können, die es betrifft. Für den Vorstand wird eine eigene Rolle mit `billing.settings` angelegt. Zusätzlich lassen sich Vorbereiten und Freigeben auf zwei Rollen verteilen.
 
-- „Kassenprüfung“ (ab 0.5.3) = `accounting.read` + `accounting.export`: nur lesend, Auswertungen und Export für die Kassenprüfung herunterladen. Wird bei Neuinstallation und Update angelegt, aber niemandem zugewiesen. „Buchhaltung“ enthält `accounting.export` bei Neuinstallation; bestehende Rollen erhalten es beim Update nicht.
+- „Kassenprüfung“ (ab 0.5.3) = `accounting.read` + `accounting.export`: nur lesend, Auswertungen und Export für die Kassenprüfung herunterladen, ab 0.5.4 auch Nachweispakete der Förderprojekte. Wird bei Neuinstallation und Update angelegt, aber niemandem zugewiesen. „Buchhaltung“ enthält `accounting.export` bei Neuinstallation; bestehende Rollen erhalten es beim Update nicht.
 - „Finanzen“ (ab 0.4.0) = alle `finance.*`- und `receivables.*`-Rechte + `members.read`. Der Katalogabgleich legt die Rolle bei Neuinstallation und Update an, ohne sie jemandem zuzuweisen. Für die Kassenprüfung eine eigene Rolle mit `finance.read` und `receivables.read` anlegen.
 
 Alle `members.*`-, `contributions.*`-, `billing.*`-, `invoices.*`-, `finance.*`- und `receivables.*`-Rechte betreffen personenbezogene Daten: Wer eine Rolle mit einem dieser Rechte zuweist, muss eine Begründung angeben (Audit-Protokoll). Die Migration 0002 ergänzt `system.association.manage` in der bestehenden Rolle „Systemadministration“; andere bestehende Rollen bleiben unverändert. Migration 0003 ordnet die neuen Rechte `contributions.*` keiner bestehenden Rolle zu; die Standardrolle „Beitragsverwaltung“ legt der Katalogabgleich an, ohne sie jemandem zuzuweisen. Ebenso Migration 0004 für `billing.*` und die Standardrolle „Abrechnung“. `billing.settings` (0.3.2) ordnet der Katalogabgleich keiner Rolle zu, ebenso `invoices.send` (0.3.4), `revenues.write` (0.3.5) und `finance.statements.import` (0.4.1) keiner bestehenden Rolle; bei Neuinstallation steckt `finance.statements.import` in der Standardrolle „Finanzen“.
@@ -122,7 +122,7 @@ Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung u
 | `payments.prepare` | Lastschriftstapel erstellen | 0.4 |
 | `payments.approve` | Lastschriftstapel freigeben / einreichen (nicht selbst erstellte) | 0.4 |
 | `documents.read` / `documents.write` | Belege und Kontoauszüge | 0.5 |
-| `funding.manage` | Förderprojekte, Nachweispakete | 0.5 |
+| `funding.manage` | entfällt: Förderprojekte ab 0.5.4 über `accounting.master_data` (Förderangaben), `documents.write` (Unterlagen, geschwärzte Kopien) und `accounting.export` (Nachweispaket), O-7 | 0.5.4 |
 | `reports.read` / `reports.export` | Auswertungen ansehen / exportieren | 0.5 |
 | `masterdata.manage` | Kategorien, Kosten-/Erlösarten, Verwendungen | 0.5 |
 | `portal.applications.review` | Portal-Anträge prüfen | 0.6 |

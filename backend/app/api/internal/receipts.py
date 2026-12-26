@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
@@ -102,11 +103,21 @@ class DocumentOut(BaseModel):
     frozen: bool
     #: Verwerfen möglich (nie verknüpft)
     discardable: bool
+    #: geschwärzte Kopie dieses Belegs (0.5.4, P-13)
+    redacted_of_id: uuid.UUID | None = None
     version: int
+
+
+class RedactedCopyOut(BaseModel):
+    id: uuid.UUID
+    file_name: str
+    created_at: datetime
+    created_by_name: str | None
 
 
 class DocumentDetailOut(DocumentOut):
     links: list[LinkOut]
+    redacted_copies: list[RedactedCopyOut] = []
     #: Felder, die beim Upload aus der E-Rechnung vorbelegt wurden
     prefilled: list[str] = []
 
@@ -157,6 +168,7 @@ def _out(db: Session, doc: Document, link_count: int) -> DocumentOut:
         link_count=link_count,
         frozen=link_count > 0 and svc.frozen(db, doc),
         discardable=doc.discarded_at is None and doc.first_linked_at is None,
+        redacted_of_id=doc.redacted_of_id,
         version=doc.version,
     )
 
@@ -183,7 +195,17 @@ def _detail(db: Session, doc: Document, prefilled: list[str] | None = None) -> D
             )
         )
     base = _out(db, doc, len(links))
-    return DocumentDetailOut(**base.model_dump(), links=links, prefilled=prefilled or [])
+    copies = [
+        RedactedCopyOut(
+            id=c.id, file_name=c.file_name, created_at=c.created_at, created_by_name=_user_name(db, c.created_by)
+        )
+        for c in db.scalars(
+            select(Document)
+            .where(Document.redacted_of_id == doc.id, Document.discarded_at.is_(None))
+            .order_by(Document.created_at)
+        )
+    ]
+    return DocumentDetailOut(**base.model_dump(), links=links, prefilled=prefilled or [], redacted_copies=copies)
 
 
 def _load(db: Session, doc_id: uuid.UUID) -> Document:
@@ -243,6 +265,7 @@ async def upload(
     closing_balance: str | None = Form(default=None),
     transaction_id: uuid.UUID | None = Form(default=None),
     split_position: int | None = Form(default=None),
+    redacted_of: uuid.UUID | None = Form(default=None),
     principal: Principal = Depends(_write),
     db: Session = Depends(get_db),
 ) -> DocumentDetailOut:
@@ -268,9 +291,10 @@ async def upload(
         audit.record(db, "documents.rejected", principal.actor, details={"signature": result.signature})
         db.commit()
         raise bad_request("Die Virenprüfung hat die Datei abgelehnt.", code="virus_found")
+    original = _load(db, redacted_of) if redacted_of else None
     doc, prefill = svc.create(
         db, data, file.filename or "", meta, principal.actor, transaction_id=transaction_id,
-        split_position=split_position,
+        split_position=split_position, redacted_of=original,
     )  # fmt: skip
     key = doc.storage_key
     try:

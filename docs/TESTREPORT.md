@@ -3,6 +3,33 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.5.4 – 26.12.2026
+
+**Anlass:** Förderprojekte mit Förderangaben, förderfähigen Kosten als Prüfhilfe, Übersicht mit fehlenden Nachweisen,
+Nachweispaket mit Originalen und Manifest, geschwärzte Kopien und Projektunterlagen (V-D-03, V-D-04, AT-10;
+Entscheidung P-13; Festlegungen O-1 bis O-10). Alle Testdaten sind erfunden (Stiftung, Kasse, Girokonto, Zuschuss,
+Material- und Honorarrechnung, leere PDF-Dateien).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 574 bestanden (lokal) |
+| Davon neu (`tests/api/test_funding.py` 3) | Förderangaben, Pflichtangaben, Versionsprüfung und Rechte; AT-10 mit Teilbeträgen aus Kasse und Bank, Projektanteil ohne Doppelzählung, fehlender Kontoauszug markiert und nach Nachreichen vollständig, Förderfähigkeit; Paket mit Originalen, Kontoauszug, Projektunterlage und Manifest, Prüfsummen jeder Datei, „UNVOLLSTÄNDIG“, Audit; geschwärzte Kopie nicht verknüpfbar, nicht in der Belegliste, Verweis per Trigger geschützt, im Paket gekennzeichnet; Projektunterlage nicht im Belegeingang und nicht verwerfbar |
+| Migrationen bis 0022 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (147 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 76 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 25 bestanden (neu: Projekt als Förderprojekt kennzeichnen, Pflichtangaben, Förderangaben, Übersicht mit Projektanteil und Kassenbuch, ZIP-Download); gelaufen vor dem Anheben der Versionsnummer, danach keine Änderung an Oberfläche oder Backend |
+| CI auf GitHub | steht aus |
+
+**Dabei gefunden und behoben:** Ein beim Projekt abgelegter Förderbescheid wäre im Belegeingang geblieben und hätte sich
+verwerfen lassen; abgelegte Projektunterlagen gelten jetzt als verwendet. In den Tests waren drei eigene Erwartungen
+falsch (Nummerierung der Paketdateien, Minuszeichen in „von −120,00 €“, ein nicht eindeutiger Selektor im Browser-Test);
+die Anwendung selbst war dort richtig.
+
+**Nicht geprüft:** Nachweispakete mit echten Belegen und Kontoauszügen und die Annahme durch einen echten Fördergeber;
+das Öffnen der ZIP-Datei unter Windows (nur Aufbau und Prüfsummen sind geprüft); das Druckbild der PDF-Übersicht; im
+Browser nicht durchgespielt sind Projektunterlagen, geschwärzte Kopien und der Download mit geschwärzten Kopien (im
+Backend getestet).
+
 ## Version 0.5.3 – 26.12.2026
 
 **Anlass:** Auswertungen bis zur Teilposition, Jahresübersicht, fehlende Belege, interne Umsatzübersicht, Kassenbericht

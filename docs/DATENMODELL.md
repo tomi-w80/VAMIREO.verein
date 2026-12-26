@@ -295,6 +295,20 @@ vorhandenen Tabellen berechnet (`account_transactions`, Buchungen und Teilpositi
 `period_locks`, angewendete `statement_imports` für Kontoauszug-Zeiträume und -Salden). Es gibt keine neuen Tabellen und
 keine gespeicherten Berichte; jeder Download steht im Audit-Protokoll (`reports.exported`).
 
+## 3n. Förderprojekte (0.5.4, Migration 0022)
+
+| Tabelle / Spalte | Inhalt |
+|---|---|
+| `projects` (ergänzt) | `funder` (Fördergeber), `file_reference` (Aktenzeichen/Bescheid), `budget` und `own_share` (`numeric(12,2)`, je ≥ 0, Prüfbedingungen `ck_projects_budget`, `ck_projects_own_share`), `report_date` (Stichtag des Verwendungsnachweises), `retain_until` (Aufbewahren bis, OE-15; Auswertung erst mit der Löschliste), `funding_note`. Alle Spalten optional; Pflicht sind Fördergeber und Budget erst beim Speichern der Förderangaben eines Förderprojekts. |
+| `project_eligibilities` | förderfähige Kosten als Prüfhilfe: je Zeile entweder eine Kosten-/Erlösart (`type_id`) oder eine Verwendung (`purpose_id`), nie beides (Prüfbedingung); eindeutig je Projekt; Löschen des Projekts löscht die Zeilen, Klassifikationswerte sind geschützt (`RESTRICT`). |
+| `project_documents` | Projektunterlagen (Förderbescheid, Antrag, Schriftwechsel): Verweis Projekt ↔ Beleg (`documents`), eindeutig je Paar, mit Zeitpunkt und Person. Die Datei selbst liegt wie jeder Beleg verschlüsselt in der Dokumentablage. |
+| `documents.redacted_of_id` | geschwärzte Kopie: Verweis auf das Original (`RESTRICT`, Index `ix_documents_redacted_of`). Der Trigger `documents_protect` schützt den Verweis wie die Dateifelder vor Änderungen. Kopien werden nie mit Umsätzen verknüpft. |
+
+Übersicht und Nachweispaket werden bei jedem Abruf aus den Teilpositionen mit `project_id`, den verknüpften Belegen und
+Kontoauszügen, den Befreiungen „Beleg nicht nötig“ und den Periodenabschlüssen berechnet und nicht gespeichert; jeder
+Download steht im Audit-Protokoll (`reports.exported`, `report: funding`). Die Migration verändert keine bestehenden
+Daten.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

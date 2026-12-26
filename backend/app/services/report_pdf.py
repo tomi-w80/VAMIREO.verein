@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
+from app.services import funding as fd
 from app.services import reports as rp
 
 #: Ausrichtung je Spalte: l (links) oder r (rechts)
@@ -382,4 +383,90 @@ def audit_pdf(ex: rp.AuditExport, org_name: str) -> bytes:
         created=ex.created,
         sections=sections,
         landscape=True,
+    )
+
+
+def funding_pdf(ov: fd.FundingOverview, org_name: str) -> bytes:
+    """Übersicht des Nachweispakets eines Förderprojekts (V-D-04)."""
+    p = ov.project
+    marker = None if ov.complete else f"Nachweise unvollständig: {ov.missing_count} Positionen ohne Beleg oder Auszug"
+    master = [["Fördergeber", p.funder or ""], ["Aktenzeichen/Bescheid", p.file_reference or ""]]
+    if p.starts_on or p.ends_on:
+        master.append(["Laufzeit", f"{d(p.starts_on) or 'offen'} bis {d(p.ends_on) or 'offen'}"])
+    if p.report_date:
+        master.append(["Berichtsstichtag laut Bescheid", d(p.report_date)])
+    master.append(["Förderfähige Arten/Verwendungen", ", ".join(ov.eligible_labels) or "nicht hinterlegt"])
+    if ov.documents:
+        master.append(["Projektunterlagen", ", ".join(fd._doc_label(doc) for _l, doc in ov.documents)])
+    rows = []
+    for r in ov.rows:
+        proofs = ", ".join(x.label for x in r.receipts) or ("nicht nötig" if r.receipt_not_needed else "FEHLT")
+        stm = ", ".join(x.label for x in r.statements) or ("Kassenbuch" if r.account_kind == "cash" else "FEHLT")
+        rows.append(
+            [
+                str(r.number),
+                d(r.booking_date),
+                r.receipt_number or ("nicht festgeschrieben" if not r.finalized else ""),
+                " – ".join(x for x in (r.counterparty, r.purpose_text) if x),
+                m(r.tx_amount),
+                m(r.amount),
+                f"{r.type} / {r.purpose}" + (" (nicht als förderfähig hinterlegt)" if r.eligible is False else ""),
+                proofs,
+                stm,
+                f"{r.account_name}, {str(r.transaction_id)[:8]}"
+                + (f", {r.bank_reference}" if r.bank_reference else ""),
+            ]
+        )
+    missing = [
+        f"Nr. {r.number} ({d(r.booking_date)}, {m(r.amount)}): {', '.join(r.missing)}" for r in ov.rows if r.missing
+    ]
+    sections = [
+        Section("Projekt", table=Table(["Angabe", "Wert"], master, widths=("30%", "70%"))),
+        Section(
+            "Summen", table=Table(["", "Betrag"], [list(x) for x in fd.summary_rows(ov)], "lr", widths=("70%", "30%"))
+        ),
+        Section(
+            "Belegliste",
+            table=Table(
+                [
+                    "Nr.",
+                    "Buchungstag",
+                    "Belegnr.",
+                    "Empfänger/Zweck",
+                    "Gesamt",
+                    "Projektanteil",
+                    "Art / Verwendung",
+                    "Beleg",
+                    "Auszug",
+                    "Konto, Umsatz-ID",
+                ],
+                rows,
+                "lllrrrllll",
+            ),  # fmt: skip
+            notes=["Keine Positionen im Zeitraum."] if not rows else [],
+        ),
+    ]
+    if missing:
+        sections.append(Section("Fehlende Nachweise", paragraphs=missing))
+    sections.append(
+        Section(
+            notes=[
+                "Grundlage sind die Teilpositionen mit diesem Projekt; jeder Betrag ist genau einmal enthalten.",
+                "Die Anwendung prüft die Förderfähigkeit nicht verbindlich; maßgeblich ist der Förderbescheid.",
+                "Die Belege liegen im Paket im Original bei; geschwärzte Kopien sind im Dateinamen und im Manifest "
+                "gekennzeichnet, die Originale bleiben im Verein.",
+                f"Zeitraum abgeschlossen: {'ja' if ov.period_closed else 'nein'}; festgeschrieben: "
+                f"{len(ov.rows) - ov.not_finalized} von {len(ov.rows)} Positionen. Nur ein abgeschlossener Zeitraum "
+                "mit festgeschriebenen Positionen lässt sich unverändert wiederholen.",
+            ]
+        )
+    )
+    return render(
+        org_name=org_name,
+        title=f"Verwendungsnachweis – {p.code} {p.name}",
+        subtitle_lines=fd.master_lines(ov)[1:],
+        created=ov.created,
+        sections=sections,
+        landscape=True,
+        marker=marker,
     )

@@ -69,12 +69,22 @@ export interface ReceiptDocument {
   link_count: number;
   frozen: boolean;
   discardable: boolean;
+  /** geschwärzte Kopie dieses Belegs (0.5.4, P-13) */
+  redacted_of_id?: string | null;
   version: number;
+}
+
+export interface RedactedCopy {
+  id: string;
+  file_name: string;
+  created_at: string;
+  created_by_name: string | null;
 }
 
 export interface ReceiptDocumentDetail extends ReceiptDocument {
   links: DocLink[];
   prefilled: string[];
+  redacted_copies?: RedactedCopy[];
 }
 
 export interface ReceiptDocumentList {

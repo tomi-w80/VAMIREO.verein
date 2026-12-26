@@ -46,6 +46,7 @@ class Document(Base):
         CheckConstraint("discarded_at IS NULL OR discard_reason IS NOT NULL", name="discard_reason"),
         Index("uq_documents_sha256", "sha256", unique=True, postgresql_where=text("discarded_at IS NULL")),
         Index("ix_documents_account_period", "account_id", "period_from", "period_to"),
+        Index("ix_documents_redacted_of", "redacted_of_id"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -74,6 +75,8 @@ class Document(Base):
     closing_balance: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     #: Ende der Aufbewahrung (OE-15)
     retain_until: Mapped[date] = mapped_column(Date, nullable=False)
+    #: geschwärzte Kopie eines anderen Belegs für die externe Vorlage (0.5.4, P-13); das Original bleibt unverändert
+    redacted_of_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("documents.id", ondelete="RESTRICT"))
     #: erstmals mit einem Umsatz verknüpft; danach nicht mehr verwerfbar
     first_linked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     discarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

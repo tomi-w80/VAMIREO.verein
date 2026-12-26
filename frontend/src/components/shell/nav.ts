@@ -103,6 +103,11 @@ export const WORK_NAV: NavEntry[] = [
         perm: "accounting.read|accounting.write|accounting.finalize|accounting.close|accounting.export",
       },
       {
+        to: "/finanzen/foerderprojekte",
+        label: "Förderprojekte",
+        perm: "accounting.read|accounting.write|accounting.finalize|accounting.close|accounting.export|accounting.master_data",
+      },
+      {
         to: "/finanzen/klassifikation",
         label: "Klassifikation",
         perm: "accounting.read|accounting.write|accounting.master_data",

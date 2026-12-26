@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss), 0.5.2 (Belege) und 0.5.3 (Auswertungen) umgesetzt, übrige Teile Entwurf; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 am 26.12.2026 vom Verein bestätigt (§3.2, OE-26) |
+| Stand | 25.12.2026; §1 bis §3 für Version 0.5.0 (Klassifikation, Teilpositionen) 0.5.1 (Vorbelegung, Festschreiben, Korrektur, Periodenabschluss), 0.5.2 (Belege), 0.5.3 (Auswertungen) und 0.5.4 (Förderprojekte) umgesetzt; alle Fragen P-1 bis P-15 entschieden; Festlegungen L-1 bis L-9 am 25.12.2026 vom Verein bestätigt (§3.1); Festlegungen M-1 bis M-9 am 26.12.2026 vom Verein bestätigt (§3.2, OE-26); N-1 bis N-8 bestätigt (§3.3, OE-27); Festlegungen O-1 bis O-10 zu 0.5.4 zur Bestätigung (§3.4, OE-28) |
 | Grundlage | Pflichtenheft §7 (V-K-01 bis V-K-06), §8 (V-D-01 bis V-D-04), §9 (V-A-01 bis V-A-03), §12, §14 (AT-07 bis AT-11); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`) |
 | Entscheidungen | OE-10 (Klassifikation, Projekte, Sphären), OE-15 (Aufbewahrung und Löschung); Fragen in `ENTSCHEIDUNGSVORLAGE_0.5.md` (P-1 bis P-15) |
 | Baut auf | Phase 0.4: Vereinskonten, Umsätze und Kassenbuchungen (`account_transactions`, unveränderlich), Kontoauszug-Import mit Original, Zahlungszuordnung zu Rechnungen, Umbuchungen |
@@ -125,6 +125,21 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 | N-6 | Der Export für die Kassenprüfung setzt ein abgeschlossenes Geschäftsjahr voraus: als Jahresabschluss oder lückenlos durch nicht wieder geöffnete Zeiträume. Er enthält je Teilposition eine Zeile (neutrale Umsätze eine Zeile mit Grund), Bestände je Konto und Summen je Kategorie (P-12). |
 | N-7 | CSV: UTF-8 mit BOM, Semikolon, alle Felder in Anführungszeichen, Dezimalkomma ohne Tausenderpunkt, Datum TT.MM.JJJJ; vor der Kopfzeile Titel, Verein, Zeitraum, Filter und Erstellungszeitpunkt. Texte, die mit `=`, `+`, `-` oder `@` beginnen, werden gegen Formeln geschützt; reine Beträge bleiben Zahlen. Die Liste der Teilpositionen zeigt höchstens 500 Zeilen (Hinweis), Zeiträume höchstens 10 Jahre. |
 | N-8 | Nicht in 0.5.3: XLSX, Mitgliederstatistik, Beitrags-Soll/Ist, Vorjahresvergleich, Fördermittelübersicht (0.5.4). |
+
+### 3.4 Festlegungen der Entwicklung zu 0.5.4 (O-1 bis O-10, zur Bestätigung durch den Verein, OE-28)
+
+| Nr. | Festlegung |
+|---|---|
+| O-1 | Projekte werden weiter unter Klassifikation angelegt und als Förderprojekt gekennzeichnet (P-3). Die Förderangaben stehen auf der eigenen Seite Finanzen → Förderprojekte; Fördergeber und Budget sind Pflicht, Budget und Eigenanteil nicht negativ. Ein Projekt hat genau einen Fördergeber. |
+| O-2 | Förderfähige Kosten sind eine Prüfhilfe: ganze Kosten-/Erlösarten (alle Verwendungen) oder einzelne Verwendungen. Geprüft werden nur Ausgaben; andere erscheinen als „nicht förderfähig?“. Ohne Auswahl keine Markierung. Maßgeblich bleibt der Förderbescheid. |
+| O-3 | Grundlage sind die Teilpositionen aktiver Buchungen nicht neutraler Umsätze, die dem Projekt zugeordnet sind, nach Buchungstag; gezählt wird nur der Projektanteil (kein Doppelzählen, wie N-1). Restmittel = Einnahmen − Ausgaben; Restbudget = Budget − Ausgaben; der Eigenanteil wird nur angezeigt. |
+| O-4 | Nachweise je Position: Beleg ist jedes mit dem Umsatz verknüpfte Dokument außer Kontoauszügen oder „Beleg nicht nötig“ (M-6). Zahlungsnachweis ist bei Bankkonten ein Kontoauszug-PDF am Umsatz (auch über den Zeitraum verknüpft, M-5), bei Kassen das Kassenbuch. Vollständig ist das Paket nur ohne fehlende Nachweise. |
+| O-5 | Zeitraum vorbelegt: Beginn = Laufzeitbeginn, sonst 1. Januar des Endjahres; Ende = Stichtag des Verwendungsnachweises, sonst Laufzeitende, sonst heute. Übersicht und Paket werden bei jedem Abruf neu berechnet und nicht gespeichert; gleich bleiben sie nur bei abgeschlossenem Zeitraum und festgeschriebenen Positionen (sonst Hinweis in Oberfläche und PDF). |
+| O-6 | Das Paket (ZIP) enthält `00_Uebersicht.pdf`, `01_Belegliste.csv`, die Originale der Belege (`Belege/`) und Kontoauszüge (`Kontoauszuege/`), nummeriert nach der ersten Position, jede Datei nur einmal, die Projektunterlagen und `MANIFEST.csv` mit Art, Beleg-ID, Positionen, Umsatz-IDs, SHA-256 und Größe. Fehlende Nachweise: „UNVOLLSTÄNDIG“ in Manifest und Übersicht. |
+| O-7 | Kein neues Recht: Ansehen mit einem Recht der Buchhaltung, Förderangaben mit `accounting.master_data`, Projektunterlagen und geschwärzte Kopien mit `documents.write`, Downloads mit `accounting.export` (auch Rolle „Kassenprüfung“). Jeder Download steht im Audit-Protokoll (`reports.exported`, `report: funding`). Das geplante Recht `funding.manage` entfällt. |
+| O-8 | Geschwärzte Kopien (P-13) sind eigene Belege mit unveränderlichem Verweis auf das Original; sie übernehmen dessen Angaben und Aufbewahrungsende, werden nie mit Umsätzen verknüpft, stehen nicht in Belegliste und Belegeingang, und von einer Kopie gibt es keine weitere Kopie. Im Paket ersetzen sie das Original nur auf Wunsch und sind als `GESCHWAERZT_` und im Manifest gekennzeichnet. Geschwärzt wird außerhalb der Anwendung. |
+| O-9 | Projektunterlagen sind Belege beliebiger Art außer geschwärzten Kopien. Abgelegt gelten sie als verwendet: nicht mehr im Belegeingang, nicht verwerfbar (M-7). Entfernen vom Projekt nur mit Grund. |
+| O-10 | Nicht in 0.5.4: Vorlagen und Formulare einzelner Fördergeber, mehrere Fördergeber je Projekt, automatische Schwärzung, Auswertung von „Aufbewahren bis“ (mit der Löschliste, vorgeschlagen 0.5.5). |
 
 ## 4. Rechte (Entwurf)
 
