@@ -38,7 +38,8 @@ from app.api.internal.admin import (
     templates,
     users,
 )
-from app.api.public import branding
+from app.api.internal.admin import portal as portal_admin
+from app.api.public import branding, portal
 from app.authn.deps import require_system
 from app.authz.principal import Principal
 from app.core.config import get_settings
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
 
     public = APIRouter(prefix=PUBLIC_PREFIX)
     public.include_router(branding.router)
+    public.include_router(portal.router)
     app.include_router(public)
 
     internal = APIRouter(prefix=INTERNAL_PREFIX)
@@ -85,6 +87,7 @@ def create_app() -> FastAPI:
         organization,
         letterhead,
         association,
+        portal_admin,
         ldap,
         kerberos,
         settings,

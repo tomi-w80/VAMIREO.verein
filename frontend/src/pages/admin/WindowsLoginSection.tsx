@@ -19,14 +19,33 @@ interface KerberosStatus {
 /** Windows-Anmeldung (Kerberos) für Terminalserver und Domänen-PCs – Teil der LDAP-Seite. */
 export function WindowsLoginSection({ ldapEnabled }: { ldapEnabled: boolean }) {
   const q = useQuery({ queryKey: ["kerberos"], queryFn: () => api.get<KerberosStatus>("/admin/kerberos") });
+  // Außerhalb des Formulars: das Formular wird nach dem Speichern mit der neuen Version neu aufgebaut.
+  const [saved, setSaved] = useState(false);
   if (q.isLoading) return <Loading />;
   if (!q.data) return <ErrorAlert error={q.error} />;
-  return <WindowsLoginForm key={q.data.version} s={q.data} ldapEnabled={ldapEnabled} />;
+  return (
+    <WindowsLoginForm
+      key={q.data.version}
+      s={q.data}
+      ldapEnabled={ldapEnabled}
+      saved={saved}
+      setSaved={setSaved}
+    />
+  );
 }
 
-function WindowsLoginForm({ s, ldapEnabled }: { s: KerberosStatus; ldapEnabled: boolean }) {
+function WindowsLoginForm({
+  s,
+  ldapEnabled,
+  saved,
+  setSaved,
+}: {
+  s: KerberosStatus;
+  ldapEnabled: boolean;
+  saved: boolean;
+  setSaved: (v: boolean) => void;
+}) {
   const [f, setF] = useState({ enabled: s.enabled, realm: s.realm, auto_login: s.auto_login });
-  const [saved, setSaved] = useState(false);
   const save = useAction((body: object) => api.put<KerberosStatus>("/admin/kerberos", body), [["kerberos"]]);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => {
     setF({ ...f, [k]: v });

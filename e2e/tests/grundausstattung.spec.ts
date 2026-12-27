@@ -1542,3 +1542,157 @@ test("Löschliste: Vorschlag, Freigabe durch zweite Person, Anonymisierung, Ausk
   await expect(page.getByText("Altmitglied")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+test("Mitgliederportal: aus, Rechtstexte, Voraussetzungen, einschalten, öffentliche Seite mobil (0.6.0, V-P-01, W-1)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const problems = watchProblems(page);
+  // Öffentlich, ohne Anmeldung und mit Telefonbreite: ausgeschaltet
+  const visitor = await browser.newContext({
+    viewport: { width: 360, height: 740 },
+  });
+  const pub = await visitor.newPage();
+  const pubProblems = watchProblems(pub);
+  await pub.goto("/app/portal.html");
+  await expect(
+    pub.getByText("Das Portal ist derzeit nicht verfügbar."),
+  ).toBeVisible();
+  await expect(pub.getByRole("link", { name: "Impressum" })).toHaveCount(0);
+  await axe(pub, "Portal ausgeschaltet");
+
+  await loginWithCode(page);
+  await page.goto("/app/admin/portal");
+  await expect(
+    page.getByRole("heading", { name: "Mitgliederportal", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("ausgeschaltet", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Portal einschalten" }),
+  ).toBeDisabled();
+  await expect(page.getByText("Gültige Fassung: Satzung")).toBeVisible();
+  await axe(page, "Portal-Einstellungen");
+
+  // Rechtstexte hochladen (erfundene Mini-PDFs)
+  const yesterday = new Date(Date.now() - 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const pdf = Buffer.from(
+    "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n",
+  );
+  for (const [kind, label] of [
+    ["Satzung", "Fassung vom 01.01.2026"],
+    ["Beitragsordnung", "Fassung vom 01.01.2026"],
+    ["Datenschutzhinweise", "Stand Dezember 2026"],
+  ]) {
+    await page.getByRole("button", { name: "Neue Fassung hochladen" }).click();
+    const dlg = page.getByRole("dialog", {
+      name: "Neue Fassung eines Rechtstexts",
+    });
+    await dlg.getByLabel("Art").selectOption({ label: kind });
+    await dlg.getByLabel("Bezeichnung der Fassung").fill(label);
+    await dlg.getByLabel("Gültig ab").fill(yesterday);
+    await dlg
+      .getByLabel(/PDF-Datei/)
+      .setInputFiles({
+        name: `${kind}.pdf`,
+        mimeType: "application/pdf",
+        buffer: pdf,
+      });
+    await dlg.getByRole("button", { name: "Hochladen" }).click();
+    await expect(dlg).toBeHidden();
+  }
+  await expect(
+    page.locator("tbody tr").filter({ hasText: "gilt heute" }),
+  ).toHaveCount(3);
+  await expect(page.getByText("Gültige Fassung: Satzung")).toHaveCount(0);
+
+  // Voraussetzungen: Impressumsangaben, öffentliche Adresse, E-Mail-Versand (Relay ohne Zustellung im Test)
+  await page.goto("/app/admin/organisation");
+  await page.getByLabel("Straße und Hausnummer").fill("Musterweg 1");
+  await page.getByLabel("PLZ").fill("01234");
+  await page.getByLabel("Ort", { exact: true }).fill("Beispielstadt");
+  await page
+    .getByLabel("E-Mail", { exact: true })
+    .fill("info@musterverein.example");
+  await page.getByRole("button", { name: "Person hinzufügen" }).click();
+  const rep = page.locator("ul.plain li").last();
+  await rep.getByLabel("Name").fill("Erika Beispiel");
+  await rep.getByLabel("Funktion").fill("1. Vorsitz");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.goto("/app/admin/einstellungen");
+  await page
+    .getByLabel("Öffentliche Adresse der Anwendung")
+    .fill("https://verein.example");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.", { exact: false })).toBeVisible();
+  await page.goto("/app/admin/e-mail");
+  await page.getByLabel("E-Mail-Versand eingeschaltet").check();
+  await page.getByLabel("Server").fill("127.0.0.1");
+  await page.getByLabel("Port").fill("1025");
+  await page
+    .getByLabel("Verbindungssicherheit")
+    .selectOption("none_internal_relay");
+  await page.getByLabel(/ausschließlich im internen Netz erreichbar/).check();
+  await page.getByLabel("Absenderadresse").fill("verein@musterverein.example");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+
+  // Einschalten
+  await page.goto("/app/admin/portal");
+  await expect(page.getByText("Zum Einschalten fehlt noch:")).toHaveCount(0);
+  await page
+    .getByLabel("Begrüßung auf der Startseite")
+    .fill(
+      "Willkommen beim Musterverein.\n\nHier finden Sie Satzung und Ordnungen.",
+    );
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.getByRole("button", { name: "Portal einschalten" }).click();
+  await expect(page.getByText("Das Portal ist eingeschaltet.")).toBeVisible();
+
+  // Öffentliche Seite: Begrüßung, Rechtstexte, Impressum – ohne Anmeldung, ohne externe Anfragen
+  await pub.goto("/app/portal.html");
+  await expect(
+    pub.getByRole("heading", { name: "Willkommen", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    pub.getByText("Hier finden Sie Satzung und Ordnungen."),
+  ).toBeVisible();
+  await expect(
+    pub.getByRole("link", { name: "Satzung (PDF)" }),
+  ).toHaveAttribute("href", /\/api\/public\/v1\/portal\/documents\/satzung/);
+  await expect(
+    pub.getByRole("link", { name: "Datenschutzhinweise (PDF)" }).first(),
+  ).toBeVisible();
+  const res = await pub.request.get("/api/public/v1/portal/documents/satzung");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("application/pdf");
+  await axe(pub, "Portal Startseite");
+  await pub.getByRole("link", { name: "Impressum" }).click();
+  await expect(
+    pub.getByRole("heading", { name: "Impressum", level: 1 }),
+  ).toBeVisible();
+  await expect(pub.getByText("Musterweg 1")).toBeVisible();
+  await expect(pub.getByText("Erika Beispiel (1. Vorsitz)")).toBeVisible();
+  await axe(pub, "Portal Impressum");
+  // Seite passt in Telefonbreite: kein waagerechtes Scrollen
+  expect(
+    await pub.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  // Die öffentliche Seite kennt keine Anmeldung der internen Anwendung
+  expect((await visitor.cookies()).length).toBe(0);
+
+  // Wieder ausschalten
+  await page.getByRole("button", { name: "Portal ausschalten" }).click();
+  await expect(page.getByText("Das Portal ist ausgeschaltet.")).toBeVisible();
+  await pub.goto("/app/portal.html");
+  await expect(
+    pub.getByText("Das Portal ist derzeit nicht verfügbar."),
+  ).toBeVisible();
+  await visitor.close();
+  expect(problems).toEqual([]);
+  expect(pubProblems).toEqual([]);
+});

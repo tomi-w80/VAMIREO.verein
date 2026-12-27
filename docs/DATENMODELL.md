@@ -322,6 +322,18 @@ Fälligkeit und Sperrgründe werden bei jedem Aufruf berechnet und nicht gespeic
 Art. 15 DSGVO wird bei jedem Abruf aus den gespeicherten Daten erzeugt und nicht abgelegt. Die Migration verändert
 keine bestehenden Daten.
 
+## 3p. Mitgliederportal, Grundgerüst (0.6.0, Migration 0024)
+
+| Tabelle | Inhalt |
+|---|---|
+| `legal_documents` | Rechtstexte in Fassungen: `kind` (`satzung` \| `beitragsordnung` \| `datenschutz`), `version_label`, `valid_from`, `filename`, `content` (PDF, öffentlich, unverschlüsselt), `size_bytes`, `sha256`, `created_at/by`; Zurückziehen (`withdrawn_at/by`, `withdrawn_reason`, Prüfbedingung: Grund Pflicht). Gültig ist die Fassung mit dem spätesten `valid_from` bis heute (T-3) |
+| `portal_verifications` | E-Mail-Bestätigungen und Einmallinks: `purpose` (`application` \| `change`), `token_hash` (SHA-256, eindeutig), `email_hmac`, `subject_id` (Antrag bzw. Mitglied ab 0.6.1/0.6.2), `expires_at`, `used_at`; nach Ablauf + 7 Tagen gelöscht |
+| `portal_rate_events` | Zählereignisse der Anfragebegrenzung: `action`, `key_hmac` (HMAC von IP bzw. E-Mail, kein Klartext), `created_at`; nach 2 Tagen gelöscht |
+| `settings` (Schlüssel `portal`) | Schalter, Begrüßung, Ergänzung zum Impressum, Sammelpostfach, Grenzwerte |
+
+Die Migration ergänzt die Rechte `system.portal.read` und `system.portal.manage` in der Rolle „Systemadministration“
+und verändert keine bestehenden Daten.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

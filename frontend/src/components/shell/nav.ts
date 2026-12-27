@@ -178,6 +178,7 @@ export const SYS_NAV: NavGroup[] = [
         label: "Nummern und Zusatzfelder",
         perm: "system.association.read|system.association.manage",
       },
+      { to: "/admin/portal", label: "Mitgliederportal", perm: "system.portal.read|system.portal.manage" },
     ],
   },
   {

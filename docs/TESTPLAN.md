@@ -268,6 +268,21 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4w. Tests der Version 0.6.0 (Portal-Grundgerüst, V-P-01 teilweise, V-P-04, W-1, W-7, W-14, T-1 bis T-8)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Grenze der öffentlichen Endpunkte | Liste aller Endpunkte unter `/api/public/` abschließend festgelegt; jeder neue lässt den Test fehlschlagen | `backend/tests/api/test_portal.py` |
+| Schalter (T-7) | voreingestellt aus; `/info` meldet „nicht verfügbar“, Impressum und Rechtstexte 503; Ausschalten jederzeit | `backend/tests/api/test_portal.py` |
+| Voraussetzungen (T-2) | Einschalten ohne Anschrift, Vertretung, Rechtstexte, öffentliche Adresse und E-Mail-Versand abgelehnt mit Liste; danach möglich; öffentliche Angaben ohne interne Kennungen, ohne IBAN und Steuernummer | `backend/tests/api/test_portal.py` |
+| Rechte (T-6) | fachliche Rolle 403; nur `system.portal.read` sieht, ändert und lädt nicht hoch; Administration alles | `backend/tests/api/test_portal.py` |
+| Rechtstexte (T-3) | gültige, abgelöste, künftige Fassung; frühere Gültigkeit abgelehnt; gültige nicht zurückziehbar, künftige mit Grund; Dateiname bereinigt; kein PDF, leer, unbekannte Art abgelehnt; Virenfund und fehlender Scanner abgelehnt mit Protokoll | `backend/tests/api/test_portal.py` |
+| Missbrauchsschutz (T-5) | Formular-Token zu schnell, gültig, abgelaufen, gefälscht, fehlend; verstecktes Feld; 5 Anträge je IP und Stunde; nur HMAC gespeichert | `backend/tests/api/test_portal.py` |
+| E-Mail-Bestätigung (T-5) | Token nur als Hash; falscher Zweck, zweite Einlösung, abgelaufen abgelehnt; 3 Mails je Adresse und Tag; Aufräumen nach Fristen | `backend/tests/api/test_portal.py` |
+| Einstellungen | Versionskonflikt, Grenzwerte, ungültiges Sammelpostfach, unbekannte Felder; Texte bereinigt; Protokoll ohne Texte | `backend/tests/api/test_portal.py` |
+| Oberfläche | Portal ausgeschaltet; sys-Seite mit fehlenden Voraussetzungen; drei Rechtstexte hochladen; Organisation, öffentliche Adresse, E-Mail-Versand; einschalten; öffentliche Startseite und Impressum in 360 px Breite ohne waagerechtes Scrollen, ohne Cookies, ohne externe Anfragen; PDF abrufbar; ausschalten; axe auf allen Seiten | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/portal.test.ts` |
+| Proxy | Syntaxprüfung der Proxy-Vorlage mit `nginx -t` (lokal; im Betrieb nicht geprüft) | – |
+
 ## 4v. Tests der Version 0.5.5 (Löschliste und Auskunft, OE-15, Q-1 bis Q-10)
 
 | Bereich | Testfälle | Datei |

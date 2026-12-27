@@ -1691,3 +1691,67 @@ table.compact th {
   padding: 4px 6px;
   font-size: 0.85rem;
 }
+
+/* Öffentliches Mitgliederportal (0.6.0): schlicht, mobil ab 360 px */
+.portal {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+.portal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.portal-logo {
+  max-height: 56px;
+  max-width: 160px;
+  object-fit: contain;
+}
+.portal-name {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.portal-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.portal-main {
+  flex: 1;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+.portal-docs {
+  padding-left: 1.2rem;
+}
+.portal-docs li {
+  margin-bottom: var(--space-2);
+}
+.portal-address {
+  display: flex;
+  flex-direction: column;
+  font-style: normal;
+  gap: 2px;
+}
+.portal-foot {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: var(--space-4) var(--space-5);
+}
+.portal-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: center;
+}
+.pre-line {
+  white-space: pre-line;
+}

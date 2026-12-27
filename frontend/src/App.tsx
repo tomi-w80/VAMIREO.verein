@@ -11,6 +11,7 @@ import { AuditPage } from "./pages/admin/AuditPage";
 import { LdapPage } from "./pages/admin/LdapPage";
 import { MailLogPage } from "./pages/admin/MailLogPage";
 import { OrganizationPage } from "./pages/admin/OrganizationPage";
+import { PortalPage } from "./pages/admin/PortalPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { BillingPage } from "./pages/contributions/BillingPage";
 import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
@@ -298,6 +299,14 @@ export function App() {
           element={
             <Guard perm="system.association.read|system.association.manage">
               <AssociationPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/portal"
+          element={
+            <Guard perm="system.portal.read|system.portal.manage">
+              <PortalPage />
             </Guard>
           }
         />

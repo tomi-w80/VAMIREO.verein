@@ -121,10 +121,10 @@
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-P-01 | Eigener öffentlicher Portalbereich, abschaltbar | MUSS | 0.6 | Kein öffentlicher Bereich in 0.1 (nginx leitet `/` auf `/app/`) | offen |
+| V-P-01 | Eigener öffentlicher Portalbereich, abschaltbar | MUSS | 0.6 | Kein öffentlicher Bereich in 0.1 (nginx leitet `/` auf `/app/`). Ab 0.6.0: `/portal/` auf der bestehenden Adresse mit eigener Schnittstelle (`/api/public/v1/portal`, Liste der öffentlichen Endpunkte im Test festgelegt), eigener Proxy-Grenze, Schalter (voreingestellt aus), Impressum aus sys → Organisation, Rechtstexte in Fassungen, mobil und barrierearm (axe, 360 px); `backend/tests/api/test_portal.py`, E2E. Anträge folgen (0.6.1, 0.6.2). **Abweichung vom Verein freigegeben (OE-07, W-1):** keine eigene Subdomain, interne Anwendung einschließlich Administration aus dem Internet erreichbar | teilweise |
 | V-P-02 | Mitgliedsantrag | MUSS | 0.6 | – | offen |
 | V-P-03 | Antrag auf Beitragsänderung | MUSS | 0.6 | – | offen |
-| V-P-04 | Portal-Detaildefinition mit Freigabemeilenstein | MUSS | 0.6 | OE-07 | offen |
+| V-P-04 | Portal-Detaildefinition mit Freigabemeilenstein | MUSS | 0.6 | `KONZEPT_PHASE_0.6.md`, `ENTSCHEIDUNGSVORLAGE_0.6.md` (W-1 bis W-16 entschieden 27.12.2026); Detaildefinition am 27.12.2026 freigegeben (Freigabemeilenstein erreicht) | umgesetzt |
 | V-P-05 | Self-Service | KANN | nach 1.0 | – | offen |
 
 ### 1.11 Weitere Funktionen (§11)

@@ -3,6 +3,34 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.6.0 – 27.12.2026
+
+**Anlass:** Grundgerüst des Mitgliederportals unter `/portal/` (OE-07, W-1) nach Freigabe der Detaildefinition
+(V-P-04): Schalter, Rechtstexte in Fassungen, Impressum, Voraussetzungen zum Einschalten, Missbrauchsschutz und
+E-Mail-Bestätigung als Bausteine; Festlegungen T-1 bis T-8 (OE-30). Alle Testdaten sind erfunden (Beispielverein,
+Musterweg 1, Adressen `example`, Mini-PDFs).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 588 bestanden (lokal) |
+| Davon neu (`tests/api/test_portal.py` 9) | abschließende Liste der öffentlichen Endpunkte; voreingestellt aus; Rechte (fachliche Rolle 403, nur Ansehen ohne Ändern); Einschalten erst nach allen Voraussetzungen, öffentliche Angaben ohne IBAN, Steuernummer und interne Kennungen; Versionskonflikt und Grenzwerte; Fassungen gültig/abgelöst/künftig, Zurückziehen nur künftiger mit Grund; Virenfund und fehlender Scanner abgelehnt; Formular-Token, verstecktes Feld, Anfragebegrenzung je IP; Bestätigungs-Token nur als Hash, einmalig, Ablauf, Begrenzung je Adresse, Aufräumen |
+| Migrationen bis 0024 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (155 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build (mit eigener Einstiegsseite `portal.html`) | 81 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx) | 27 bestanden (neu: Portal ausgeschaltet; sys-Seite mit fehlenden Voraussetzungen; drei Rechtstexte hochladen; Organisation, öffentliche Adresse, E-Mail-Versand; einschalten; Startseite und Impressum in 360 px Breite ohne waagerechtes Scrollen und ohne Cookies; PDF abrufbar; ausschalten; axe auf allen Seiten) |
+| Proxy-Vorlage (`nginx -t` mit nginx 1.27) | Syntax in Ordnung |
+| CI auf GitHub ([Lauf 52108102758](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52108102758)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
+
+**Dabei gefunden und behoben:** sys → E-Mail-Versand und Windows-Anmeldung zeigten nach dem Speichern keine Bestätigung,
+weil das Formular mit der neuen Version neu aufgebaut wurde (bestehender Fehler, im Browser-Test aufgefallen). Eigene
+Testfehler: EICAR ist im PDF nicht erkennbar (Virenfund jetzt mit nachgebildetem Scanner geprüft); im Browser-Test fehlte
+die Bestätigung des internen Relays.
+
+**Nicht geprüft:** das Portal hinter dem echten Reverse-Proxy des Vereins und aus dem Internet; die engere
+Anfragegrenze im Proxy (nur Syntax); das Zusammenspiel mit einem echten Mailserver (Bestätigungsmails werden erst ab
+0.6.1 versendet); Darstellung mit echtem Vereinslogo und echten Rechtstexten. Eine Sicherheitsprüfung des Portals und der
+internen Anwendung folgt mit 0.6.3.
+
 ## Version 0.5.5 – 26.12.2026
 
 **Anlass:** Löschliste nach dem Löschkonzept (OE-15) für Personen und Bankdaten mit Vier-Augen-Freigabe und
@@ -28,6 +56,10 @@ der Passwortänderung).
 und „laufende Lastschrift“ nur im Code, nicht in eigenen Tests; Zurückstellen und gelöschte Bankverbindungen nur im
 Backend, nicht im Browser; das Druckbild des Auskunfts-PDF. Belege und Rechnungen nach 8 Jahren sind nicht enthalten
 (0.5.6).
+
+**Rückmeldung des Vereins zu 0.5.5 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.5.5` ist am
+27.12.2026 auf der Installation des Vereins durchgelaufen. Zur Löschliste mit dem echten Bestand, zur Freigabe durch zwei
+Personen und zum Druckbild des Auskunfts-PDF liegt noch keine Rückmeldung vor.
 
 ## Version 0.5.4 – 26.12.2026
 

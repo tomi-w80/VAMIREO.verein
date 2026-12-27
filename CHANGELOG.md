@@ -3,6 +3,27 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.6.0] – 2026-12-27
+
+### Neu
+- **Mitgliederportal, Grundgerüst (0.6.0, OE-07):** öffentliche Seite unter `/portal/` auf der Adresse der Anwendung (W-1) mit Begrüßung, Satzung, Beitragsordnung und Datenschutzhinweisen als PDF und Impressum aus sys → Organisation. Das Portal ist nach Installation und Update **ausgeschaltet** und noch nicht veröffentlicht; Anträge folgen mit 0.6.1 und 0.6.2.
+- sys → Vereinseinstellungen → **Mitgliederportal**: Schalter mit Liste der fehlenden Voraussetzungen, Begrüßung, Ergänzung zum Impressum, Sammelpostfach, Grenzwerte gegen Missbrauch, Rechtstexte in Fassungen (hochladen mit Virenprüfung, gültig ab, zurückziehen nur vor Gültigkeit).
+- Neue Sys-Rechte `system.portal.read` und `system.portal.manage`; die bestehende Rolle „Systemadministration“ erhält beide.
+- Bausteine für die Anträge, getestet, im Portal noch nicht sichtbar: Formular-Token mit Mindestausfüllzeit, verstecktes Feld, Anfragebegrenzung je IP und E-Mail-Adresse, E-Mail-Bestätigung mit Einmal-Token; gespeichert werden nur HMAC- bzw. Hash-Werte, nächtlich aufgeräumt. Kein CAPTCHA oder anderer externer Dienst.
+- Eigene Abschnitte und eine engere Anfragegrenze für das Portal im mitgelieferten Proxy.
+
+### Behoben
+- sys → E-Mail-Versand und Windows-Anmeldung zeigten nach dem Speichern keine Bestätigung „Gespeichert.“ an, weil das Formular mit der neuen Version neu aufgebaut wurde.
+
+### Geändert
+- Festlegungen Q-1 bis Q-10 zur Löschliste und Auskunft vom Verein wie umgesetzt bestätigt (OE-29).
+
+### Hinweise
+- Phase 0.6 (Mitgliederportal): Konzept und Entscheidungsvorlage, Fragen W-1 bis W-16 entschieden (OE-07), Detaildefinition am 27.12.2026 vom Verein freigegeben (V-P-04). Das Portal ist nach dem Update **ausgeschaltet** und wird erst nach Abnahme (0.6.3) und Freigabe des Vereins eingeschaltet.
+- Abweichung vom Pflichtenheft mit Freigabe des Vereins (W-1): Portal auf derselben Adresse, interne Anwendung einschließlich sys weiter aus dem Internet erreichbar (V-P-01).
+- Fachliche Rechte kommen mit 0.6.0 nicht hinzu. Festlegungen T-1 bis T-8 zur Bestätigung (OE-30).
+- Migration 0024: drei neue Tabellen, bestehende Daten bleiben unverändert.
+
 ## [0.5.5] – 2026-12-26
 
 ### Hinzugefügt

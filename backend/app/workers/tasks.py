@@ -141,3 +141,14 @@ def invoice_drafts_generate() -> dict[str, int]:
     if result.issues:
         log.info("Rechnungsentwürfe: Fälle zur Prüfung", extra={"counts": counts})
     return counts
+
+
+@celery_app.task(name="verein.portal_cleanup")
+def portal_cleanup() -> dict[str, int]:
+    """Abgelaufene E-Mail-Bestätigungen und alte Zählereignisse des Portals löschen (0.6.0)."""
+    from app.services import portal
+
+    with get_sessionmaker()() as db:
+        result = portal.cleanup(db)
+        db.commit()
+    return result
