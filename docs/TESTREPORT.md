@@ -19,7 +19,7 @@ Musterweg 1, Adressen `example`, Mini-PDFs).
 | Oberfläche: ESLint, TypeScript, Vitest, Build (mit eigener Einstiegsseite `portal.html`) | 81 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx) | 27 bestanden (neu: Portal ausgeschaltet; sys-Seite mit fehlenden Voraussetzungen; drei Rechtstexte hochladen; Organisation, öffentliche Adresse, E-Mail-Versand; einschalten; Startseite und Impressum in 360 px Breite ohne waagerechtes Scrollen und ohne Cookies; PDF abrufbar; ausschalten; axe auf allen Seiten) |
 | Proxy-Vorlage (`nginx -t` mit nginx 1.27) | Syntax in Ordnung |
-| CI auf GitHub | wird nach dem Push ergänzt |
+| CI auf GitHub ([Lauf 52108102758](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52108102758)): backend, frontend, e2e (Compose-Stack mit nginx), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** sys → E-Mail-Versand und Windows-Anmeldung zeigten nach dem Speichern keine Bestätigung,
 weil das Formular mit der neuen Version neu aufgebaut wurde (bestehender Fehler, im Browser-Test aufgefallen). Eigene
