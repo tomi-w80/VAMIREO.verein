@@ -141,10 +141,10 @@ gekennzeichnet, wenn zu einer Position Rechnung oder Zahlungsnachweis fehlt.
 | O-9 | Projektunterlagen sind Belege beliebiger Art außer geschwärzten Kopien. Abgelegt gelten sie als verwendet: nicht mehr im Belegeingang, nicht verwerfbar (M-7). Entfernen vom Projekt nur mit Grund. |
 | O-10 | Nicht in 0.5.4: Vorlagen und Formulare einzelner Fördergeber, mehrere Fördergeber je Projekt, automatische Schwärzung, Auswertung von „Aufbewahren bis“ (mit der Löschung der Belege, 0.5.6, Q-1). |
 
-### 3.5 Festlegungen der Entwicklung zu 0.5.5 (Q-1 bis Q-10, zur Bestätigung durch den Verein, OE-29)
+### 3.5 Festlegungen der Entwicklung zu 0.5.5 (Q-1 bis Q-10, am 27.12.2026 vom Verein wie umgesetzt bestätigt, OE-29)
 
 Grundlage ist das Löschkonzept vom 25.12.2026 (OE-15, `DATENSCHUTZ.md` §4). Diese Punkte hat die Entwicklung bei der
-Umsetzung selbst festgelegt; sie gelten, bis der Verein sie bestätigt oder ändert.
+Umsetzung selbst festgelegt; der Verein hat sie am 27.12.2026 wie umgesetzt bestätigt.
 
 | Nr. | Festlegung |
 |---|---|
