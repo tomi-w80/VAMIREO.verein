@@ -2,7 +2,7 @@
 
 | Merkmal | Wert |
 |---|---|
-| Stand | 27.12.2026; Fragen W-1 bis W-16 am 27.12.2026 entschieden (`ENTSCHEIDUNGSVORLAGE_0.6.md`); Detaildefinition am 27.12.2026 vom Verein freigegeben (V-P-04); Version 0.6.0 (Grundgerüst) umgesetzt, Festlegungen T-1 bis T-8 (§9) zur Bestätigung (OE-30) |
+| Stand | 27.12.2026; Fragen W-1 bis W-16 am 27.12.2026 entschieden (`ENTSCHEIDUNGSVORLAGE_0.6.md`); Detaildefinition am 27.12.2026 vom Verein freigegeben (V-P-04); Version 0.6.0 (Grundgerüst) umgesetzt, Festlegungen T-1 bis T-8 (§9) am 27.12.2026 vom Verein bestätigt (OE-30) |
 | Grundlage | Pflichtenheft §11 (V-P-01 bis V-P-05), V-R-02, V-R-03, V-X-03, §14 (AT-12); VAMIREO.sys Fassung 1.3 (unverändert, Blob `e81d45b`), insbesondere TA-G02 (keine externen Dienste, kein CAPTCHA-Dienst), TA-X01 bis TA-X07 |
 | Entscheidungen | OE-07 (Portaldefinition); Fragen in `ENTSCHEIDUNGSVORLAGE_0.6.md` (W-1 bis W-16) |
 | Baut auf | Mitglieder und Nummernkreis (0.2), Beitrags-Pool und Beitragszuordnungen mit Zeiträumen (0.3), Bankverbindungen und SEPA-Mandate (0.3.7, 0.4.2), E-Mail-Versand, Benachrichtigungen, Löschliste (0.5.5) |
@@ -150,7 +150,7 @@ Teil des Antragsrechts und steht im Audit-Protokoll. Die Administration erhält 
   Proxy-Grenze, Missbrauchstests. Ergebnisse im Testreport; nicht ausgeführte Prüfungen werden als solche ausgewiesen.
 - Alle Tests mit erfundenen Daten; E-Mails nur an die Test-Mailbox (Mailpit).
 
-## 9. Festlegungen der Umsetzung 0.6.0 (bitte bestätigen, OE-30)
+## 9. Festlegungen der Umsetzung 0.6.0 (bestätigt 27.12.2026, OE-30)
 
 Bei der Umsetzung von 0.6.0 habe ich folgende Regeln festgelegt. Sie folgen den Antworten auf W-1, W-7 und W-14,
 legen aber Einzelheiten fest, die dort offen waren.

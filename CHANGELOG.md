@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen T-1 bis T-8 zum Grundgerüst des Mitgliederportals vom Verein wie umgesetzt bestätigt (OE-30).
+
 ## [0.6.0] – 2026-12-27
 
 ### Neu
