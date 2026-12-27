@@ -108,6 +108,8 @@ interface TypeForm {
   proration: string;
   free_last_months: string;
   prorate_additional: boolean;
+  portal_offered: boolean;
+  portal_proof: boolean;
   amount: string;
   valid_from: string;
 }
@@ -143,6 +145,8 @@ function toTypeForm(t?: ContributionType): TypeForm {
     proration: t?.proration ?? "none",
     free_last_months: t?.free_last_months ? String(t.free_last_months) : "",
     prorate_additional: t?.prorate_additional ?? true,
+    portal_offered: t?.portal_offered ?? false,
+    portal_proof: t?.portal_proof ?? false,
     amount: "",
     valid_from: today(),
   };
@@ -364,6 +368,8 @@ function TypeDialog({
       proration: fiscal ? form.proration : "none",
       free_last_months: fiscal && form.free_last_months ? Number(form.free_last_months) : null,
       prorate_additional: form.prorate_additional,
+      portal_offered: form.kind === "contribution" && form.portal_offered,
+      portal_proof: form.kind === "contribution" && form.portal_offered && form.portal_proof,
     };
     if (!type) Object.assign(body, { amount: parseEuro(form.amount), valid_from: form.valid_from });
     if (await save.mutateAsync(body).catch(() => null)) onClose();
@@ -483,6 +489,30 @@ function TypeDialog({
             </>
           )}
         </fieldset>
+        {form.kind === "contribution" && (
+          <fieldset>
+            <legend>Mitgliederportal</legend>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={form.portal_offered}
+                onChange={(e) => setForm({ ...form, portal_offered: e.target.checked })}
+              />
+              <span>Im Portal anbieten (im Aufnahmeantrag wählbar)</span>
+            </label>
+            {err("portal_offered") && <span className="error">{err("portal_offered")}</span>}
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={form.portal_proof}
+                disabled={!form.portal_offered}
+                onChange={(e) => setForm({ ...form, portal_proof: e.target.checked })}
+              />
+              <span>Nachweis im Portal (z. B. bei Ermäßigung; Hochladen als PDF oder Bild möglich)</span>
+            </label>
+            {err("portal_proof") && <span className="error">{err("portal_proof")}</span>}
+          </fieldset>
+        )}
         <Field
           label="Ausschlussgruppe"
           value={form.exclusive_group}

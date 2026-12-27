@@ -42,6 +42,8 @@ export interface ContributionType {
   proration: string;
   free_last_months: number | null;
   prorate_additional: boolean;
+  portal_offered: boolean;
+  portal_proof: boolean;
   version: number;
   current_amount: string | null;
   next_rate: Rate | null;

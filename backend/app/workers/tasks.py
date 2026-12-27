@@ -145,10 +145,12 @@ def invoice_drafts_generate() -> dict[str, int]:
 
 @celery_app.task(name="verein.portal_cleanup")
 def portal_cleanup() -> dict[str, int]:
-    """Abgelaufene E-Mail-Bestätigungen und alte Zählereignisse des Portals löschen (0.6.0)."""
-    from app.services import portal
+    """Abgelaufene E-Mail-Bestätigungen, alte Zählereignisse (0.6.0) und unbestätigte Aufnahmeanträge nach 7 Tagen
+    (0.6.1, W-13) löschen."""
+    from app.services import applications, portal
 
     with get_sessionmaker()() as db:
         result = portal.cleanup(db)
+        result["applications"] = applications.cleanup_unconfirmed(db)
         db.commit()
     return result

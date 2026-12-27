@@ -27,6 +27,12 @@ EXPECTED_PUBLIC = {
     ("GET", "/api/public/v1/portal/info"),
     ("GET", "/api/public/v1/portal/imprint"),
     ("GET", "/api/public/v1/portal/documents/{kind}"),
+    # Aufnahmeantrag (0.6.1)
+    ("GET", "/api/public/v1/portal/application/form"),
+    ("POST", "/api/public/v1/portal/application"),
+    ("POST", "/api/public/v1/portal/application/confirm"),
+    ("POST", "/api/public/v1/portal/application/question"),
+    ("POST", "/api/public/v1/portal/application/answer"),
 }
 
 

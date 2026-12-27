@@ -2,18 +2,25 @@
 
 Erreichbar ohne Anmeldung unter ``/api/public/v1/portal``. Die Endpunkte lesen keine Sitzung der internen Anwendung,
 geben keine internen Kennungen und keine Mitgliederdaten aus. Ist das Portal ausgeschaltet, liefert ``/info`` nur
-„nicht verfügbar“; alle anderen Endpunkte antworten mit 503. Anträge folgen ab 0.6.1.
+„nicht verfügbar“; alle anderen Endpunkte antworten mit 503. Ab 0.6.1 nimmt das Portal Aufnahmeanträge entgegen
+(V-P-02): Formular mit Formular-Token, verstecktem Feld und Anfragebegrenzung; der Absender erhält immer dieselbe
+Antwort, auch wenn der Antrag verworfen wurde (Spam, Grenzwert für E-Mails).
 """
 
-from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel
+import json
+import uuid
+from datetime import date
+
+from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from app.core.errors import AppError, not_found
+from app.authn.deps import client_ip
+from app.core.errors import AppError, bad_request, not_found
 from app.db.session import get_db
 from app.models import BrandingAsset
 from app.models.portal import LEGAL_KIND_LABELS, LEGAL_KINDS
-from app.services import organization
+from app.services import applications, organization
 from app.services import portal as svc
 
 router = APIRouter(prefix="/portal", tags=["Öffentlich: Mitgliederportal"])
@@ -129,3 +136,162 @@ def document(kind: str, db: Session = Depends(get_db)) -> Response:
             "Cache-Control": "public, max-age=300",
         },
     )
+
+
+# ------------------------------------------------------------------------------- Aufnahmeantrag (0.6.1)
+
+RECEIVED = (
+    "Vielen Dank. Wir haben Ihnen eine E-Mail mit einem Bestätigungslink geschickt. Erst nach der Bestätigung "
+    "bearbeiten wir den Antrag. Bitte sehen Sie auch im Spam-Ordner nach."
+)
+LINK_INVALID = "Der Link ist ungültig, abgelaufen oder wurde bereits verwendet."
+
+
+class OfferOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    description: str | None
+    amount: str
+    interval_label: str
+    proof: bool
+
+
+class EntryOut(BaseModel):
+    earliest: date
+    latest: date
+    default: date
+
+
+class FormDocument(PublicDocument):
+    id: uuid.UUID
+
+
+class FormOut(BaseModel):
+    form_token: str
+    offers: list[OfferOut]
+    entry: EntryOut
+    documents: list[FormDocument]
+    adult_age: int
+    max_proof_mb: int
+
+
+@router.get("/application/form", response_model=FormOut)
+def application_form(response: Response, db: Session = Depends(get_db)) -> FormOut:
+    """Angaben für das Antragsformular: wählbare Beiträge (W-3), Eintrittsfenster (W-8), gültige Rechtstexte (W-7)."""
+    _require_enabled(db)
+    response.headers.update(_NO_STORE)
+    w = applications.entry_window()
+    docs = []
+    for kind, doc in applications.current_documents(db, w.earliest).items():
+        docs.append(
+            FormDocument(
+                id=doc.id,
+                kind=kind,
+                label=LEGAL_KIND_LABELS[kind],
+                version_label=doc.version_label,
+                valid_from=doc.valid_from.isoformat(),
+                url=f"/api/public/v1/portal/documents/{kind}?v={doc.sha256[:12]}",
+            )
+        )
+    return FormOut(
+        form_token=svc.issue_form_token(),
+        offers=[
+            OfferOut(
+                id=o.id,
+                name=o.name,
+                description=o.description,
+                amount=f"{o.amount:.2f}",
+                interval_label=o.interval_label,
+                proof=o.proof,
+            )
+            for o in applications.offers(db)
+        ],
+        entry=EntryOut(earliest=w.earliest, latest=w.latest, default=w.default),
+        documents=docs,
+        adult_age=applications.ADULT_AGE,
+        max_proof_mb=applications.MAX_PROOF_BYTES // 1_000_000,
+    )
+
+
+class MessageOut(BaseModel):
+    message: str
+
+
+@router.post("/application", status_code=202, response_model=MessageOut)
+async def submit_application(
+    request: Request,
+    data: str = Form(..., max_length=20_000),
+    proof: UploadFile | None = File(None),
+    db: Session = Depends(get_db),
+) -> MessageOut:
+    """Aufnahmeantrag stellen (V-P-02). Eingabefehler: 400 mit Feldern; sonst immer dieselbe Antwort (202)."""
+    _require_enabled(db)
+    try:
+        body = applications.ApplicationIn.model_validate(json.loads(data))
+    except (ValueError, ValidationError):
+        raise bad_request("Die Angaben konnten nicht gelesen werden. Bitte laden Sie die Seite neu.") from None
+    upload: tuple[bytes, str] | None = None
+    if proof is not None and proof.filename:
+        content = await proof.read(applications.MAX_PROOF_BYTES + 1)
+        if content:
+            upload = (content, proof.filename)
+    result = applications.submit(db, body, upload, client_ip(request))
+    db.commit()  # auch verworfene Versände zählen für den Grenzwert je IP
+    if result.reason == "rate_ip":
+        raise AppError(429, "rate_limited", "Zu viele Anträge in kurzer Zeit. Bitte versuchen Sie es später erneut.")
+    return MessageOut(message=RECEIVED)
+
+
+class TokenIn(BaseModel):
+    token: str = Field(max_length=200)
+
+
+class ConfirmOut(BaseModel):
+    reference: str
+    message: str
+
+
+@router.post("/application/confirm", response_model=ConfirmOut)
+def confirm_application(body: TokenIn, db: Session = Depends(get_db)) -> ConfirmOut:
+    """Bestätigungslink einlösen (Double-Opt-in). Danach gilt der Antrag als eingegangen."""
+    _require_enabled(db)
+    app = applications.confirm(db, body.token)
+    if app is None:
+        db.rollback()
+        raise bad_request(LINK_INVALID, code="link_invalid")
+    db.commit()
+    return ConfirmOut(
+        reference=app.reference,
+        message=f"Vielen Dank, Ihr Antrag ist eingegangen. Ihre Referenz lautet {app.reference}. Wir melden uns bei "
+        "Ihnen.",
+    )
+
+
+class QuestionOut(BaseModel):
+    reference: str
+    question: str
+
+
+@router.post("/application/question", response_model=QuestionOut)
+def read_question(body: TokenIn, db: Session = Depends(get_db)) -> QuestionOut:
+    """Rückfrage zu einem Antwortlink anzeigen, ohne den Link zu verbrauchen."""
+    _require_enabled(db)
+    found = applications.question_for(db, body.token)
+    if found is None:
+        raise bad_request(LINK_INVALID, code="link_invalid")
+    app, text = found
+    return QuestionOut(reference=app.reference, question=text)
+
+
+@router.post("/application/answer", response_model=MessageOut)
+def answer_question(body: applications.AnswerIn, db: Session = Depends(get_db)) -> MessageOut:
+    """Antwort auf eine Rückfrage senden oder den Antrag zurückziehen (Link einmal nutzbar)."""
+    _require_enabled(db)
+    app = applications.answer(db, body)
+    if app is None:
+        db.rollback()
+        raise bad_request(LINK_INVALID, code="link_invalid")
+    db.commit()
+    if body.withdraw:
+        return MessageOut(message=f"Ihr Antrag {app.reference} wurde zurückgezogen.")
+    return MessageOut(message=f"Vielen Dank, Ihre Antwort zum Antrag {app.reference} ist eingegangen.")

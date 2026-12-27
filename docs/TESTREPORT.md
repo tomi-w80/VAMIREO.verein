@@ -3,6 +3,32 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.6.1 – 27.12.2026
+
+**Anlass:** Aufnahmeantrag im Mitgliederportal (V-P-02, W-2 bis W-16) mit Bestätigung per E-Mail-Link und interner
+Bearbeitung unter Mitglieder → Aufnahmeanträge; Festlegungen U-1 bis U-12 (OE-31). Alle Testdaten sind erfunden
+(Paula Portalprobe, Testgasse 3, Adressen `example`, Beispiel-IBAN DE89 3704 0044 0532 0130 00 aus Dokumentationen).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 599 bestanden (lokal) |
+| Davon neu (`tests/api/test_applications.py` 10) | Formular und Angebote, ausgeschaltetes Portal 503, Pool-Kennzeichen; Prüfung je Feld, fehlender Virenscanner; verstecktes Feld und Grenzwert Bestätigungsmails still verworfen, Grenzwert je IP 429; Ablauf mit Lastschrift, Rückfrage, Antwort und Annahme (Nummer 10.001, Beitrag, Bankverbindung ohne Mandat, keine IBAN in E-Mails); Nummer von Hand und Konflikt; Minderjährige mit Vertretung und Nachweis; Ablehnung, Zurückziehen und Rechte (Administration, ohne Rolle, Beitragsverwaltung, nur `members.read` 403); Dubletten; Aufräumen nach 7 Tagen |
+| Migrationen bis 0025 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (157 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 86 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 28 bestanden (neu: Pooleintrag im Portal anbieten; Antrag in 360 px Breite mit Fehlern je Feld, ohne waagerechtes Scrollen; Bestätigungslink aus der E-Mail-Simulation, Bestätigung per Klick, ohne Cookies; Liste und Details mit gekürzter IBAN; Prüfung beginnen; Annahme legt Mitglied an; Willkommens-E-Mail ohne IBAN; axe auf allen Seiten) |
+| CI auf GitHub ([Lauf 52140993327](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52140993327)): backend, frontend, e2e (Compose-Stack mit nginx, Worker und Mailpit), images (Trivy) | alle vier Jobs bestanden |
+
+**Dabei gefunden und behoben:** Die Zeile zur Kenntnisnahme der Rechtstexte machte das Formular auf 360 px Breite
+13 px breiter als die Seite (im Browser-Test aufgefallen). Eigene Fehler während der Entwicklung: Ein abgelehnter Versand
+wegen des Grenzwerts je Adresse nahm den Zähler je IP mit zurück (jetzt eigener Sicherungspunkt); die Vorschau der
+Mitgliedsnummer hat die Nummer zunächst vergeben (jetzt nur Vorschau).
+
+**Nicht geprüft:** das Portal hinter dem echten Reverse-Proxy des Vereins und aus dem Internet; Zustellung der
+Bestätigungsmails über den echten Mailserver des Vereins (nur E-Mail-Simulation); Nachweis-Upload, Rückfrage,
+Ablehnung und Minderjährige nur im Backend, nicht im Browser; Darstellung mit echten Rechtstexten. Die Sicherheitsprüfung
+folgt mit 0.6.3.
+
 ## Version 0.6.0 – 27.12.2026
 
 **Anlass:** Grundgerüst des Mitgliederportals unter `/portal/` (OE-07, W-1) nach Freigabe der Detaildefinition
@@ -30,6 +56,11 @@ die Bestätigung des internen Relays.
 Anfragegrenze im Proxy (nur Syntax); das Zusammenspiel mit einem echten Mailserver (Bestätigungsmails werden erst ab
 0.6.1 versendet); Darstellung mit echtem Vereinslogo und echten Rechtstexten. Eine Sicherheitsprüfung des Portals und der
 internen Anwendung folgt mit 0.6.3.
+
+**Rückmeldung des Vereins zu 0.6.0 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.0` ist am
+27.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur sys-Seite
+Mitgliederportal, zum Hochladen der Rechtstexte und zur Bestätigung „Gespeichert.“ auf der Seite E-Mail-Versand liegt
+noch keine Rückmeldung vor.
 
 ## Version 0.5.5 – 26.12.2026
 

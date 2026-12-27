@@ -49,6 +49,7 @@
 | `members.write` | Mitglieder | Mitglieder und Kontakte anlegen und ändern | nein |
 | `members.archive` | Mitglieder | archivieren und wiederherstellen | nein |
 | `members.export` | Mitglieder | CSV-Export, WISO-Export mit Formelschutz | nein |
+| `portal.applications` | Mitglieder | Aufnahmeanträge aus dem Mitgliederportal ansehen (IBAN gekürzt, Nachweis mit Protokoll), Rückfragen stellen, annehmen (legt Mitglied, Beitrag und Bankverbindung an) und ablehnen (ab 0.6.1) | nein |
 | `members.import` | Mitglieder | Import WISO und Mitgliederliste (Probelauf, Übernahme, Bericht), WISO-Rohdatenexport | nein |
 | `members.functions` | Mitglieder | Funktionen im Verein pflegen, Mitgliedern Funktionen mit Zeitraum zuordnen (ab 0.3.7) | nein |
 | `members.bank.read` | Mitglieder | Bankverbindungen gekürzt sehen, vollständige IBAN abrufen (mit Audit-Eintrag) (ab 0.3.7) | nein |
@@ -83,7 +84,7 @@
 **Standardrollen:**
 
 - „Systemadministration“ = alle `system.*`-Rechte + `config.templates.manage` + `audit.read`, keine fachlichen Rechte.
-- „Mitgliederverwaltung“ = alle `members.*`-Rechte.
+- „Mitgliederverwaltung“ = alle `members.*`-Rechte + `portal.applications` (ab 0.6.1, W-11; nur bei Neuinstallation – bestehende Rollen erhalten es beim Update nicht).
 - „Beitragsverwaltung“ (ab 0.3.0) = alle `contributions.*`-Rechte + `members.read`. Sie entspricht der Zeile „Tarife und Zuordnungen“ der Rollenmatrix (Schatzmeister); weitere Rechte des Schatzmeisters folgen mit 0.3.1 ff.
 - „Abrechnung“ (ab 0.3.1) = `billing.prepare` + `billing.approve` + `invoices.cancel` (ab 0.3.3) + `invoices.send` (ab 0.3.4) + `revenues.write` (ab 0.3.5) – die drei letzten nur bei Neuinstallation; bestehende Rollen bleiben beim Update unverändert – + `contributions.read` + `members.read`. `billing.settings` ist bewusst nicht enthalten: Das Vier-Augen-Prinzip (B-11) soll nicht von denen abgeschaltet werden können, die es betrifft. Für den Vorstand wird eine eigene Rolle mit `billing.settings` angelegt. Zusätzlich lassen sich Vorbereiten und Freigeben auf zwei Rollen verteilen.
 

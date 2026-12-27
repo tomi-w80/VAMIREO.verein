@@ -105,6 +105,7 @@ jobs:
     env:
       VEREIN_SECRETS_DIR: ${{ github.workspace }}/secrets
       E2E_ADMIN_PASSWORD: E2E-Systemkonto-Passwort-2026  # Wegwerf-Konto im CI-Container
+      E2E_SMTP_HOST: mailpit  # E-Mail-Simulation im Stack (compose.test.yaml), Web-API auf 127.0.0.1:18025
     steps:
       - uses: actions/checkout@v4
       - name: Vorbereitung (Secrets, Test-AD-Zertifikate)

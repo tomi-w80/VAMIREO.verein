@@ -297,13 +297,20 @@ def _token_hash(token: str) -> str:
 
 
 def issue_verification(
-    db: Session, purpose: str, email: str, subject_id: uuid.UUID | None, valid_for: timedelta
+    db: Session,
+    purpose: str,
+    email: str,
+    subject_id: uuid.UUID | None,
+    valid_for: timedelta,
+    *,
+    limited: bool = True,
 ) -> str:
-    """Einmal-Token für einen Bestätigungslink. Gespeichert wird nur der Hash. Je Adresse und Tag begrenzt."""
+    """Einmal-Token für einen Bestätigungslink. Gespeichert wird nur der Hash. Je Adresse und Tag begrenzt, außer bei
+    Links, die eine angemeldete Person auslöst (``limited=False``, z. B. Rückfragen zu einem Antrag)."""
     if purpose not in VERIFICATION_PURPOSES:
         raise ValueError(purpose)
     cfg = get_settings(db)
-    if not hit(db, "mail", email, cfg.mails_per_day_per_address, timedelta(days=1)):
+    if limited and not hit(db, "mail", email, cfg.mails_per_day_per_address, timedelta(days=1)):
         raise RateLimited()
     token = secrets.token_urlsafe(32)
     db.add(
@@ -317,6 +324,25 @@ def issue_verification(
     )
     db.flush()
     return token
+
+
+def peek_verification(db: Session, purpose: str, token: str) -> PortalVerification | None:
+    """Prüft ein Token, ohne es einzulösen (z. B. um eine Rückfrage anzuzeigen)."""
+    if not token or len(token) > 200:
+        return None
+    row = db.execute(
+        select(PortalVerification).where(PortalVerification.token_hash == _token_hash(token))
+    ).scalar_one_or_none()
+    if row is None or row.purpose != purpose or row.used_at is not None or row.expires_at <= utcnow():
+        return None
+    return row
+
+
+def link(db: Session, page: str, token: str) -> str:
+    """Link ins Portal mit dem Token im Fragment: Es erscheint so weder in Protokollen des Servers noch als Referrer."""
+    from app.services.settings import get_system_settings
+
+    return f"{get_system_settings(db).app_base_url}{PUBLIC_PATH}?seite={page}#t={token}"
 
 
 def consume_verification(db: Session, purpose: str, token: str) -> PortalVerification | None:

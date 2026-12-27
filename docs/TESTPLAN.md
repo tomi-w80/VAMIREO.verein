@@ -268,6 +268,23 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4x. Tests der Version 0.6.1 (Aufnahmeantrag, V-P-02, W-2 bis W-16, U-1 bis U-12)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Grenze der öffentlichen Endpunkte | fünf neue Endpunkte des Antrags in der festen Liste; jeder weitere lässt den Test fehlschlagen | `backend/tests/api/test_portal.py` |
+| Formular und Angebote (U-4) | nur aktive, im Portal angebotene Beiträge mit heutigem Betrag; Spenden nicht anbietbar; „Nachweis“ nur mit „anbieten“; ausgeschaltetes Portal 503 | `backend/tests/api/test_applications.py` |
+| Prüfung je Feld (U-3, U-5, U-6) | Pflichtfelder Person/Organisation, Geburtsdatum, Eintritt außerhalb des Fensters, IBAN-Prüfziffer, zusätzlicher Betrag, unbestätigte Rechtstexte, Nachweis ohne Freigabe, falsche Dateiart; ohne Virenscanner abgelehnt | `backend/tests/api/test_applications.py` |
+| Missbrauchsschutz (U-8) | verstecktes Feld und zu schnelles Absenden still verworfen; Grenzwert Bestätigungsmails ohne Antrag; Grenzwert je IP mit 429; Eingabefehler zählen nicht | `backend/tests/api/test_applications.py` |
+| Ablauf (U-1, U-9) | Bestätigung erst per Link, zweite Einlösung abgelehnt; unbestätigt intern unsichtbar; Rückfrage, Antwort, Zurückziehen über Link; Annehmen bei offener Rückfrage abgelehnt; Ablehnen mit Mitteilung; als zurückgezogen kennzeichnen ohne E-Mail; Verlauf vollständig | `backend/tests/api/test_applications.py` |
+| Annahme (U-7, U-10) | neues Mitglied mit Nummer aus dem Nummernkreis, Beitrag mit zusätzlichem Betrag ab Eintritt, Bankverbindung ohne Mandat; Nummer von Hand Pflicht bei ausgeschalteter Vergabe, vergebene Nummer 409; keine IBAN in E-Mails | `backend/tests/api/test_applications.py` |
+| Minderjährige (U-2) | Vertretung Pflicht; Bestätigungsmail an die Vertretung; Nachweis verschlüsselt, Abruf protokolliert | `backend/tests/api/test_applications.py` |
+| Rechte (U-10) | Administration, Benutzer ohne Rolle, Beitragsverwaltung und nur `members.read` 403; `portal.applications` in „Mitgliederverwaltung“ | `backend/tests/api/test_applications.py`, `test_policy_coverage.py` |
+| Benachrichtigung (U-11) | Benachrichtigung an Berechtigte, Sammelpostfach nur mit Referenz und Link | `backend/tests/api/test_applications.py` |
+| Aufräumen (U-1) | unbestätigte Anträge nach 7 Tagen gelöscht, mit Nachweisdatei | `backend/tests/api/test_applications.py` |
+| Dubletten | gleiche E-Mail, Name mit Geburtsdatum, Anschrift als Hinweis | `backend/tests/api/test_applications.py` |
+| Oberfläche | Pooleintrag „Im Portal anbieten“; Antrag in 360 px Breite ohne waagerechtes Scrollen, Fehler je Feld; Bestätigungslink aus der E-Mail-Simulation (Mailpit), Bestätigung per Klick, keine Cookies; interne Liste und Details (IBAN gekürzt), Prüfung beginnen, Annahme legt Mitglied an; Willkommens-E-Mail ohne IBAN; axe auf allen Seiten | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/portal.test.ts`, `frontend/src/api/applications.test.ts` |
+
 ## 4w. Tests der Version 0.6.0 (Portal-Grundgerüst, V-P-01 teilweise, V-P-04, W-1, W-7, W-14, T-1 bis T-8)
 
 | Bereich | Testfälle | Datei |

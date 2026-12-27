@@ -7,12 +7,28 @@
   nur als HMAC (zum Zählen für die Anfragebegrenzung).
 - ``PortalRateEvent``: Ereignisse für die Anfragebegrenzung je Aktion und Schlüssel (HMAC von IP oder E-Mail), ohne
   Klartext. Alte Einträge löscht ein nächtlicher Job.
+- ``MembershipApplication``: Aufnahmeantrag aus dem Portal (V-P-02, 0.6.1). Die IBAN liegt verschlüsselt, der Nachweis
+  verschlüsselt in der Dokumentablage. Unbestätigte Anträge löscht ein nächtlicher Job nach 7 Tagen (W-13).
+- ``ApplicationEvent``: Verlauf eines Antrags (Statuswechsel, Rückfragen und Antworten) mit Zeitpunkt und Person.
 """
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, String
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    Numeric,
+    String,
+    Text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -24,7 +40,7 @@ LEGAL_KIND_LABELS = {
     "beitragsordnung": "Beitragsordnung",
     "datenschutz": "Datenschutzhinweise",
 }
-VERIFICATION_PURPOSES = ("application", "change")
+VERIFICATION_PURPOSES = ("application", "change", "question")
 
 
 class LegalDocument(Base):
@@ -79,3 +95,108 @@ class PortalRateEvent(Base):
     action: Mapped[str] = mapped_column(String(40), nullable=False)
     key_hmac: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = created_at()
+
+
+APPLICATION_STATUSES = ("unconfirmed", "received", "in_review", "question", "accepted", "rejected", "withdrawn")
+APPLICATION_STATUS_LABELS = {
+    "unconfirmed": "unbestätigt",
+    "received": "eingegangen",
+    "in_review": "in Prüfung",
+    "question": "Rückfrage offen",
+    "accepted": "angenommen",
+    "rejected": "abgelehnt",
+    "withdrawn": "zurückgezogen",
+}
+OPEN_APPLICATION_STATUSES = ("received", "in_review", "question")
+PAYMENT_METHODS = ("transfer", "direct_debit")
+APPLICATION_EVENT_KINDS = (
+    "submitted", "confirmed", "review", "question", "answer", "accepted", "rejected", "withdrawn", "proof_viewed",
+)  # fmt: skip
+
+
+class MembershipApplication(Base):
+    __tablename__ = "membership_applications"
+    __table_args__ = (
+        CheckConstraint(check_in("status", APPLICATION_STATUSES), name="status"),
+        CheckConstraint(check_in("kind", ("person", "organization")), name="kind"),
+        CheckConstraint(check_in("payment_method", PAYMENT_METHODS), name="payment_method"),
+        CheckConstraint("additional_amount >= 0", name="additional_amount"),
+        CheckConstraint("(payment_method = 'direct_debit') = (iban_encrypted IS NOT NULL)", name="iban_for_debit"),
+        CheckConstraint(
+            "status <> 'accepted' OR (contact_id IS NOT NULL AND decided_at IS NOT NULL)", name="accepted_complete"
+        ),
+        CheckConstraint("status = 'unconfirmed' OR confirmed_at IS NOT NULL", name="confirmed"),
+        Index("ix_membership_applications_status", "status", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    #: Nicht erratbare Referenz für Antragsteller und Mitteilungen, z. B. „A-7K3M9QXP“
+    reference: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="unconfirmed")
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="person")
+    salutation: Mapped[str | None] = mapped_column(String(50))
+    title: Mapped[str | None] = mapped_column(String(100))
+    first_name: Mapped[str | None] = mapped_column(String(200))
+    #: Nachname bzw. Name der Organisation
+    last_name: Mapped[str] = mapped_column(String(300), nullable=False)
+    #: Ansprechperson bei Organisationen
+    contact_person: Mapped[str | None] = mapped_column(String(300))
+    birth_date: Mapped[date | None] = mapped_column(Date)
+    street: Mapped[str] = mapped_column(String(300), nullable=False)
+    postal_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    city: Mapped[str] = mapped_column(String(200), nullable=False)
+    district: Mapped[str | None] = mapped_column(String(200))
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(100))
+    remark: Mapped[str | None] = mapped_column(Text)
+    #: Gesetzliche Vertretung bei Minderjährigen (W-6); die Bestätigungsmail geht an sie
+    guardian_name: Mapped[str | None] = mapped_column(String(300))
+    guardian_email: Mapped[str | None] = mapped_column(String(320))
+    contribution_type_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("contribution_types.id", ondelete="RESTRICT"), nullable=False
+    )
+    additional_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
+    payment_method: Mapped[str] = mapped_column(String(20), nullable=False)
+    #: IBAN nur bei Lastschrift, verschlüsselt; das Mandat folgt auf Papier (W-5)
+    iban_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    iban_masked: Mapped[str | None] = mapped_column(String(50))
+    account_holder: Mapped[str | None] = mapped_column(String(200))
+    desired_entry: Mapped[date] = mapped_column(Date, nullable=False)
+    #: Nachweis für die Ermäßigung (W-4): verschlüsselt in der Dokumentablage
+    proof_storage_key: Mapped[str | None] = mapped_column(String(200))
+    proof_file_name: Mapped[str | None] = mapped_column(String(200))
+    proof_kind: Mapped[str | None] = mapped_column(String(10))
+    proof_size: Mapped[int | None] = mapped_column(Integer)
+    proof_sha256: Mapped[str | None] = mapped_column(String(64))
+    #: Bestätigte Rechtstexte (W-7): Liste aus Art, Fassung, ID und Prüfsumme der gültigen Fassung
+    acknowledgements: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False, default=list)
+    acknowledged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = created_at()
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    #: Interne Begründung einer Ablehnung bzw. Notiz zum Rückzug (nicht an den Antragsteller)
+    decision_note: Mapped[str | None] = mapped_column(String(2000))
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
+
+class ApplicationEvent(Base):
+    __tablename__ = "application_events"
+    __table_args__ = (
+        CheckConstraint(check_in("kind", APPLICATION_EVENT_KINDS), name="kind"),
+        Index("ix_application_events_application", "application_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("membership_applications.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    #: Text einer Rückfrage oder Antwort; bei Ablehnung die Mitteilung an den Antragsteller
+    text: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created_at()
+    #: Leer bei Ereignissen des Antragstellers
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

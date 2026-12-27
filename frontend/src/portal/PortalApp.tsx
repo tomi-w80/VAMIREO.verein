@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import { formatDate } from "../components/format";
 import { paragraphs, publicGet, type Imprint, type PortalInfo } from "../api/portal";
+import { ApplicationPage, ConfirmPage, QuestionPage } from "./ApplicationPages";
 
-type Page = "start" | "impressum";
+const PAGES = ["start", "impressum", "antrag", "bestaetigen", "rueckfrage"] as const;
+type Page = (typeof PAGES)[number];
 
 function currentPage(): Page {
-  return new URLSearchParams(window.location.search).get("seite") === "impressum" ? "impressum" : "start";
+  const p = new URLSearchParams(window.location.search).get("seite");
+  return (PAGES as readonly string[]).includes(p ?? "") ? (p as Page) : "start";
 }
 
-/** Öffentliches Mitgliederportal (0.6.0): Begrüßung, Rechtstexte, Impressum. Anträge folgen ab 0.6.1. */
+/**
+ * Öffentliches Mitgliederportal: Begrüßung, Rechtstexte, Impressum (0.6.0), Aufnahmeantrag mit Bestätigung per
+ * E-Mail und Antwort auf Rückfragen (0.6.1).
+ */
 export function PortalApp() {
   const [info, setInfo] = useState<PortalInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,11 +52,15 @@ export function PortalApp() {
         )}
         {info?.enabled && page === "start" && <Start info={info} />}
         {info?.enabled && page === "impressum" && <ImprintPage />}
+        {info?.enabled && page === "antrag" && <ApplicationPage />}
+        {info?.enabled && page === "bestaetigen" && <ConfirmPage />}
+        {info?.enabled && page === "rueckfrage" && <QuestionPage />}
       </main>
       {info?.enabled && (
         <footer className="portal-foot">
           <nav aria-label="Rechtliches">
             <a href="?seite=start">Startseite</a>
+            <a href="?seite=antrag">Aufnahmeantrag</a>
             <a href="?seite=impressum">Impressum</a>
             {privacy && (
               <a href={privacy.url} target="_blank" rel="noopener">
@@ -73,6 +83,15 @@ function Start({ info }: { info: PortalInfo }) {
           {p}
         </p>
       ))}
+      <section aria-labelledby="apply-head">
+        <h2 id="apply-head">Mitglied werden</h2>
+        <p>Sie möchten Mitglied werden? Stellen Sie Ihren Aufnahmeantrag online.</p>
+        <p>
+          <a className="btn primary" href="?seite=antrag">
+            Aufnahmeantrag stellen
+          </a>
+        </p>
+      </section>
       <section aria-labelledby="docs-head">
         <h2 id="docs-head">Satzung und Ordnungen</h2>
         <ul className="portal-docs">

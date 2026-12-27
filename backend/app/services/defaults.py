@@ -43,6 +43,88 @@ TEMPLATES = (
         "Mit freundlichen Grüßen\n{{verein}}\n",
         ["rechnungsnummer", "stornonummer"],
     ),
+    # Mitgliederportal, Aufnahmeantrag (0.6.1, W-16): keine Bankdaten in E-Mails (W-5).
+    (
+        "portal_antrag_bestaetigen",
+        "Aufnahmeantrag bestätigen (an Antragsteller)",
+        "extern",
+        "{{verein}}: Bitte bestätigen Sie Ihren Aufnahmeantrag",
+        "Guten Tag {{name}},\n\n"
+        "über das Mitgliederportal wurde ein Aufnahmeantrag mit Ihrer E-Mail-Adresse gestellt (Referenz {{referenz}}). "
+        "Bitte bestätigen Sie den Antrag innerhalb von 24 Stunden über diesen Link:\n{{portallink}}\n\n"
+        "Ohne Bestätigung bearbeiten wir den Antrag nicht; er wird nach 7 Tagen gelöscht. Wenn Sie keinen Antrag "
+        "gestellt haben, können Sie diese Nachricht ignorieren.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["portallink"],
+    ),
+    (
+        "portal_antrag_zustimmung",
+        "Aufnahmeantrag Minderjähriger bestätigen (an gesetzliche Vertretung)",
+        "extern",
+        "{{verein}}: Bitte stimmen Sie dem Aufnahmeantrag zu",
+        "Guten Tag {{name}},\n\n"
+        "über das Mitgliederportal wurde ein Aufnahmeantrag für {{antragsteller}} gestellt (Referenz {{referenz}}). "
+        "Sie sind darin als gesetzliche Vertretung genannt. Mit der Bestätigung über diesen Link stimmen Sie dem "
+        "Antrag zu (gültig 24 Stunden):\n{{portallink}}\n\n"
+        "Ohne Bestätigung bearbeiten wir den Antrag nicht; er wird nach 7 Tagen gelöscht. Wenn Sie von diesem Antrag "
+        "nichts wissen, können Sie diese Nachricht ignorieren.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["portallink"],
+    ),
+    (
+        "portal_antrag_eingang",
+        "Aufnahmeantrag eingegangen (an Antragsteller)",
+        "extern",
+        "{{verein}}: Ihr Aufnahmeantrag {{referenz}} ist eingegangen",
+        "Guten Tag {{name}},\n\n"
+        "vielen Dank, Ihr Aufnahmeantrag ist bei uns eingegangen. Ihre Referenz lautet {{referenz}}. Wir prüfen den "
+        "Antrag und melden uns bei Ihnen.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["referenz"],
+    ),
+    (
+        "portal_antrag_rueckfrage",
+        "Rückfrage zum Aufnahmeantrag (an Antragsteller)",
+        "extern",
+        "{{verein}}: Rückfrage zu Ihrem Aufnahmeantrag {{referenz}}",
+        "Guten Tag {{name}},\n\n"
+        "zu Ihrem Aufnahmeantrag {{referenz}} haben wir eine Rückfrage:\n\n{{nachricht}}\n\n"
+        "Bitte antworten Sie über diesen Link (gültig 14 Tage):\n{{portallink}}\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["nachricht", "portallink"],
+    ),
+    (
+        "portal_antrag_annahme",
+        "Aufnahmeantrag angenommen (an neues Mitglied)",
+        "extern",
+        "{{verein}}: Willkommen – Ihr Aufnahmeantrag {{referenz}} wurde angenommen",
+        "Guten Tag {{name}},\n\n"
+        "wir freuen uns, Sie als Mitglied begrüßen zu dürfen. Ihr Aufnahmeantrag {{referenz}} wurde angenommen.\n\n"
+        "Mitgliedsnummer: {{mitgliedsnummer}}\nEintritt: {{eintritt}}\n\n"
+        "{{mandatshinweis}}\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["mitgliedsnummer", "eintritt"],
+    ),
+    (
+        "portal_antrag_ablehnung",
+        "Aufnahmeantrag abgelehnt (an Antragsteller)",
+        "extern",
+        "{{verein}}: Ihr Aufnahmeantrag {{referenz}}",
+        "Guten Tag {{name}},\n\n"
+        "Ihr Aufnahmeantrag {{referenz}} wurde leider nicht angenommen.\n\n{{nachricht}}\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["referenz"],
+    ),
+    (
+        "portal_antrag_intern",
+        "Neuer Aufnahmeantrag (an das Sammelpostfach des Vereins)",
+        "intern",
+        "{{verein}}: Neuer Aufnahmeantrag {{referenz}}",
+        "Im Mitgliederportal ist ein neuer Aufnahmeantrag eingegangen (Referenz {{referenz}}).\n\n"
+        "Nach der Anmeldung finden Sie ihn unter:\n{{link}}\n\n"
+        "Diese Nachricht enthält bewusst keine Angaben aus dem Antrag.\n",
+        ["referenz", "link"],
+    ),
 )
 
 
