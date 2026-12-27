@@ -42,6 +42,12 @@ CATALOG: tuple[PermissionDef, ...] = (
         "WISO-Import (Probelauf und Übernahme) und verlustfreier Rohdatenexport (zusammen mit Export)",
     ),
     _p("members.functions", _MEMBERS, "Liste der Funktionen im Verein pflegen (z. B. Vorstand, Ehrenmitglied)"),
+    _p(
+        "portal.applications",
+        _MEMBERS,
+        "Aufnahmeanträge aus dem Mitgliederportal ansehen, Rückfragen stellen, annehmen (legt Mitglied, Beitrag und "
+        "Bankverbindung an) und ablehnen (ab 0.6.1)",
+    ),
     _p("members.bank.read", _MEMBERS, "Bankverbindungen der Mitglieder mit vollständiger IBAN ansehen"),
     _p(
         "members.bank.write",
@@ -277,7 +283,17 @@ PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
     p.key
     for p in CATALOG
     if p.key.startswith(
-        ("members.", "contributions.", "billing.", "invoices.", "finance.", "receivables.", "accounting.", "documents.")
+        (
+            "members.",
+            "contributions.",
+            "billing.",
+            "invoices.",
+            "finance.",
+            "receivables.",
+            "accounting.",
+            "documents.",
+            "portal.",
+        )
     )
 )
 # Rechte, die nur Administratoren zugeschrieben werden und für die die MFA-Richtlinie greift.
@@ -317,8 +333,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "member_management",
         "Mitgliederverwaltung",
-        "Mitglieder und Kontakte pflegen, archivieren, importieren und exportieren; Funktionen und Bankverbindungen.",
-        frozenset(_with_prefix("members.")),
+        "Mitglieder und Kontakte pflegen, archivieren, importieren und exportieren; Funktionen und Bankverbindungen; "
+        "Aufnahmeanträge aus dem Portal bearbeiten.",
+        frozenset(_with_prefix("members.") | {"portal.applications"}),
     ),
     RoleDef(
         "contribution_management",

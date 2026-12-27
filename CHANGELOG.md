@@ -3,10 +3,24 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.6.1] – 2026-12-27
+
+### Neu
+- **Aufnahmeantrag im Mitgliederportal (V-P-02):** Formular unter `/portal/` mit Person oder Organisation, Anschrift, Beitrag aus dem Pool mit freiwilligem zusätzlichem Betrag, Zahlung per Überweisung oder Lastschrift (nur IBAN, Mandat auf Papier), gewünschtem Eintritt, gesetzlicher Vertretung bei Minderjährigen, Nachweis für ermäßigte Beiträge (PDF/JPEG/PNG bis 10 MB, Virenprüfung) und Kenntnisnahme der gültigen Rechtstexte. Der Antrag geht erst nach Klick auf den Bestätigungslink in der E-Mail ein (24 Stunden gültig); unbestätigte Anträge werden nach 7 Tagen gelöscht.
+- Mitglieder → **Aufnahmeanträge**: Liste der offenen Anträge, Details mit gekürzter IBAN, Nachweis, bestätigten Fassungen, Verlauf und Dublettenhinweisen; Prüfung beginnen, Rückfrage per E-Mail mit Antwortlink, Annahme (legt Mitglied mit Nummer, Beitrag ab Eintritt und Bankverbindung an, kein Mandat), Ablehnung mit Mitteilung, als zurückgezogen kennzeichnen. Benachrichtigung bei neuen Anträgen und E-Mail an das Sammelpostfach nur mit Referenz und Link.
+- Beiträge und Spenden: Kennzeichen „Im Portal anbieten“ und „Nachweis im Portal“ je Beitrag.
+- Neues fachliches Recht `portal.applications`, bei Neuinstallation in der Rolle „Mitgliederverwaltung“. Sieben neue E-Mail-Vorlagen (`portal_antrag_*`).
+
+### Behoben
+- Portal: Die Zeile zur Kenntnisnahme der Rechtstexte war auf schmalen Bildschirmen breiter als die Seite.
 
 ### Geändert
 - Festlegungen T-1 bis T-8 zum Grundgerüst des Mitgliederportals vom Verein wie umgesetzt bestätigt (OE-30).
+
+### Hinweise
+- **Bestehende Rollen erhalten `portal.applications` beim Update nicht**; bei Bedarf unter sys → Rollen ergänzen. Das Portal bleibt ausgeschaltet und wird erst nach Abnahme (0.6.3) und Freigabe des Vereins veröffentlicht.
+- Noch nicht enthalten: Löschliste für abgelehnte und zurückgezogene Anträge (W-13, vorgesehen 0.6.2), Verknüpfung eines Antrags mit einem bestehenden Kontakt, Benachrichtigung per E-Mail als Benutzereinstellung. Festlegungen U-1 bis U-12 zur Bestätigung (OE-31).
+- Migration 0025: zwei neue Tabellen und zwei Spalten im Pool; bestehende Daten bleiben unverändert, kein Pooleintrag ist im Portal angeboten.
 
 ## [0.6.0] – 2026-12-27
 

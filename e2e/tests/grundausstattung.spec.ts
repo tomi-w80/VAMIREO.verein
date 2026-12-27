@@ -4,12 +4,15 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { totp } from "./totp";
 
 const ADMIN = process.env.E2E_ADMIN_USER ?? "admin";
 const ADMIN_PW = process.env.E2E_ADMIN_PASSWORD ?? "";
 const ORIGIN = new URL(process.env.E2E_BASE_URL ?? "http://127.0.0.1:8490").origin;
+// E-Mail-Simulation (Mailpit): SMTP-Server aus Sicht des Backends und Web-API aus Sicht des Tests
+const SMTP_HOST = process.env.E2E_SMTP_HOST ?? "127.0.0.1";
+const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:18025";
 const ORIGINAL_LOGO = new URL("../../assets/branding/vamireo-verein-logo-original.webp", import.meta.url);
 
 test.describe.configure({ mode: "serial" });
@@ -1630,7 +1633,7 @@ test("Mitgliederportal: aus, Rechtstexte, Voraussetzungen, einschalten, öffentl
   await expect(page.getByText("Gespeichert.", { exact: false })).toBeVisible();
   await page.goto("/app/admin/e-mail");
   await page.getByLabel("E-Mail-Versand eingeschaltet").check();
-  await page.getByLabel("Server").fill("127.0.0.1");
+  await page.getByLabel("Server").fill(SMTP_HOST);
   await page.getByLabel("Port").fill("1025");
   await page
     .getByLabel("Verbindungssicherheit")
@@ -1696,3 +1699,122 @@ test("Mitgliederportal: aus, Rechtstexte, Voraussetzungen, einschalten, öffentl
   expect(problems).toEqual([]);
   expect(pubProblems).toEqual([]);
 });
+
+// ------------------------------------------------------------------------- Phase 0.6.1: Aufnahmeantrag
+
+/** Text der neuesten E-Mail an eine Adresse aus der E-Mail-Simulation (Mailpit); wartet auf die Zustellung. */
+async function mailTo(request: APIRequestContext, address: string, subject: RegExp): Promise<string> {
+  for (let i = 0; i < 60; i++) {
+    const res = await request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
+    if (res.ok()) {
+      const data = await res.json();
+      const hit = (data.messages ?? []).find((m: { Subject: string }) => subject.test(m.Subject));
+      if (hit) {
+        const msg = await (await request.get(`${MAILPIT}/api/v1/message/${hit.ID}`)).json();
+        return msg.Text as string;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error(`Keine E-Mail an ${address} (${subject})`);
+}
+
+test("Aufnahmeantrag: Pool im Portal, Antrag mobil, Bestätigung per E-Mail, Annahme legt Mitglied an (0.6.1, V-P-02)", async ({
+  page,
+  browser,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  const problems = watchProblems(page);
+  // Portal wieder einschalten (Voraussetzungen aus dem Test zu 0.6.0)
+  await loginWithCode(page);
+  await page.goto("/app/admin/portal");
+  await page.getByLabel(/Sammelpostfach/).fill("antraege@musterverein.example");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await page.getByRole("button", { name: "Portal einschalten" }).click();
+  await expect(page.getByText("Das Portal ist eingeschaltet.")).toBeVisible();
+  await page.context().clearCookies();
+
+  // Beitragsverwaltung: Normaltarif im Portal anbieten
+  await loginMember(page);
+  await page.goto("/app/beitraege");
+  await page.getByRole("row", { name: /Normaltarif/ }).getByRole("button", { name: "Bearbeiten" }).click();
+  const poolDlg = page.getByRole("dialog");
+  await poolDlg.getByLabel("Im Portal anbieten (im Aufnahmeantrag wählbar)").check();
+  await axe(page, "Pooleintrag mit Portal-Kennzeichen");
+  await poolDlg.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(poolDlg).toBeHidden();
+
+  // Öffentlich, Telefonbreite: Antrag stellen (erfundene Angaben)
+  const visitor = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const pub = await visitor.newPage();
+  const pubProblems = watchProblems(pub);
+  await pub.goto("/app/portal.html");
+  await pub.getByRole("link", { name: "Aufnahmeantrag stellen" }).click();
+  await expect(pub.getByRole("heading", { name: "Aufnahmeantrag", level: 1 })).toBeVisible();
+  await expect(pub.getByText(/Normaltarif/)).toBeVisible();
+  await expect(pub.getByText(/Ermäßigt/)).toHaveCount(0);
+  // Pflichtfelder fehlen: Fehler je Feld
+  await pub.waitForTimeout(5500); // Mindestausfüllzeit
+  await pub.getByRole("button", { name: "Antrag absenden" }).click();
+  await expect(pub.getByText("Bitte prüfen Sie die markierten Eingaben.")).toBeVisible();
+  await axe(pub, "Aufnahmeantrag mit Fehlern");
+  await pub.getByLabel("Anrede *").selectOption("Frau");
+  await pub.getByLabel("Vorname *").fill("Paula");
+  await pub.getByLabel("Nachname *").fill("Portalprobe");
+  await pub.getByLabel("Geburtsdatum *").fill("1990-05-17");
+  await pub.getByLabel("Straße und Hausnummer *").fill("Testgasse 3");
+  await pub.getByLabel("PLZ *").fill("01234");
+  await pub.getByLabel("Ort *").fill("Beispielstadt");
+  await pub.getByLabel("E-Mail-Adresse *").fill("paula.portalprobe@beispiel.example");
+  await pub.getByRole("radio", { name: /Normaltarif/ }).check();
+  await pub.getByLabel(/Freiwilliger zusätzlicher Betrag/).fill("5");
+  await pub.getByRole("radio", { name: "Lastschrift" }).check();
+  await pub.getByLabel("IBAN *").fill("DE89 3704 0044 0532 0130 00");
+  for (const doc of ["Satzung", "Beitragsordnung", "Datenschutzhinweise"])
+    await pub.getByRole("checkbox", { name: new RegExp(`${doc} \\(PDF`) }).check();
+  await axe(pub, "Aufnahmeantrag ausgefüllt");
+  expect(await pub.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await pub.getByRole("button", { name: "Antrag absenden" }).click();
+  await expect(pub.getByText(/Bestätigungslink/)).toBeVisible();
+
+  // Bestätigung per E-Mail (Simulation): Link öffnen, erst der Klick bestätigt
+  const confirmMail = await mailTo(request, "paula.portalprobe@beispiel.example", /bestätigen/);
+  expect(confirmMail).not.toContain("DE89");
+  const link = /https?:\/\/\S+seite=bestaetigen#t=[A-Za-z0-9_-]+/.exec(confirmMail)?.[0];
+  expect(link).toBeTruthy();
+  await pub.goto(`/app/portal.html${new URL(link as string).search}${new URL(link as string).hash}`);
+  await pub.getByRole("button", { name: "Antrag bestätigen" }).click();
+  await expect(pub.getByText(/Ihr Antrag ist eingegangen/)).toBeVisible();
+  await axe(pub, "Antrag bestätigt");
+  expect((await visitor.cookies()).length).toBe(0);
+
+  // Mitgliederverwaltung: Antrag prüfen und annehmen
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Aufnahmeanträge" }).click();
+  await expect(page.getByRole("heading", { name: "Aufnahmeanträge", level: 1 })).toBeVisible();
+  await axe(page, "Aufnahmeanträge");
+  await page.getByRole("row", { name: /Portalprobe/ }).getByRole("link").click();
+  await expect(page.getByText(/Lastschrift, IBAN DE89/)).toBeVisible();
+  await expect(page.getByText("DE89370400440532013000")).toHaveCount(0);
+  await axe(page, "Aufnahmeantrag Details");
+  await page.getByRole("button", { name: "Prüfung beginnen" }).click();
+  await expect(page.getByText("in Prüfung", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Annehmen …" }).click();
+  const acc = page.getByRole("dialog", { name: /annehmen/ });
+  await expect(acc.getByLabel("Nachname")).toHaveValue("Portalprobe");
+  await axe(page, "Antrag annehmen");
+  await acc.getByRole("button", { name: "Annehmen und Mitglied anlegen" }).click();
+  await expect(page.getByRole("heading", { name: /Portalprobe/ })).toBeVisible();
+  const welcome = await mailTo(request, "paula.portalprobe@beispiel.example", /angenommen/);
+  expect(welcome).toMatch(/Mitgliedsnummer: \S+/);
+  expect(welcome).not.toContain("DE89");
+  await page.goto("/app/mitglieder/antraege");
+  await expect(page.getByText("Keine Anträge.")).toBeVisible();
+  await visitor.close();
+  expect(problems).toEqual([]);
+  expect(pubProblems).toEqual([]);
+});
+

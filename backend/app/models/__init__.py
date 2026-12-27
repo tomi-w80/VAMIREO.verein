@@ -68,7 +68,13 @@ from app.models.members import (
     NumberHistory,
 )
 from app.models.notifications import Notification
-from app.models.portal import LegalDocument, PortalRateEvent, PortalVerification
+from app.models.portal import (
+    ApplicationEvent,
+    LegalDocument,
+    MembershipApplication,
+    PortalRateEvent,
+    PortalVerification,
+)
 from app.models.privacy import DeletionRequest
 from app.models.revenues import RevenueItem
 from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
@@ -77,6 +83,8 @@ __all__ = [
     "LegalDocument",
     "PortalRateEvent",
     "PortalVerification",
+    "MembershipApplication",
+    "ApplicationEvent",
     "Document",
     "DocumentLink",
     "ReceiptExemption",

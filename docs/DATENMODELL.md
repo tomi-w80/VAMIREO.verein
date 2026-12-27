@@ -334,6 +334,17 @@ keine bestehenden Daten.
 Die Migration ergänzt die Rechte `system.portal.read` und `system.portal.manage` in der Rolle „Systemadministration“
 und verändert keine bestehenden Daten.
 
+## 3q. Aufnahmeanträge (0.6.1, Migration 0025)
+
+| Tabelle | Inhalt |
+|---|---|
+| `membership_applications` | Antrag aus dem Portal: `reference` (A- und 8 Zeichen, eindeutig), `status` (`unconfirmed` \| `received` \| `in_review` \| `question` \| `accepted` \| `rejected` \| `withdrawn`), `kind` (`person` \| `organization`), Anrede, Titel, Vor- und Nachname bzw. Name der Organisation, `contact_person`, `birth_date`, Anschrift mit Ortsteil, `email`, `phone`, `remark`; `guardian_name/email` (Minderjährige); `contribution_type_id` (RESTRICT), `additional_amount` (numeric, ≥ 0), `payment_method` (`transfer` \| `direct_debit`), `iban_encrypted` (Master-Key, Kontext je Antrag) und `iban_masked` – Prüfbedingung: IBAN genau bei Lastschrift; `account_holder`, `desired_entry`; Nachweis (`proof_storage_key`, Dateiname, Art, Größe, `proof_sha256`; Datei verschlüsselt unter `antraege/`); `acknowledgements` (JSONB: Art, Fassung, Prüfsumme der bestätigten Rechtstexte), `acknowledged_at`; `created_at`, `confirmed_at` (Pflicht außer bei `unconfirmed`), `decided_at/by`, `decision_note`, `contact_id` (RESTRICT, Pflicht bei `accepted`), `version` |
+| `application_events` | Verlauf je Antrag: `kind` (`submitted`, `confirmed`, `review`, `question`, `answer`, `accepted`, `rejected`, `withdrawn`, `proof_viewed`), `text` (Rückfrage, Antwort, Mitteilung), `created_at`, `created_by` (leer bei Antragsteller und System); wird mit dem Antrag gelöscht |
+| `contribution_types` | neu `portal_offered` und `portal_proof` (beide voreingestellt `false`) |
+| `portal_verifications` | `purpose` zusätzlich `question` (Antwortlink einer Rückfrage) |
+
+Die Migration ändert keine bestehenden Daten; bestehende Pooleinträge sind im Portal nicht angeboten.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

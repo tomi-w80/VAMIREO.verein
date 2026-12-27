@@ -31,6 +31,7 @@ import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
+import { ApplicationPage, ApplicationsPage } from "./pages/members/ApplicationsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
 import { MemberFunctionsPage } from "./pages/members/MemberDetails";
@@ -107,6 +108,22 @@ export function App() {
           element={
             <Guard perm="members.read">
               <MemberFunctionsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/antraege"
+          element={
+            <Guard perm="portal.applications">
+              <ApplicationsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/antraege/:id"
+          element={
+            <Guard perm="portal.applications">
+              <ApplicationPage />
             </Guard>
           }
         />

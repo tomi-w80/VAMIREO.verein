@@ -275,6 +275,8 @@ class ContributionTypeOut(BaseModel):
     proration: str
     free_last_months: int | None
     prorate_additional: bool
+    portal_offered: bool
+    portal_proof: bool
     version: int
     current_amount: Decimal | None
     next_rate: RateOut | None
@@ -306,6 +308,8 @@ def _type_out(t: ContributionType, today: date, counts: dict[uuid.UUID, int]) ->
         proration=t.proration,
         free_last_months=t.free_last_months,
         prorate_additional=t.prorate_additional,
+        portal_offered=t.portal_offered,
+        portal_proof=t.portal_proof,
         version=t.version,
         current_amount=dom.rate_at(svc.rates_of(t), today),
         next_rate=future[0] if future else None,

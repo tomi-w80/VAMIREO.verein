@@ -1755,3 +1755,70 @@ table.compact th {
 .pre-line {
   white-space: pre-line;
 }
+
+/* Aufnahmeantrag im Portal (0.6.1) */
+.portal-form fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  margin: 0 0 var(--space-4);
+  /* Fieldsets wachsen sonst mit dem breitesten Inhalt über schmale Bildschirme hinaus */
+  min-width: 0;
+}
+.portal-form legend {
+  font-weight: 700;
+  padding: 0 var(--space-2);
+}
+.portal-form .check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: var(--space-2) 0;
+}
+.portal-form .check input {
+  margin-top: 0.25rem;
+}
+.portal-form .check > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal-row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) 3fr;
+  gap: var(--space-3);
+}
+.portal-question {
+  border-left: 4px solid var(--border);
+  margin: var(--space-4) 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+}
+.portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+/* Verstecktes Feld (Honeypot): außerhalb des sichtbaren Bereichs, nicht display:none */
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+/* Verlauf eines Aufnahmeantrags (0.6.1) */
+.app-events {
+  padding-left: 1.2rem;
+  margin: 0;
+}
+.app-events li {
+  margin-bottom: var(--space-2);
+}
+/* Aktionsleiste über Seiteninhalten (z. B. Aufnahmeantrag, 0.6.1) */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}

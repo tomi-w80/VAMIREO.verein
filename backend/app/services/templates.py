@@ -29,6 +29,13 @@ PLACEHOLDERS: dict[str, str] = {
     "betrag": "Rechnungsbetrag",
     "faelligkeit": "Fälligkeitsdatum",
     "zahlungshinweis": "Zahlungshinweis je Zahlungsart (bei Überweisung mit Bankverbindung und Verwendungszweck)",
+    # Mitgliederportal (0.6.1, W-16)
+    "referenz": "Referenz des Antrags im Mitgliederportal",
+    "portallink": "Link ins Mitgliederportal (Bestätigung oder Antwort auf eine Rückfrage)",
+    "antragsteller": "Name der Person, für die ein Antrag gestellt wurde (an die gesetzliche Vertretung)",
+    "nachricht": "Text einer Rückfrage oder Mitteilung zum Antrag",
+    "eintritt": "Datum des Eintritts",
+    "mandatshinweis": "Hinweis auf das SEPA-Lastschriftmandat auf Papier (nur bei Lastschrift)",
 }
 _PATTERN = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
 
@@ -98,6 +105,13 @@ SAMPLE_VALUES: dict[str, str] = {
     "faelligkeit": "31.01.2027",
     "zahlungshinweis": "Bitte überweisen Sie den Betrag bis zum 31.01.2027 auf das Konto IBAN DE02 1203 0000 0000 "
     "2020 51 (Musterverein e. V.), Verwendungszweck: BR-2027-00001, 10.001.",
+    "referenz": "A-7K3M9QXP",
+    "portallink": "https://verein.example.invalid/portal/?seite=bestaetigen#t=Beispiel",
+    "antragsteller": "Max Musterfrau",
+    "nachricht": "Bitte senden Sie uns noch einen Nachweis für die Ermäßigung.",
+    "eintritt": "01.02.2027",
+    "mandatshinweis": "Sie haben die Zahlung per Lastschrift gewählt. Wir senden Ihnen das SEPA-Lastschriftmandat zur "
+    "Unterschrift zu.",
 }
 
 

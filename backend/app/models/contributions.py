@@ -85,6 +85,10 @@ class ContributionType(Base):
     free_last_months: Mapped[int | None] = mapped_column(SmallInteger)
     #: zzgl. Betrag ebenfalls anteilig berechnen
     prorate_additional: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    #: Im Mitgliederportal als Beitrag wählbar (W-3, 0.6.1)
+    portal_offered: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    #: Im Portal kann ein Nachweis für die Ermäßigung hochgeladen werden (W-4, 0.6.1)
+    portal_proof: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

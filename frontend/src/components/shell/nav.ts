@@ -38,7 +38,15 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) =>
           p.startsWith("/mitglieder/") &&
           !p.startsWith("/mitglieder/import") &&
-          !p.startsWith("/mitglieder/funktionen"),
+          !p.startsWith("/mitglieder/funktionen") &&
+          !p.startsWith("/mitglieder/antraege"),
+      },
+      // 0.6.1: Aufnahmeanträge aus dem Mitgliederportal (V-P-02), nur mit portal.applications
+      {
+        to: "/mitglieder/antraege",
+        label: "Aufnahmeanträge",
+        perm: "portal.applications",
+        match: (p) => p.startsWith("/mitglieder/antraege/"),
       },
       { to: "/mitglieder/funktionen", label: "Funktionen", perm: "members.read" },
       {

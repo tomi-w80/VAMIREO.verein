@@ -92,7 +92,8 @@ freiwillige Einwilligungen gibt es vorerst nicht (W-7).
 2. *In Prüfung:* Prüfansicht mit allen Angaben, **Dublettenvorschlägen** (gleiche E-Mail, gleicher Name mit
    Geburtsdatum, gleiche Anschrift – nur Hinweise, keine automatische Zusammenführung, wie V-I-04).
 3. *Rückfrage:* Nachricht an den Antragsteller per E-Mail mit Link zur Antwort im Portal; der Antrag wartet.
-4. *Angenommen:* Die Person legt Mitglied (oder verknüpft kontrolliert mit einem bestehenden Kontakt), Eintrittsdatum,
+4. *Angenommen:* Die Person legt Mitglied (oder verknüpft kontrolliert mit einem bestehenden Kontakt – in 0.6.1 noch
+   nicht, siehe U-10), Eintrittsdatum,
    Mitgliedsnummer (**W-15**), Beitragszuordnung ab Eintritt und ggf. die Bankverbindung an. Bei Lastschrift
    entsteht noch **kein Mandat**: Die Annahme-Mitteilung weist auf das Mandat auf Papier hin, das der Verein zuschickt
    und nach Eingang von Hand erfasst (W-5). Die Angaben aus dem
@@ -165,4 +166,24 @@ legen aber Einzelheiten fest, die dort offen waren.
 | T-6 | **Rechte:** `system.portal.read` und `system.portal.manage` sind Sys-Rechte. Die bestehende Rolle „Systemadministration“ erhält beide mit dem Update (wie bei früheren Sys-Rechten); fachliche Rollen nicht. |
 | T-7 | **Proxy:** `/portal/` hat einen eigenen Abschnitt im mitgelieferten Proxy; die Portal-Schnittstelle eine eigene, engere Anfragegrenze (5 Anfragen je Sekunde und Adresse, kurze Spitzen bis 20). Ausgeschaltet meldet `/info` „Das Portal ist derzeit nicht verfügbar.“, alle anderen Portal-Endpunkte antworten mit 503. Das Portal sendet keine Cookies der internen Anwendung mit. |
 | T-8 | **Umfang 0.6.0:** Das Portal zeigt Begrüßung, Rechtstexte und Impressum. Anträge, Bestätigungsmails und das Formular-Token im Portal kommen erst mit 0.6.1 und 0.6.2; die Bausteine dafür sind vorhanden und getestet, im Portal aber noch nicht sichtbar. |
+
+## 10. Festlegungen der Umsetzung 0.6.1 (zur Bestätigung, OE-31)
+
+Bei der Umsetzung des Aufnahmeantrags habe ich folgende Regeln festgelegt. Sie folgen den Antworten auf W-2 bis W-16,
+legen aber Einzelheiten fest, die dort offen waren. U-10 und U-11 weichen von §4 bzw. W-12 ab.
+
+| Nr. | Festlegung |
+|---|---|
+| U-1 | **Referenz und Bestätigung:** Jeder Antrag erhält eine Referenz „A-“ und 8 Zeichen ohne verwechselbare Zeichen. Er gilt erst als eingegangen, wenn der Bestätigungslink (24 Stunden gültig) eingelöst ist. Unbestätigte Anträge sind intern nicht sichtbar und werden nach 7 Tagen nachts gelöscht, mit Nachweis. Das Token steht im Fragment des Links (`#t=…`) und gelangt so nicht in Server-Protokolle; bestätigt wird erst mit dem Klick auf „Antrag bestätigen“, nie beim bloßen Aufruf. |
+| U-2 | **Minderjährige (W-6):** Maßgeblich ist das Alter am Tag des Antrags (unter 18). Die Bestätigungsmail geht an die gesetzliche Vertretung; ihre Bestätigung gilt als Zustimmung. Die Eingangsbestätigung erhalten beide. Name und E-Mail der Vertretung stehen nach der Annahme in der Notiz des Mitglieds. |
+| U-3 | **Pflichtfelder (W-2):** Person: Anrede (Frau, Herr, Divers, Keine Angabe), Vorname, Nachname, Geburtsdatum, Straße, PLZ, Ort, E-Mail. Organisation: Name, Ansprechperson, Anschrift, E-Mail. Telefon, Titel, Ortsteil und Bemerkung (höchstens 2000 Zeichen) sind freiwillig. |
+| U-4 | **Wählbare Beiträge und Nachweis (W-3, W-4):** Wählbar sind aktive Beiträge (keine Spenden) mit „Im Portal anbieten“ und einem heute gültigen Betrag. Ein Nachweis ist nur bei „Nachweis im Portal“ möglich und freiwillig; PDF, JPEG oder PNG nach Inhalt erkannt, höchstens 10 MB, mit Virenprüfung (ohne erreichbaren Scanner abgelehnt). Er liegt verschlüsselt in der Dokumentablage; jeder Abruf steht im Verlauf und im Audit-Protokoll. |
+| U-5 | **Zusätzlicher Betrag:** in ganzen Euro, 0 bis 1.000.000, je Beitragszeitraum. |
+| U-6 | **Kenntnisnahme (W-7):** Alle drei gültigen Fassungen müssen bestätigt sein. Hat sich eine Fassung zwischen Laden und Absenden geändert, wird der Antrag mit Hinweis abgelehnt. Gespeichert werden Art, Fassung, Prüfsumme und Zeitpunkt. |
+| U-7 | **IBAN (W-5):** geprüft, verschlüsselt am Antrag, intern nur gekürzt, nie in E-Mails. Bei Annahme wird sie als Bankverbindung ab Eintritt übernommen (abwählbar); ein Mandat entsteht nicht. |
+| U-8 | **Missbrauch (T-5):** Verstecktes Feld, zu schnelles Absenden und erreichter Grenzwert für Bestätigungsmails führen zu derselben Antwort wie ein erfolgreicher Antrag, ohne Antrag. Der Grenzwert je IP-Adresse wird mit „Zu viele Anträge …“ gemeldet; Versände mit Eingabefehlern zählen nicht mit. |
+| U-9 | **Ablauf intern:** eingegangen → in Prüfung → Rückfrage → angenommen, abgelehnt oder zurückgezogen. Annehmen geht nicht, solange eine Rückfrage offen ist; Ablehnen und „als zurückgezogen kennzeichnen“ aus jedem offenen Status. Rückfrage per E-Mail mit Antwortlink (14 Tage, ohne Grenzwert je Adresse, da von einer angemeldeten Person ausgelöst); über den Link kann die Person antworten oder den Antrag zurückziehen. Ablehnung mit interner Begründung und optionaler Mitteilung in der E-Mail; „als zurückgezogen kennzeichnen“ ohne E-Mail. |
+| U-10 | **Annahme (abweichend von §4):** legt immer einen **neuen** Kontakt an; Dubletten werden nur angezeigt, eine Verknüpfung mit einem bestehenden Kontakt gibt es in 0.6.1 nicht. Mitgliedsnummer leer = nächste aus dem Nummernkreis, bei ausgeschalteter automatischer Vergabe Pflicht. Die Notiz des Mitglieds nennt Referenz, gesetzliche Vertretung und Bemerkung. Für die Annahme genügt `portal.applications`; Beitrag und Bankverbindung entstehen ohne Beitrags- oder Bankrechte, mit Audit-Eintrag. |
+| U-11 | **Benachrichtigung (teilweise abweichend von W-12):** in der Anwendung an alle mit `portal.applications`; E-Mail an das Sammelpostfach nur mit Referenz und Link. Eine Benutzereinstellung „zusätzlich per E-Mail“ gibt es noch nicht. |
+| U-12 | **Noch nicht umgesetzt (vor der Veröffentlichung):** Abgelehnte und zurückgezogene Anträge erscheinen noch nicht nach 6 Monaten in der Löschliste (W-13; vorgesehen 0.6.2). Der Bestätigungslink steht – wie jede E-Mail – im Text der ausgehenden Nachricht in der Datenbank; im E-Mail-Protokoll unter sys ist der Text nicht sichtbar. |
 

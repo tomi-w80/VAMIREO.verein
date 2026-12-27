@@ -987,6 +987,53 @@ Herunterladen „geschwärzte Kopien verwenden“ wählen, ersetzt sie im Paket 
 Das Mitgliederportal ist die öffentliche Seite des Vereins unter `https://<host>/portal/`, ohne Anmeldung. Mit 0.6.0
 zeigt es eine Begrüßung, Satzung, Beitragsordnung und Datenschutzhinweise als PDF und das Impressum. Ein- und
 ausgeschaltet wird es von der Administration (sys → Vereinseinstellungen → Mitgliederportal); voreingestellt ist es aus.
-Aufnahmeanträge und Anträge auf Beitragsänderung folgen mit 0.6.1 und 0.6.2; sie werden dann unter Mitglieder
-bearbeitet. Bis dahin gibt es im Bereich verein keine Portal-Funktionen.
+Anträge auf Beitragsänderung folgen mit 0.6.2. Das Portal wird erst nach der Abnahme (0.6.3) und Freigabe des Vereins
+veröffentlicht.
+
+### 11.1 Beiträge im Portal anbieten (ab 0.6.1)
+
+Welche Beiträge im Aufnahmeantrag wählbar sind, legt die Beitragsverwaltung fest: Beiträge → Beiträge und Spenden →
+Eintrag bearbeiten → Abschnitt **Mitgliederportal**.
+
+- **Im Portal anbieten:** Der Beitrag erscheint im Antrag mit Bezeichnung, Beschreibung, heutigem Betrag und Intervall.
+  Nur aktive Beiträge, keine Spenden.
+- **Nachweis im Portal:** Bei diesem Beitrag (z. B. „ermäßigt“) kann ein Nachweis als PDF oder Bild (JPEG, PNG,
+  höchstens 10 MB) hochgeladen werden. Der Nachweis ist freiwillig; fehlt er, fragen Sie nach.
+
+### 11.2 Aufnahmeantrag im Portal (ab 0.6.1)
+
+Antragstellende füllen unter **Aufnahmeantrag** aus: Person (Anrede, Vorname, Nachname, Geburtsdatum) oder Organisation
+(Name, Ansprechperson), Anschrift, E-Mail, auf Wunsch Titel, Ortsteil, Telefon und Bemerkung; den Beitrag und einen
+freiwilligen zusätzlichen Betrag in ganzen Euro; die Zahlung per Überweisung oder Lastschrift (dann die IBAN – das
+Mandat schickt der Verein nach der Aufnahme auf Papier); den gewünschten Eintritt (heute bis 6 Monate voraus) und die
+Kenntnisnahme von Satzung, Beitragsordnung und Datenschutzhinweisen in der gültigen Fassung. Bei Personen unter 18
+Jahren sind Name und E-Mail der **gesetzlichen Vertretung** Pflicht.
+
+Nach dem Absenden kommt eine E-Mail mit einem **Bestätigungslink** (24 Stunden gültig) – bei Minderjährigen an die
+gesetzliche Vertretung, die damit zustimmt. Erst nach dem Klick auf „Antrag bestätigen“ ist der Antrag eingegangen; die
+antragstellende Person erhält eine Eingangsbestätigung mit der **Referenz** (z. B. A-7K3M9QXP). Unbestätigte Anträge
+werden nach 7 Tagen gelöscht.
+
+### 11.3 Aufnahmeanträge bearbeiten (ab 0.6.1)
+
+**Mitglieder → Aufnahmeanträge** (Recht `portal.applications`, in der Rolle „Mitgliederverwaltung“ bei
+Neuinstallation). Bei neuen Anträgen erscheint eine Benachrichtigung; zusätzlich geht eine E-Mail an das Sammelpostfach
+des Vereins, nur mit Referenz und Link.
+
+Die Liste zeigt die offenen Anträge (Filter auch für angenommene, abgelehnte und zurückgezogene). Die Detailseite zeigt
+alle Angaben, die IBAN nur gekürzt, den Nachweis zum Herunterladen (wird protokolliert), welche Fassungen der
+Rechtstexte bestätigt wurden, den Verlauf und **mögliche Dubletten** (gleiche E-Mail, gleicher Name mit Geburtsdatum,
+gleiche Anschrift).
+
+| Aktion | Wirkung |
+|---|---|
+| Prüfung beginnen | Status „in Prüfung“, damit andere sehen, dass jemand den Antrag bearbeitet |
+| Rückfrage … | E-Mail an die antragstellende Person mit Ihrer Frage und einem Link zur Antwort (14 Tage gültig). Der Antrag wartet; die Antwort erscheint im Verlauf, Sie werden benachrichtigt. Die Person kann den Antrag über den Link auch zurückziehen |
+| Annehmen … | legt ein **neues Mitglied** an (Angaben vorbelegt und änderbar), Mitgliedsnummer aus dem Nummernkreis oder von Hand, Eintritt, Beitrag mit zusätzlichem Betrag ab dem Eintritt und – bei Lastschrift – die Bankverbindung. Ein **Mandat entsteht nicht**: Erfassen Sie es nach Eingang des unterschriebenen Mandats in der Mitgliedsmaske. Die Person erhält eine Willkommens-E-Mail mit Mitgliedsnummer und Eintritt, ohne Bankdaten |
+| Ablehnen … | mit interner Begründung (nicht in der E-Mail) und optionaler Mitteilung an die Person, die per E-Mail geht |
+| Als zurückgezogen kennzeichnen … | wenn die Person den Rückzug auf anderem Weg mitteilt; keine E-Mail |
+
+Ist die Person schon als Kontakt erfasst (Dublettenhinweis), legt die Annahme trotzdem einen neuen Kontakt an. Lehnen
+Sie in diesem Fall ab oder führen Sie die Kontakte danach von Hand zusammen; eine Verknüpfung mit einem bestehenden
+Kontakt gibt es in 0.6.1 noch nicht.
 

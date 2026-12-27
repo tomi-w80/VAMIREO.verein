@@ -240,6 +240,9 @@ class ContributionTypeIn(BaseModel):
     proration: str = dom.Proration.NONE.value
     free_last_months: int | None = Field(default=None, ge=1, le=11)
     prorate_additional: bool = True
+    #: Im Mitgliederportal wählbar (W-3) bzw. mit Nachweis-Upload (W-4), ab 0.6.1
+    portal_offered: bool = False
+    portal_proof: bool = False
 
 
 class ContributionTypeCreate(ContributionTypeIn):
@@ -279,6 +282,10 @@ def _apply_type(db: Session, t: ContributionType, body: ContributionTypeIn, acto
             errors["proration"] = "Anteilige Berechnung gibt es nur bei Abrechnung nach Geschäftsjahr"
         if body.free_last_months is not None:
             errors["free_last_months"] = "Nur bei Abrechnung nach Geschäftsjahr"
+    if body.portal_proof and not body.portal_offered:
+        errors["portal_proof"] = "Nur bei Beiträgen, die im Portal angeboten werden"
+    if body.portal_offered and body.kind != "contribution":
+        errors["portal_offered"] = "Im Portal sind nur Beiträge wählbar, keine Spenden"
     if errors:
         raise bad_request("Bitte prüfen Sie die markierten Felder.", errors)
     name = body.name.strip()
@@ -291,6 +298,7 @@ def _apply_type(db: Session, t: ContributionType, body: ContributionTypeIn, acto
     t.active, t.updated_by = body.active, actor.user_id
     t.billing_basis, t.proration = body.billing_basis, body.proration
     t.free_last_months, t.prorate_additional = body.free_last_months, body.prorate_additional
+    t.portal_offered, t.portal_proof = body.portal_offered, body.portal_proof
 
 
 def create_type(db: Session, body: ContributionTypeCreate, actor: Actor) -> ContributionType:
