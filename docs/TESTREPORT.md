@@ -31,6 +31,11 @@ Anfragegrenze im Proxy (nur Syntax); das Zusammenspiel mit einem echten Mailserv
 0.6.1 versendet); Darstellung mit echtem Vereinslogo und echten Rechtstexten. Eine Sicherheitsprüfung des Portals und der
 internen Anwendung folgt mit 0.6.3.
 
+**Rückmeldung des Vereins zu 0.6.0 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.0` ist am
+27.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur sys-Seite
+Mitgliederportal, zum Hochladen der Rechtstexte und zur Bestätigung „Gespeichert.“ auf der Seite E-Mail-Versand liegt
+noch keine Rückmeldung vor.
+
 ## Version 0.5.5 – 26.12.2026
 
 **Anlass:** Löschliste nach dem Löschkonzept (OE-15) für Personen und Bankdaten mit Vier-Augen-Freigabe und
