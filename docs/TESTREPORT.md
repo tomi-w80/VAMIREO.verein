@@ -17,7 +17,7 @@ Bearbeitung unter Mitglieder → Aufnahmeanträge; Festlegungen U-1 bis U-12 (OE
 | ruff, ruff format, mypy (157 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 86 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 28 bestanden (neu: Pooleintrag im Portal anbieten; Antrag in 360 px Breite mit Fehlern je Feld, ohne waagerechtes Scrollen; Bestätigungslink aus der E-Mail-Simulation, Bestätigung per Klick, ohne Cookies; Liste und Details mit gekürzter IBAN; Prüfung beginnen; Annahme legt Mitglied an; Willkommens-E-Mail ohne IBAN; axe auf allen Seiten) |
-| CI auf GitHub | wird nach dem Lauf eingetragen |
+| CI auf GitHub ([Lauf 52140993327](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52140993327)): backend, frontend, e2e (Compose-Stack mit nginx, Worker und Mailpit), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Die Zeile zur Kenntnisnahme der Rechtstexte machte das Formular auf 360 px Breite
 13 px breiter als die Seite (im Browser-Test aufgefallen). Eigene Fehler während der Entwicklung: Ein abgelehnter Versand
