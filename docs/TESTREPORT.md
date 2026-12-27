@@ -29,6 +29,10 @@ und „laufende Lastschrift“ nur im Code, nicht in eigenen Tests; Zurückstell
 Backend, nicht im Browser; das Druckbild des Auskunfts-PDF. Belege und Rechnungen nach 8 Jahren sind nicht enthalten
 (0.5.6).
 
+**Rückmeldung des Vereins zu 0.5.5 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.5.5` ist am
+27.12.2026 auf der Installation des Vereins durchgelaufen. Zur Löschliste mit dem echten Bestand, zur Freigabe durch zwei
+Personen und zum Druckbild des Auskunfts-PDF liegt noch keine Rückmeldung vor.
+
 ## Version 0.5.4 – 26.12.2026
 
 **Anlass:** Förderprojekte mit Förderangaben, förderfähigen Kosten als Prüfhilfe, Übersicht mit fehlenden Nachweisen,
