@@ -32,6 +32,8 @@ interface Smtp {
 export function SmtpPage() {
   const { can } = useAuth();
   const q = useQuery({ queryKey: ["smtp"], queryFn: () => api.get<Smtp>("/admin/smtp") });
+  // Außerhalb des Formulars: das Formular wird nach dem Speichern mit der neuen Version neu aufgebaut.
+  const [saved, setSaved] = useState(false);
   if (q.isLoading) return <Loading />;
   if (!q.data) return <ErrorAlert error={q.error} />;
   return (
@@ -46,19 +48,18 @@ export function SmtpPage() {
         </div>
       </div>
       <ReadOnlyScope editable={can("system.smtp.manage")}>
-        <SmtpForm key={q.data.version} s={q.data} />
+        <SmtpForm key={q.data.version} s={q.data} saved={saved} setSaved={setSaved} />
         <TestCard />
       </ReadOnlyScope>
     </>
   );
 }
 
-function SmtpForm({ s }: { s: Smtp }) {
+function SmtpForm({ s, saved, setSaved }: { s: Smtp; saved: boolean; setSaved: (v: boolean) => void }) {
   const [f, setF] = useState({ ...s, username: s.username ?? "", reply_to: s.reply_to ?? "" });
   const [password, setPassword] = useState("");
   const [removePassword, setRemovePassword] = useState(false);
   const [confirmUnencrypted, setConfirmUnencrypted] = useState(s.security === "none_internal_relay");
-  const [saved, setSaved] = useState(false);
   const save = useAction((body: object) => api.put<Smtp>("/admin/smtp", body), [["smtp"]]);
   const err = (k: string) => fieldError(save.error, k);
   const upd = (patch: Partial<typeof f>) => {

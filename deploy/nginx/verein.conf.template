@@ -3,6 +3,8 @@
 
 limit_req_zone $binary_remote_addr zone=verein_login:10m rate=10r/m;
 limit_req_zone $binary_remote_addr zone=verein_api:10m rate=20r/s;
+# Öffentliches Mitgliederportal (0.6.0): eigene, engere Grenze für die Portal-Schnittstelle
+limit_req_zone $binary_remote_addr zone=verein_portal:10m rate=5r/s;
 limit_req_status 429;
 
 
@@ -31,6 +33,13 @@ server {
 
     location = /api/internal/v1/auth/login {
         limit_req zone=verein_login burst=10 nodelay;
+        proxy_pass http://${VEREIN_BACKEND};
+        include /etc/nginx/snippets/proxy_params.inc;
+    }
+    # Öffentliche Portal-Schnittstelle (W-1): ohne Anmeldung, kleine Anfragen, eigene Grenze
+    location /api/public/v1/portal/ {
+        limit_req zone=verein_portal burst=20 nodelay;
+        client_max_body_size 12m;
         proxy_pass http://${VEREIN_BACKEND};
         include /etc/nginx/snippets/proxy_params.inc;
     }
@@ -63,6 +72,17 @@ server {
     location /app/ {
         root /usr/share/nginx/html;
         try_files $uri /app/index.html;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "same-origin" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+    }
+    # Öffentliches Mitgliederportal unter /portal/ (0.6.0, W-1): eigener Einstieg, gleiche Assets wie /app
+    location = /portal { return 301 /portal/; }
+    location /portal/ {
+        root /usr/share/nginx/html;
+        try_files /app/portal.html =404;
         add_header Cache-Control "no-store" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "same-origin" always;

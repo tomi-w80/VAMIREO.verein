@@ -247,6 +247,18 @@ CATALOG: tuple[PermissionDef, ...] = (
         "(ohne Mitgliederdaten; schließt Ansehen ein)",
         _SYS,
     ),
+    _p(
+        "system.portal.read",
+        "System",
+        "Portal-Einstellungen und Rechtstexte ansehen (Mitgliederportal, ohne Mitgliederdaten)",
+        _SYS,
+    ),
+    _p(
+        "system.portal.manage",
+        "System",
+        "Portal ein- und ausschalten, Texte, Grenzwerte und Rechtstexte ändern (schließt Ansehen ein)",
+        _SYS,
+    ),
     _p("system.info.read", "System", "System- und Versionsinformationen", _SYS),
     _p("system.logs.read", "System", "Technische Systemprotokolle (ohne personenbezogene Daten)", _SYS),
     _p("system.api_docs.read", "System", "Interne API-Dokumentation", _SYS),

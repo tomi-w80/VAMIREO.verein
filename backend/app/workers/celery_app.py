@@ -42,6 +42,8 @@ celery_app.conf.update(
         "import-sources-expire": {"task": "verein.import_sources_expire", "schedule": crontab(hour=2, minute=41)},
         # V-B-04/B-12: fällige Rechnungen täglich als Entwurf zur Freigabe erzeugen (Zeitzone Europe/Berlin)
         "invoice-drafts": {"task": "verein.invoice_drafts_generate", "schedule": crontab(hour=5, minute=23)},
+        # Portal (0.6.0): abgelaufene Bestätigungen und Zählereignisse löschen
+        "portal-cleanup": {"task": "verein.portal_cleanup", "schedule": crontab(hour=3, minute=7)},
         # B-13: angestoßene Rechnungsversände vorbereiten, falls der Sofortanstoß verloren ging
         "invoice-deliveries": {"task": "verein.invoice_deliveries_process", "schedule": 60.0},
     },

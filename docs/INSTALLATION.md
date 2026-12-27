@@ -22,6 +22,7 @@ Die Anwendung benötigt **keine** anderen VAMIREO-Anwendungen, keine gemeinsame 
 ```
 Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (nginx, Port 8490 auf 127.0.0.1)
                                                        ├── /app/      interne Oberfläche (statisch; / leitet dorthin)
+                                                       ├── /portal/   Mitgliederportal (ab 0.6.0, voreingestellt aus)
                                                        └── /api/      ──▶ backend (FastAPI)
                                                                             ├── db (PostgreSQL 17)
                                                                             ├── redis (Celery-Broker)
@@ -54,14 +55,14 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 ### 3.1 Repository und Konfiguration
 
 Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
-(z. B. `v0.5.5`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+(z. B. `v0.6.0`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
 
 ```bash
 git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && git checkout v0.5.5
+cd vamireo-verein && git checkout v0.6.0
 ```
 
 ```bash
@@ -114,11 +115,11 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.5.5 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.6.0 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.5.5 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.6.0 .
 ```
 
 ```bash
@@ -170,7 +171,7 @@ server {
 }
 ```
 
-Die Oberfläche ist unter `https://<host>/app/` erreichbar (`https://<host>/` leitet dorthin weiter). Ein öffentliches Mitgliederportal gibt es noch nicht; es wird erst nach Freigabe veröffentlicht (V-P-04). Die öffentliche Adresse muss in sys → Einstellungen als „Basis-URL der Anwendung“ eingetragen werden; daraus entstehen die Links in E-Mails. Die Anwendung setzt ein Sitzungs-Cookie mit dem Präfix `__Host-` und benötigt deshalb HTTPS.
+Die Oberfläche ist unter `https://<host>/app/` erreichbar (`https://<host>/` leitet dorthin weiter). Ab 0.6.0 liegt das Mitgliederportal unter `https://<host>/portal/`; der Beispielabschnitt oben leitet es bereits weiter. Es ist nach Installation und Update ausgeschaltet und wird erst nach Abnahme und Freigabe des Vereins eingeschaltet (ADMINISTRATION.md §14a). Die öffentliche Adresse muss in sys → Einstellungen als „Öffentliche Adresse der Anwendung“ eingetragen werden; daraus entstehen die Links in E-Mails. Die Anwendung setzt ein Sitzungs-Cookie mit dem Präfix `__Host-` und benötigt deshalb HTTPS.
 
 ## 4. Anbindung an das Active Directory
 

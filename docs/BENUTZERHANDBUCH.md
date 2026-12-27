@@ -981,3 +981,12 @@ Kopie außerhalb der Anwendung und legen sie unter Finanzen → Belege im Beleg 
 bleibt unverändert. Die Kopie wird nie mit Umsätzen verknüpft und erscheint nicht in der Belegliste. Nur wenn Sie beim
 Herunterladen „geschwärzte Kopien verwenden“ wählen, ersetzt sie im Paket das Original; die Datei heißt dann
 `…_GESCHWAERZT_…` und das Manifest nennt „geschwärzte Kopie, Original intern“.
+
+## 11. Mitgliederportal (ab 0.6.0, noch nicht veröffentlicht)
+
+Das Mitgliederportal ist die öffentliche Seite des Vereins unter `https://<host>/portal/`, ohne Anmeldung. Mit 0.6.0
+zeigt es eine Begrüßung, Satzung, Beitragsordnung und Datenschutzhinweise als PDF und das Impressum. Ein- und
+ausgeschaltet wird es von der Administration (sys → Vereinseinstellungen → Mitgliederportal); voreingestellt ist es aus.
+Aufnahmeanträge und Anträge auf Beitragsänderung folgen mit 0.6.1 und 0.6.2; sie werden dann unter Mitglieder
+bearbeitet. Bis dahin gibt es im Bereich verein keine Portal-Funktionen.
+

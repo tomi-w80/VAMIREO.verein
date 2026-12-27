@@ -407,10 +407,57 @@ Die 20 Zusatzfelder werden hier beschrieben. Der WISO-Import übernimmt die WISO
 - Ein **Typwechsel** ist nur möglich, wenn alle vorhandenen Werte zum neuen Typ passen; sonst nennt die Meldung die Anzahl der abweichenden Einträge (ohne Inhalte).
 - Pflichtfelder gelten beim Speichern in der Mitgliedsmaske.
 
+## 14a. Mitgliederportal (ab 0.6.0)
+
+**sys → Vereinseinstellungen → Mitgliederportal** (Rechte `system.portal.read` zum Ansehen, `system.portal.manage` zum
+Ändern; beide in der Rolle „Systemadministration“). Die Seite enthält keine Mitgliederdaten.
+
+Das Portal liegt unter **`https://<host>/portal/`**, also auf derselben Adresse wie die interne Anwendung (Entscheidung
+des Vereins W-1). Es ist nach Installation und Update **ausgeschaltet**; Besucher sehen dann nur „Das Portal ist derzeit
+nicht verfügbar.“ Mit 0.6.0 zeigt das Portal **Begrüßung, Rechtstexte und Impressum**. Anträge folgen mit 0.6.1
+(Aufnahmeantrag) und 0.6.2 (Beitragsänderung). **Veröffentlichen Sie das Portal erst nach der Abnahme (0.6.3) und
+Ihrer Freigabe.**
+
+**Status:** Schalter „Portal einschalten“ / „Portal ausschalten“. Einschalten geht erst, wenn alles vorhanden ist; die
+Seite listet, was fehlt:
+
+- eigener Vereinsname, Anschrift, E-Mail-Adresse und mindestens eine vertretungsberechtigte Person (sys → Organisation),
+- je eine gültige Fassung von Satzung, Beitragsordnung und Datenschutzhinweisen (unten auf der Seite),
+- öffentliche Adresse der Anwendung (sys → System → Einstellungen),
+- eingeschalteter E-Mail-Versand (sys → Anbindungen → E-Mail-Versand).
+
+**Texte und Grenzwerte:**
+
+| Feld | Bedeutung |
+|---|---|
+| Begrüßung auf der Startseite | Text des Vereins; Absätze durch Leerzeilen |
+| Ergänzung zum Impressum | z. B. inhaltlich verantwortliche Person. Name, Anschrift, Kontakt, Vereinsregister, Vertretung und USt-IdNr. kommen aus sys → Organisation |
+| Sammelpostfach | E-Mail-Adresse des Vereins für Hinweise auf neue Anträge, nur mit Referenz und Link (W-12, genutzt ab 0.6.1) |
+| Mindestausfüllzeit | schneller abgeschickte Formulare werden still verworfen (Voreinstellung 5 Sekunden) |
+| Anträge je IP-Adresse und Stunde | Voreinstellung 5 |
+| Bestätigungsmails je Adresse und Tag | Voreinstellung 3 |
+
+Gespeichert werden nur HMAC-Werte von IP-Adressen und E-Mail-Adressen; abgelaufene Bestätigungen löscht ein nächtlicher
+Job nach 7 Tagen, Zählereignisse nach 2 Tagen. Externe Dienste wie CAPTCHA werden nicht verwendet.
+
+**Rechtstexte:** Satzung, Beitragsordnung und Datenschutzhinweise als PDF (höchstens 10 MB, mit Virenprüfung). Jede
+Fassung erhält eine Bezeichnung (z. B. „Fassung vom 12.03.2027“) und ein „gültig ab“. Es gilt die Fassung mit dem
+spätesten „gültig ab“ bis heute; eine neue Fassung muss später gelten als die letzte. Fassungen sind unveränderlich.
+Eine noch nicht gültige Fassung kann mit Grund **zurückgezogen** werden; die Datei bleibt gespeichert. Anträge
+speichern ab 0.6.1, welche Fassung bestätigt wurde.
+
+**Sicherheit:** Der mitgelieferte Proxy hat für `/portal/` und die Portal-Schnittstelle (`/api/public/v1/portal/`)
+eigene Abschnitte mit einer engeren Anfragegrenze (5 je Sekunde und Adresse, Spitzen bis 20). Das Portal liest keine
+Anmeldung der internen Anwendung. Der Verein hat entschieden, dass die interne Anwendung einschließlich sys weiter aus
+dem Internet erreichbar bleibt (W-1); das weicht von der Empfehlung im Pflichtenheft ab (V-P-01). Eine spätere Trennung
+(eigene Subdomain oder Beschränkung von `/app/` auf bestimmte Netze) ist allein über den externen Reverse-Proxy möglich.
+Jede Änderung steht im Audit-Protokoll (`config.portal.updated` ohne Texte, `config.portal.document_added`,
+`config.portal.document_withdrawn`, `config.portal.document_rejected`).
+
 ## 15. Noch nicht enthalten
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
-- Weitere Vereinseinstellungen: Banking, Importprofile, Portal.
+- Weitere Vereinseinstellungen: Banking, Importprofile. Anträge im Mitgliederportal (0.6.1, 0.6.2); das Grundgerüst des Portals ist ab 0.6.0 enthalten (§14a).
 - Eingang von E-Rechnungen; PDF/A-3 für das ZUGFeRD-PDF (OE-21). Erlöse und Rechnungen mit Umsatzsteuer sind ab 0.3.5 enthalten, die E-Rechnung ab 0.3.8 (§5.3). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Löschung von Belegen, Rechnungen, Kontoauszügen, Lastschriftdateien und E-Mails nach 8 Jahren sowie der Jahresabschlüsse nach 10 Jahren (vorgesehen 0.5.6; frühestens fällig 01.01.2035) und die Auswertung von „Aufbewahren bis“ der Förderprojekte. Löschliste für Personen und Bankdaten und die Auskunft als PDF sind ab 0.5.5 enthalten (§3); Vorlagen einzelner Fördergeber (P-13); Auswertungen als XLSX, Mitgliederstatistik, Beitrags-Soll/Ist und Vorjahresvergleich. Klassifikation und Buchungen mit Teilpositionen sind ab 0.5.0 enthalten, Vorbelegung, Festschreiben und Periodenabschluss ab 0.5.1, Belege ab 0.5.2, Auswertungen, interne Umsatzübersicht, Kassenbericht und Export für die Kassenprüfung (PDF, CSV) ab 0.5.3, Förderprojekte mit Nachweispaket und geschwärzten Kopien ab 0.5.4 (Benutzerhandbuch §10).
 - Abruf bei echten Banken per FinTS (OE-04; ab 0.4.4 nur als Simulation, siehe 9). Zuordnungsvorschläge und Umbuchungen sind ab 0.4.3 enthalten; Konten, Kassenbuch und offene Posten sind ab 0.4.0 enthalten, der Kontoauszug-Import ab 0.4.1, SEPA-Mandate und Lastschrift (Datei zum Hochladen im Onlinebanking) ab 0.4.2 (Benutzerhandbuch §6.7, §9.4 bis §9.7).

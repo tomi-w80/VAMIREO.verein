@@ -62,6 +62,7 @@ Besondere Kategorien (Art. 9 DSGVO) werden nicht gezielt erhoben. Freitextfelder
 | Bankverbindungen | IBAN verschlüsselt gespeichert, Anzeige gekürzt, vollständige IBAN nur mit eigenem Recht und Audit-Eintrag; nie in Logs, Berichten oder Audit-Protokoll im Klartext (ab 0.3.7) |
 | Mitgliederdaten | Zugriff nur mit `members.*`-Rechten, Vergabe mit Begründung; Administration ohne Zugriff; Exporte im Audit-Protokoll (ohne Inhalte); CSV-Export mit Formelschutz; keine Speicherung auf Endgeräten (App) |
 | Löschliste und Auskunft | Löschen und Anonymisieren nur nach Vorschlag und Freigabe durch zwei verschiedene Personen (auch in der Datenbank geprüft, `deletion_requests`); Rechte `privacy.deletions` und `privacy.disclosure` in keiner Standardrolle, nie für die Administration; Audit ohne Namen; Auskunfts-PDF wird nicht gespeichert (ab 0.5.5) |
+| Mitgliederportal (Grundgerüst) | Öffentlicher Teil unter `/portal/`, voreingestellt aus; eigene Schnittstelle ohne Anmeldung und ohne Mitgliederdaten; eigene Anfragegrenze im Proxy; kein CAPTCHA- oder anderer externer Dienst; Anfragebegrenzung und E-Mail-Bestätigung speichern nur HMAC-Werte von IP- und E-Mail-Adressen bzw. den Hash des Tokens, gelöscht nach 2 bzw. 7 Tagen (ab 0.6.0, T-5) |
 
 ## 4. Aufbewahrung und Löschung (Löschkonzept, entschieden 25.12.2026, OE-15)
 
