@@ -121,10 +121,10 @@
 
 | Kennung | Anforderung (Kurzform) | Stufe | Phase | Umsetzung / Nachweis | Status |
 |---|---|---|---|---|---|
-| V-P-01 | Eigener öffentlicher Portalbereich, abschaltbar | MUSS | 0.6 | Kein öffentlicher Bereich in 0.1 (nginx leitet `/` auf `/app/`) | offen |
+| V-P-01 | Eigener öffentlicher Portalbereich, abschaltbar | MUSS | 0.6 | Kein öffentlicher Bereich in 0.1 (nginx leitet `/` auf `/app/`). Geplant: `/portal/` auf der bestehenden Adresse mit eigener API- und Proxy-Grenze und Schalter. **Abweichung vom Verein freigegeben (OE-07, W-1):** keine eigene Subdomain, interne Anwendung einschließlich Administration aus dem Internet erreichbar | offen |
 | V-P-02 | Mitgliedsantrag | MUSS | 0.6 | – | offen |
 | V-P-03 | Antrag auf Beitragsänderung | MUSS | 0.6 | – | offen |
-| V-P-04 | Portal-Detaildefinition mit Freigabemeilenstein | MUSS | 0.6 | OE-07 | offen |
+| V-P-04 | Portal-Detaildefinition mit Freigabemeilenstein | MUSS | 0.6 | `KONZEPT_PHASE_0.6.md`, `ENTSCHEIDUNGSVORLAGE_0.6.md` (W-1 bis W-16 entschieden 27.12.2026); Freigabe der Detaildefinition steht aus | offen |
 | V-P-05 | Self-Service | KANN | nach 1.0 | – | offen |
 
 ### 1.11 Weitere Funktionen (§11)

@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 ### Geändert
 - Festlegungen Q-1 bis Q-10 zur Löschliste und Auskunft vom Verein wie umgesetzt bestätigt (OE-29).
 
+### Hinweise
+- Phase 0.6 (Mitgliederportal) vorbereitet: Konzept und Entscheidungsvorlage, Fragen W-1 bis W-16 entschieden (OE-07); umgesetzt ist noch nichts, das Portal gibt es noch nicht.
+
 ## [0.5.5] – 2026-12-26
 
 ### Hinzugefügt
