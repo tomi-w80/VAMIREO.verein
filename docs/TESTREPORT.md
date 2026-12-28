@@ -17,7 +17,7 @@ Alle Testdaten sind erfunden (Max Beispiel, Paula Portalprobe, Adressen `example
 | ruff, ruff format, mypy (159 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 88 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 29 bestanden (neu: Link anfordern mit falscher Adresse ohne E-Mail und mit hinterlegter Adresse; Link aus der E-Mail-Simulation; Antrag in 360 px Breite ohne Cookies; Mitglieder → Beitragsänderungen, Details, Genehmigung, E-Mail mit Betrag; axe auf allen Seiten) |
-| CI auf GitHub: backend, frontend, e2e, images | wird nach dem Push nachgetragen |
+| CI auf GitHub ([Lauf 52260903520](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52260903520)): backend, frontend, e2e (Compose-Stack mit nginx, Worker und Mailpit), images (Trivy) | alle vier Jobs bestanden |
 
 **Dabei gefunden und behoben:** Öffnete man einen Link aus einer E-Mail in einem Tab, der das Portal schon zeigte, blieb
 die alte Ansicht stehen, weil sich nur das Fragment (`#t=…`) änderte (im Browser-Test aufgefallen; betraf auch
