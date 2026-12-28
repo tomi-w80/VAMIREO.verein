@@ -167,10 +167,11 @@ legen aber Einzelheiten fest, die dort offen waren.
 | T-7 | **Proxy:** `/portal/` hat einen eigenen Abschnitt im mitgelieferten Proxy; die Portal-Schnittstelle eine eigene, engere Anfragegrenze (5 Anfragen je Sekunde und Adresse, kurze Spitzen bis 20). Ausgeschaltet meldet `/info` „Das Portal ist derzeit nicht verfügbar.“, alle anderen Portal-Endpunkte antworten mit 503. Das Portal sendet keine Cookies der internen Anwendung mit. |
 | T-8 | **Umfang 0.6.0:** Das Portal zeigt Begrüßung, Rechtstexte und Impressum. Anträge, Bestätigungsmails und das Formular-Token im Portal kommen erst mit 0.6.1 und 0.6.2; die Bausteine dafür sind vorhanden und getestet, im Portal aber noch nicht sichtbar. |
 
-## 10. Festlegungen der Umsetzung 0.6.1 (zur Bestätigung, OE-31)
+## 10. Festlegungen der Umsetzung 0.6.1 (bestätigt 28.12.2026, OE-31)
 
 Bei der Umsetzung des Aufnahmeantrags habe ich folgende Regeln festgelegt. Sie folgen den Antworten auf W-2 bis W-16,
-legen aber Einzelheiten fest, die dort offen waren. U-10 und U-11 weichen von §4 bzw. W-12 ab.
+legen aber Einzelheiten fest, die dort offen waren. U-10 und U-11 weichen von §4 bzw. W-12 ab; der Verein hat am
+28.12.2026 alle Festlegungen wie umgesetzt bestätigt, einschließlich dieser Abweichungen (OE-31).
 
 | Nr. | Festlegung |
 |---|---|

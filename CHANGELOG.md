@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen U-1 bis U-12 zum Aufnahmeantrag vom Verein wie umgesetzt bestätigt, einschließlich Annahme als neuer Kontakt und Benachrichtigung ohne persönliche E-Mail-Einstellung (OE-31).
+
 ## [0.6.1] – 2026-12-27
 
 ### Neu
