@@ -21,6 +21,10 @@ Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tes
 Backend derselbe Ablauf wie bei lokalen Konten; das Verzeichniskonto ist im Test nur beim Setzen des Schalters
 abgedeckt).
 
+**Rückmeldung des Vereins zu 0.6.4 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.4` ist am
+28.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zum Schalter „Zwei-Faktor
+verlangen“ und zur erkannten Besucheradresse liegt noch keine Rückmeldung vor.
+
 ## Version 0.6.3 – 28.12.2026
 
 **Anlass:** Abnahme des Mitgliederportals: Abnahmetest AT-12, Sicherheitsprüfung des öffentlichen Teils und der aus dem
