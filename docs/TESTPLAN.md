@@ -268,6 +268,15 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4za. Tests der Version 0.6.4 (zweiter Faktor je Konto, OE-34, Y-1 bis Y-7)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Verlangen | laufende Anmeldung ohne zweiten Faktor endet; Audit mit neuem Wert; nächste Anmeldung verlangt Einrichtung, vorher kein Zugriff; danach Code bei jeder Anmeldung; kein Selbst-Abschalten | `backend/tests/api/test_mfa_enforced.py` |
+| Bestehender zweiter Faktor | Sitzungen bleiben; Aufheben stellt Selbst-Abschalten wieder her; Zurücksetzen verlangt Neueinrichtung | `backend/tests/api/test_mfa_enforced.py` |
+| Rechte und Kontoarten | Verzeichniskonto; nur mit `system.users.manage` (Leserecht und fachliche Konten 403); Administrationskonten immer vorgeschrieben | `backend/tests/api/test_mfa_enforced.py` |
+| Oberfläche | Schalter mit Bestätigung, Hinweis „verlangt durch die Administration“, Spalte in der Benutzerliste (axe), Anmeldung: Passwort ändern → Einrichtung, Mein Konto ohne Abschalten | `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4z. Tests der Version 0.6.3 (Abnahme AT-12, Sicherheitsprüfung, TA-X07, X-1 bis X-7)
 
 | Bereich | Testfälle | Datei |

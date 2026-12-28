@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.6.4 – 28.12.2026
+
+**Anlass:** Zweiter Faktor je Konto (Entscheidung OE-34); Festlegungen Y-1 bis Y-7 (OE-35). Nur fiktive Daten.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 627 bestanden (lokal) |
+| Davon neu (`tests/api/test_mfa_enforced.py` 7) | Verlangen beendet Anmeldungen ohne zweiten Faktor, Audit mit neuem Wert, Einrichtung vor jedem Zugriff, Code bei jeder Anmeldung, kein Selbst-Abschalten; bestehender zweiter Faktor behält Sitzungen; Aufheben; Zurücksetzen verlangt Neueinrichtung; Verzeichniskonto; nur mit `system.users.manage`; Administrationskonten immer vorgeschrieben |
+| Migration 0027 auf leerer Datenbank, Rückweg und erneut, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (159 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 88 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 30 bestanden, davon neu: Administration verlangt den zweiten Faktor, Spalte in der Benutzerliste, Anmeldung mit Passwortänderung und Einrichtung, Mein Konto ohne Abschalten |
+| CI auf GitHub | wird nach dem Push nachgetragen |
+
+**Nicht geprüft:** Anmeldung eines Verzeichniskontos und Windows-Anmeldung mit verlangtem zweiten Faktor im Browser (im
+Backend derselbe Ablauf wie bei lokalen Konten; das Verzeichniskonto ist im Test nur beim Setzen des Schalters
+abgedeckt).
+
 ## Version 0.6.3 – 28.12.2026
 
 **Anlass:** Abnahme des Mitgliederportals: Abnahmetest AT-12, Sicherheitsprüfung des öffentlichen Teils und der aus dem

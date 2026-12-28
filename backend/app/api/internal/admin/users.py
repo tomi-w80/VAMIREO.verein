@@ -21,6 +21,7 @@ from app.schemas.admin import (
     UserUpdate,
 )
 from app.schemas.common import Message
+from app.services import auth as auth_service
 from app.services import users as svc
 
 router = APIRouter(prefix="/admin/users", tags=["Administration: Benutzer"])
@@ -58,6 +59,7 @@ def _detail(db: Session, user: User) -> UserDetail:
     detail = UserDetail.model_validate(user)
     detail.role_names = sorted({a.role.name for a in assignments if a.revoked_at is None})
     detail.assignments = [_assignment_out(a) for a in assignments]
+    detail.mfa_mandatory = auth_service.mfa_mandatory(db, user)
     return detail
 
 
@@ -132,6 +134,7 @@ def update_user(
         email=body.email,
         email_set="email" in body.model_fields_set,
         is_active=body.is_active,
+        mfa_enforced=body.mfa_enforced,
     )
     return _detail(db, user)
 

@@ -52,7 +52,7 @@ Menüs der Kopfzeile schließen mit der Escape-Taste oder einem Klick daneben.
 - **Profil:** Name, Benutzername, E-Mail-Adresse, Kontoart. Bei AD-Konten kommen Name und E-Mail aus dem Verzeichnisdienst.
 - **Profilbild:** freiwillig, PNG, JPEG oder WebP bis 1 MB; für andere angemeldete Personen sichtbar. Ohne Bild erscheinen Ihre Initialen. „Bild entfernen“ löscht es.
 - **Darstellung:** hell, dunkel oder wie das Gerät. Die Einstellung gilt für diesen Browser.
-- **Passwort ändern** (nur lokale Konten) und **Zwei-Faktor-Anmeldung** einrichten (für lokale Konten ohne Verwaltungsrechte freiwillig, mit Verwaltungsrechten Pflicht).
+- **Passwort ändern** (nur lokale Konten) und **Zwei-Faktor-Anmeldung** einrichten (freiwillig; Pflicht mit Verwaltungsrechten oder wenn die Administration sie für Ihr Konto verlangt – dann fordert die Anwendung bei der Anmeldung zur Einrichtung auf, und unter Mein Konto lässt sie sich nicht abschalten).
 
 ## 2. Benachrichtigungen
 

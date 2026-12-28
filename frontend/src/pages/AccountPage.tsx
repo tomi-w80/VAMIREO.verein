@@ -73,19 +73,28 @@ export function AccountPage() {
             <p>
               <span className="badge ok">Aktiv</span>
             </p>
-            <ErrorAlert error={error} />
-            <form onSubmit={disable}>
-              <Field
-                label="Code zum Deaktivieren"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              />
-              <button className="btn danger" type="submit" disabled={code.length < 6}>
-                Deaktivieren
-              </button>
-            </form>
+            {u.mfa_mandatory ? (
+              <p className="muted">
+                Für Ihr Konto ist die Zwei-Faktor-Anmeldung vorgeschrieben; Sie können sie nicht selbst
+                abschalten.
+              </p>
+            ) : (
+              <>
+                <ErrorAlert error={error} />
+                <form onSubmit={disable}>
+                  <Field
+                    label="Code zum Deaktivieren"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                  />
+                  <button className="btn danger" type="submit" disabled={code.length < 6}>
+                    Deaktivieren
+                  </button>
+                </form>
+              </>
+            )}
           </>
         ) : setupOpen ? (
           <MfaSetup

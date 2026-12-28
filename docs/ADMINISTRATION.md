@@ -46,6 +46,7 @@ Die Gruppe **Info** sehen alle angemeldeten Personen. Den Reiter **sys** sieht n
 | Deaktivieren / Aktivieren | Deaktivierung beendet alle Sitzungen des Kontos sofort. |
 | Passwort zurücksetzen (lokal) | Setzt ein neues Startpasswort; laufende Sitzungen werden beendet. |
 | Zwei-Faktor-Anmeldung zurücksetzen | Für Personen, die Gerät und Wiederherstellungscodes verloren haben. Nur durch eine andere Person; wird protokolliert. |
+| Zwei-Faktor verlangen (ab 0.6.4, OE-34) | Verlangt den zweiten Faktor für dieses Konto, auch ohne Administrationsrechte und auch bei Windows-Anmeldung. Ist er noch nicht eingerichtet, enden laufende Anmeldungen sofort; bei der nächsten Anmeldung muss die Person ihn einrichten. Solange er verlangt ist, kann die Person ihn nicht selbst abschalten. „Zwei-Faktor nicht mehr verlangen“ hebt das auf. Die Benutzerliste zeigt den Stand in der Spalte Zwei-Faktor. Empfehlung, weil die Anwendung aus dem Internet erreichbar ist: für alle Konten mit Zugriff auf Mitglieder-, Bank- oder Buchhaltungsdaten verlangen. |
 
 **Passwortrichtlinie (lokale Konten):** mindestens 12 Zeichen, nicht der Benutzername, keine verbreiteten Passwörter. Bewusst keine Pflicht zu Sonderzeichen (Länge vor Komplexität).
 
@@ -503,15 +504,17 @@ ZAP) von Portal und Anwendung.
 2. Die Seite aus dem Internet geöffnet: Sie zeigt eine öffentliche Adresse (sonst `VEREIN_TRUSTED_PROXIES` anpassen).
 3. Probe-E-Mail aus sys → E-Mail-Versand kommt an; Link in einer Test-E-Mail führt auf `https://<host>/portal/`.
 4. Beiträge mit „Im Portal anbieten“ gekennzeichnet; E-Mail-Vorlagen `portal_…` geprüft.
-5. Recht `portal.applications` an die Personen vergeben, die Anträge bearbeiten; Sammelpostfach eingetragen.
+5. Recht `portal.applications` an die Personen vergeben, die Anträge bearbeiten; Sammelpostfach eingetragen; für diese
+   und alle anderen Konten mit Zugriff auf Mitglieder-, Bank- oder Buchhaltungsdaten „Zwei-Faktor verlangen“ (ab 0.6.4).
 6. `scripts/check-security.sh` ohne Fehler.
 7. Datensicherung aktuell.
 
 Erst dann einschalten. Das Ausschalten wirkt sofort; offene Anträge bleiben erhalten.
 
-**Restrisiken (Stand 0.6.3):** Die interne Anwendung ist aus dem Internet erreichbar. Konten mit Administrationsrechten
-melden sich immer mit zweitem Faktor an; fachliche Konten (auch Windows-Anmeldung) bisher nur mit Passwort. Entschieden (OE-34): Der zweite Faktor wird je Konto
-einstellbar; Umsetzung mit der nächsten Version.
+**Restrisiken (Stand 0.6.4):** Die interne Anwendung ist aus dem Internet erreichbar. Konten mit Administrationsrechten
+melden sich immer mit zweitem Faktor an; fachliche Konten nur, wenn die Administration es für das Konto verlangt (ab
+0.6.4, OE-34, §2 „Zwei-Faktor verlangen“). Bitte für alle Konten mit Zugriff auf Mitglieder-, Bank- oder
+Buchhaltungsdaten einschalten, bevor das Portal eingeschaltet wird.
 Nicht automatisch gescannt wurde die interne Schnittstelle mit Anmeldung; ihre Rechte prüfen die automatischen Tests
 je Endpunkt. Die Antwortzeit der Beitragsänderung kann sich je nachdem, ob ein Link verschickt wird, um Millisekunden
 unterscheiden; die Grenzwerte je Adresse und Tag begrenzen das Ausprobieren.

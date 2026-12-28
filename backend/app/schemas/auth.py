@@ -27,6 +27,7 @@ class MeUser(ORM):
     email: str | None
     account_type: str
     mfa_enabled: bool
+    mfa_mandatory: bool = False
     must_change_password: bool
 
 

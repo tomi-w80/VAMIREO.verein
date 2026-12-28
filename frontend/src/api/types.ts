@@ -8,6 +8,7 @@ export interface MeUser {
   email: string | null;
   account_type: "local" | "ldap";
   mfa_enabled: boolean;
+  mfa_mandatory: boolean;
   must_change_password: boolean;
 }
 export interface Grant {
@@ -64,6 +65,7 @@ export interface UserListItem {
   account_type: "local" | "ldap";
   is_active: boolean;
   mfa_enabled: boolean;
+  mfa_enforced: boolean;
   last_login_at: string | null;
   role_names: string[];
 }
@@ -74,6 +76,7 @@ export interface UserDetail extends UserListItem {
   locked_until: string | null;
   created_at: string;
   version: number;
+  mfa_mandatory: boolean;
   assignments: Assignment[];
 }
 export interface Permission {

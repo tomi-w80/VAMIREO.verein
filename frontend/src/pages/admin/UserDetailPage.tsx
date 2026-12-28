@@ -112,7 +112,12 @@ export function UserDetailPage() {
                 <span className="badge ok">Aktiv</span>
               ) : (
                 <span className="badge">Nicht eingerichtet</span>
-              )}
+              )}{" "}
+              {u.mfa_enforced ? (
+                <span className="muted">· verlangt durch die Administration</span>
+              ) : u.mfa_mandatory ? (
+                <span className="muted">· vorgeschrieben (Administrationsrechte)</span>
+              ) : null}
             </dd>
             {u.locked_until && (
               <>
@@ -125,6 +130,30 @@ export function UserDetailPage() {
             {manage && u.account_type === "local" && !self && (
               <button className="btn small" onClick={() => setPwOpen(true)}>
                 Passwort zurücksetzen
+              </button>
+            )}
+            {manage && !self && (
+              <button
+                className="btn small"
+                onClick={async () => {
+                  const text = u.mfa_enforced
+                    ? "Zwei-Faktor-Anmeldung nicht mehr verlangen? Die Person kann sie dann selbst abschalten, sofern sie keine Administrationsrechte hat."
+                    : u.mfa_enabled
+                      ? "Zwei-Faktor-Anmeldung für dieses Konto verlangen? Die Person kann sie dann nicht mehr selbst abschalten."
+                      : "Zwei-Faktor-Anmeldung für dieses Konto verlangen? Laufende Anmeldungen enden; bei der nächsten Anmeldung muss die Person sie einrichten.";
+                  if (await confirm(text))
+                    await patch.mutateAsync({ version: u.version, mfa_enforced: !u.mfa_enforced }).then(
+                      () =>
+                        setMessage(
+                          u.mfa_enforced
+                            ? "Zwei-Faktor-Anmeldung wird nicht mehr verlangt."
+                            : "Zwei-Faktor-Anmeldung wird verlangt.",
+                        ),
+                      () => null,
+                    );
+                }}
+              >
+                {u.mfa_enforced ? "Zwei-Faktor nicht mehr verlangen" : "Zwei-Faktor verlangen"}
               </button>
             )}
             {manage && u.mfa_enabled && !self && (

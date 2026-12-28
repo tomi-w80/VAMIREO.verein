@@ -1891,3 +1891,53 @@ test("Beitragsänderung: Link an hinterlegte E-Mail, Antrag mobil, Genehmigung a
   expect(problems).toEqual([]);
   expect(pubProblems).toEqual([]);
 });
+
+test("Zwei-Faktor je Konto: Administration verlangt sie, nächste Anmeldung verlangt die Einrichtung (0.6.4, OE-34)", async ({
+  page,
+  browser,
+}) => {
+  const user = "e2e.zweifaktor";
+  const start = "Start-Passwort-2FA-E2E-2026";
+  const pw = "Zweifaktor-Passwort-E2E-2026";
+  await loginWithCode(page);
+  await page.goto("/app/admin/benutzer");
+  await page.getByRole("button", { name: "Lokales Konto anlegen" }).click();
+  await page.getByLabel("Benutzername").fill(user);
+  await page.getByLabel("Vorname").fill("Zora");
+  await page.getByLabel("Nachname").fill("Zweifaktortest");
+  await page.getByLabel("Startpasswort").fill(start);
+  await page.getByRole("dialog").getByRole("button", { name: "Anlegen" }).click();
+  await page.getByRole("button", { name: "Zwei-Faktor verlangen" }).click();
+  const confirm = page.getByRole("dialog", { name: "Bitte bestätigen" });
+  await expect(confirm).toContainText("bei der nächsten Anmeldung muss die Person sie einrichten");
+  await confirm.getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.getByText("Zwei-Faktor-Anmeldung wird verlangt.")).toBeVisible();
+  await expect(page.getByText("verlangt durch die Administration")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Zwei-Faktor nicht mehr verlangen" })).toBeVisible();
+  await page.goto("/app/admin/benutzer");
+  await expect(page.getByRole("row", { name: /Zweifaktortest/ })).toContainText("Verlangt, nicht eingerichtet");
+  await axe(page, "Benutzerliste mit Zwei-Faktor");
+
+  // Die Person meldet sich an: erst Passwort ändern, dann Zwei-Faktor einrichten, vorher kein Zugriff
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.goto("/app/");
+  await other.getByRole("button", { name: "Lokales Konto" }).click();
+  await other.getByLabel("Benutzername").fill(user);
+  await submitLogin(other, start);
+  await other.getByLabel("Aktuelles Passwort").fill(start);
+  await other.getByLabel("Neues Passwort", { exact: true }).fill(pw);
+  await other.getByLabel("Neues Passwort wiederholen").fill(pw);
+  await other.getByRole("button", { name: "Passwort ändern" }).click();
+  await expect(other.getByRole("heading", { name: "Zwei-Faktor-Anmeldung einrichten" })).toBeVisible();
+  await other.getByRole("button", { name: "Einrichtung starten" }).click();
+  const own = (await other.locator("code").first().innerText()).trim();
+  await other.getByLabel("Code aus der App").fill(totp(own));
+  await other.getByRole("button", { name: "Aktivieren" }).click();
+  await expect(other.locator(".codes li")).toHaveCount(8);
+  await other.getByRole("button", { name: /Codes gesichert/ }).click();
+  await other.goto("/app/konto");
+  await expect(other.getByText("Sie können sie nicht selbst abschalten")).toBeVisible();
+  await expect(other.getByRole("button", { name: "Deaktivieren" })).toHaveCount(0);
+  await context.close();
+});
