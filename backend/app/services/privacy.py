@@ -15,17 +15,22 @@ Fristen (OE-15):
 Eine fällige Person oder Bankverbindung ist gesperrt, solange offene Posten, Rechnungsentwürfe, laufende Lastschriften
 oder Beitragszuordnungen bestehen, die sie für andere Mitglieder bezahlt (Q-4). Die Sperre wird bei der Freigabe erneut
 geprüft.
+
+Ab 0.6.2 (W-13): abgelehnte und zurückgezogene Anträge aus dem Mitgliederportal (Aufnahmeanträge und Anträge auf
+Beitragsänderung) 6 Monate nach der Entscheidung. Ausgeführt wird der Antrag mit Verlauf (und Nachweis) gelöscht.
+Angenommene Aufnahmeanträge und alle Anträge auf Beitragsänderung eines Mitglieds werden mit der Anonymisierung der
+Person gelöscht.
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import bad_request, conflict, not_found
@@ -35,6 +40,7 @@ from app.models import (
     AccountTransaction,
     Contact,
     ContactPerson,
+    ContributionChangeRequest,
     DeletionRequest,
     DirectDebitBatch,
     DirectDebitItem,
@@ -43,6 +49,7 @@ from app.models import (
     Invoice,
     MemberBankAccount,
     MemberContribution,
+    MembershipApplication,
     PaymentAllocation,
     SepaMandate,
 )
@@ -53,6 +60,8 @@ from app.services.audit import Actor
 
 CONTACT_YEARS = 3
 BANK_MONTHS = 14
+#: Abgelehnte und zurückgezogene Anträge aus dem Portal (W-13)
+APPLICATION_MONTHS = 6
 #: Bezeichnung eines anonymisierten Kontakts (Nachname ist Pflicht)
 ANONYMIZED_NAME = "Anonymisiert"
 ARCHIVE_REASON = "Anonymisiert nach dem Löschkonzept"
@@ -60,7 +69,12 @@ REVOKE_REASON = "Bankdaten nach dem Löschkonzept gelöscht"
 #: Höchstens so lange lässt sich ein Fall zurückstellen
 MAX_DEFER_YEARS = 5
 
-KIND_LABELS = {"contact": "Person anonymisieren", "bank_account": "Bankverbindung und Mandate löschen"}
+KIND_LABELS = {
+    "contact": "Person anonymisieren",
+    "bank_account": "Bankverbindung und Mandate löschen",
+    "application": "Aufnahmeantrag löschen",
+    "change_request": "Antrag auf Beitragsänderung löschen",
+}
 
 #: Felder eines Kontakts mit Personenbezug, die beim Anonymisieren geleert werden (Q-5)
 CLEARED_CONTACT_FIELDS = (
@@ -102,17 +116,44 @@ def due_after_years(year: int) -> date:
 @dataclass
 class Candidate:
     kind: str
-    contact: Contact
+    #: Leer nur bei Aufnahmeanträgen
+    contact: Contact | None
     due_on: date
     basis: str
     account: MemberBankAccount | None = None
     blockers: list[str] = field(default_factory=list)
     #: Zurückgestellt bis (nur in der Übersicht der zurückgestellten Fälle)
     deferred: DeletionRequest | None = None
+    application: MembershipApplication | None = None
+    change_request: ContributionChangeRequest | None = None
+
+    @property
+    def object_id(self) -> uuid.UUID:
+        for obj in (self.application, self.change_request, self.account, self.contact):
+            if obj is not None:
+                return obj.id
+        raise AssertionError("Candidate ohne Gegenstand")  # pragma: no cover
 
     @property
     def key(self) -> tuple[str, uuid.UUID]:
-        return (self.kind, self.account.id if self.account else self.contact.id)
+        return (self.kind, self.object_id)
+
+    @property
+    def reference(self) -> str | None:
+        obj = self.application or self.change_request
+        return obj.reference if obj else None
+
+    @property
+    def sort_name(self) -> str:
+        if self.application is not None:
+            return self.application.last_name
+        return self.contact.last_name if self.contact else ""
+
+
+def request_key(r: DeletionRequest) -> tuple[str, uuid.UUID]:
+    obj = r.application_id or r.change_request_id or r.bank_account_id or r.contact_id
+    assert obj is not None
+    return (r.kind, obj)
 
 
 def _activity_years(db: Session, contact_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
@@ -220,8 +261,9 @@ def contact_candidates(db: Session, today: date, *, contact_id: uuid.UUID | None
         due_on = due_after_years(year)
         if due_on <= today:
             due.append(Candidate("contact", c, due_on, basis))
-    blockers = _contact_blockers(db, [c.contact.id for c in due], today)
+    blockers = _contact_blockers(db, [c.contact.id for c in due if c.contact is not None], today)
     for cand in due:
+        assert cand.contact is not None
         cand.blockers = blockers[cand.contact.id]
     return due
 
@@ -293,6 +335,50 @@ def bank_candidates(db: Session, today: date, *, account_id: uuid.UUID | None = 
     return due
 
 
+def _decided_label(status: str, decided: date) -> str:
+    return ("Abgelehnt " if status == "rejected" else "Zurückgezogen ") + _fmt(decided)
+
+
+def _application_due(decided_at: datetime) -> date:
+    return mandsvc.add_months(to_berlin(decided_at).date(), APPLICATION_MONTHS)
+
+
+def application_candidates(db: Session, today: date, *, application_id: uuid.UUID | None = None) -> list[Candidate]:
+    """Abgelehnte und zurückgezogene Aufnahmeanträge 6 Monate nach der Entscheidung (W-13)."""
+    stmt = select(MembershipApplication).where(
+        MembershipApplication.status.in_(("rejected", "withdrawn")), MembershipApplication.decided_at.is_not(None)
+    )
+    if application_id is not None:
+        stmt = stmt.where(MembershipApplication.id == application_id)
+    out: list[Candidate] = []
+    for app in db.scalars(stmt):
+        assert app.decided_at is not None
+        due_on = _application_due(app.decided_at)
+        if due_on <= today:
+            basis = _decided_label(app.status, to_berlin(app.decided_at).date())
+            out.append(Candidate("application", None, due_on, basis, application=app))
+    return out
+
+
+def change_candidates(db: Session, today: date, *, change_request_id: uuid.UUID | None = None) -> list[Candidate]:
+    """Abgelehnte und zurückgezogene Anträge auf Beitragsänderung 6 Monate nach der Entscheidung (W-13)."""
+    stmt = select(ContributionChangeRequest).where(
+        ContributionChangeRequest.status.in_(("rejected", "withdrawn")),
+        ContributionChangeRequest.decided_at.is_not(None),
+    )
+    if change_request_id is not None:
+        stmt = stmt.where(ContributionChangeRequest.id == change_request_id)
+    out: list[Candidate] = []
+    for req in db.scalars(stmt):
+        assert req.decided_at is not None
+        due_on = _application_due(req.decided_at)
+        if due_on <= today:
+            contact = db.get(Contact, req.contact_id)
+            basis = _decided_label(req.status, to_berlin(req.decided_at).date())
+            out.append(Candidate("change_request", contact, due_on, basis, change_request=req))
+    return out
+
+
 def _deferrals(db: Session, today: date) -> dict[tuple[str, uuid.UUID], DeletionRequest]:
     """Zurückgestellte Fälle, deren Datum noch nicht erreicht ist (neuester je Fall)."""
     out: dict[tuple[str, uuid.UUID], DeletionRequest] = {}
@@ -301,7 +387,7 @@ def _deferrals(db: Session, today: date) -> dict[tuple[str, uuid.UUID], Deletion
         .where(DeletionRequest.status == "deferred", DeletionRequest.deferred_until > today)
         .order_by(DeletionRequest.decided_at)
     ):
-        out[(r.kind, r.bank_account_id or r.contact_id)] = r
+        out[request_key(r)] = r
     return out
 
 
@@ -323,13 +409,18 @@ class Overview:
 
 def overview(db: Session, today: date | None = None) -> Overview:
     today = today or berlin_today()
-    all_due = contact_candidates(db, today) + bank_candidates(db, today)
+    all_due = (
+        contact_candidates(db, today)
+        + bank_candidates(db, today)
+        + application_candidates(db, today)
+        + change_candidates(db, today)
+    )
     deferrals = _deferrals(db, today)
     requests = _open_requests(db)
-    proposed = {(r.kind, r.bank_account_id or r.contact_id) for r in requests}
+    proposed = {request_key(r) for r in requests}
     by_key = {c.key: c for c in all_due}
     candidates, deferred = [], []
-    for c in sorted(all_due, key=lambda c: (c.due_on, c.contact.last_name)):
+    for c in sorted(all_due, key=lambda c: (c.due_on, c.sort_name)):
         if c.key in proposed:
             continue
         if c.key in deferrals:
@@ -345,15 +436,33 @@ def overview(db: Session, today: date | None = None) -> Overview:
             .limit(50)
         )
     )
-    proposals = [(r, by_key.get((r.kind, r.bank_account_id or r.contact_id))) for r in requests]
+    proposals = [(r, by_key.get(request_key(r))) for r in requests]
     return Overview(candidates, deferred, proposals, history)
 
 
-def _candidate(db: Session, kind: str, contact_id: uuid.UUID, account_id: uuid.UUID | None, today: date) -> Candidate:
-    if kind == "contact":
+def _candidate(
+    db: Session,
+    kind: str,
+    contact_id: uuid.UUID | None,
+    account_id: uuid.UUID | None,
+    today: date,
+    *,
+    application_id: uuid.UUID | None = None,
+    change_request_id: uuid.UUID | None = None,
+) -> Candidate:
+    found: list[Candidate]
+    if kind == "contact" and contact_id is not None:
         found = contact_candidates(db, today, contact_id=contact_id)
-    elif kind == "bank_account" and account_id is not None:
-        found = [c for c in bank_candidates(db, today, account_id=account_id) if c.contact.id == contact_id]
+    elif kind == "bank_account" and account_id is not None and contact_id is not None:
+        found = [
+            c
+            for c in bank_candidates(db, today, account_id=account_id)
+            if c.contact is not None and c.contact.id == contact_id
+        ]
+    elif kind == "application" and application_id is not None:
+        found = application_candidates(db, today, application_id=application_id)
+    elif kind == "change_request" and change_request_id is not None:
+        found = change_candidates(db, today, change_request_id=change_request_id)
     else:
         raise bad_request("Unzulässige Art des Löschvorgangs.")
     if not found:
@@ -369,8 +478,10 @@ def _candidate(db: Session, kind: str, contact_id: uuid.UUID, account_id: uuid.U
 
 class ProposeIn(BaseModel):
     kind: str
-    contact_id: uuid.UUID
+    contact_id: uuid.UUID | None = None
     bank_account_id: uuid.UUID | None = None
+    application_id: uuid.UUID | None = None
+    change_request_id: uuid.UUID | None = None
     note: str | None = Field(default=None, max_length=500)
 
 
@@ -381,8 +492,10 @@ class DeferIn(BaseModel):
 
 class DeferCandidateIn(DeferIn):
     kind: str
-    contact_id: uuid.UUID
+    contact_id: uuid.UUID | None = None
     bank_account_id: uuid.UUID | None = None
+    application_id: uuid.UUID | None = None
+    change_request_id: uuid.UUID | None = None
 
 
 def _note(v: str | None) -> str | None:
@@ -394,35 +507,68 @@ def _details(req: DeletionRequest) -> dict[str, str]:
     d = {"request_id": str(req.id), "kind": req.kind}
     if req.bank_account_id:
         d["bank_account_id"] = str(req.bank_account_id)
+    if req.object_reference:
+        d["reference"] = req.object_reference
     return d
+
+
+def _target(req: DeletionRequest) -> tuple[str, uuid.UUID | None]:
+    """Gegenstand im Audit-Protokoll: der Kontakt, bei Aufnahmeanträgen ohne Kontakt der Antrag."""
+    if req.contact_id is not None:
+        return "contact", req.contact_id
+    return "membership_application", req.application_id
+
+
+def _audit(
+    db: Session,
+    action: str,
+    actor: Actor,
+    req: DeletionRequest,
+    target: tuple[str, uuid.UUID | None] | None = None,
+    **extra: Any,
+) -> None:
+    """Protokoll ohne Namen."""
+    object_type, object_id = target or _target(req)
+    audit.record(db, action, actor, object_type=object_type, object_id=object_id, details=_details(req) | extra)
+
+
+def _new_request(cand: Candidate, kind: str, **values: Any) -> DeletionRequest:
+    return DeletionRequest(
+        id=uuid7(),
+        kind=kind,
+        contact_id=cand.contact.id if cand.contact else None,
+        bank_account_id=cand.account.id if cand.account else None,
+        application_id=cand.application.id if cand.application else None,
+        change_request_id=cand.change_request.id if cand.change_request else None,
+        object_reference=cand.reference,
+        due_on=cand.due_on,
+        **values,
+    )
+
+
+def _resolve(db: Session, kind: str, body: ProposeIn | DeferCandidateIn, today: date) -> Candidate:
+    return _candidate(
+        db,
+        kind,
+        body.contact_id,
+        body.bank_account_id,
+        today,
+        application_id=body.application_id,
+        change_request_id=body.change_request_id,
+    )
 
 
 def propose(db: Session, body: ProposeIn, actor: Actor, today: date | None = None) -> DeletionRequest:
     today = today or berlin_today()
-    cand = _candidate(db, body.kind, body.contact_id, body.bank_account_id, today)
+    cand = _resolve(db, body.kind, body, today)
     if cand.blockers:
         raise bad_request("Dieser Fall ist gesperrt: " + "; ".join(cand.blockers) + ".")
-    open_key = (
-        DeletionRequest.bank_account_id == cand.account.id
-        if cand.account
-        else (DeletionRequest.contact_id == cand.contact.id) & (DeletionRequest.kind == "contact")
-    )
-    if db.scalar(select(DeletionRequest.id).where(DeletionRequest.status == "proposed", open_key)):
+    if any(request_key(r) == cand.key for r in _open_requests(db)):
         raise bad_request("Für diesen Fall gibt es bereits einen offenen Vorschlag.")
-    req = DeletionRequest(
-        id=uuid7(),
-        kind=body.kind,
-        status="proposed",
-        contact_id=cand.contact.id,
-        bank_account_id=cand.account.id if cand.account else None,
-        due_on=cand.due_on,
-        proposed_by=actor.user_id,
-        proposal_note=_note(body.note),
-    )
+    req = _new_request(cand, body.kind, status="proposed", proposed_by=actor.user_id, proposal_note=_note(body.note))
     db.add(req)
     db.flush()
-    audit.record(db, "privacy.deletion.proposed", actor, object_type="contact", object_id=cand.contact.id,
-                 details=_details(req))  # fmt: skip
+    _audit(db, "privacy.deletion.proposed", actor, req)
     return req
 
 
@@ -462,24 +608,20 @@ def defer(db: Session, req: DeletionRequest, version: int, body: DeferIn, actor:
     req.status, req.deferred_until = "deferred", body.until
     req.decided_at, req.decided_by = utcnow(), actor.user_id
     db.flush()
-    audit.record(db, "privacy.deletion.deferred", actor, object_type="contact", object_id=req.contact_id,
-                 details=_details(req) | {"until": body.until.isoformat()})  # fmt: skip
+    _audit(db, "privacy.deletion.deferred", actor, req, until=body.until.isoformat())
     return req
 
 
 def defer_candidate(db: Session, body: DeferCandidateIn, actor: Actor, today: date | None = None) -> DeletionRequest:
     """Fälligen Fall ohne Vorschlag zurückstellen, z. B. wegen eines laufenden Verfahrens."""
     today = today or berlin_today()
-    cand = _candidate(db, body.kind, body.contact_id, body.bank_account_id, today)
+    cand = _resolve(db, body.kind, body, today)
     reason = _check_defer(body, today)
     now = utcnow()
-    req = DeletionRequest(
-        id=uuid7(),
-        kind=body.kind,
+    req = _new_request(
+        cand,
+        body.kind,
         status="deferred",
-        contact_id=cand.contact.id,
-        bank_account_id=cand.account.id if cand.account else None,
-        due_on=cand.due_on,
         proposed_by=actor.user_id,
         decided_at=now,
         decided_by=actor.user_id,
@@ -488,8 +630,7 @@ def defer_candidate(db: Session, body: DeferCandidateIn, actor: Actor, today: da
     )
     db.add(req)
     db.flush()
-    audit.record(db, "privacy.deletion.deferred", actor, object_type="contact", object_id=cand.contact.id,
-                 details=_details(req) | {"until": body.until.isoformat()})  # fmt: skip
+    _audit(db, "privacy.deletion.deferred", actor, req, until=body.until.isoformat())
     return req
 
 
@@ -504,22 +645,41 @@ def approve(
         raise bad_request("Dieser Vorschlag ist bereits entschieden.")
     if req.proposed_by == actor.user_id:
         raise bad_request("Die Freigabe muss eine zweite Person erteilen (Vier-Augen-Prinzip).")
-    cand = _candidate(db, req.kind, req.contact_id, req.bank_account_id, today)
+    cand = _candidate(
+        db,
+        req.kind,
+        req.contact_id,
+        req.bank_account_id,
+        today,
+        application_id=req.application_id,
+        change_request_id=req.change_request_id,
+    )
     if cand.blockers:
         raise bad_request("Dieser Fall ist inzwischen gesperrt: " + "; ".join(cand.blockers) + ".")
-    contact = db.scalar(select(Contact).where(Contact.id == req.contact_id).with_for_update())
-    assert contact is not None
-    if req.kind == "contact":
-        result = anonymize_contact(db, contact, actor, today)
-    else:
-        assert cand.account is not None
-        result = erase_bank_account(db, cand.account, actor, today)
+    target = _target(req)
+    # Zuerst als ausgeführt kennzeichnen: Beim Löschen eines Antrags leert die Datenbank den Verweis darauf
     now = utcnow()
-    req.status, req.approved_by, req.executed_at, req.result = "executed", actor.user_id, now, result
+    req.status, req.approved_by, req.executed_at = "executed", actor.user_id, now
     req.decided_at, req.decided_by = now, actor.user_id
     db.flush()
-    audit.record(db, "privacy.deletion.executed", actor, object_type="contact", object_id=req.contact_id,
-                 details=_details(req) | {"result": result})  # fmt: skip
+    if req.kind == "application":
+        assert cand.application is not None
+        result = delete_application(db, cand.application)
+    elif req.kind == "change_request":
+        assert cand.change_request is not None
+        result = delete_change_requests(db, [cand.change_request.id])
+    else:
+        contact = db.scalar(select(Contact).where(Contact.id == req.contact_id).with_for_update())
+        assert contact is not None
+        if req.kind == "contact":
+            result = anonymize_contact(db, contact, actor, today)
+        else:
+            assert cand.account is not None
+            result = erase_bank_account(db, cand.account, actor, today)
+    req.result = result
+    db.flush()
+    db.refresh(req)
+    _audit(db, "privacy.deletion.executed", actor, req, target, result=result)
     return req
 
 
@@ -555,6 +715,29 @@ def erase_bank_account(db: Session, acc: MemberBankAccount, actor: Actor, today:
     db.flush()
     result = {"bank_accounts": 1, "mandates": len(mandates), "mandates_revoked": revoked}
     return {k: v for k, v in result.items() if v}
+
+
+def delete_application(db: Session, app: MembershipApplication) -> dict[str, int]:
+    """Aufnahmeantrag mit Verlauf und Nachweis löschen (W-13)."""
+    from app.services import applications
+
+    has_proof = app.proof_storage_key is not None
+    db.delete(app)
+    db.flush()
+    applications.remove_proof(app)
+    return {"applications": 1, "proof_files": int(has_proof)}
+
+
+def delete_change_requests(db: Session, ids: list[uuid.UUID]) -> dict[str, int]:
+    """Anträge auf Beitragsänderung mit Verlauf löschen. Offene Löschvorschläge zu diesen Anträgen entfallen."""
+    if not ids:
+        return {}
+    db.execute(
+        delete(DeletionRequest).where(DeletionRequest.change_request_id.in_(ids), DeletionRequest.status == "proposed")
+    )
+    count = _rows(db, delete(ContributionChangeRequest).where(ContributionChangeRequest.id.in_(ids)))
+    db.flush()
+    return {"change_requests": count}
 
 
 def _rows(db: Session, stmt: Any) -> int:
@@ -612,5 +795,14 @@ def anonymize_contact(db: Session, contact: Contact, actor: Actor, today: date) 
         )
         .values(note=None, overlap_reason=None),
     )
+    # Anträge aus dem Portal: angenommene Aufnahmeanträge (Nachweis der Kenntnisnahme, W-13) und alle Anträge auf
+    # Beitragsänderung des Mitglieds
+    for app in list(db.scalars(select(MembershipApplication).where(MembershipApplication.contact_id == contact.id))):
+        for k, v in delete_application(db, app).items():
+            result[k] = result.get(k, 0) + v
+    change_ids = list(
+        db.scalars(select(ContributionChangeRequest.id).where(ContributionChangeRequest.contact_id == contact.id))
+    )
+    result.update(delete_change_requests(db, change_ids))
     db.flush()
     return {k: v for k, v in result.items() if v}

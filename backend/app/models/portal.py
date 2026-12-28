@@ -27,6 +27,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -199,4 +200,91 @@ class ApplicationEvent(Base):
     text: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = created_at()
     #: Leer bei Ereignissen des Antragstellers
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+# ------------------------------------------------------------------------------- Beitragsänderung (0.6.2)
+
+CHANGE_STATUSES = ("received", "in_review", "question", "approved", "rejected", "withdrawn")
+CHANGE_STATUS_LABELS = {
+    "received": "eingegangen",
+    "in_review": "in Prüfung",
+    "question": "Rückfrage offen",
+    "approved": "genehmigt",
+    "rejected": "abgelehnt",
+    "withdrawn": "zurückgezogen",
+}
+OPEN_CHANGE_STATUSES = ("received", "in_review", "question")
+CHANGE_EVENT_KINDS = ("submitted", "review", "question", "answer", "approved", "rejected", "withdrawn")
+
+
+class ContributionChangeRequest(Base):
+    """Antrag eines Mitglieds auf Beitragsänderung aus dem Portal (V-P-03, W-9, W-10).
+
+    Das Mitglied hat sich über einen Einmallink an seine hinterlegte E-Mail-Adresse ausgewiesen. Die Genehmigung
+    erzeugt eine neue zeitliche Beitragszuordnung ab ``effective_from`` („Ändern ab“); festgeschriebene Rechnungen
+    bleiben unverändert."""
+
+    __tablename__ = "contribution_change_requests"
+    __table_args__ = (
+        CheckConstraint(check_in("status", CHANGE_STATUSES), name="status"),
+        CheckConstraint("additional_amount >= 0", name="additional_amount"),
+        CheckConstraint("desired_from >= earliest_from", name="desired_after_earliest"),
+        CheckConstraint(
+            "status <> 'approved' OR (effective_from IS NOT NULL AND decided_at IS NOT NULL)",
+            name="approved_complete",
+        ),
+        # Je Mitglied höchstens ein offener Antrag
+        Index(
+            "uq_contribution_change_requests_open",
+            "contact_id",
+            unique=True,
+            postgresql_where=text("status IN ('received', 'in_review', 'question')"),
+        ),  # fmt: skip
+        Index("ix_contribution_change_requests_status", "status", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    #: Nicht erratbare Referenz, z. B. „B-7K3M9QXP“
+    reference: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="received")
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False)
+    #: Beitragszuordnung, auf die sich der Antrag bezieht (leer: das Mitglied hatte keinen Beitrag)
+    assignment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("member_contributions.id", ondelete="SET NULL"))
+    contribution_type_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("contribution_types.id", ondelete="RESTRICT"), nullable=False
+    )
+    additional_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
+    #: Frühestmöglicher Termin beim Antrag (Beginn des nächsten Abrechnungszeitraums, W-10) und Wunschtermin
+    earliest_from: Mapped[date] = mapped_column(Date, nullable=False)
+    desired_from: Mapped[date] = mapped_column(Date, nullable=False)
+    remark: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created_at()
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    decision_note: Mapped[str | None] = mapped_column(String(2000))
+    #: Bei Genehmigung: wirksam ab und die neue Beitragszuordnung
+    effective_from: Mapped[date | None] = mapped_column(Date)
+    new_assignment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("member_contributions.id", ondelete="SET NULL")
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
+
+class ChangeRequestEvent(Base):
+    __tablename__ = "change_request_events"
+    __table_args__ = (
+        CheckConstraint(check_in("kind", CHANGE_EVENT_KINDS), name="kind"),
+        Index("ix_change_request_events_request", "change_request_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    change_request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("contribution_change_requests.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    text: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

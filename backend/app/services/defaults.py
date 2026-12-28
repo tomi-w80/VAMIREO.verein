@@ -125,6 +125,75 @@ TEMPLATES = (
         "Diese Nachricht enthält bewusst keine Angaben aus dem Antrag.\n",
         ["referenz", "link"],
     ),
+    # Beitragsänderung (0.6.2, V-P-03, W-9)
+    (
+        "portal_aenderung_link",
+        "Link zur Beitragsänderung (an das Mitglied)",
+        "extern",
+        "{{verein}}: Ihr Link zur Beitragsänderung",
+        "Guten Tag {{name}},\n\n"
+        "über das Mitgliederportal wurde für Ihre Mitgliedsnummer {{mitgliedsnummer}} ein Link zur Beitragsänderung "
+        "angefordert. Über diesen Link können Sie den Antrag stellen (gültig 30 Minuten, nur einmal nutzbar):\n"
+        "{{portallink}}\n\n"
+        "Wenn Sie den Link nicht angefordert haben, können Sie diese Nachricht ignorieren; es ändert sich nichts.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["portallink"],
+    ),
+    (
+        "portal_aenderung_eingang",
+        "Antrag auf Beitragsänderung eingegangen (an das Mitglied)",
+        "extern",
+        "{{verein}}: Ihr Antrag auf Beitragsänderung {{referenz}} ist eingegangen",
+        "Guten Tag {{name}},\n\n"
+        "vielen Dank, Ihr Antrag auf Beitragsänderung ist bei uns eingegangen. Ihre Referenz lautet {{referenz}}. Wir "
+        "prüfen den Antrag und melden uns bei Ihnen.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["referenz"],
+    ),
+    (
+        "portal_aenderung_rueckfrage",
+        "Rückfrage zur Beitragsänderung (an das Mitglied)",
+        "extern",
+        "{{verein}}: Rückfrage zu Ihrem Antrag {{referenz}}",
+        "Guten Tag {{name}},\n\n"
+        "zu Ihrem Antrag auf Beitragsänderung {{referenz}} haben wir eine Rückfrage:\n\n{{nachricht}}\n\n"
+        "Bitte antworten Sie über diesen Link (gültig 14 Tage):\n{{portallink}}\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["nachricht", "portallink"],
+    ),
+    (
+        "portal_aenderung_genehmigt",
+        "Beitragsänderung genehmigt (an das Mitglied)",
+        "extern",
+        "{{verein}}: Ihre Beitragsänderung {{referenz}} wurde genehmigt",
+        "Guten Tag {{name}},\n\n"
+        "Ihr Antrag auf Beitragsänderung {{referenz}} wurde genehmigt.\n\n"
+        "Beitrag: {{beitrag}}\nGültig ab: {{wirksam}}\n\n"
+        "Bereits ausgestellte Rechnungen bleiben unverändert.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["beitrag", "wirksam"],
+    ),
+    (
+        "portal_aenderung_ablehnung",
+        "Beitragsänderung abgelehnt (an das Mitglied)",
+        "extern",
+        "{{verein}}: Ihr Antrag auf Beitragsänderung {{referenz}}",
+        "Guten Tag {{name}},\n\n"
+        "Ihr Antrag auf Beitragsänderung {{referenz}} wurde leider nicht genehmigt. Ihr bisheriger Beitrag bleibt "
+        "bestehen.\n\n{{nachricht}}\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["referenz"],
+    ),
+    (
+        "portal_aenderung_intern",
+        "Neuer Antrag auf Beitragsänderung (an das Sammelpostfach des Vereins)",
+        "intern",
+        "{{verein}}: Neuer Antrag auf Beitragsänderung {{referenz}}",
+        "Im Mitgliederportal ist ein neuer Antrag auf Beitragsänderung eingegangen (Referenz {{referenz}}).\n\n"
+        "Nach der Anmeldung finden Sie ihn unter:\n{{link}}\n\n"
+        "Diese Nachricht enthält bewusst keine Angaben aus dem Antrag.\n",
+        ["referenz", "link"],
+    ),
 )
 
 

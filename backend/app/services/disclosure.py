@@ -2,7 +2,8 @@
 
 Das PDF enthält alle in der Anwendung zu einer Person gespeicherten Angaben: Stammdaten, Ansprechpartner,
 Zusatzfelder, Funktionen, Beitragszuordnungen, Bankverbindungen (IBAN nur maskiert), SEPA-Mandate, Rechnungen mit
-Zahlungen und Versand, Lastschriften, die Historie der Mitgliedschaftsangaben und die Herkunft der Daten (Import).
+Zahlungen und Versand, Lastschriften, Anträge aus dem Mitgliederportal (Aufnahme, Beitragsänderung), die Historie der
+Mitgliedschaftsangaben und die Herkunft der Daten (Import).
 Danach folgen allgemeine Angaben zu Zwecken, Empfängern, Speicherdauer und Rechten, die der Verein prüft.
 
 Nicht enthalten sind Audit-Protokoll und technische Protokolle; sie dienen der Sicherheit des Systems und werden nach
@@ -25,6 +26,7 @@ from app.models import (
     Contact,
     ContactFunction,
     ContactPerson,
+    ContributionChangeRequest,
     ContributionType,
     DirectDebitBatch,
     DirectDebitItem,
@@ -33,10 +35,12 @@ from app.models import (
     InvoiceDelivery,
     MemberBankAccount,
     MemberContribution,
+    MembershipApplication,
     MemberStatusHistory,
     PaymentAllocation,
     SepaMandate,
 )
+from app.models.portal import APPLICATION_STATUS_LABELS, CHANGE_STATUS_LABELS
 from app.services import billing
 from app.services import direct_debits as ddsvc
 from app.services import finance as fin
@@ -350,6 +354,28 @@ def sections(db: Session, c: Contact, today: date) -> list[rpdf.Section]:
                     table=rpdf.Table(["Einzugstag", "Rechnung", "Betrag", "Status"], rows, align="llrl"),
                 )
             )
+
+    portal_rows = [
+        (a.created_at, [_v(a.created_at), "Aufnahmeantrag", a.reference, APPLICATION_STATUS_LABELS[a.status]])
+        for a in db.scalars(select(MembershipApplication).where(MembershipApplication.contact_id == c.id))
+    ]
+    for r in db.scalars(select(ContributionChangeRequest).where(ContributionChangeRequest.contact_id == c.id)):
+        t = db.get(ContributionType, r.contribution_type_id)
+        what = f"Beitragsänderung: {t.name if t else '–'}"
+        if r.additional_amount:
+            what += f" zuzüglich {m(r.additional_amount)}"
+        what += f" ab {_v(r.effective_from or r.desired_from)}"
+        portal_rows.append((r.created_at, [_v(r.created_at), what, r.reference, CHANGE_STATUS_LABELS[r.status]]))
+    if portal_rows:
+        out.append(
+            rpdf.Section(
+                "Anträge aus dem Mitgliederportal",
+                table=rpdf.Table(
+                    ["Datum", "Antrag", "Referenz", "Status"],
+                    [row for _, row in sorted(portal_rows, key=lambda r: r[0])],
+                ),
+            )
+        )
 
     history = list(
         db.scalars(

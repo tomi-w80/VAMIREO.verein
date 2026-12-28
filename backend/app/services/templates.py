@@ -36,6 +36,9 @@ PLACEHOLDERS: dict[str, str] = {
     "nachricht": "Text einer Rückfrage oder Mitteilung zum Antrag",
     "eintritt": "Datum des Eintritts",
     "mandatshinweis": "Hinweis auf das SEPA-Lastschriftmandat auf Papier (nur bei Lastschrift)",
+    # Beitragsänderung (0.6.2, V-P-03)
+    "beitrag": "Beitrag mit Betrag und Intervall, ggf. mit zusätzlichem Betrag",
+    "wirksam": "Datum, ab dem eine Beitragsänderung gilt",
 }
 _PATTERN = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
 
@@ -112,6 +115,8 @@ SAMPLE_VALUES: dict[str, str] = {
     "eintritt": "01.02.2027",
     "mandatshinweis": "Sie haben die Zahlung per Lastschrift gewählt. Wir senden Ihnen das SEPA-Lastschriftmandat zur "
     "Unterschrift zu.",
+    "beitrag": "Ermäßigter Beitrag (20,00 € jährlich) zuzüglich 5,00 €",
+    "wirksam": "01.01.2028",
 }
 
 
