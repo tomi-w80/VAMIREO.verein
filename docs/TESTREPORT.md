@@ -16,7 +16,7 @@ Vereinslogo im PDF-Kopf; Festlegungen AA-1 bis AA-8 (OE-36). Nur fiktive Daten.
 | ruff, ruff format, mypy (161 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 91 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 31 bestanden, davon neu: Statistik und Beitrags-Soll/Ist mit Vorjahr (axe), Downloads Excel und CSV, Excel in den Auswertungen |
-| CI auf GitHub | wird nach dem Push nachgetragen |
+| CI auf GitHub ([52367819572](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52367819572)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 31 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5). Der Job images brach im ersten Lauf an einer DNS-Zeitüberschreitung des GitHub-Runners zu docker.io ab (kein Fehler im Code) und bestand im Wiederholungslauf |
 
 **Nicht geprüft:** Darstellung der Excel-Dateien in Microsoft Excel und LibreOffice (geprüft wurde der Dateiinhalt mit
 `openpyxl`); Druckbild der neuen PDF-Auswertungen mit einem echten Vereinslogo.
