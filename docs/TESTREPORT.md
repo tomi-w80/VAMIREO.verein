@@ -21,7 +21,7 @@ die eigene Testumgebung, mit erfundenen Daten. Die Installation des Vereins wurd
 | ZAP-Basisscan (passiv) `/portal/` und `/app/` über nginx | je 60 bestanden, 0 Fehler, 2 Hinweise der Stufe „Information“ (verdächtige Kommentare im gebündelten Code: Fehlalarm; moderne Web-Anwendung) |
 | ZAP-Scan der öffentlichen Schnittstelle (aktiv, 14 Endpunkte aus der Schnittstellenbeschreibung, direkt am Backend) | 113 bestanden, 0 Fehler, 2 Hinweise der Stufe „Gering“ (Zeitstempel im signierten Formular-Token: gewollt; Logo als WebP: gewollt); kein Serverfehler im Protokoll |
 | CI auf GitHub, erster Lauf ([52271874276](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52271874276)): backend, frontend, e2e (Compose-Stack mit nginx 1.30 aus dem Image), images | alle vier Jobs bestanden; Prüfskript ohne Fehler (19 × 429 bei 40 Anfragen); ZAP-Basisscan 0 Fehler, Hinweise: fehlende Permissions-Policy auf den Programmdateien unter `/app/assets/` (danach behoben), fehlende Cross-Origin-Embedder-Policy und nicht speicherbarer Inhalt (bewusst, X-5), verdächtige Kommentare und moderne Web-Anwendung (Information) |
-| CI auf GitHub, Lauf nach der Korrektur | wird nach dem Push nachgetragen |
+| CI auf GitHub, Lauf nach der Korrektur ([52274920068](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52274920068)) | alle vier Jobs bestanden; Browser 29 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan `/portal/` und `/app/` je 64 bestanden, 0 Fehler, nur noch die akzeptierten Hinweise (X-5) |
 
 **Dabei gefunden und behoben:** Eingaben aus dem Portal nahmen Steuerzeichen an (z. B. in Namen); sie wären in
 Stammdaten, E-Mails, PDF und SEPA-Dateien gelangt (XML erlaubt sie nicht). Auf `/app/` und `/portal/` fehlten
