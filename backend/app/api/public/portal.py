@@ -4,7 +4,9 @@ Erreichbar ohne Anmeldung unter ``/api/public/v1/portal``. Die Endpunkte lesen k
 geben keine internen Kennungen und keine Mitgliederdaten aus. Ist das Portal ausgeschaltet, liefert ``/info`` nur
 „nicht verfügbar“; alle anderen Endpunkte antworten mit 503. Ab 0.6.1 nimmt das Portal Aufnahmeanträge entgegen
 (V-P-02): Formular mit Formular-Token, verstecktem Feld und Anfragebegrenzung; der Absender erhält immer dieselbe
-Antwort, auch wenn der Antrag verworfen wurde (Spam, Grenzwert für E-Mails).
+Antwort, auch wenn der Antrag verworfen wurde (Spam, Grenzwert für E-Mails). Ab 0.6.2 Beitragsänderung (V-P-03):
+Einmallink an die hinterlegte E-Mail-Adresse eines Mitglieds (W-9); die Antwort ist immer gleich, ob Mitgliedsnummer
+und Adresse passen oder nicht.
 """
 
 import json
@@ -20,7 +22,7 @@ from app.core.errors import AppError, bad_request, not_found
 from app.db.session import get_db
 from app.models import BrandingAsset
 from app.models.portal import LEGAL_KIND_LABELS, LEGAL_KINDS
-from app.services import applications, organization
+from app.services import applications, contribution_changes, organization
 from app.services import portal as svc
 
 router = APIRouter(prefix="/portal", tags=["Öffentlich: Mitgliederportal"])
@@ -274,24 +276,127 @@ class QuestionOut(BaseModel):
 
 @router.post("/application/question", response_model=QuestionOut)
 def read_question(body: TokenIn, db: Session = Depends(get_db)) -> QuestionOut:
-    """Rückfrage zu einem Antwortlink anzeigen, ohne den Link zu verbrauchen."""
+    """Rückfrage zu einem Antwortlink anzeigen, ohne den Link zu verbrauchen (Aufnahmeantrag oder Beitragsänderung)."""
     _require_enabled(db)
-    found = applications.question_for(db, body.token)
+    found = applications.question_for(db, body.token) or contribution_changes.question_for(db, body.token)
     if found is None:
         raise bad_request(LINK_INVALID, code="link_invalid")
-    app, text = found
-    return QuestionOut(reference=app.reference, question=text)
+    req, text = found
+    return QuestionOut(reference=req.reference, question=text)
 
 
 @router.post("/application/answer", response_model=MessageOut)
 def answer_question(body: applications.AnswerIn, db: Session = Depends(get_db)) -> MessageOut:
     """Antwort auf eine Rückfrage senden oder den Antrag zurückziehen (Link einmal nutzbar)."""
     _require_enabled(db)
-    app = applications.answer(db, body)
-    if app is None:
+    found = applications.answer(db, body) or contribution_changes.answer(db, body)
+    if found is None:
         db.rollback()
         raise bad_request(LINK_INVALID, code="link_invalid")
     db.commit()
     if body.withdraw:
-        return MessageOut(message=f"Ihr Antrag {app.reference} wurde zurückgezogen.")
-    return MessageOut(message=f"Vielen Dank, Ihre Antwort zum Antrag {app.reference} ist eingegangen.")
+        return MessageOut(message=f"Ihr Antrag {found.reference} wurde zurückgezogen.")
+    return MessageOut(message=f"Vielen Dank, Ihre Antwort zum Antrag {found.reference} ist eingegangen.")
+
+
+# ------------------------------------------------------------------------- Beitragsänderung (0.6.2, V-P-03)
+
+LINK_SENT = (
+    "Wenn Mitgliedsnummer und E-Mail-Adresse zu einer Mitgliedschaft passen, haben wir Ihnen einen Link an die bei uns "
+    "hinterlegte E-Mail-Adresse geschickt. Er ist 30 Minuten gültig. Bitte sehen Sie auch im Spam-Ordner nach. Ist "
+    "keine oder eine andere Adresse hinterlegt, wenden Sie sich bitte schriftlich an den Verein."
+)
+
+
+class StartOut(BaseModel):
+    form_token: str
+
+
+@router.get("/change/start", response_model=StartOut)
+def change_start(response: Response, db: Session = Depends(get_db)) -> StartOut:
+    """Formular-Token für die Anforderung des Einmallinks."""
+    _require_enabled(db)
+    response.headers.update(_NO_STORE)
+    return StartOut(form_token=svc.issue_form_token())
+
+
+@router.post("/change/link", status_code=202, response_model=MessageOut)
+def change_link(body: contribution_changes.IdentifyIn, request: Request, db: Session = Depends(get_db)) -> MessageOut:
+    """Einmallink anfordern (W-9). Immer dieselbe Antwort; nur zu viele Anfragen je IP werden gemeldet."""
+    _require_enabled(db)
+    result = contribution_changes.request_link(db, body, client_ip(request))
+    db.commit()  # auch verworfene Anfragen zählen für den Grenzwert je IP
+    if result == "rate_ip":
+        raise AppError(429, "rate_limited", "Zu viele Anfragen in kurzer Zeit. Bitte versuchen Sie es später erneut.")
+    return MessageOut(message=LINK_SENT)
+
+
+class CurrentOut(BaseModel):
+    name: str | None
+    amount: str | None
+    additional_amount: str
+    interval_label: str | None
+
+
+class ChangeFormOut(BaseModel):
+    member_name: str
+    member_number: str | None
+    current: CurrentOut
+    offers: list[OfferOut]
+    current_type_id: uuid.UUID | None
+    earliest: date
+    latest: date
+    open_reference: str | None
+
+
+@router.post("/change/form", response_model=ChangeFormOut)
+def change_form(body: TokenIn, response: Response, db: Session = Depends(get_db)) -> ChangeFormOut:
+    """Angaben zum Einmallink: aktueller Beitrag, wählbare Beiträge, frühester Termin (W-10). Verbraucht den Link
+    nicht."""
+    _require_enabled(db)
+    response.headers.update(_NO_STORE)
+    form = contribution_changes.form_for(db, body.token)
+    if form is None:
+        raise bad_request(LINK_INVALID, code="link_invalid")
+    cur = form.current
+    return ChangeFormOut(
+        member_name=contribution_changes.contact_name(form.contact),
+        member_number=form.contact.number,
+        current=CurrentOut(
+            name=cur.name,
+            amount=f"{cur.amount:.2f}" if cur.amount is not None else None,
+            additional_amount=f"{cur.additional_amount:.2f}",
+            interval_label=cur.interval_label,
+        ),
+        offers=[
+            OfferOut(
+                id=o.id,
+                name=o.name,
+                description=o.description,
+                amount=f"{o.amount:.2f}",
+                interval_label=o.interval_label,
+                proof=False,
+            )
+            for o in form.offers
+        ],
+        current_type_id=cur.assignment.contribution_type_id if cur.assignment else None,
+        earliest=form.earliest,
+        latest=form.latest,
+        open_reference=form.open_reference,
+    )
+
+
+@router.post("/change", response_model=ConfirmOut)
+def submit_change(body: contribution_changes.ChangeIn, db: Session = Depends(get_db)) -> ConfirmOut:
+    """Antrag auf Beitragsänderung stellen (Einmallink wird verbraucht)."""
+    _require_enabled(db)
+    req = contribution_changes.submit(db, body)
+    if req is None:
+        db.rollback()
+        raise bad_request(LINK_INVALID, code="link_invalid")
+    db.commit()
+    return ConfirmOut(
+        reference=req.reference,
+        message=f"Vielen Dank, Ihr Antrag auf Beitragsänderung ist eingegangen. Ihre Referenz lautet {req.reference}. "
+        "Wir melden uns bei Ihnen.",
+    )

@@ -25,6 +25,19 @@ describe("Löschliste (0.5.5)", () => {
     );
   });
 
+  it("bezeichnet Anträge aus dem Mitgliederportal (0.6.2)", () => {
+    const base = { contact_name: "Probe, Erika", contact_number: null, iban_masked: null };
+    expect(caseLabel({ ...base, kind: "application", reference: "A-ABCD2345" })).toBe(
+      "Antrag A-ABCD2345 – Probe, Erika",
+    );
+    expect(
+      caseLabel({ ...base, contact_number: "9.010", kind: "change_request", reference: "B-EFGH6789" }),
+    ).toBe("Antrag B-EFGH6789 – Probe, Erika (Nr. 9.010)");
+    expect(resultText({ applications: 1, proof_files: 1 })).toBe(
+      "1 Aufnahmeantrag gelöscht, 1 Nachweis gelöscht",
+    );
+  });
+
   it("schlägt ein Jahr nach dem Stichtag als Wiedervorlage vor", () => {
     expect(defaultDeferUntil("2031-02-01")).toBe("2032-02-01");
     expect(defaultDeferUntil("2028-02-29")).toBe("2029-03-01");

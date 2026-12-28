@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
-import { ageOn, euro, publicGet, publicSend, tokenFromHash, type ApplicationForm } from "../api/portal";
+import { ageOn, euro, publicGet, publicSend, type ApplicationForm } from "../api/portal";
 import { formatDate } from "../components/format";
 import { Alert, Field, SelectField, TextArea } from "../components/ui";
+import { useHashToken } from "./useHashToken";
 
 type Values = Record<string, string>;
 
@@ -421,7 +422,7 @@ export function ApplicationPage() {
 
 /** Bestätigungslink aus der E-Mail (Double-Opt-in). Bestätigt erst per Klick, nie beim bloßen Aufruf. */
 export function ConfirmPage() {
-  const token = tokenFromHash(window.location.hash);
+  const token = useHashToken();
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const confirm = async () => {
@@ -458,7 +459,7 @@ export function ConfirmPage() {
 
 /** Antwort auf eine Rückfrage des Vereins oder Rückzug des Antrags (Link aus der E-Mail, einmal nutzbar). */
 export function QuestionPage() {
-  const token = tokenFromHash(window.location.hash);
+  const token = useHashToken();
   const [q, setQ] = useState<{ reference: string; question: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [text, setText] = useState("");

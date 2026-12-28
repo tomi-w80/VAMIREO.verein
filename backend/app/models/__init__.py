@@ -70,6 +70,8 @@ from app.models.members import (
 from app.models.notifications import Notification
 from app.models.portal import (
     ApplicationEvent,
+    ChangeRequestEvent,
+    ContributionChangeRequest,
     LegalDocument,
     MembershipApplication,
     PortalRateEvent,
@@ -85,6 +87,8 @@ __all__ = [
     "PortalVerification",
     "MembershipApplication",
     "ApplicationEvent",
+    "ContributionChangeRequest",
+    "ChangeRequestEvent",
     "Document",
     "DocumentLink",
     "ReceiptExemption",

@@ -4,7 +4,9 @@ import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
 import {
+  caseKey,
   caseLabel,
+  caseTarget,
   defaultDeferUntil,
   resultText,
   type DeletionCandidate,
@@ -63,7 +65,7 @@ export function DeletionListPage() {
               {ov.proposals.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <Link to={`/mitglieder/${r.contact_id}`}>{caseLabel(r)}</Link>
+                    <CaseLink c={r} />
                     {r.proposal_note && <div className="muted small">{r.proposal_note}</div>}
                   </td>
                   <td>{r.kind_label}</td>
@@ -220,10 +222,16 @@ function CandidateTable({
       </thead>
       <tbody>
         {items.map((c) => (
-          <tr key={`${c.kind}-${c.bank_account_id ?? c.contact_id}`}>
+          <tr key={caseKey(c)}>
             <td>
-              <Link to={`/mitglieder/${c.contact_id}`}>{caseLabel(c)}</Link>
-              <div className="muted small">{c.is_member ? "Mitglied" : "Kontakt (kein Mitglied)"}</div>
+              <CaseLink c={c} />
+              <div className="muted small">
+                {c.kind === "application"
+                  ? "Antrag aus dem Mitgliederportal"
+                  : c.is_member
+                    ? "Mitglied"
+                    : "Kontakt (kein Mitglied)"}
+              </div>
             </td>
             <td>{c.kind_label}</td>
             <td>{formatDate(c.due_on)}</td>
@@ -256,7 +264,7 @@ function ProposeDialog({ c, onClose }: { c: DeletionCandidate; onClose: () => vo
   async function submit(e: FormEvent) {
     e.preventDefault();
     await propose
-      .mutateAsync({ kind: c.kind, contact_id: c.contact_id, bank_account_id: c.bank_account_id, note })
+      .mutateAsync({ ...caseTarget(c), note })
       .then(onClose)
       .catch(() => null);
   }
@@ -314,9 +322,7 @@ function DeferDialog({
   const target = (r ?? c)!;
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const body = r
-      ? { version: r.version, reason, until }
-      : { kind: c!.kind, contact_id: c!.contact_id, bank_account_id: c!.bank_account_id, reason, until };
+    const body = r ? { version: r.version, reason, until } : { ...caseTarget(c!), reason, until };
     await defer
       .mutateAsync(body)
       .then(onClose)
@@ -410,4 +416,9 @@ function ApproveDialog({ r, onClose }: { r: DeletionRequest; onClose: () => void
       </p>
     </Dialog>
   );
+}
+
+/** Fall mit Verweis auf den Kontakt; Aufnahmeanträge ohne Kontakt nur als Text. */
+function CaseLink({ c }: { c: DeletionCandidate | DeletionRequest }) {
+  return c.contact_id ? <Link to={`/mitglieder/${c.contact_id}`}>{caseLabel(c)}</Link> : <>{caseLabel(c)}</>;
 }

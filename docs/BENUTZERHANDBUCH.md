@@ -217,6 +217,8 @@ deren Frist nach dem Löschkonzept des Vereins abgelaufen ist:
   seit 01.01.2025. Maßgeblich ist das späteste dieser Jahre (Spalte „Grundlage“).
 - **Bankverbindungen:** 14 Monate nach dem letzten Einzug bzw. dem Ende der Nutzung (Gültig bis, Austritt, Mandat
   widerrufen oder verfallen).
+- **Anträge aus dem Mitgliederportal (ab 0.6.2):** abgelehnte und zurückgezogene Aufnahmeanträge und Anträge auf
+  Beitragsänderung 6 Monate nach der Entscheidung (Abschnitt 11.6).
 
 So gehen Sie vor:
 
@@ -1035,5 +1037,41 @@ gleiche Anschrift).
 
 Ist die Person schon als Kontakt erfasst (Dublettenhinweis), legt die Annahme trotzdem einen neuen Kontakt an. Lehnen
 Sie in diesem Fall ab oder führen Sie die Kontakte danach von Hand zusammen; eine Verknüpfung mit einem bestehenden
-Kontakt gibt es in 0.6.1 noch nicht.
+Kontakt gibt es noch nicht.
+
+### 11.4 Beitragsänderung im Portal (ab 0.6.2)
+
+Mitglieder beantragen unter **Beitrag ändern** einen anderen Beitrag oder einen anderen freiwilligen zusätzlichen
+Betrag:
+
+1. Mitgliedsnummer (mit oder ohne Punkt) und die beim Verein **hinterlegte** E-Mail-Adresse eingeben, „Link anfordern“.
+   Das Portal antwortet immer gleich; nur wenn beides zu einem aktiven Mitglied passt, geht ein Link an diese Adresse
+   (30 Minuten gültig, einmal nutzbar). Ist keine oder eine andere Adresse hinterlegt, bleibt nur der schriftliche Weg.
+2. Über den Link sieht das Mitglied seinen bisherigen Beitrag und wählt einen angebotenen Beitrag (oder behält den
+   bisherigen), den zusätzlichen Betrag in ganzen Euro und den Termin – **frühestens zum Beginn des nächsten
+   Abrechnungszeitraums**, höchstens 12 Monate später. Eine Bemerkung ist möglich, ein Nachweis wird bei Bedarf per
+   Rückfrage angefordert.
+3. Das Mitglied erhält eine Eingangsbestätigung mit Referenz (B-…). Solange ein Antrag offen ist, ist kein weiterer
+   möglich.
+
+### 11.5 Beitragsänderungen bearbeiten (ab 0.6.2)
+
+**Mitglieder → Beitragsänderungen** (dasselbe Recht `portal.applications` wie für Aufnahmeanträge). Die Detailseite
+zeigt den bisherigen und den beantragten Beitrag, Wunschtermin und frühesten Termin, Hinweise auf Rechnungsentwürfe ab
+dem Termin und den Verlauf.
+
+| Aktion | Wirkung |
+|---|---|
+| Prüfung beginnen | Status „in Prüfung“ |
+| Rückfrage … | E-Mail an die hinterlegte Adresse mit Antwortlink (14 Tage); das Mitglied kann antworten oder zurückziehen |
+| Genehmigen … | Termin vorbelegt (Wunschtermin, frühestens der früheste Termin), änderbar. **„Ändern ab“:** Die bisherige Beitragszuordnung endet am Vortag, ab dem Termin gilt die neue. Liegen schon Rechnungen oder Entwürfe für Zeiträume ab dem Termin vor, verwerfen Sie die Entwürfe zuerst bzw. wählen einen späteren Termin. Das Mitglied erhält eine E-Mail mit Beitrag und Termin |
+| Ablehnen … | mit interner Begründung und optionaler Mitteilung per E-Mail; der bisherige Beitrag bleibt |
+| Als zurückgezogen kennzeichnen … | Rückzug auf anderem Weg; keine E-Mail |
+
+### 11.6 Anträge in der Löschliste (ab 0.6.2)
+
+Abgelehnte und zurückgezogene Aufnahmeanträge und Anträge auf Beitragsänderung erscheinen **6 Monate nach der
+Entscheidung** in der Löschliste (Abschnitt 6.8) und werden wie Personen und Bankdaten von einer Person vorgeschlagen und
+von einer zweiten freigegeben. Gelöscht werden Antrag, Verlauf und Nachweis; im Verlauf der Löschliste bleibt nur die
+Referenz. Wird eine Person anonymisiert, werden auch ihre Anträge aus dem Portal gelöscht.
 

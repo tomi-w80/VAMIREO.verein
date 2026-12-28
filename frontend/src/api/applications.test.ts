@@ -17,3 +17,15 @@ describe("Aufnahmeanträge", () => {
     expect(statusBadge("rejected")).toBe("badge");
   });
 });
+
+describe("Beitragsänderungen (0.6.2)", () => {
+  it("unterscheidet offene und entschiedene Anträge", async () => {
+    const { isChangeOpen, changeBadge } = await import("./changeRequests");
+    expect(isChangeOpen("received")).toBe(true);
+    expect(isChangeOpen("question")).toBe(true);
+    expect(isChangeOpen("approved")).toBe(false);
+    expect(changeBadge("approved")).toBe("badge ok");
+    expect(changeBadge("in_review")).toBe("badge warn");
+    expect(changeBadge("rejected")).toBe("badge");
+  });
+});

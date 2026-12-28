@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { formatDate } from "../components/format";
 import { paragraphs, publicGet, type Imprint, type PortalInfo } from "../api/portal";
 import { ApplicationPage, ConfirmPage, QuestionPage } from "./ApplicationPages";
+import { ChangePage } from "./ChangePage";
 
-const PAGES = ["start", "impressum", "antrag", "bestaetigen", "rueckfrage"] as const;
+const PAGES = ["start", "impressum", "antrag", "bestaetigen", "rueckfrage", "aenderung"] as const;
 type Page = (typeof PAGES)[number];
 
 function currentPage(): Page {
@@ -13,7 +14,7 @@ function currentPage(): Page {
 
 /**
  * Öffentliches Mitgliederportal: Begrüßung, Rechtstexte, Impressum (0.6.0), Aufnahmeantrag mit Bestätigung per
- * E-Mail und Antwort auf Rückfragen (0.6.1).
+ * E-Mail und Antwort auf Rückfragen (0.6.1), Beitragsänderung für Mitglieder (0.6.2).
  */
 export function PortalApp() {
   const [info, setInfo] = useState<PortalInfo | null>(null);
@@ -55,12 +56,14 @@ export function PortalApp() {
         {info?.enabled && page === "antrag" && <ApplicationPage />}
         {info?.enabled && page === "bestaetigen" && <ConfirmPage />}
         {info?.enabled && page === "rueckfrage" && <QuestionPage />}
+        {info?.enabled && page === "aenderung" && <ChangePage />}
       </main>
       {info?.enabled && (
         <footer className="portal-foot">
           <nav aria-label="Rechtliches">
             <a href="?seite=start">Startseite</a>
             <a href="?seite=antrag">Aufnahmeantrag</a>
+            <a href="?seite=aenderung">Beitrag ändern</a>
             <a href="?seite=impressum">Impressum</a>
             {privacy && (
               <a href={privacy.url} target="_blank" rel="noopener">
@@ -89,6 +92,18 @@ function Start({ info }: { info: PortalInfo }) {
         <p>
           <a className="btn primary" href="?seite=antrag">
             Aufnahmeantrag stellen
+          </a>
+        </p>
+      </section>
+      <section aria-labelledby="change-head">
+        <h2 id="change-head">Beitrag ändern</h2>
+        <p>
+          Sie sind bereits Mitglied und möchten einen anderen Beitrag oder einen anderen freiwilligen Betrag
+          zahlen?
+        </p>
+        <p>
+          <a className="btn" href="?seite=aenderung">
+            Beitragsänderung beantragen
           </a>
         </p>
       </section>

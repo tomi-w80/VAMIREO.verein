@@ -464,10 +464,17 @@ dafür nicht nötig, jede Annahme steht im Audit-Protokoll. Neue E-Mail-Vorlagen
 (`antraege/`, Teil der Datensicherung); unbestätigte Anträge löscht der nächtliche Job nach 7 Tagen mit ihrem Nachweis.
 Prüfen Sie nach dem Einschalten, dass der E-Mail-Versand zustellt: Ohne Bestätigungsmail geht kein Antrag ein.
 
+**Beitragsänderungen (ab 0.6.2):** kein neues Recht; wer `portal.applications` hat, bearbeitet auch Anträge auf
+Beitragsänderung unter Mitglieder → Beitragsänderungen. Neue E-Mail-Vorlagen: `portal_aenderung_link` (Einmallink,
+30 Minuten), `portal_aenderung_eingang`, `portal_aenderung_rueckfrage`, `portal_aenderung_genehmigt`,
+`portal_aenderung_ablehnung` und `portal_aenderung_intern` (Sammelpostfach). Mitglieder erhalten den Link nur an die
+beim Verein hinterlegte Adresse; ohne Adresse bleibt nur der schriftliche Weg. Abgelehnte und zurückgezogene Anträge
+(Aufnahme und Beitragsänderung) erscheinen 6 Monate nach der Entscheidung in der Löschliste (W-13).
+
 ## 15. Noch nicht enthalten
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
-- Weitere Vereinseinstellungen: Banking, Importprofile. Beitragsänderung im Mitgliederportal (0.6.2); Grundgerüst des Portals ab 0.6.0, Aufnahmeantrag ab 0.6.1 (§14a). Abgelehnte und zurückgezogene Anträge erscheinen noch nicht in der Löschliste (6 Monate, W-13; vorgesehen 0.6.2, vor der Veröffentlichung). Eine Benutzereinstellung für Benachrichtigungen per E-Mail gibt es noch nicht.
+- Weitere Vereinseinstellungen: Banking, Importprofile. Grundgerüst des Portals ab 0.6.0, Aufnahmeantrag ab 0.6.1, Beitragsänderung ab 0.6.2 (§14a); Abnahme und Sicherheitsprüfung mit 0.6.3. Eine Benutzereinstellung für Benachrichtigungen per E-Mail gibt es noch nicht.
 - Eingang von E-Rechnungen; PDF/A-3 für das ZUGFeRD-PDF (OE-21). Erlöse und Rechnungen mit Umsatzsteuer sind ab 0.3.5 enthalten, die E-Rechnung ab 0.3.8 (§5.3). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
 - Löschung von Belegen, Rechnungen, Kontoauszügen, Lastschriftdateien und E-Mails nach 8 Jahren sowie der Jahresabschlüsse nach 10 Jahren (vorgesehen 0.5.6; frühestens fällig 01.01.2035) und die Auswertung von „Aufbewahren bis“ der Förderprojekte. Löschliste für Personen und Bankdaten und die Auskunft als PDF sind ab 0.5.5 enthalten (§3); Vorlagen einzelner Fördergeber (P-13); Auswertungen als XLSX, Mitgliederstatistik, Beitrags-Soll/Ist und Vorjahresvergleich. Klassifikation und Buchungen mit Teilpositionen sind ab 0.5.0 enthalten, Vorbelegung, Festschreiben und Periodenabschluss ab 0.5.1, Belege ab 0.5.2, Auswertungen, interne Umsatzübersicht, Kassenbericht und Export für die Kassenprüfung (PDF, CSV) ab 0.5.3, Förderprojekte mit Nachweispaket und geschwärzten Kopien ab 0.5.4 (Benutzerhandbuch §10).
 - Abruf bei echten Banken per FinTS (OE-04; ab 0.4.4 nur als Simulation, siehe 9). Zuordnungsvorschläge und Umbuchungen sind ab 0.4.3 enthalten; Konten, Kassenbuch und offene Posten sind ab 0.4.0 enthalten, der Kontoauszug-Import ab 0.4.1, SEPA-Mandate und Lastschrift (Datei zum Hochladen im Onlinebanking) ab 0.4.2 (Benutzerhandbuch §6.7, §9.4 bis §9.7).

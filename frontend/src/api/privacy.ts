@@ -1,16 +1,20 @@
 /** Löschliste und Auskunft nach Art. 15 DSGVO (0.5.5, OE-15). */
 
-export type DeletionKind = "contact" | "bank_account";
+export type DeletionKind = "contact" | "bank_account" | "application" | "change_request";
 
 export interface DeletionCandidate {
   kind: DeletionKind;
   kind_label: string;
-  contact_id: string;
+  /** Leer bei Aufnahmeanträgen (0.6.2, W-13): Name aus dem Antrag. */
+  contact_id: string | null;
   contact_number: string | null;
   contact_name: string;
   is_member: boolean;
   bank_account_id: string | null;
   iban_masked: string | null;
+  application_id: string | null;
+  change_request_id: string | null;
+  reference: string | null;
   due_on: string;
   basis: string;
   blockers: string[];
@@ -23,11 +27,14 @@ export interface DeletionRequest {
   kind: DeletionKind;
   kind_label: string;
   status: "proposed" | "executed" | "deferred";
-  contact_id: string;
+  contact_id: string | null;
   contact_number: string | null;
   contact_name: string;
   bank_account_id: string | null;
   iban_masked: string | null;
+  application_id: string | null;
+  change_request_id: string | null;
+  reference: string | null;
   due_on: string;
   proposed_at: string;
   proposed_by_name: string | null;
@@ -64,6 +71,9 @@ const RESULT_LABELS: Record<string, [string, string]> = {
   import_sources: ["Importherkunft geleert", "Importherkünfte geleert"],
   import_rows: ["Importzeile geleert", "Importzeilen geleert"],
   contribution_notes: ["Beitragsnotiz geleert", "Beitragsnotizen geleert"],
+  applications: ["Aufnahmeantrag gelöscht", "Aufnahmeanträge gelöscht"],
+  proof_files: ["Nachweis gelöscht", "Nachweise gelöscht"],
+  change_requests: ["Antrag auf Beitragsänderung gelöscht", "Anträge auf Beitragsänderung gelöscht"],
 };
 
 /** Umfang einer Ausführung als lesbarer Text, z. B. „1 Person anonymisiert, 7 Angaben geleert“. */
@@ -83,10 +93,28 @@ export function caseLabel(c: {
   contact_number: string | null;
   kind: DeletionKind;
   iban_masked: string | null;
+  reference?: string | null;
 }): string {
   const base = c.contact_number ? `${c.contact_name} (Nr. ${c.contact_number})` : c.contact_name;
+  if (c.kind === "application" || c.kind === "change_request")
+    return `Antrag ${c.reference ?? ""}${base ? ` – ${base}` : ""}`;
   if (c.kind !== "bank_account") return base;
   return `${base} – ${c.iban_masked ?? "Bankdaten gelöscht"}`;
+}
+
+/** Eindeutiger Schlüssel und Angaben eines Falls für Vorschlag und Zurückstellen. */
+export function caseTarget(c: DeletionCandidate) {
+  return {
+    kind: c.kind,
+    contact_id: c.contact_id,
+    bank_account_id: c.bank_account_id,
+    application_id: c.application_id,
+    change_request_id: c.change_request_id,
+  };
+}
+
+export function caseKey(c: DeletionCandidate): string {
+  return `${c.kind}-${c.application_id ?? c.change_request_id ?? c.bank_account_id ?? c.contact_id}`;
 }
 
 /** Vorgabe für „Zurückstellen bis“: ein Jahr nach dem Stichtag. */

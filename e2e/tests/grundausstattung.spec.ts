@@ -1654,7 +1654,7 @@ test("Mitgliederportal: aus, Rechtstexte, Voraussetzungen, einschalten, öffentl
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   await page.getByRole("button", { name: "Portal einschalten" }).click();
-  await expect(page.getByText("Das Portal ist eingeschaltet.")).toBeVisible();
+  await expect(page.getByText("Das Portal ist eingeschaltet.", { exact: true })).toBeVisible();
 
   // Öffentliche Seite: Begrüßung, Rechtstexte, Impressum – ohne Anmeldung, ohne externe Anfragen
   await pub.goto("/app/portal.html");
@@ -1690,7 +1690,7 @@ test("Mitgliederportal: aus, Rechtstexte, Voraussetzungen, einschalten, öffentl
 
   // Wieder ausschalten
   await page.getByRole("button", { name: "Portal ausschalten" }).click();
-  await expect(page.getByText("Das Portal ist ausgeschaltet.")).toBeVisible();
+  await expect(page.getByText("Das Portal ist ausgeschaltet.", { exact: true })).toBeVisible();
   await pub.goto("/app/portal.html");
   await expect(
     pub.getByText("Das Portal ist derzeit nicht verfügbar."),
@@ -1733,7 +1733,7 @@ test("Aufnahmeantrag: Pool im Portal, Antrag mobil, Bestätigung per E-Mail, Ann
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   await page.getByRole("button", { name: "Portal einschalten" }).click();
-  await expect(page.getByText("Das Portal ist eingeschaltet.")).toBeVisible();
+  await expect(page.getByText("Das Portal ist eingeschaltet.", { exact: true })).toBeVisible();
   await page.context().clearCookies();
 
   // Beitragsverwaltung: Normaltarif im Portal anbieten
@@ -1818,3 +1818,76 @@ test("Aufnahmeantrag: Pool im Portal, Antrag mobil, Bestätigung per E-Mail, Ann
   expect(pubProblems).toEqual([]);
 });
 
+
+// ------------------------------------------------------------------------- Phase 0.6.2: Beitragsänderung
+
+test("Beitragsänderung: Link an hinterlegte E-Mail, Antrag mobil, Genehmigung als „Ändern ab“ (0.6.2, V-P-03)", async ({
+  page,
+  browser,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  const problems = watchProblems(page);
+  // Mitglied aus dem Test zu 0.6.1 (erfundene Person); Nummer aus der Willkommens-E-Mail
+  const email = "paula.portalprobe@beispiel.example";
+  const welcome = await mailTo(request, email, /angenommen/);
+  const number = /Mitgliedsnummer: (\S+)/.exec(welcome)?.[1] as string;
+  expect(number).toBeTruthy();
+
+  const visitor = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const pub = await visitor.newPage();
+  const pubProblems = watchProblems(pub);
+  await pub.goto("/app/portal.html");
+  await pub.getByRole("link", { name: "Beitragsänderung beantragen" }).click();
+  await expect(pub.getByRole("heading", { name: "Beitrag ändern", level: 1 })).toBeVisible();
+  await axe(pub, "Beitragsänderung Link anfordern");
+  await pub.waitForTimeout(5500); // Mindestausfüllzeit
+  // Falsche Adresse: dieselbe Antwort, keine E-Mail
+  await pub.getByLabel("Mitgliedsnummer *").fill(number);
+  await pub.getByLabel("E-Mail-Adresse *").fill("jemand.anderes@beispiel.example");
+  await pub.getByRole("button", { name: "Link anfordern" }).click();
+  await expect(pub.getByText(/Wenn Mitgliedsnummer und E-Mail-Adresse zu einer Mitgliedschaft passen/)).toBeVisible();
+  await pub.goto("/app/portal.html?seite=aenderung");
+  await pub.waitForTimeout(5500);
+  await pub.getByLabel("Mitgliedsnummer *").fill(number);
+  await pub.getByLabel("E-Mail-Adresse *").fill(email);
+  await pub.getByRole("button", { name: "Link anfordern" }).click();
+  await expect(pub.getByText(/Wenn Mitgliedsnummer und E-Mail-Adresse zu einer Mitgliedschaft passen/)).toBeVisible();
+
+  const linkMail = await mailTo(request, email, /Link zur Beitragsänderung/);
+  const link = /https?:\/\/\S+seite=aenderung#t=[A-Za-z0-9_-]+/.exec(linkMail)?.[0];
+  expect(link).toBeTruthy();
+  await pub.goto(`/app/portal.html${new URL(link as string).search}${new URL(link as string).hash}`);
+  await expect(pub.getByText(/Bisheriger Beitrag:/)).toContainText("Normaltarif");
+  await expect(pub.getByText(/zuzüglich 5,00/)).toBeVisible();
+  await pub.getByLabel(/Freiwilliger zusätzlicher Betrag/).fill("8");
+  await axe(pub, "Beitragsänderung ausgefüllt");
+  expect(await pub.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await pub.getByRole("button", { name: "Antrag absenden" }).click();
+  await expect(pub.getByText(/Ihr Antrag auf Beitragsänderung ist eingegangen/)).toBeVisible();
+  expect((await visitor.cookies()).length).toBe(0);
+  expect(await mailTo(request, email, /Beitragsänderung .* ist eingegangen/)).toContain("Referenz");
+
+  // Mitgliederverwaltung: prüfen und genehmigen
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Beitragsänderungen" }).click();
+  await expect(page.getByRole("heading", { name: "Beitragsänderungen", level: 1 })).toBeVisible();
+  await axe(page, "Beitragsänderungen");
+  await page.getByRole("row", { name: /Portalprobe/ }).getByRole("link").first().click();
+  await expect(page.getByText(/Frühestens/)).toBeVisible();
+  await axe(page, "Beitragsänderung Details");
+  await page.getByRole("button", { name: "Genehmigen …" }).click();
+  const dlg = page.getByRole("dialog", { name: /genehmigen/ });
+  await axe(page, "Beitragsänderung genehmigen");
+  await dlg.getByRole("button", { name: "Genehmigen", exact: true }).click();
+  await expect(page.getByText(/Genehmigt .* gültig ab/)).toBeVisible();
+  const approved = await mailTo(request, email, /wurde genehmigt/);
+  expect(approved).toContain("zuzüglich 8,00");
+  await page.goto("/app/mitglieder/beitragsaenderungen");
+  await expect(page.getByText("Keine Anträge.")).toBeVisible();
+  await visitor.close();
+  expect(problems).toEqual([]);
+  expect(pubProblems).toEqual([]);
+});

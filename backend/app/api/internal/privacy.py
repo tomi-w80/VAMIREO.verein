@@ -19,8 +19,8 @@ from app.authn.deps import require_object_permission
 from app.authz.principal import Principal
 from app.core.time import berlin_today
 from app.db.session import get_db
-from app.models import Contact, DeletionRequest, MemberBankAccount, User
-from app.services import audit, disclosure, organization
+from app.models import Contact, DeletionRequest, MemberBankAccount, MembershipApplication, User
+from app.services import applications, audit, disclosure, organization
 from app.services import privacy as svc
 
 router = APIRouter(prefix="/privacy", tags=["Datenschutz"])
@@ -32,11 +32,16 @@ _disclosure = require_object_permission("privacy.disclosure")
 class CandidateOut(BaseModel):
     kind: str
     kind_label: str
-    contact_id: uuid.UUID
+    #: Leer bei Aufnahmeanträgen (Name aus dem Antrag)
+    contact_id: uuid.UUID | None
     contact_number: str | None
     contact_name: str
     is_member: bool
     bank_account_id: uuid.UUID | None
+    application_id: uuid.UUID | None = None
+    change_request_id: uuid.UUID | None = None
+    #: Referenz des Antrags (bei Anträgen aus dem Portal)
+    reference: str | None = None
     iban_masked: str | None
     due_on: date
     basis: str
@@ -50,11 +55,14 @@ class RequestOut(BaseModel):
     kind: str
     kind_label: str
     status: str
-    contact_id: uuid.UUID
+    contact_id: uuid.UUID | None
     contact_number: str | None
     contact_name: str
     bank_account_id: uuid.UUID | None
     iban_masked: str | None
+    application_id: uuid.UUID | None = None
+    change_request_id: uuid.UUID | None = None
+    reference: str | None = None
     due_on: date
     proposed_at: datetime
     proposed_by_name: str | None
@@ -91,15 +99,26 @@ def _contact_name(c: Contact) -> str:
     return ", ".join(p for p in (c.last_name, c.first_name) if p)
 
 
+def _application_name(app: MembershipApplication) -> str:
+    return applications.display_name(app)
+
+
 def _candidate_out(c: svc.Candidate) -> CandidateOut:
     return CandidateOut(
         kind=c.kind,
         kind_label=svc.KIND_LABELS[c.kind],
-        contact_id=c.contact.id,
-        contact_number=c.contact.number,
-        contact_name=_contact_name(c.contact),
-        is_member=c.contact.is_member,
+        contact_id=c.contact.id if c.contact else None,
+        contact_number=c.contact.number if c.contact else None,
+        contact_name=_contact_name(c.contact)
+        if c.contact
+        else _application_name(c.application)
+        if c.application
+        else "",
+        is_member=c.contact.is_member if c.contact else False,
         bank_account_id=c.account.id if c.account else None,
+        application_id=c.application.id if c.application else None,
+        change_request_id=c.change_request.id if c.change_request else None,
+        reference=c.reference,
         iban_masked=c.account.iban_masked if c.account else None,
         due_on=c.due_on,
         basis=c.basis,
@@ -112,8 +131,10 @@ def _candidate_out(c: svc.Candidate) -> CandidateOut:
 def _request_out(
     db: Session, r: DeletionRequest, principal: Principal, cand: svc.Candidate | None = None, *, current: bool = False
 ) -> RequestOut:
-    contact = db.get(Contact, r.contact_id)
+    contact = db.get(Contact, r.contact_id) if r.contact_id else None
     acc = db.get(MemberBankAccount, r.bank_account_id) if r.bank_account_id else None
+    app = db.get(MembershipApplication, r.application_id) if r.application_id else None
+    name = _contact_name(contact) if contact else _application_name(app) if app else ""
     return RequestOut(
         id=r.id,
         kind=r.kind,
@@ -121,9 +142,12 @@ def _request_out(
         status=r.status,
         contact_id=r.contact_id,
         contact_number=contact.number if contact else None,
-        contact_name=_contact_name(contact) if contact else "",
+        contact_name=name,
         bank_account_id=r.bank_account_id,
         iban_masked=acc.iban_masked if acc else None,
+        application_id=r.application_id,
+        change_request_id=r.change_request_id,
+        reference=r.object_reference,
         due_on=r.due_on,
         proposed_at=r.proposed_at,
         proposed_by_name=_user_name(db, r.proposed_by),

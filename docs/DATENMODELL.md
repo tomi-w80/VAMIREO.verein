@@ -345,6 +345,17 @@ und verändert keine bestehenden Daten.
 
 Die Migration ändert keine bestehenden Daten; bestehende Pooleinträge sind im Portal nicht angeboten.
 
+## 3r. Beitragsänderungen und Anträge in der Löschliste (0.6.2, Migration 0026)
+
+| Tabelle | Inhalt |
+|---|---|
+| `contribution_change_requests` | Antrag eines Mitglieds aus dem Portal: `reference` (B- und 8 Zeichen, eindeutig), `status` (`received` \| `in_review` \| `question` \| `approved` \| `rejected` \| `withdrawn`), `contact_id` (RESTRICT), `assignment_id` (Zuordnung beim Antrag, SET NULL), `contribution_type_id` (RESTRICT), `additional_amount` (numeric, ≥ 0), `earliest_from`, `desired_from` (≥ `earliest_from`), `remark`, `created_at`, `decided_at/by`, `decision_note`, `effective_from` und `new_assignment_id` (Pflicht bzw. gesetzt bei `approved`), `version`. Höchstens ein offener Antrag je Kontakt (eindeutiger Teilindex) |
+| `change_request_events` | Verlauf je Antrag: `kind` (`submitted`, `review`, `question`, `answer`, `approved`, `rejected`, `withdrawn`), `text`, `created_at`, `created_by`; wird mit dem Antrag gelöscht |
+| `deletion_requests` | `kind` zusätzlich `application` und `change_request`; neu `application_id` und `change_request_id` (SET NULL: nach der Ausführung leer) und `object_reference` (Referenz des gelöschten Antrags); `contact_id` darf bei Aufnahmeanträgen leer sein. Offene Vorschläge verweisen immer auf ihren Antrag; je Antrag höchstens ein offener Vorgang |
+| `portal_verifications` | Zweck `change` (Einmallink zur Beitragsänderung, 30 Minuten) |
+
+Die Migration ändert keine bestehenden Daten.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

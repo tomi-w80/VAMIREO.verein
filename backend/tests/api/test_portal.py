@@ -33,6 +33,11 @@ EXPECTED_PUBLIC = {
     ("POST", "/api/public/v1/portal/application/confirm"),
     ("POST", "/api/public/v1/portal/application/question"),
     ("POST", "/api/public/v1/portal/application/answer"),
+    # Beitragsänderung (0.6.2)
+    ("GET", "/api/public/v1/portal/change/start"),
+    ("POST", "/api/public/v1/portal/change/link"),
+    ("POST", "/api/public/v1/portal/change/form"),
+    ("POST", "/api/public/v1/portal/change"),
 }
 
 

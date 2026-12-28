@@ -3,6 +3,33 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.6.2 – 28.12.2026
+
+**Anlass:** Beitragsänderung im Mitgliederportal (V-P-03, W-9, W-10) mit Bearbeitung unter Mitglieder →
+Beitragsänderungen; abgelehnte und zurückgezogene Anträge in der Löschliste (W-13); Festlegungen V-1 bis V-12 (OE-32).
+Alle Testdaten sind erfunden (Max Beispiel, Paula Portalprobe, Adressen `example`).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 613 bestanden (lokal) |
+| Davon neu (`tests/api/test_change_requests.py` 14) | Link nur bei passender Nummer und Adresse, sonst dieselbe Antwort ohne E-Mail; ausgetreten, ohne E-Mail, kein Mitglied; verstecktes Feld, ausgeschaltetes Portal; Formular mit bisherigem Beitrag und frühestem Termin, Ansehen verbraucht den Link nicht; früher Termin monatlich und bei künftiger Rechnung; Antrag mit Benachrichtigung und Sammelpostfach ohne Inhalte, zweiter offener Antrag abgelehnt; Eingabefehler ohne Verbrauch des Links; Genehmigung mit Nachfolger-Zuordnung und E-Mail, zu früher Termin abgelehnt; Rückfrage, Antwort, Zurückziehen; Ablehnung, als zurückgezogen kennzeichnen; Rechte; Löschliste mit Vier-Augen-Freigabe für Beitragsänderung und Aufnahmeantrag; Anonymisierung löscht die Anträge; Auskunft enthält die Anträge |
+| Migrationen bis 0026 auf leerer Datenbank, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (159 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 88 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 29 bestanden (neu: Link anfordern mit falscher Adresse ohne E-Mail und mit hinterlegter Adresse; Link aus der E-Mail-Simulation; Antrag in 360 px Breite ohne Cookies; Mitglieder → Beitragsänderungen, Details, Genehmigung, E-Mail mit Betrag; axe auf allen Seiten) |
+| CI auf GitHub ([Lauf 52260903520](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52260903520)): backend, frontend, e2e (Compose-Stack mit nginx, Worker und Mailpit), images (Trivy) | alle vier Jobs bestanden |
+
+**Dabei gefunden und behoben:** Öffnete man einen Link aus einer E-Mail in einem Tab, der das Portal schon zeigte, blieb
+die alte Ansicht stehen, weil sich nur das Fragment (`#t=…`) änderte (im Browser-Test aufgefallen; betraf auch
+Bestätigung und Rückfrage aus 0.6.1). Zwei Prüfungen im Browser-Test zu 0.6.0 trafen je nach Zeitpunkt zwei Texte und
+sind jetzt eindeutig. Eigener Fehler während der Entwicklung: Beim Ausführen eines Löschvorschlags für einen Antrag
+hätte die Datenbank den Verweis auf den gelöschten Antrag geleert, bevor der Vorgang als ausgeführt galt (jetzt erst
+kennzeichnen, dann löschen).
+
+**Nicht geprüft:** das Portal hinter dem echten Reverse-Proxy des Vereins und aus dem Internet; Zustellung über den
+echten Mailserver (nur E-Mail-Simulation); Rückfrage und Ablehnung der Beitragsänderung sowie die Löschliste mit Anträgen
+nur im Backend, nicht im Browser. Die Sicherheitsprüfung folgt mit 0.6.3.
+
 ## Version 0.6.1 – 27.12.2026
 
 **Anlass:** Aufnahmeantrag im Mitgliederportal (V-P-02, W-2 bis W-16) mit Bestätigung per E-Mail-Link und interner
@@ -28,6 +55,10 @@ Mitgliedsnummer hat die Nummer zunächst vergeben (jetzt nur Vorschau).
 Bestätigungsmails über den echten Mailserver des Vereins (nur E-Mail-Simulation); Nachweis-Upload, Rückfrage,
 Ablehnung und Minderjährige nur im Backend, nicht im Browser; Darstellung mit echten Rechtstexten. Die Sicherheitsprüfung
 folgt mit 0.6.3.
+
+**Rückmeldung des Vereins zu 0.6.1 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.1` ist am
+28.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur Vergabe von
+`portal.applications`, zur Seite Aufnahmeanträge und zu den Pool-Kennzeichen liegt noch keine Rückmeldung vor.
 
 ## Version 0.6.0 – 27.12.2026
 
