@@ -20,6 +20,7 @@ RUN rm -f /etc/nginx/conf.d/default.conf
 COPY deploy/nginx/verein.conf.template /etc/nginx/templates/verein.conf.template
 RUN mkdir -p /etc/nginx/snippets
 COPY deploy/nginx/proxy_params.inc /etc/nginx/snippets/proxy_params.inc
+COPY deploy/nginx/security_headers.inc /etc/nginx/snippets/security_headers.inc
 COPY --from=build /src/frontend/dist /usr/share/nginx/html/app
 ENV VEREIN_TRUSTED_PROXIES=127.0.0.1/32 \
     VEREIN_BACKEND=backend:8000 \

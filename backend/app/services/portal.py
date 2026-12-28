@@ -11,6 +11,7 @@ import hmac
 import secrets
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import PurePosixPath, PureWindowsPath
@@ -218,6 +219,29 @@ def missing_requirements(db: Session) -> list[str]:
     if smtp is None or not smtp.enabled:
         missing.append("E-Mail-Versand eingeschaltet (Sys → E-Mail-Versand)")
     return missing
+
+
+# --------------------------------------------------------------------------- Eingaben aus dem Internet
+
+CONTROL_CHAR_MESSAGE = "Enthält unzulässige Steuerzeichen"
+
+
+def has_control_chars(value: str | None, *, multiline: bool = False) -> bool:
+    """Steuerzeichen (außer Zeilenumbruch und Tabulator in mehrzeiligen Feldern) sind in Portal-Eingaben unzulässig.
+
+    Sie würden sonst in Stammdaten, E-Mails, PDF und SEPA-Dateien (XML erlaubt sie nicht) weitergereicht (0.6.3).
+    """
+    if not value:
+        return False
+    allowed = {"\n", "\r", "\t"} if multiline else set()
+    return any((ord(c) < 32 or 127 <= ord(c) < 160 or c in "\u2028\u2029") and c not in allowed for c in value)
+
+
+def control_char_errors(
+    values: Mapping[str, str | None], multiline: set[str] | frozenset[str] = frozenset()
+) -> dict[str, str]:
+    """Fehler je Feld für Werte mit Steuerzeichen."""
+    return {k: CONTROL_CHAR_MESSAGE for k, v in values.items() if has_control_chars(v, multiline=k in multiline)}
 
 
 # --------------------------------------------------------------------------- Missbrauchsschutz

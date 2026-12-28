@@ -23,7 +23,7 @@ schaltet das Portal nie selbst ein.
 | 0.6.0 | **Portal-Grundgerüst:** eigener Portal-Einstieg und eigene Proxy-Grenze, Schalter (Voreinstellung aus), Portal-Einstellungen in Sys → Vereinseinstellungen, Impressum und Datenschutzhinweise, versionierte Rechtstexte (Satzung, Beitragsordnung, Datenschutzhinweise), Missbrauchsschutz (Formular-Token, verstecktes Feld, Mindestausfüllzeit, Anfragebegrenzung) und E-Mail-Bestätigung als Bausteine | W-1, W-7, W-14 |
 | 0.6.1 | **Aufnahmeantrag:** Formular, E-Mail-Bestätigung, Antragseingang mit Referenz, interne Benachrichtigung, Prüfansicht mit Dublettenvorschlägen, Rückfrage, Annahme mit Anlage des Mitglieds, der Beitragszuordnung und ggf. des Mandats, Ablehnung mit Begründung | Freigabe der Detaildefinition; W-2 bis W-8, W-11 bis W-13, W-15, W-16 |
 | 0.6.2 | **Beitragsänderung bestehender Mitglieder:** Identifizierung über einen einmaligen, befristeten Link an die hinterlegte E-Mail, Antrag mit gewünschtem Wirksamkeitsdatum, Bearbeitung bis zur neuen zeitlichen Beitragszuordnung | W-9, W-10, W-11 |
-| 0.6.3 | **Abnahme:** Fachabnahme AT-12, Sicherheitsprüfung des öffentlichen Teils (automatischer Schwachstellenscan, Prüfung der Rechte jedes öffentlichen Endpunkts, Missbrauchstests), Betriebsanleitung für Subdomain und TLS | – |
+| 0.6.3 | **Abnahme:** Fachabnahme AT-12, Sicherheitsprüfung des öffentlichen Teils (automatischer Schwachstellenscan, Prüfung der Rechte jedes öffentlichen Endpunkts, Missbrauchstests), Betriebsanleitung für den Betrieb unter `/portal/` hinter dem Reverse-Proxy mit TLS (umgesetzt 0.6.3, §12) | – |
 | später | Self-Service nach V-P-05 (KANN): Adress- und Bankänderung, Austrittsantrag, eigene Rechnungen, Mitgliedsbescheinigung | eigene Entscheidung |
 
 ## 2. Aufbau und Grenzen (V-P-01, V-R-03)
@@ -209,3 +209,22 @@ der Beitragsänderung).
 | V-10 | **Löschliste (W-13):** Abgelehnte und zurückgezogene Aufnahmeanträge und Anträge auf Beitragsänderung werden am Tag 6 Monate nach der Entscheidung fällig. Vorschlag und Freigabe durch zwei Personen wie bisher. Ausgeführt wird der Antrag mit Verlauf und Nachweisdatei gelöscht; der Eintrag im Verlauf der Löschliste behält nur die Referenz. Bei der Anonymisierung einer Person werden auch ihre angenommenen Aufnahmeanträge (mit Nachweis und Angaben zur Kenntnisnahme) und alle ihre Anträge auf Beitragsänderung gelöscht. |
 | V-11 | **Auskunft:** Die Auskunft nach Art. 15 enthält die Anträge der Person aus dem Portal (Datum, Art, Referenz, Status). |
 | V-12 | **Noch nicht umgesetzt:** persönliche Einstellung „zusätzlich per E-Mail“ (U-11), Verknüpfung eines Aufnahmeantrags mit einem bestehenden Kontakt (U-10), Nachweis-Upload bei der Beitragsänderung (V-5). Abnahme und Sicherheitsprüfung folgen mit 0.6.3. |
+
+## 12. Abnahme und Sicherheitsprüfung 0.6.3 (Festlegungen zur Bestätigung, OE-33)
+
+**Ergebnis:** Fachabnahme AT-12 als automatischer Test bestanden (Aufnahme erst nach Annahme, historischer Tarif
+bleibt, fremder Zugriff verweigert). Sicherheitsprüfung in der Testumgebung: Prüfung der Proxy-Grenze ohne Fehler,
+ZAP-Basisscan von Portal und Anwendung ohne Fehler, aktiver ZAP-Scan der öffentlichen Schnittstelle ohne Fehler und ohne
+Serverfehler. Einzelheiten im Testreport. Das Portal bleibt ausgeschaltet; Einschalten nach der Checkliste in
+`ADMINISTRATION.md` §14b und mit Freigabe des Vereins.
+
+| Nr. | Festlegung |
+|---|---|
+| X-1 | **Steuerzeichen:** In allen Eingaben aus dem Portal (Aufnahmeantrag, Beitragsänderung, Antwort auf Rückfragen) werden Steuerzeichen abgelehnt, mit Hinweis am Feld; Zeilenumbruch und Tabulator nur in Bemerkung und Antwort. Grund: Sie würden sonst in Stammdaten, E-Mails, PDF und SEPA-Dateien gelangen (XML erlaubt sie nicht). |
+| X-2 | **Sicherheits-Header:** einheitlich aus einer Datei für alle Seiten (zuvor fehlten auf `/app/` und `/portal/` Permissions-Policy und Cross-Origin-Opener-Policy, weil nginx sie dort nicht erbte); neu Cross-Origin-Resource-Policy. HSTS setzt der externe Reverse-Proxy. |
+| X-3 | **Besucheradresse:** sys → Mitgliederportal zeigt, welche Adresse die Anwendung für die eigene Anfrage erkennt, mit Hinweis bei interner Adresse. Nur Hinweis, keine Voraussetzung zum Einschalten (die Seite kann auch aus dem Vereinsnetz aufgerufen werden). |
+| X-4 | **Dauerhafte Prüfung:** `scripts/check-security.sh` und ein ZAP-Basisscan von `/portal/` und `/app/` laufen in der CI bei jeder Version gegen den vollständigen Stack. Der aktive Scan der öffentlichen Schnittstelle lief einmalig lokal gegen die Testumgebung. |
+| X-5 | **Akzeptierte Hinweise der Scans:** Zeitstempel im Formular-Token (gewollt, signiert, Grundlage der Mindestausfüllzeit); Logo als WebP (gewollt); „verdächtige Kommentare“ im Programmcode (Fehlalarm: Menübezeichnungen im gebündelten Code); „moderne Web-Anwendung“ (Hinweis auf JavaScript-Oberfläche). |
+| X-6 | **Nicht geprüft:** Installation des Vereins und dessen Reverse-Proxy; aktiver Scan der internen Schnittstelle mit Anmeldung (Rechte je Endpunkt prüfen die automatischen Tests); Lasttests. Restrisiken in `ADMINISTRATION.md` §14b. |
+| X-7 | **Freigabe:** AT-12 gilt als Testfall bestanden; die Fachabnahme durch den Verein und das Einschalten des Portals bleiben Entscheidung des Vereins (V-P-04). |
+

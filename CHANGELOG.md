@@ -3,10 +3,24 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.6.3] – 2026-12-28
+
+### Neu
+- **Abnahme des Mitgliederportals (AT-12):** automatischer Abnahmetest – ein Antrag wird erst durch die Annahme zum Mitglied, eine Beitragsänderung für die Zukunft lässt Rechnungen und Tarif der Vergangenheit unverändert, der Zugriff auf fremde Mitglieder wird verweigert.
+- **Sicherheitsprüfung:** `scripts/check-security.sh` prüft Sicherheits-Header, Schnittstellen ohne Anmeldung, versteckte Pfade, Größen- und Anfragegrenzen; die CI führt es bei jeder Version zusammen mit einem automatischen Schwachstellenscan (OWASP ZAP) von Portal und Anwendung aus.
+- **sys → Mitgliederportal:** zeigt, welche Besucheradresse die Anwendung erkennt, mit Hinweis, wenn hinter dem Reverse-Proxy alle Besucher dieselbe interne Adresse hätten (`VEREIN_TRUSTED_PROXIES`).
+- **Betriebsanleitung:** Portal hinter dem Reverse-Proxy mit TLS und Checkliste vor dem Einschalten (Administrationshandbuch §14b, Installation §3.5).
 
 ### Geändert
 - Festlegungen V-1 bis V-12 zur Beitragsänderung und Löschliste für Anträge vom Verein wie umgesetzt bestätigt, einschließlich Beitragsänderung ohne Nachweis-Upload (OE-32).
+- Portal: Eingaben mit Steuerzeichen (z. B. unsichtbare Zeichen in Namen oder Anschrift) werden mit Hinweis am Feld abgelehnt; sie hätten sonst E-Mails, PDF und SEPA-Dateien stören können.
+- Sicherheits-Header für alle Seiten aus einer gemeinsamen Datei; auf `/app/` und `/portal/` fehlten bisher Permissions-Policy und Cross-Origin-Opener-Policy. Neu: Cross-Origin-Resource-Policy.
+- sys → Mitgliederportal: veralteten Einleitungstext ersetzt (Anträge sind seit 0.6.1 enthalten).
+- Festlegungen X-1 bis X-7 zur Abnahme zur Bestätigung (OE-33); Entscheidung zum zweiten Faktor für fachliche Konten offen (OE-34).
+
+### Hinweise zum Update
+- Keine neuen Rechte. Das Portal bleibt ausgeschaltet.
+- Bitte nach dem Update sys → Vereinseinstellungen → Mitgliederportal aus dem Internet öffnen: Zeigt die Seite eine interne Adresse, `VEREIN_TRUSTED_PROXIES` nach `INSTALLATION.md` §3.5 anpassen.
 
 ## [0.6.2] – 2026-12-28
 

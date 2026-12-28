@@ -268,6 +268,18 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4z. Tests der Version 0.6.3 (Abnahme AT-12, Sicherheitsprüfung, TA-X07, X-1 bis X-7)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| AT-12 Aufnahme | eingereicht, bestätigt, in Prüfung, Rückfrage: kein Kontakt, kein Beitrag; Annahme bei offener Rückfrage abgelehnt; erst die Annahme legt Mitglied und Beitrag an | `backend/tests/api/test_portal_acceptance.py` |
+| AT-12 historischer Tarif | Rechnung des laufenden Jahres zum bisherigen Tarif; Genehmigung ab dem nächsten Jahr ändert sie nicht; bisherige Zuordnung endet am 31.12.; nächste Rechnung zum neuen Tarif | `backend/tests/api/test_portal_acceptance.py` |
+| AT-12 fremder Zugriff | Nummer eines anderen Mitglieds mit eigener Adresse: keine E-Mail, gleiche Antwort; Link zeigt nur das eigene Mitglied, fremde Kennung im Antrag abgelehnt; verbrauchter, gefälschter, abgelaufener Link gleich abgelehnt; Links zweckgebunden; interne Schnittstellen ohne Anmeldung 401 | `backend/tests/api/test_portal_acceptance.py` |
+| Missbrauch (X-1) | keine Cookies, kein CORS für fremde Ursprünge; Steuerzeichen in Antrag, Bemerkung und Antwort abgelehnt, Link bleibt gültig; zu große und kaputte Formulardaten, unbekannte Felder, Nachweis über 10 MB, ausführbare Datei als PDF | `backend/tests/api/test_portal_acceptance.py` |
+| Besucheradresse (X-3) | Einstufung öffentlich, intern, unbekannt; nur mit Sys-Recht | `backend/tests/api/test_portal_acceptance.py` |
+| Proxy-Grenze (X-2, X-4) | Sicherheits-Header auf `/portal/` und `/app/`, keine Serverversion, öffentliche Schnittstelle ohne Cookies und CORS, interne ohne Anmeldung 401, versteckte Pfade 404, Größengrenzen 413, Anfragegrenze 429 | `scripts/check-security.sh` (CI, e2e-Job) |
+| Schwachstellenscan (TA-X07) | ZAP-Basisscan `/portal/` und `/app/` (CI); aktiver ZAP-Scan der öffentlichen Schnittstelle (lokal, einmalig zur Abnahme) | `.github/workflows/ci.yml`, Testreport |
+
 ## 4y. Tests der Version 0.6.2 (Beitragsänderung, V-P-03, W-9, W-10, W-13, V-1 bis V-12)
 
 | Bereich | Testfälle | Datei |

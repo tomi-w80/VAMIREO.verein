@@ -5,15 +5,16 @@ Fassungen. Eingeschaltet werden kann das Portal nur, wenn alle Voraussetzungen e
 hier nicht angezeigt.
 """
 
+import ipaddress
 import uuid
 from datetime import date, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from app.authn.deps import require_any_system, require_system
+from app.authn.deps import client_ip, require_any_system, require_system
 from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict, not_found
 from app.core.time import berlin_today
@@ -105,6 +106,28 @@ def _field_message(error: Any) -> str:
     if error.get("type") == "value_error":
         return str(error.get("msg", "")).removeprefix("Value error, ") or "Ungültiger Wert"
     return "Ungültiger Wert"
+
+
+class ConnectionOut(BaseModel):
+    """Wie die Anwendung die Adresse dieser Anfrage sieht (0.6.3): Prüfhilfe für VEREIN_TRUSTED_PROXIES."""
+
+    address: str | None
+    #: public | internal | unknown
+    scope: str
+
+
+def _scope(address: str | None) -> str:
+    try:
+        ip = ipaddress.ip_address(address or "")
+    except ValueError:
+        return "unknown"
+    return "public" if ip.is_global else "internal"
+
+
+@router.get("/connection", response_model=ConnectionOut)
+def connection(request: Request, _: Principal = Depends(_view)) -> ConnectionOut:
+    address = client_ip(request)
+    return ConnectionOut(address=address, scope=_scope(address))
 
 
 @router.get("", response_model=PortalAdminOut)

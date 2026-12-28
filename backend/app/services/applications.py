@@ -171,7 +171,8 @@ def is_minor(body: ApplicationIn, today: date) -> bool:
 
 def validate(db: Session, body: ApplicationIn, today: date) -> dict[str, str]:
     """Prüft die Angaben (W-2 bis W-8); liefert Fehler je Feld (leer = in Ordnung)."""
-    errors: dict[str, str] = {}
+    texts = {k: v for k, v in body.model_dump().items() if isinstance(v, str) and k not in ("form_token", "website")}
+    errors: dict[str, str] = portal.control_char_errors(texts, {"remark"})
     required = ["last_name", "street", "postal_code", "city", "email"]
     if body.kind == "person":
         required += ["salutation", "first_name"]
@@ -552,6 +553,8 @@ def answer(db: Session, body: AnswerIn) -> MembershipApplication | None:
     text = _clean(body.text)
     if not body.withdraw and text is None:
         raise bad_request("Bitte geben Sie eine Antwort ein.", {"text": "Pflichtfeld"})
+    if portal.has_control_chars(text, multiline=True):
+        raise bad_request("Bitte prüfen Sie die markierten Eingaben.", {"text": portal.CONTROL_CHAR_MESSAGE})
     if not question_for(db, body.token):
         return None
     v = portal.consume_verification(db, "question", body.token)
