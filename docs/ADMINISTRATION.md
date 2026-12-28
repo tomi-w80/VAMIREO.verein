@@ -471,6 +471,50 @@ Beitragsänderung unter Mitglieder → Beitragsänderungen. Neue E-Mail-Vorlagen
 beim Verein hinterlegte Adresse; ohne Adresse bleibt nur der schriftliche Weg. Abgelehnte und zurückgezogene Anträge
 (Aufnahme und Beitragsänderung) erscheinen 6 Monate nach der Entscheidung in der Löschliste (W-13).
 
+## 14b. Portal hinter dem Reverse-Proxy: Betrieb und Einschalten (ab 0.6.3)
+
+Das Portal liegt unter `/portal/` auf derselben Adresse wie die Anwendung (W-1). Auf Wunsch des Vereins ist auch die
+interne Anwendung einschließlich sys aus dem Internet erreichbar (W-1a, W-1b; Abweichung von V-P-01, OE-07).
+
+**Externer Reverse-Proxy (TLS):** Beispiel in `INSTALLATION.md` §3.5. Zusätzlich empfohlen:
+
+| Einstellung | Zweck |
+|---|---|
+| Nur HTTPS, HTTP leitet auf HTTPS um; `Strict-Transport-Security: max-age=31536000` am Reverse-Proxy | Verbindung immer verschlüsselt (HSTS setzt nur der Reverse-Proxy, weil nur er TLS kennt) |
+| `client_max_body_size` mindestens `12m` | Nachweise im Aufnahmeantrag bis 10 MB; mit dem Standardwert von 1 MB scheitert der Upload |
+| `X-Forwarded-For $proxy_add_x_forwarded_for` und `VEREIN_TRUSTED_PROXIES` passend (INSTALLATION.md §3.5) | Grenzwerte je Besucher statt für alle gemeinsam |
+| keine Zwischenspeicherung (Cache) für `/api/` und `/portal/` | Antworten enthalten persönliche Angaben bzw. einmal gültige Links |
+
+Der mitgelieferte nginx setzt die Sicherheits-Header (Content-Security-Policy, X-Frame-Options, Permissions-Policy,
+Cross-Origin-Opener-Policy und -Resource-Policy, Referrer-Policy, nosniff), begrenzt Anfragen (Anmeldung 10 je Minute,
+Portal-Schnittstelle 5 je Sekunde mit Spitzen bis 20, übrige Schnittstelle 20 je Sekunde) und die Größe (Portal 12 MB,
+sonst 2 MB). Die Anwendung selbst begrenzt Anträge je Adresse und Stunde und Bestätigungsmails je Adresse und Tag
+(Portal-Einstellungen).
+
+**Prüfen nach Installation und Update:** `scripts/check-security.sh http://127.0.0.1:8490` auf dem Server prüft
+Header, Schnittstellen ohne Anmeldung, versteckte Pfade, Größen- und Anfragegrenzen. Das Skript verändert keine Daten.
+Die CI führt es bei jeder Version gegen den vollständigen Stack aus, dazu einen automatischen Schwachstellenscan (OWASP
+ZAP) von Portal und Anwendung.
+
+**Checkliste vor dem Einschalten** (sys → Vereinseinstellungen → Mitgliederportal):
+
+1. Voraussetzungen auf der Seite erfüllt (Organisation, Impressum, drei Rechtstexte, öffentliche Adresse mit
+   `https://`, E-Mail-Versand).
+2. Die Seite aus dem Internet geöffnet: Sie zeigt eine öffentliche Adresse (sonst `VEREIN_TRUSTED_PROXIES` anpassen).
+3. Probe-E-Mail aus sys → E-Mail-Versand kommt an; Link in einer Test-E-Mail führt auf `https://<host>/portal/`.
+4. Beiträge mit „Im Portal anbieten“ gekennzeichnet; E-Mail-Vorlagen `portal_…` geprüft.
+5. Recht `portal.applications` an die Personen vergeben, die Anträge bearbeiten; Sammelpostfach eingetragen.
+6. `scripts/check-security.sh` ohne Fehler.
+7. Datensicherung aktuell.
+
+Erst dann einschalten. Das Ausschalten wirkt sofort; offene Anträge bleiben erhalten.
+
+**Restrisiken (Stand 0.6.3):** Die interne Anwendung ist aus dem Internet erreichbar. Konten mit Administrationsrechten
+melden sich immer mit zweitem Faktor an; fachliche Konten (auch Windows-Anmeldung) bisher nur mit Passwort (OE-34).
+Nicht automatisch gescannt wurde die interne Schnittstelle mit Anmeldung; ihre Rechte prüfen die automatischen Tests
+je Endpunkt. Die Antwortzeit der Beitragsänderung kann sich je nachdem, ob ein Link verschickt wird, um Millisekunden
+unterscheiden; die Grenzwerte je Adresse und Tag begrenzen das Ausprobieren.
+
 ## 15. Noch nicht enthalten
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.

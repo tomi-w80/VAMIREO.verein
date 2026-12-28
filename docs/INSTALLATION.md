@@ -55,14 +55,14 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 ### 3.1 Repository und Konfiguration
 
 Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
-(z. B. `v0.6.2`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+(z. B. `v0.6.3`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
 
 ```bash
 git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && git checkout v0.6.2
+cd vamireo-verein && git checkout v0.6.3
 ```
 
 ```bash
@@ -115,11 +115,11 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.6.2 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.6.3 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.6.2 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.6.3 .
 ```
 
 ```bash
@@ -172,6 +172,24 @@ server {
 ```
 
 Die Oberfläche ist unter `https://<host>/app/` erreichbar (`https://<host>/` leitet dorthin weiter). Ab 0.6.0 liegt das Mitgliederportal unter `https://<host>/portal/`; der Beispielabschnitt oben leitet es bereits weiter. Es ist nach Installation und Update ausgeschaltet und wird erst nach Abnahme und Freigabe des Vereins eingeschaltet (ADMINISTRATION.md §14a). Die öffentliche Adresse muss in sys → Einstellungen als „Öffentliche Adresse der Anwendung“ eingetragen werden; daraus entstehen die Links in E-Mails. Die Anwendung setzt ein Sitzungs-Cookie mit dem Präfix `__Host-` und benötigt deshalb HTTPS.
+
+**Besucheradresse (`VEREIN_TRUSTED_PROXIES`, ab 0.6.3 prüfbar):** Grenzwerte für Anmeldung und Portal gelten je
+Besucheradresse. Die Anwendung übernimmt die Adresse aus `X-Forwarded-For` nur, wenn die Anfrage von einer Adresse aus
+`VEREIN_TRUSTED_PROXIES` kommt. Läuft der Reverse-Proxy auf demselben Server und ist der Port wie vorgegeben nur an
+`127.0.0.1` gebunden, kommen seine Anfragen bei Docker meist **nicht** von `127.0.0.1`, sondern vom Gateway des
+Docker-Netzes (z. B. `172.18.0.1`). Dann teilen sich alle Besucher die Grenzwerte. Prüfen: sys → Vereinseinstellungen →
+Mitgliederportal aus dem Internet öffnen; die Seite zeigt die erkannte Adresse. Erscheint eine interne Adresse, das
+Gateway ermitteln und eintragen:
+
+```bash
+docker network inspect "$(basename "$PWD")_edge" --format '{{(index .IPAM.Config 0).Gateway}}'
+```
+
+Den Wert mit `/32` in `.env` als `VEREIN_TRUSTED_PROXIES` eintragen (z. B. `172.18.0.1/32`) und `docker compose up -d`
+ausführen. Das ist nur sicher, solange der Port an `127.0.0.1` gebunden bleibt (`VEREIN_HTTP_BIND`); sonst könnten
+Besucher, die den Port direkt erreichen, eine falsche Adresse vortäuschen. Läuft der Reverse-Proxy auf einem anderen
+Rechner, dessen Adresse eintragen und den Port per Firewall nur für diesen Rechner öffnen. Einzelheiten:
+`ADMINISTRATION.md` §14b.
 
 ## 4. Anbindung an das Active Directory
 

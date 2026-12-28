@@ -307,7 +307,7 @@ def submit(db: Session, body: ChangeIn, today: date | None = None) -> Contributi
             "warten Sie, bis wir ihn bearbeitet haben.",
             code="change_open",
         )
-    errors: dict[str, str] = {}
+    errors: dict[str, str] = portal.control_char_errors({"remark": body.remark}, {"remark"})
     offer = next((o for o in form.offers if o.id == body.contribution_type_id), None)
     if offer is None:
         errors["contribution_type_id"] = "Bitte einen Beitrag auswählen"
@@ -410,6 +410,8 @@ def answer(db: Session, body: applications.AnswerIn) -> ContributionChangeReques
     text = _clean(body.text)
     if not body.withdraw and text is None:
         raise bad_request("Bitte geben Sie eine Antwort ein.", {"text": "Pflichtfeld"})
+    if portal.has_control_chars(text, multiline=True):
+        raise bad_request("Bitte prüfen Sie die markierten Eingaben.", {"text": portal.CONTROL_CHAR_MESSAGE})
     if not question_for(db, body.token):
         return None
     v = portal.consume_verification(db, "question", body.token)

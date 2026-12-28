@@ -21,12 +21,7 @@ server {
     real_ip_header X-Forwarded-For;
     real_ip_recursive on;
 
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "same-origin" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
-    add_header Cross-Origin-Opener-Policy "same-origin" always;
-    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+    include /etc/nginx/snippets/security_headers.inc;
 
     location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
     location = / { return 302 /app/; }
@@ -53,7 +48,7 @@ server {
         root /usr/share/nginx/html;
         expires 30d;
         add_header Cache-Control "public, immutable" always;
-        add_header X-Content-Type-Options "nosniff" always;
+        include /etc/nginx/snippets/security_headers.inc;
     }
     # App-Installation (PWA, 0.5.5): Manifest mit korrektem Typ, Service Worker immer frisch vom Server
     location = /app/manifest.webmanifest {
@@ -61,7 +56,7 @@ server {
         types { }
         default_type application/manifest+json;
         add_header Cache-Control "no-cache" always;
-        add_header X-Content-Type-Options "nosniff" always;
+        include /etc/nginx/snippets/security_headers.inc;
     }
     location = /app/sw.js {
         root /usr/share/nginx/html;
@@ -73,10 +68,7 @@ server {
         root /usr/share/nginx/html;
         try_files $uri /app/index.html;
         add_header Cache-Control "no-store" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "same-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+        include /etc/nginx/snippets/security_headers.inc;
     }
     # Öffentliches Mitgliederportal unter /portal/ (0.6.0, W-1): eigener Einstieg, gleiche Assets wie /app
     location = /portal { return 301 /portal/; }
@@ -84,10 +76,7 @@ server {
         root /usr/share/nginx/html;
         try_files /app/portal.html =404;
         add_header Cache-Control "no-store" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "same-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+        include /etc/nginx/snippets/security_headers.inc;
     }
     location / { return 404; }
 }

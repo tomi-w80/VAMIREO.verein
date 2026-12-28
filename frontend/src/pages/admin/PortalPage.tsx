@@ -32,9 +32,10 @@ export function PortalPage() {
         <h1>Mitgliederportal</h1>
       </div>
       <p className="muted">
-        Das Portal liegt unter <code>{q.data.public_path}</code> auf der Adresse dieser Anwendung. Anträge
-        folgen mit den nächsten Versionen; derzeit zeigt das Portal nur Begrüßung, Rechtstexte und Impressum.
+        Das Portal liegt unter <code>{q.data.public_path}</code> auf der Adresse dieser Anwendung. Es bietet
+        Aufnahmeantrag, Beitragsänderung, Rechtstexte und Impressum.
       </p>
+      <ConnectionCheck />
       <ReadOnlyScope editable={editable}>
         <SettingsForm key={q.data.version} data={q.data} saved={saved} setSaved={setSaved} />
       </ReadOnlyScope>
@@ -396,5 +397,33 @@ function WithdrawDialog({ doc, onClose }: { doc: LegalDocument; onClose: () => v
         <TextArea label="Grund" required maxLength={500} value={reason} onChange={setReason} />
       </form>
     </Dialog>
+  );
+}
+
+type Connection = { address: string | null; scope: "public" | "internal" | "unknown" };
+
+/** Prüfhilfe (0.6.3): Welche Adresse sieht die Anwendung? Grundlage der Grenzwerte gegen Missbrauch. */
+function ConnectionCheck() {
+  const q = useQuery({
+    queryKey: ["admin-portal-connection"],
+    queryFn: () => api.get<Connection>("/admin/portal/connection"),
+  });
+  if (!q.data) return null;
+  const { address, scope } = q.data;
+  if (scope === "public") {
+    return (
+      <Alert kind="info">
+        Die Anwendung erkennt Ihre Adresse als <code>{address}</code>. Die Grenzwerte gegen Missbrauch gelten
+        je Besucher.
+      </Alert>
+    );
+  }
+  return (
+    <Alert kind="info">
+      Die Anwendung erkennt Ihre Adresse als <code>{address ?? "unbekannt"}</code> (internes Netz). Rufen Sie
+      diese Seite aus dem Internet auf und erscheint trotzdem eine interne Adresse, ist{" "}
+      <code>VEREIN_TRUSTED_PROXIES</code> nicht passend eingestellt. Dann teilen sich alle Besucher die
+      Grenzwerte gegen Missbrauch (Administrationshandbuch, Abschnitt „Portal hinter dem Reverse-Proxy“).
+    </Alert>
   );
 }

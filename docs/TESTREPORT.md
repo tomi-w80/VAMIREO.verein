@@ -3,6 +3,39 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.6.3 – 28.12.2026
+
+**Anlass:** Abnahme des Mitgliederportals: Abnahmetest AT-12, Sicherheitsprüfung des öffentlichen Teils und der aus dem
+Internet erreichbaren Anwendung (TA-X07), Betriebsanleitung; Festlegungen X-1 bis X-7 (OE-33). Alle Prüfungen nur gegen
+die eigene Testumgebung, mit erfundenen Daten. Die Installation des Vereins wurde nicht gescannt.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 620 bestanden (lokal) |
+| Davon neu (`tests/api/test_portal_acceptance.py` 7) | AT-12: Aufnahme erst nach Annahme; historischer Tarif bleibt bei Änderung in der Zukunft (Rechnung des laufenden Jahres unverändert, nächste Rechnung zum neuen Tarif); fremder Zugriff verweigert (fremde Nummer, fremde Kennung, verbrauchte, gefälschte, abgelaufene und zweckfremde Links, interne Schnittstellen ohne Anmeldung). Missbrauch: keine Cookies und kein CORS; Steuerzeichen; zu große, kaputte und unbekannte Eingaben, Nachweis über 10 MB, ausführbare Datei als PDF. Besucheradresse |
+| Migrationen bis 0026 auf leerer Datenbank, `alembic check` (keine neue Migration) | ohne Abweichung |
+| ruff, ruff format, mypy (159 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 88 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 29 bestanden |
+| Proxy-Grenze: `scripts/check-security.sh` gegen nginx mit der ausgelieferten Konfiguration vor dem Backend (lokal; nginx 1.27 statt 1.30 aus dem Image, weil der Image-Bau hier keinen Zugang zu den Paketquellen hat) | 41 Prüfungen bestanden: Sicherheits-Header auf `/portal/` und `/app/`, keine Serverversion, öffentliche Schnittstelle ohne Cookies und CORS, interne ohne Anmeldung 401, versteckte Pfade 404, 3 MB intern und 13 MB Portal → 413, 40 gleichzeitige Anfragen → 20 × 429 |
+| ZAP-Basisscan (passiv) `/portal/` und `/app/` über nginx | je 60 bestanden, 0 Fehler, 2 Hinweise der Stufe „Information“ (verdächtige Kommentare im gebündelten Code: Fehlalarm; moderne Web-Anwendung) |
+| ZAP-Scan der öffentlichen Schnittstelle (aktiv, 14 Endpunkte aus der Schnittstellenbeschreibung, direkt am Backend) | 113 bestanden, 0 Fehler, 2 Hinweise der Stufe „Gering“ (Zeitstempel im signierten Formular-Token: gewollt; Logo als WebP: gewollt); kein Serverfehler im Protokoll |
+| CI auf GitHub, erster Lauf ([52271874276](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52271874276)): backend, frontend, e2e (Compose-Stack mit nginx 1.30 aus dem Image), images | alle vier Jobs bestanden; Prüfskript ohne Fehler (19 × 429 bei 40 Anfragen); ZAP-Basisscan 0 Fehler, Hinweise: fehlende Permissions-Policy auf den Programmdateien unter `/app/assets/` (danach behoben), fehlende Cross-Origin-Embedder-Policy und nicht speicherbarer Inhalt (bewusst, X-5), verdächtige Kommentare und moderne Web-Anwendung (Information) |
+| CI auf GitHub, Lauf nach der Korrektur ([52274920068](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52274920068)) | alle vier Jobs bestanden; Browser 29 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan `/portal/` und `/app/` je 64 bestanden, 0 Fehler, nur noch die akzeptierten Hinweise (X-5) |
+
+**Dabei gefunden und behoben:** Eingaben aus dem Portal nahmen Steuerzeichen an (z. B. in Namen); sie wären in
+Stammdaten, E-Mails, PDF und SEPA-Dateien gelangt (XML erlaubt sie nicht). Auf `/app/` und `/portal/` fehlten
+Permissions-Policy und Cross-Origin-Opener-Policy, weil nginx Header aus der Server-Ebene in Abschnitte mit eigenen
+Headern nicht vererbt. Der Einleitungstext der Portal-Seite unter sys war seit 0.6.1 veraltet.
+
+**Hinweis zum Betrieb:** Läuft der Reverse-Proxy auf demselben Server, kommen seine Anfragen bei Docker meist vom
+Gateway des Docker-Netzes statt von `127.0.0.1`. Mit der Voreinstellung von `VEREIN_TRUSTED_PROXIES` teilen sich dann
+alle Besucher die Grenzwerte (auch die der Anmeldung). Die Portal-Seite unter sys zeigt ab 0.6.3 die erkannte Adresse;
+Anleitung in `INSTALLATION.md` §3.5.
+
+**Nicht geprüft:** die Installation und der Reverse-Proxy des Vereins; aktiver Scan der internen Schnittstelle mit
+Anmeldung (Rechte je Endpunkt prüft `test_policy_coverage.py`); Lasttests; Fachabnahme AT-12 durch den Verein.
+
 ## Version 0.6.2 – 28.12.2026
 
 **Anlass:** Beitragsänderung im Mitgliederportal (V-P-03, W-9, W-10) mit Bearbeitung unter Mitglieder →
@@ -29,6 +62,10 @@ kennzeichnen, dann löschen).
 **Nicht geprüft:** das Portal hinter dem echten Reverse-Proxy des Vereins und aus dem Internet; Zustellung über den
 echten Mailserver (nur E-Mail-Simulation); Rückfrage und Ablehnung der Beitragsänderung sowie die Löschliste mit Anträgen
 nur im Backend, nicht im Browser. Die Sicherheitsprüfung folgt mit 0.6.3.
+
+**Rückmeldung des Vereins zu 0.6.2 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.2` ist am
+28.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur Seite
+Beitragsänderungen und zu den neuen E-Mail-Vorlagen liegt noch keine Rückmeldung vor.
 
 ## Version 0.6.1 – 27.12.2026
 

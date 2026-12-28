@@ -132,6 +132,14 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test --trace off
+      - name: Sicherheitsprüfung (Proxy-Grenze, ZAP-Basisscan von Portal und Anwendung)
+        run: |
+          scripts/check-security.sh http://127.0.0.1:8490
+          mkdir -p zap && chmod 777 zap
+          for t in portal app; do
+            docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" zaproxy/zap-stable \
+              zap-baseline.py -t "http://127.0.0.1:8490/$t/" -m 2 -I -r "zap-$t.html"
+          done
       - name: Sicherung und Wiederherstellung (TA-B05, TA-B06)
         env:
           VEREIN_COMPOSE_FILES: -f compose.yaml -f compose.test.yaml
