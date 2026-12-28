@@ -74,6 +74,7 @@ def update_user(
     email: str | None,
     email_set: bool,
     is_active: bool | None,
+    mfa_enforced: bool | None = None,
 ) -> User:
     _check_version(user, expected_version)
     changes: dict[str, object] = {}
@@ -95,6 +96,12 @@ def update_user(
             db.flush()
             ensure_admin_remains(db)
             sessions.revoke_all_for_user(db, user.id, "user_deactivated")
+    if mfa_enforced is not None and mfa_enforced != user.mfa_enforced:
+        user.mfa_enforced = mfa_enforced
+        changes["mfa_enforced"] = mfa_enforced
+        if mfa_enforced and not user.mfa_enabled:
+            # Laufende Anmeldungen ohne zweiten Faktor enden; die nächste Anmeldung verlangt die Einrichtung.
+            sessions.revoke_all_for_user(db, user.id, "mfa_enforced")
     if changes:
         audit.record(
             db,
@@ -102,7 +109,11 @@ def update_user(
             actor.actor,
             object_type="user",
             object_id=user.id,
-            details={"changed": sorted(changes), **({"is_active": is_active} if "is_active" in changes else {})},
+            details={
+                "changed": sorted(changes),
+                **({"is_active": is_active} if "is_active" in changes else {}),
+                **({"mfa_enforced": mfa_enforced} if "mfa_enforced" in changes else {}),
+            },
         )
     db.commit()
     return user

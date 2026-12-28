@@ -32,6 +32,7 @@ class UserListItem(ORM):
     account_type: str
     is_active: bool
     mfa_enabled: bool
+    mfa_enforced: bool
     last_login_at: datetime | None
     role_names: list[str] = []
 
@@ -43,6 +44,7 @@ class UserDetail(UserListItem):
     locked_until: datetime | None
     created_at: datetime
     version: int
+    mfa_mandatory: bool = False
     assignments: list[RoleAssignmentOut] = []
 
 
@@ -60,6 +62,7 @@ class UserUpdate(BaseModel):
     last_name: str | None = Field(default=None, min_length=1, max_length=200)
     email: EmailStr | None = None
     is_active: bool | None = None
+    mfa_enforced: bool | None = None
 
 
 class PasswordReset(BaseModel):

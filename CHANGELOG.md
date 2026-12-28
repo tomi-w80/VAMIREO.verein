@@ -3,6 +3,21 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.6.4] – 2026-12-28
+
+### Neu
+- **Zwei-Faktor-Anmeldung je Konto verlangen (OE-34):** sys → Benutzer → „Zwei-Faktor verlangen“. Das Konto muss den zweiten Faktor bei der nächsten Anmeldung einrichten (auch bei Windows-Anmeldung) und kann ihn nicht selbst abschalten. Laufende Anmeldungen ohne zweiten Faktor enden sofort. Die Benutzerliste zeigt den Stand in der neuen Spalte Zwei-Faktor.
+
+### Geändert
+- Festlegungen X-1 bis X-7 zur Abnahme des Mitgliederportals vom Verein wie umgesetzt bestätigt (OE-33).
+- Entscheidung OE-34: Der zweite Faktor bei der Anmeldung ist je Konto einstellbar.
+- Mein Konto: Ist der zweite Faktor vorgeschrieben, erscheint statt „Deaktivieren“ ein Hinweis.
+- Festlegungen Y-1 bis Y-7 zum zweiten Faktor je Konto zur Bestätigung (OE-35).
+
+### Hinweise zum Update
+- Migration 0027 ergänzt eine Spalte; bestehende Konten bleiben unverändert (zweiter Faktor wie bisher nur für Konten mit Administrationsrechten Pflicht). Keine neuen Rechte.
+- Empfehlung vor dem Einschalten des Portals: für alle Konten mit Zugriff auf Mitglieder-, Bank- oder Buchhaltungsdaten „Zwei-Faktor verlangen“.
+
 ## [0.6.3] – 2026-12-28
 
 ### Neu

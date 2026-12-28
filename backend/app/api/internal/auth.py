@@ -76,7 +76,9 @@ def _workspace(db: Session, principal: Principal) -> WorkspaceOut:
 def _me(principal: Principal, token: str, db: Session) -> MeOut:
     full = _stage(principal) == "full"
     return MeOut(
-        user=MeUser.model_validate(principal.user),
+        user=MeUser.model_validate(principal.user).model_copy(
+            update={"mfa_mandatory": auth_service.mfa_mandatory(db, principal.user)}
+        ),
         csrf_token=sessions.csrf_token_for(token),
         session_stage=_stage(principal),
         permissions=sorted(principal.permissions) if full else [],
@@ -217,7 +219,7 @@ def mfa_disable(
     body: MfaCode, principal: Principal = Depends(authenticated()), db: Session = Depends(get_db)
 ) -> Message:
     user = db.merge(principal.user)
-    if any(p.startswith("system.") for p in principal.permissions):
+    if auth_service.mfa_mandatory(db, user):
         raise bad_request("Für Ihr Konto ist die Zwei-Faktor-Anmeldung vorgeschrieben.")
     if (
         not user.mfa_enabled

@@ -78,6 +78,7 @@ export function UsersPage() {
                   <th>Kontotyp</th>
                   <th>Rollen</th>
                   <th>Status</th>
+                  <th>Zwei-Faktor</th>
                   <th>Letzte Anmeldung</th>
                 </tr>
               </thead>
@@ -101,12 +102,21 @@ export function UsersPage() {
                         <span className="badge err">Deaktiviert</span>
                       )}
                     </td>
+                    <td>
+                      {u.mfa_enabled ? (
+                        <span className="badge ok">Aktiv</span>
+                      ) : u.mfa_enforced ? (
+                        <span className="badge warn">Verlangt, nicht eingerichtet</span>
+                      ) : (
+                        <span className="muted">–</span>
+                      )}
+                    </td>
                     <td>{formatDateTime(u.last_login_at)}</td>
                   </tr>
                 ))}
                 {users.data?.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="muted">
+                    <td colSpan={7} className="muted">
                       Keine Benutzer gefunden.
                     </td>
                   </tr>

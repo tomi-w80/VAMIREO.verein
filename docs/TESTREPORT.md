@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.6.4 – 28.12.2026
+
+**Anlass:** Zweiter Faktor je Konto (Entscheidung OE-34); Festlegungen Y-1 bis Y-7 (OE-35). Nur fiktive Daten.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 627 bestanden (lokal) |
+| Davon neu (`tests/api/test_mfa_enforced.py` 7) | Verlangen beendet Anmeldungen ohne zweiten Faktor, Audit mit neuem Wert, Einrichtung vor jedem Zugriff, Code bei jeder Anmeldung, kein Selbst-Abschalten; bestehender zweiter Faktor behält Sitzungen; Aufheben; Zurücksetzen verlangt Neueinrichtung; Verzeichniskonto; nur mit `system.users.manage`; Administrationskonten immer vorgeschrieben |
+| Migration 0027 auf leerer Datenbank, Rückweg und erneut, `alembic check` | ohne Abweichung |
+| ruff, ruff format, mypy (159 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 88 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 30 bestanden, davon neu: Administration verlangt den zweiten Faktor, Spalte in der Benutzerliste, Anmeldung mit Passwortänderung und Einrichtung, Mein Konto ohne Abschalten |
+| CI auf GitHub ([52336498156](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52336498156)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 30 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5) |
+
+**Nicht geprüft:** Anmeldung eines Verzeichniskontos und Windows-Anmeldung mit verlangtem zweiten Faktor im Browser (im
+Backend derselbe Ablauf wie bei lokalen Konten; das Verzeichniskonto ist im Test nur beim Setzen des Schalters
+abgedeckt).
+
 ## Version 0.6.3 – 28.12.2026
 
 **Anlass:** Abnahme des Mitgliederportals: Abnahmetest AT-12, Sicherheitsprüfung des öffentlichen Teils und der aus dem
@@ -35,6 +53,10 @@ Anleitung in `INSTALLATION.md` §3.5.
 
 **Nicht geprüft:** die Installation und der Reverse-Proxy des Vereins; aktiver Scan der internen Schnittstelle mit
 Anmeldung (Rechte je Endpunkt prüft `test_policy_coverage.py`); Lasttests; Fachabnahme AT-12 durch den Verein.
+
+**Rückmeldung des Vereins zu 0.6.3 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.3` ist am
+28.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur erkannten
+Besucheradresse (`VEREIN_TRUSTED_PROXIES`) und zum Prüfskript auf dem Server liegt noch keine Rückmeldung vor.
 
 ## Version 0.6.2 – 28.12.2026
 

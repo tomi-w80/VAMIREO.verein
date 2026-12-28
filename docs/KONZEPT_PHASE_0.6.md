@@ -210,7 +210,9 @@ der Beitragsänderung).
 | V-11 | **Auskunft:** Die Auskunft nach Art. 15 enthält die Anträge der Person aus dem Portal (Datum, Art, Referenz, Status). |
 | V-12 | **Noch nicht umgesetzt:** persönliche Einstellung „zusätzlich per E-Mail“ (U-11), Verknüpfung eines Aufnahmeantrags mit einem bestehenden Kontakt (U-10), Nachweis-Upload bei der Beitragsänderung (V-5). Abnahme und Sicherheitsprüfung folgen mit 0.6.3. |
 
-## 12. Abnahme und Sicherheitsprüfung 0.6.3 (Festlegungen zur Bestätigung, OE-33)
+## 12. Abnahme und Sicherheitsprüfung 0.6.3 (Festlegungen bestätigt 28.12.2026, OE-33)
+
+Der Verein hat X-1 bis X-7 am 28.12.2026 wie umgesetzt bestätigt.
 
 **Ergebnis:** Fachabnahme AT-12 als automatischer Test bestanden (Aufnahme erst nach Annahme, historischer Tarif
 bleibt, fremder Zugriff verweigert). Sicherheitsprüfung in der Testumgebung: Prüfung der Proxy-Grenze ohne Fehler,
@@ -227,4 +229,19 @@ Serverfehler. Einzelheiten im Testreport. Das Portal bleibt ausgeschaltet; Einsc
 | X-5 | **Akzeptierte Hinweise der Scans:** Zeitstempel im Formular-Token (gewollt, signiert, Grundlage der Mindestausfüllzeit); Logo als WebP (gewollt); „verdächtige Kommentare“ im Programmcode (Fehlalarm: Menübezeichnungen im gebündelten Code); „moderne Web-Anwendung“ (Hinweis auf JavaScript-Oberfläche); „nicht speicherbarer Inhalt“ (gewollt: `no-store` für Seiten und Schnittstelle); fehlende Cross-Origin-Embedder-Policy (bewusst nicht gesetzt: Die Anwendung lädt keine fremden Inhalte, und die Kopfzeile könnte die Vorschau von Belegen im Browser stören). |
 | X-6 | **Nicht geprüft:** Installation des Vereins und dessen Reverse-Proxy; aktiver Scan der internen Schnittstelle mit Anmeldung (Rechte je Endpunkt prüfen die automatischen Tests); Lasttests. Restrisiken in `ADMINISTRATION.md` §14b. |
 | X-7 | **Freigabe:** AT-12 gilt als Testfall bestanden; die Fachabnahme durch den Verein und das Einschalten des Portals bleiben Entscheidung des Vereins (V-P-04). |
+
+## 13. Zweiter Faktor je Konto 0.6.4 (Festlegungen zur Bestätigung, OE-35)
+
+**Anlass:** Entscheidung OE-34 vom 28.12.2026 – die interne Anwendung ist aus dem Internet erreichbar (W-1a); die
+Administration kann den zweiten Faktor deshalb je Konto verlangen.
+
+| Nr. | Festlegung |
+|---|---|
+| Y-1 | **Schalter je Konto** unter sys → Benutzer und Rechte → Benutzer („Zwei-Faktor verlangen“), Recht `system.users.manage`; Voreinstellung aus, bestehende Konten bleiben beim Update unverändert. In der Oberfläche nur für andere Konten. |
+| Y-2 | **Gilt für jedes Konto und jeden Anmeldeweg:** lokale Konten und Verzeichniskonten, Anmeldung mit Passwort und Windows-Anmeldung. Konten mit Administrationsrechten brauchen den zweiten Faktor wie bisher immer (TA-P03). |
+| Y-3 | **Einschalten:** Ist der zweite Faktor noch nicht eingerichtet, enden laufende Anmeldungen des Kontos sofort; bei der nächsten Anmeldung muss die Person ihn einrichten, vorher hat sie keinen Zugriff. Ist er schon eingerichtet, bleiben laufende Anmeldungen bestehen. |
+| Y-4 | **Solange verlangt,** kann die Person den zweiten Faktor nicht selbst abschalten (Hinweis unter Mein Konto). „Zwei-Faktor zurücksetzen“ durch die Administration bleibt möglich; danach muss die Person ihn bei der nächsten Anmeldung neu einrichten. |
+| Y-5 | **Aufheben:** Danach gilt wieder das Bisherige – ohne Administrationsrechte kann die Person den zweiten Faktor selbst abschalten; ein eingerichteter zweiter Faktor bleibt aktiv. |
+| Y-6 | **Nachvollziehbarkeit:** Jede Änderung steht im Audit-Protokoll („Benutzer geändert“ mit dem neuen Wert); die Benutzerliste zeigt eine Spalte Zwei-Faktor („Aktiv“ oder „Verlangt, nicht eingerichtet“). |
+| Y-7 | **Nicht enthalten:** kein Schalter für alle Konten auf einmal und keine Regel nach Netz (z. B. ohne zweiten Faktor im Vereinsnetz) – nach OE-34 bewusst je Konto. |
 
