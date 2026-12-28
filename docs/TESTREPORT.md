@@ -29,6 +29,10 @@ Bestätigungsmails über den echten Mailserver des Vereins (nur E-Mail-Simulatio
 Ablehnung und Minderjährige nur im Backend, nicht im Browser; Darstellung mit echten Rechtstexten. Die Sicherheitsprüfung
 folgt mit 0.6.3.
 
+**Rückmeldung des Vereins zu 0.6.1 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.1` ist am
+28.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur Vergabe von
+`portal.applications`, zur Seite Aufnahmeanträge und zu den Pool-Kennzeichen liegt noch keine Rückmeldung vor.
+
 ## Version 0.6.0 – 27.12.2026
 
 **Anlass:** Grundgerüst des Mitgliederportals unter `/portal/` (OE-07, W-1) nach Freigabe der Detaildefinition
