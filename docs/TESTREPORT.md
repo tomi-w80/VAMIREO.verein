@@ -15,7 +15,7 @@ Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tes
 | ruff, ruff format, mypy (159 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 88 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 30 bestanden, davon neu: Administration verlangt den zweiten Faktor, Spalte in der Benutzerliste, Anmeldung mit Passwortänderung und Einrichtung, Mein Konto ohne Abschalten |
-| CI auf GitHub | wird nach dem Push nachgetragen |
+| CI auf GitHub ([52336498156](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52336498156)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 30 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5) |
 
 **Nicht geprüft:** Anmeldung eines Verzeichniskontos und Windows-Anmeldung mit verlangtem zweiten Faktor im Browser (im
 Backend derselbe Ablauf wie bei lokalen Konten; das Verzeichniskonto ist im Test nur beim Setzen des Schalters
