@@ -510,7 +510,8 @@ ZAP) von Portal und Anwendung.
 Erst dann einschalten. Das Ausschalten wirkt sofort; offene Anträge bleiben erhalten.
 
 **Restrisiken (Stand 0.6.3):** Die interne Anwendung ist aus dem Internet erreichbar. Konten mit Administrationsrechten
-melden sich immer mit zweitem Faktor an; fachliche Konten (auch Windows-Anmeldung) bisher nur mit Passwort (OE-34).
+melden sich immer mit zweitem Faktor an; fachliche Konten (auch Windows-Anmeldung) bisher nur mit Passwort. Entschieden (OE-34): Der zweite Faktor wird je Konto
+einstellbar; Umsetzung mit der nächsten Version.
 Nicht automatisch gescannt wurde die interne Schnittstelle mit Anmeldung; ihre Rechte prüfen die automatischen Tests
 je Endpunkt. Die Antwortzeit der Beitragsänderung kann sich je nachdem, ob ein Link verschickt wird, um Millisekunden
 unterscheiden; die Grenzwerte je Adresse und Tag begrenzen das Ausprobieren.

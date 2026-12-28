@@ -210,7 +210,9 @@ der Beitragsänderung).
 | V-11 | **Auskunft:** Die Auskunft nach Art. 15 enthält die Anträge der Person aus dem Portal (Datum, Art, Referenz, Status). |
 | V-12 | **Noch nicht umgesetzt:** persönliche Einstellung „zusätzlich per E-Mail“ (U-11), Verknüpfung eines Aufnahmeantrags mit einem bestehenden Kontakt (U-10), Nachweis-Upload bei der Beitragsänderung (V-5). Abnahme und Sicherheitsprüfung folgen mit 0.6.3. |
 
-## 12. Abnahme und Sicherheitsprüfung 0.6.3 (Festlegungen zur Bestätigung, OE-33)
+## 12. Abnahme und Sicherheitsprüfung 0.6.3 (Festlegungen bestätigt 28.12.2026, OE-33)
+
+Der Verein hat X-1 bis X-7 am 28.12.2026 wie umgesetzt bestätigt.
 
 **Ergebnis:** Fachabnahme AT-12 als automatischer Test bestanden (Aufnahme erst nach Annahme, historischer Tarif
 bleibt, fremder Zugriff verweigert). Sicherheitsprüfung in der Testumgebung: Prüfung der Proxy-Grenze ohne Fehler,

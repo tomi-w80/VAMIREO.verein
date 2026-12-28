@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen X-1 bis X-7 zur Abnahme des Mitgliederportals vom Verein wie umgesetzt bestätigt (OE-33).
+- Entscheidung OE-34: Der zweite Faktor bei der Anmeldung wird je Konto einstellbar (Umsetzung mit der nächsten Version).
+
 ## [0.6.3] – 2026-12-28
 
 ### Neu
