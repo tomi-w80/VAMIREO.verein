@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen V-1 bis V-12 zur Beitragsänderung und Löschliste für Anträge vom Verein wie umgesetzt bestätigt, einschließlich Beitragsänderung ohne Nachweis-Upload (OE-32).
+
 ## [0.6.2] – 2026-12-28
 
 ### Neu

@@ -188,9 +188,10 @@ legen aber Einzelheiten fest, die dort offen waren. U-10 und U-11 weichen von §
 | U-11 | **Benachrichtigung (teilweise abweichend von W-12):** in der Anwendung an alle mit `portal.applications`; E-Mail an das Sammelpostfach nur mit Referenz und Link. Eine Benutzereinstellung „zusätzlich per E-Mail“ gibt es noch nicht. |
 | U-12 | **Noch nicht umgesetzt (vor der Veröffentlichung):** Abgelehnte und zurückgezogene Anträge erscheinen noch nicht nach 6 Monaten in der Löschliste (W-13; vorgesehen 0.6.2). Der Bestätigungslink steht – wie jede E-Mail – im Text der ausgehenden Nachricht in der Datenbank; im E-Mail-Protokoll unter sys ist der Text nicht sichtbar. |
 
-## 11. Festlegungen der Umsetzung 0.6.2 (zur Bestätigung, OE-32)
+## 11. Festlegungen der Umsetzung 0.6.2 (bestätigt 28.12.2026, OE-32)
 
-Bei der Umsetzung der Beitragsänderung und der Löschliste für Anträge habe ich folgende Regeln festgelegt. Sie folgen
+Bei der Umsetzung der Beitragsänderung und der Löschliste für Anträge habe ich folgende Regeln festgelegt; der Verein
+hat sie am 28.12.2026 alle wie umgesetzt bestätigt, einschließlich V-5 ohne Nachweis-Upload. Sie folgen
 W-9, W-10 und W-13, legen aber Einzelheiten fest, die dort offen waren. V-5 weicht von W-4 ab (kein Nachweis-Upload bei
 der Beitragsänderung).
 
