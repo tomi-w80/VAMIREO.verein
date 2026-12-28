@@ -30,6 +30,10 @@ kennzeichnen, dann löschen).
 echten Mailserver (nur E-Mail-Simulation); Rückfrage und Ablehnung der Beitragsänderung sowie die Löschliste mit Anträgen
 nur im Backend, nicht im Browser. Die Sicherheitsprüfung folgt mit 0.6.3.
 
+**Rückmeldung des Vereins zu 0.6.2 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.2` ist am
+28.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur Seite
+Beitragsänderungen und zu den neuen E-Mail-Vorlagen liegt noch keine Rückmeldung vor.
+
 ## Version 0.6.1 – 27.12.2026
 
 **Anlass:** Aufnahmeantrag im Mitgliederportal (V-P-02, W-2 bis W-16) mit Bestätigung per E-Mail-Link und interner
