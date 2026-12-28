@@ -95,9 +95,9 @@ Anschriften, IBAN oder Beträge bitte nicht senden.
 | E-02 | Werteliste **ART** | Welche Werte kommen vor und was bedeuten sie (Mitglied, Interessent, Spender …)? |
 | E-03 | **AKTIVVON / AKTIVBIS** gegenüber EINTRITTSDATUM / AUSTRITTSDATUM | Bedeutung, Zusammenhang, Verhalten bei ruhender Mitgliedschaft |
 | E-04 | Bankverbindungen und SEPA-Mandate (**entfällt für Mandate:** nach F-2 vom 23.12.2026 werden Mandate von Hand erfasst; IBAN kommen aus der Mitgliederliste, 0.3.7) | Mandatsreferenz, Datum der Unterschrift, Mandatstyp, letzte Nutzung, Zuordnung zum Mitglied (DBINDEX?) |
-| E-05 | Beitragssätze und Beitragszuordnungen | Tarife, Intervalle, Fälligkeiten, individuelle Beträge, Gültigkeiten |
+| E-05 | **entfällt** nach Z-3 vom 28.12.2026: Beiträge über die Mitgliederliste (CSV) oder von Hand; Beitragssätze und Beitragszuordnungen | Tarife, Intervalle, Fälligkeiten, individuelle Beträge, Gültigkeiten |
 | E-06 | Offene Forderungen / Rechnungen (nach B-15 nur optionaler Abgleich; offene Posten bleiben in WISO) | Nummern, Zeiträume, Beträge, Status, Zahlungen |
-| E-07 | Konten und Bankumsätze/Buchungen (Lieferung später, C-2; spätestens für 0.4) | Kontostartbestände, Kategorien, Splitbuchungen |
+| E-07 | **entfällt** nach Z-3 vom 28.12.2026: Kontostartbestände von Hand, Umsätze per Kontoauszug-Import; Konten und Bankumsätze/Buchungen (Lieferung später, C-2; spätestens für 0.4) | Kontostartbestände, Kategorien, Splitbuchungen |
 | E-08 | Dokumente/Belege | Ist ein Export möglich? Sonst schreibgeschütztes Altarchiv |
 | E-09 | INDIVIDUELL1–20 | Beschriftung und Bedeutung jedes genutzten Zusatzfeldes |
 | E-10 | Historische Reichweite | Ab welchem Jahr sollen Daten übernommen werden? |

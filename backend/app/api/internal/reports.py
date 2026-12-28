@@ -1,7 +1,7 @@
 """Auswertungen der Buchhaltung (Phase 0.5.3, V-A-01, V-A-02, V-D-02, V-K-05).
 
-Ansehen mit einem Recht der Buchhaltung; Herunterladen als PDF oder CSV nur mit ``accounting.export`` (V-R-02:
-Export ist ein eigenes Recht). Jeder Download steht im Audit-Protokoll.
+Ansehen mit einem Recht der Buchhaltung; Herunterladen als PDF, CSV oder XLSX (ab 0.7.0) nur mit
+``accounting.export`` (V-R-02: Export ist ein eigenes Recht). Jeder Download steht im Audit-Protokoll.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from app.authn.deps import require_any_object_permission, require_object_permiss
 from app.authz.principal import Principal
 from app.db.session import get_db
 from app.models import FinanceAccount
-from app.services import audit, organization
+from app.services import audit
 from app.services import report_pdf as pdf
 from app.services import reports as rp
 
@@ -35,7 +35,7 @@ _view = require_any_object_permission(
 )
 _export = require_object_permission("accounting.export")
 
-Format = Literal["pdf", "csv"]
+Format = Literal["pdf", "csv", "xlsx"]
 Direction = Literal["income", "expense"]
 Status = Literal["open", "partial", "complete", "finalized"]
 ReceiptStatus = Literal["present", "missing", "not_needed"]
@@ -65,7 +65,7 @@ def _file(
 ) -> Response:
     audit.record(db, "reports.exported", principal.actor, details={"report": kind, "format": fmt, **(details or {})})
     db.commit()
-    media = "application/pdf" if fmt == "pdf" else "text/csv; charset=utf-8"
+    media = {"pdf": "application/pdf", "xlsx": rp.XLSX_MEDIA}.get(fmt, "text/csv; charset=utf-8")
     filename = f"{name}.{fmt}"
     return Response(
         content=data,
@@ -79,7 +79,8 @@ def _file(
 
 
 def _org(db: Session) -> str:
-    return organization.get_organization(db).name
+    """Vereinsname mit Vereinslogo für den Kopf der PDF-Auswertungen (Z-4)."""
+    return pdf.org_header(db)
 
 
 def _span(f: rp.ReportFilter) -> dict[str, str]:
@@ -326,7 +327,7 @@ def export_evaluation(
     db: Session = Depends(get_db),
 ) -> Response:
     ev = rp.evaluation(db, f)
-    data = rp.evaluation_csv(ev) if format == "csv" else pdf.evaluation_pdf(ev, _org(db))
+    data = rp.evaluation_csv(ev, format) if format != "pdf" else pdf.evaluation_pdf(ev, _org(db))
     return _file(db, principal, "evaluation", format, data, f"Auswertung_{f.date_from}_{f.date_to}", _span(f))
 
 
@@ -374,7 +375,7 @@ def export_year(
     db: Session = Depends(get_db),
 ) -> Response:
     yo = rp.year_overview(db, year, account_id)
-    data = rp.year_csv(yo) if format == "csv" else pdf.year_pdf(yo, _org(db))
+    data = rp.year_csv(yo, format) if format != "pdf" else pdf.year_pdf(yo, _org(db))
     return _file(db, principal, "year", format, data, f"Jahresuebersicht_{year}", {"year": year})
 
 
@@ -395,7 +396,7 @@ def export_missing(
 ) -> Response:
     rows = rp.missing_receipts(db, f)
     lines = f.describe(db)
-    data = rp.missing_csv(rows, lines) if format == "csv" else pdf.missing_pdf(rows, lines, _org(db))
+    data = rp.missing_csv(rows, lines, format) if format != "pdf" else pdf.missing_pdf(rows, lines, _org(db))
     return _file(
         db, principal, "missing_receipts", format, data, f"Fehlende_Belege_{f.date_from}_{f.date_to}", _span(f)
     )
@@ -419,7 +420,7 @@ def export_overview(
     db: Session = Depends(get_db),
 ) -> Response:
     ov = rp.account_overview(db, account_id, date_from, date_to)
-    data = rp.overview_csv(ov) if format == "csv" else pdf.overview_pdf(ov, _org(db))
+    data = rp.overview_csv(ov, format) if format != "pdf" else pdf.overview_pdf(ov, _org(db))
     name = f"Interne_Umsatzuebersicht_{ov.account.short_code}_{date_from}_{date_to}"
     return _file(
         db,
@@ -486,5 +487,5 @@ def export_audit(
     db: Session = Depends(get_db),
 ) -> Response:
     ex = rp.audit_export(db, year)
-    data = rp.audit_csv(ex) if format == "csv" else pdf.audit_pdf(ex, _org(db))
+    data = rp.audit_csv(ex, format) if format != "pdf" else pdf.audit_pdf(ex, _org(db))
     return _file(db, principal, "audit_export", format, data, f"Kassenpruefung_{year}", {"year": year})

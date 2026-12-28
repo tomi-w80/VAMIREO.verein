@@ -469,7 +469,7 @@ function Overview({ p }: { p: FundingProject }) {
     enabled: valid,
   });
   const o = ov.data;
-  const download = (format: "zip" | "pdf" | "csv") =>
+  const download = (format: "zip" | "pdf" | "csv" | "xlsx") =>
     downloadUrl(`${BASE}/projects/${p.id}/export`, exportParams(from, to, format, redacted));
   return (
     <section className="card" aria-labelledby="funding-overview">
@@ -498,6 +498,9 @@ function Overview({ p }: { p: FundingProject }) {
               </button>
               <button type="button" className="btn" onClick={() => download("csv")}>
                 Belegliste (CSV)
+              </button>
+              <button type="button" className="btn" onClick={() => download("xlsx")}>
+                Belegliste (Excel)
               </button>
             </div>
           </>

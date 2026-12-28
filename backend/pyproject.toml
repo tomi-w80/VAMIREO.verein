@@ -1,6 +1,6 @@
 [project]
 name = "vamireo-verein"
-version = "0.6.4"
+version = "0.7.0"
 description = "VAMIREO.verein – Vereinsverwaltung (Backend)"
 requires-python = ">=3.12"
 dependencies = [
@@ -31,6 +31,8 @@ dependencies = [
   "defusedxml==0.7.1",
   # Schemaprüfung der Lastschriftdatei pain.008 (0.4.2); bisher nur indirekt über drafthorse
   "lxml==6.2.1",
+  # Excel-Export der Auswertungen (0.7.0, V-A-02), lokal, MIT-Lizenz
+  "openpyxl==3.1.5",
 ]
 
 [project.optional-dependencies]
@@ -87,5 +89,5 @@ no_implicit_optional = true
 check_untyped_defs = true
 
 [[tool.mypy.overrides]]
-module = ["ldap3.*", "celery.*", "kombu.*", "gssapi.*", "weasyprint.*", "drafthorse.*"]
+module = ["ldap3.*", "celery.*", "kombu.*", "gssapi.*", "weasyprint.*", "drafthorse.*", "openpyxl.*"]
 ignore_missing_imports = true

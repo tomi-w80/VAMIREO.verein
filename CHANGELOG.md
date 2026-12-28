@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.7.0] – 2026-12-28
+
+### Neu
+- **Mitgliederstatistik** unter Mitglieder → Statistik: aktive Mitglieder am Stichtag, Eintritte und Austritte, Aufteilung nach Personenart, Beitrag, Funktion und Altersgruppe, Verlauf je Monat; auf Wunsch mit Vorjahresvergleich. Download als PDF, CSV und Excel mit dem Recht `members.export`.
+- **Beitrags-Soll/Ist** unter Finanzen: Soll, bezahlt, erlassen, ausgebucht und offen der festgeschriebenen Beitragsrechnungen je Beitrag und Monat, auf Wunsch mit Vorjahr. Download mit `accounting.export`.
+- **Excel-Export (XLSX)** für alle Auswertungen der Buchhaltung (außer Kassenbericht) und die Belegliste der Förderprojekte – mit denselben Zeilen und Summen wie die CSV-Datei.
+
+### Geändert
+- PDF-Auswertungen zeigen das Vereinslogo, wenn eines hochgeladen ist (Z-4).
+- Festlegungen AA-1 bis AA-8 zur Bestätigung vorgelegt (OE-36).
+- Phase 0.7 vorbereitet: Konzept und Entscheidungsvorlage; Prioritäten vom Verein entschieden (OE-11, Z-1 bis Z-4). Weitere WISO-Formate entfallen (freigegebene Abweichung von V-I-05).
+- Festlegungen Y-1 bis Y-7 zum zweiten Faktor je Konto vom Verein wie umgesetzt bestätigt (OE-35).
+
 ## [0.6.4] – 2026-12-28
 
 ### Neu

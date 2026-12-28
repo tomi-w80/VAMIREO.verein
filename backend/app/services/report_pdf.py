@@ -6,15 +6,36 @@ Seite den Vermerk „Interne Umsatzübersicht – kein Bank-Original“ (V-D-02)
 
 from __future__ import annotations
 
+import base64
 import html
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from sqlalchemy.orm import Session
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
+from app.models import BrandingAsset
 from app.services import funding as fd
+from app.services import organization
 from app.services import reports as rp
+from app.services import statistics as st_
+
+
+class OrgName(str):
+    """Vereinsname für den Kopf der PDF-Auswertungen; trägt das hochgeladene Vereinslogo als Daten-URL mit (Z-4).
+    Ohne eigenes Logo steht nur der Name – das Produktlogo erscheint nicht auf Auswertungen des Vereins."""
+
+    logo: str | None = None
+
+
+def org_header(db: Session) -> OrgName:
+    out = OrgName(organization.get_organization(db).name)
+    asset = db.get(BrandingAsset, "logo")
+    if asset is not None:
+        out.logo = f"data:{asset.content_type};base64,{base64.b64encode(asset.data).decode('ascii')}"
+    return out
+
 
 #: Ausrichtung je Spalte: l (links) oder r (rechts)
 Align = str
@@ -91,6 +112,8 @@ def build_html(
             chunk.append(f'<div class="sigs">{sig}</div>')
         parts.append("<section>" + "".join(chunk) + "</section>")
     subtitle = "".join(f"<div>{_e(x)}</div>" for x in subtitle_lines)
+    logo = getattr(org_name, "logo", None)
+    logo_html = f'<img class="logo" src="{_e(logo)}" alt="">' if logo else ""
     return f"""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>{_e(title)}</title><style>
 @page {{ size: {size}; margin: 18mm 14mm 16mm 14mm;
   @top-left {{ content: "{_e(org_name)}"; font-size: 8pt; color: #555; }}
@@ -115,9 +138,10 @@ tr.group td {{ font-weight: bold; background: #eee; }}
 .sig {{ flex: 1; }}
 .sig .line {{ border-bottom: 0.8pt solid #111; height: 10mm; margin-bottom: 1mm; }}
 .small {{ font-size: 7.5pt; color: #555; }}
+img.logo {{ float: right; max-height: 16mm; max-width: 45mm; margin: 0 0 2mm 4mm; }}
 </style></head><body>
 {f'<div class="marker">{_e(marker)}</div>' if marker else ""}
-<h1>{_e(title)}</h1><div class="sub">{subtitle}</div>
+{logo_html}<h1>{_e(title)}</h1><div class="sub">{subtitle}</div>
 {"".join(parts)}
 </body></html>"""
 
@@ -469,4 +493,78 @@ def funding_pdf(ov: fd.FundingOverview, org_name: str) -> bytes:
         sections=sections,
         landscape=True,
         marker=marker,
+    )
+
+
+# -------------------------------------------------------------------------------- Mitgliederstatistik (0.7.0)
+
+
+def member_statistics_pdf(st: st_.MemberStatistics, org_name: str) -> bytes:
+    c = st.compare
+    count_headers = ["Eintrag", "Anzahl", *(["Vorjahr"] if c else [])]
+    align = "lr" + ("r" if c else "")
+
+    def cnt(v: int | None) -> str:
+        return "" if v is None else str(v)
+
+    overview = [
+        ["Aktive Mitglieder am Stichtag", str(st.active), *([cnt(st.previous_active)] if c else [])],
+        ["Eintritte im Zeitraum", str(st.entries), *([cnt(st.previous_entries)] if c else [])],
+        ["Austritte im Zeitraum", str(st.exits), *([cnt(st.previous_exits)] if c else [])],
+        ["Eintritt nach dem Stichtag", str(st.future), *([""] if c else [])],
+        ["ohne Eintrittsdatum", str(st.without_entry), *([""] if c else [])],
+    ]
+    sections = [Section("Übersicht", table=Table(count_headers, overview, align, strong={0}))]
+    for heading, items in (
+        ("Nach Personenart", st.by_kind),
+        ("Nach Beitrag", st.by_contribution),
+        ("Nach Funktion", st.by_function),
+        ("Nach Altersgruppe", st.by_age),
+    ):
+        rows = [[x.label, str(x.value), *([cnt(x.previous)] if c else [])] for x in items]
+        sections.append(Section(heading, table=Table(count_headers, rows, align)))
+    month_rows = [[x.month.strftime("%m/%Y"), str(x.active), str(x.entries), str(x.exits)] for x in st.months]
+    sections.append(
+        Section(
+            "Verlauf je Monat",
+            table=Table(["Monat", "Bestand am Monatsende", "Eintritte", "Austritte"], month_rows, "lrrr"),
+            notes=st.notes,
+        )
+    )
+    return render(
+        org_name=org_name,
+        title="Mitgliederstatistik",
+        subtitle_lines=st.filter_lines,
+        created=st.created,
+        sections=sections,
+    )
+
+
+def contribution_status_pdf(cs: st_.ContributionStatus, org_name: str) -> bytes:
+    c = cs.compare
+    headers = ["Eintrag", *st_.AMOUNT_HEADERS, *(st_.PREVIOUS_HEADERS if c else [])]
+    align = "l" + "r" * (len(headers) - 1)
+
+    def cells(a: st_.Amounts) -> list[str]:
+        return [str(x) for x in st_.amount_cells(a)]
+
+    def prev(a: st_.Amounts | None) -> list[str]:
+        return [str(x) for x in st_.previous_cells(a)] if c else []
+
+    rows = [[r.label, *cells(r.current), *prev(r.previous)] for r in cs.by_type]
+    strong = {len(rows)}
+    rows.append(["Summe", *cells(cs.total), *prev(cs.previous_total)])
+    month_headers = ["Monat", *st_.AMOUNT_HEADERS]
+    month_rows = [[r.label, *cells(r.current)] for r in cs.by_month]
+    return render(
+        org_name=org_name,
+        title="Beitrags-Soll/Ist",
+        subtitle_lines=cs.filter_lines,
+        created=cs.created,
+        sections=[
+            Section("Nach Beitrag", table=Table(headers, rows, align, strong=strong)),
+            Section("Nach Monat des Abrechnungsbeginns", table=Table(month_headers, month_rows, "l" + "r" * 8)),
+            Section(notes=cs.notes),
+        ],
+        landscape=True,
     )

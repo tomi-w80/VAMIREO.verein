@@ -27,6 +27,8 @@ import { ReceiptsPage } from "./pages/accounting/ReceiptsPage";
 import { FundingPage } from "./pages/accounting/FundingPage";
 import { DeletionListPage } from "./pages/privacy/DeletionListPage";
 import { ReportsPage } from "./pages/accounting/ReportsPage";
+import { ContributionStatusPage } from "./pages/finance/ContributionStatusPage";
+import { StatisticsPage } from "./pages/members/StatisticsPage";
 import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
@@ -101,6 +103,14 @@ export function App() {
           element={
             <Guard perm="members.write">
               <MemberPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/statistik"
+          element={
+            <Guard perm="members.read">
+              <StatisticsPage />
             </Guard>
           }
         />
@@ -277,6 +287,14 @@ export function App() {
           element={
             <Guard perm="accounting.read|accounting.write|accounting.finalize|accounting.close|accounting.export">
               <ReportsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/beitrags-soll-ist"
+          element={
+            <Guard perm="receivables.read|receivables.manage|accounting.read|accounting.export">
+              <ContributionStatusPage />
             </Guard>
           }
         />

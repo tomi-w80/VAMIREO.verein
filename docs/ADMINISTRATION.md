@@ -241,7 +241,7 @@ Briefkopf und Fuß der Rechnungen kommen vom Briefpapier des Vereins (Festlegung
 
 ### 5.1 Logo
 
-Am Seitenende: **Logo hochladen** (PNG, JPEG oder WebP, höchstens 1 MB; SVG wird abgelehnt, der Inhalt wird geprüft). Vor dem Speichern zeigt die Seite eine **Vorschau**; erst „Logo speichern“ übernimmt es. Das Logo erscheint oben links in der Kopfzeile und auf der Anmeldeseite. **„VAMIREO-Logo wiederherstellen“** entfernt das eigene Logo. Das VAMIREO.verein-Produktlogo bleibt unabhängig davon auf der Anmeldeseite, in der Software-Info und als App-Symbol sichtbar.
+Am Seitenende: **Logo hochladen** (PNG, JPEG oder WebP, höchstens 1 MB; SVG wird abgelehnt, der Inhalt wird geprüft). Vor dem Speichern zeigt die Seite eine **Vorschau**; erst „Logo speichern“ übernimmt es. Das Logo erscheint oben links in der Kopfzeile, auf der Anmeldeseite und ab 0.7.0 oben rechts auf der ersten Seite der PDF-Auswertungen (Mitgliederstatistik, Beitrags-Soll/Ist, Auswertungen der Buchhaltung, Förderprojekte). **„VAMIREO-Logo wiederherstellen“** entfernt das eigene Logo. Das VAMIREO.verein-Produktlogo bleibt unabhängig davon auf der Anmeldeseite, in der Software-Info und als App-Symbol sichtbar.
 
 ### 5.2 Briefpapier für Rechnungen (ab 0.3.3)
 

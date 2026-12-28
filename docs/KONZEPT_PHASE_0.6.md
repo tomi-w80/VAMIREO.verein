@@ -230,7 +230,9 @@ Serverfehler. Einzelheiten im Testreport. Das Portal bleibt ausgeschaltet; Einsc
 | X-6 | **Nicht geprüft:** Installation des Vereins und dessen Reverse-Proxy; aktiver Scan der internen Schnittstelle mit Anmeldung (Rechte je Endpunkt prüfen die automatischen Tests); Lasttests. Restrisiken in `ADMINISTRATION.md` §14b. |
 | X-7 | **Freigabe:** AT-12 gilt als Testfall bestanden; die Fachabnahme durch den Verein und das Einschalten des Portals bleiben Entscheidung des Vereins (V-P-04). |
 
-## 13. Zweiter Faktor je Konto 0.6.4 (Festlegungen zur Bestätigung, OE-35)
+## 13. Zweiter Faktor je Konto 0.6.4 (Festlegungen bestätigt 28.12.2026, OE-35)
+
+Der Verein hat Y-1 bis Y-7 am 28.12.2026 wie umgesetzt bestätigt.
 
 **Anlass:** Entscheidung OE-34 vom 28.12.2026 – die interne Anwendung ist aus dem Internet erreichbar (W-1a); die
 Administration kann den zweiten Faktor deshalb je Konto verlangen.

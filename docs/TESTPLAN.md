@@ -268,6 +268,17 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4zb. Tests der Version 0.7.0 (Auswertungen, V-A-02, AA-1 bis AA-8)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Mitgliederstatistik | Bestand am Stichtag ohne archivierte Kontakte und Nicht-Mitglieder; Eintritte/Austritte im Zeitraum; künftige und ohne Eintrittsdatum getrennt; Personenart, Beitrag (nur gültige Zuordnungen), Funktion mit Zeitraum und Mehrfachzählung, Altersgruppen; Verlauf je Monat (Austritt am Monatsende noch im Bestand); Vorjahr; 29.02.; Zeitraumgrenzen | `backend/tests/api/test_statistics.py` |
+| Beitrags-Soll/Ist | Soll, bezahlt (Teilzahlung), erlassen, offen; Storno und Entwurf nicht im Soll, getrennt gezählt; je Beitrag und Monat; Filter auf einen Beitrag; unbekannter Beitrag 400 | `backend/tests/api/test_statistics.py` |
+| Rechte und Audit | Statistik: lesen mit `members.read`, Download nur mit `members.export`, fremde Rolle 403; Soll/Ist: Rolle „Finanzen“ sieht, lädt nicht herunter, „Kassenprüfung“ lädt herunter, Mitgliederverwaltung 403; Audit je Download | `backend/tests/api/test_statistics.py` |
+| XLSX | gleiche Zeilen und Werte wie CSV (Statistik, Soll/Ist); Beträge als Zahl, Datum als Datum, Postleitzahl als Text, Formeln nur als Text mit Präfix, kein Formelelement in der Datei; Auswertung der Buchhaltung und Belegliste der Förderprojekte als XLSX | `backend/tests/api/test_statistics.py`, `test_funding.py` |
+| PDF-Kopf | Vereinslogo nur, wenn hochgeladen | `backend/tests/api/test_statistics.py` |
+| Oberfläche | Seiten Statistik und Beitrags-Soll/Ist mit Vorjahr (axe), Excel- und CSV-Download, Excel in den Auswertungen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/statistics.test.ts` |
+
 ## 4za. Tests der Version 0.6.4 (zweiter Faktor je Konto, OE-34, Y-1 bis Y-7)
 
 | Bereich | Testfälle | Datei |

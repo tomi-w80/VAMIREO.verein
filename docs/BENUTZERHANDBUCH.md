@@ -240,6 +240,21 @@ Kopie bis zum Ende ihrer 8-jährigen Aufbewahrung. Der **Verlauf** zeigt, wer vo
 Art. 15 DSGVO mit allen gespeicherten Angaben der Person, Bankverbindungen nur gekürzt. Das PDF wird nicht gespeichert;
 jeder Abruf steht im Audit-Protokoll. Geben Sie es nur an die betroffene Person heraus.
 
+### 6.9 Mitgliederstatistik (ab 0.7.0)
+
+Unter Mitglieder → **Statistik** wählen Sie einen Zeitraum; **Stichtag** ist das Ende des Zeitraums. Die Seite zeigt:
+
+- **Übersicht:** aktive Mitglieder am Stichtag, Eintritte und Austritte im Zeitraum. Aktiv ist, wer am Stichtag
+  eingetreten und noch nicht ausgetreten ist; das Austrittsdatum ist der letzte Tag der Mitgliedschaft. Archivierte
+  Kontakte zählen nicht mit. Mitglieder ohne Eintrittsdatum und mit Eintritt nach dem Stichtag werden darunter genannt.
+- **Aufteilungen** des Bestands nach Personenart, Beitrag (am Stichtag gültige Zuordnungen, ohne Spenden), Funktion und
+  Altersgruppe (Alter am Stichtag). Wer mehrere Beiträge oder Funktionen hat, zählt bei jeder mit.
+- **Verlauf je Monat:** Bestand am Monatsende, Eintritte und Austritte.
+
+Mit **„Mit dem Vorjahr vergleichen“** erscheinen die Werte desselben Zeitraums ein Jahr früher und die Veränderung.
+Die Statistik lässt sich als **PDF**, **CSV** und **Excel** herunterladen; dafür ist das Recht „Mitglieder- und
+Kontaktlisten exportieren“ (`members.export`) nötig, zum Ansehen genügt `members.read`.
+
 ## 7. Import
 
 **verein → Mitglieder → Import** (Recht `members.import`). Unter **Importformat** wählen Sie:
@@ -586,6 +601,19 @@ Mit **„Zahlungen“** öffnen Sie den Verlauf einer Rechnung. Wer das Recht �
 **Storno:** Eine Rechnung mit zugeordneten Zahlungen oder einem Ausgleich lässt sich erst stornieren, wenn diese gelöst bzw. zurückgenommen sind (K-5). Die Meldung beim Stornieren weist darauf hin.
 
 **Noch nicht enthalten:** Mahnungen, SEPA-Lastschriften (0.4.2), Vorschläge für die Zuordnung (0.4.3) und der Abruf bei der Bank (0.4.4). Importierte Zahlungseingänge ordnen Sie bis dahin wie oben von Hand zu.
+
+### 9.3a Beitrags-Soll/Ist (ab 0.7.0)
+
+Finanzen → **Beitrags-Soll/Ist** vergleicht für einen Zeitraum, was an Beiträgen in Rechnung gestellt wurde, mit dem,
+was eingegangen ist. Grundlage sind die **festgeschriebenen Beitragsrechnungen**, deren Abrechnungszeitraum im gewählten
+Zeitraum beginnt. Je Beitrag und je Monat stehen Anzahl, Grundbetrag, zusätzlicher Betrag, **Soll**, **bezahlt**
+(zugeordnete Zahlungen und „Zahlung ohne erfassten Umsatz“), **erlassen**, **ausgebucht** und **offen** – nach heutigem
+Stand der offenen Posten (§9.3). Stornierte Rechnungen und noch nicht festgeschriebene Entwürfe zählen nicht zum Soll;
+ihre Anzahl und Summe stehen unter der Tabelle. Rechnungen über Erlöse gehören nicht dazu.
+
+Der Filter „Beitrag“ beschränkt die Auswertung auf einen Eintrag des Pools; „Mit dem Vorjahr vergleichen“ ergänzt Soll,
+bezahlt und offen desselben Zeitraums ein Jahr früher. Ansehen darf, wer offene Posten oder die Buchhaltung sehen darf;
+Herunterladen als PDF, CSV oder Excel braucht das Recht „Auswertungen herunterladen“ (`accounting.export`).
 
 ### 9.4 Kontoauszüge importieren (ab 0.4.1)
 
@@ -940,8 +968,11 @@ Umsatzes. Damit wird jeder Betrag genau einmal gezählt.
   möglich, wenn das Geschäftsjahr abgeschlossen ist, als Jahresabschluss oder lückenlos durch abgeschlossene Zeiträume
   (§10.5).
 
-Jede Ansicht lässt sich als **PDF** und als **CSV** herunterladen, der Kassenbericht als PDF. Die CSV-Dateien sind
-UTF-8 mit Semikolon, Dezimalkomma und Datum TT.MM.JJJJ; sie öffnen sich in Excel und LibreOffice. Jede Datei nennt
+Jede Ansicht lässt sich als **PDF**, als **CSV** und ab 0.7.0 als **Excel-Datei (XLSX)** herunterladen, der
+Kassenbericht als PDF. Die CSV-Dateien sind UTF-8 mit Semikolon, Dezimalkomma und Datum TT.MM.JJJJ; sie öffnen sich in
+Excel und LibreOffice. Die Excel-Datei enthält dieselben Zeilen und Summen; Beträge und Datumsangaben sind dort echte
+Zahlen bzw. Datumswerte, mit denen sich weiterrechnen lässt. Ist unter sys → Organisation ein Vereinslogo hochgeladen,
+steht es oben rechts auf der ersten Seite jedes PDF. Jede Datei nennt
 Verein, Zeitraum, Filter und Erstellungszeitpunkt. Ansehen darf, wer ein Recht der Buchhaltung hat; Herunterladen
 braucht das Recht „Auswertungen herunterladen“ (`accounting.export`). Jeder Download steht im Audit-Protokoll.
 
