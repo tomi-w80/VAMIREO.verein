@@ -36,6 +36,10 @@ Anleitung in `INSTALLATION.md` §3.5.
 **Nicht geprüft:** die Installation und der Reverse-Proxy des Vereins; aktiver Scan der internen Schnittstelle mit
 Anmeldung (Rechte je Endpunkt prüft `test_policy_coverage.py`); Lasttests; Fachabnahme AT-12 durch den Verein.
 
+**Rückmeldung des Vereins zu 0.6.3 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.6.3` ist am
+28.12.2026 auf der Installation des Vereins durchgelaufen. Das Portal bleibt dort ausgeschaltet. Zur erkannten
+Besucheradresse (`VEREIN_TRUSTED_PROXIES`) und zum Prüfskript auf dem Server liegt noch keine Rückmeldung vor.
+
 ## Version 0.6.2 – 28.12.2026
 
 **Anlass:** Beitragsänderung im Mitgliederportal (V-P-03, W-9, W-10) mit Bearbeitung unter Mitglieder →
