@@ -3,7 +3,6 @@ import { Fragment, useEffect, useState } from "react";
 import type { Classification } from "../../api/accounting";
 import { api } from "../../api/client";
 import { formatEuro } from "../../api/contributions";
-import { downloadUrl } from "../../api/members";
 import { fileUrl } from "../../api/receipts";
 import {
   REPORT_STATUS_LABEL,
@@ -23,8 +22,8 @@ import {
   type Sums,
   type YearOverview,
 } from "../../api/reports";
-import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
+import { DownloadButtons, type ExportFormat } from "../../components/DownloadButtons";
 import { Alert, ErrorAlert, Field, Loading, SelectField } from "../../components/ui";
 
 const BASE = "/accounting/reports";
@@ -65,37 +64,22 @@ function useFiscalYears() {
 function ExportButtons({
   path,
   params,
-  formats = ["pdf", "csv"],
+  formats = ["pdf", "csv", "xlsx"],
   disabled,
 }: {
   path: string;
   params: URLSearchParams | null;
-  formats?: ("pdf" | "csv")[];
+  formats?: ExportFormat[];
   disabled?: boolean;
 }) {
-  const { can } = useAuth();
-  if (!can("accounting.export")) {
-    return <p className="small muted">Zum Herunterladen fehlt das Recht „Auswertungen herunterladen“.</p>;
-  }
   return (
-    <div className="row">
-      {formats.map((f) => (
-        <button
-          key={f}
-          type="button"
-          className="btn"
-          disabled={disabled || !params}
-          onClick={() => {
-            if (!params) return;
-            const p = new URLSearchParams(params);
-            if (formats.length > 1 || f === "csv") p.set("format", f);
-            downloadUrl(`${BASE}/${path}/export`, p);
-          }}
-        >
-          {f === "pdf" ? "PDF herunterladen" : "CSV herunterladen"}
-        </button>
-      ))}
-    </div>
+    <DownloadButtons
+      base={`${BASE}/${path}/export`}
+      params={params}
+      formats={formats}
+      disabled={disabled}
+      perm="accounting.export"
+    />
   );
 }
 

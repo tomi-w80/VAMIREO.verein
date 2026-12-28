@@ -970,11 +970,110 @@ def to_csv(
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
+#: Dateiarten der Auswertungen: CSV wie bisher, XLSX zusätzlich ab 0.7.0 (V-A-02)
+TABLE_FORMATS = ("csv", "xlsx")
+_INT = re.compile(r"-?(0|[1-9]\d{0,14})")
+_DATE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
+XLSX_MEDIA = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _xlsx_value(v: Any) -> tuple[Any, str | None]:  # noqa: ANN401
+    """Zellwert und Zahlenformat für XLSX: Beträge (Dezimalkomma) als exakte Dezimalzahl, ganze Zahlen ohne führende
+    Null als Zahl, Datumsangaben TT.MM.JJJJ als Datum; alles andere bleibt Text (Postleitzahlen, Nummern)."""
+    if v is None:
+        return None, None
+    if isinstance(v, bool):
+        return ("ja" if v else "nein"), None
+    if isinstance(v, int):
+        return v, None
+    if isinstance(v, Decimal):
+        return v, "#,##0.00"
+    text = str(v)
+    if _NUMBER.fullmatch(text) and "," in text:
+        return Decimal(text.replace(",", ".")), "#,##0.00"
+    if _INT.fullmatch(text):
+        return int(text), None
+    m = _DATE.fullmatch(text)
+    if m:
+        try:
+            return date(int(m.group(3)), int(m.group(2)), int(m.group(1))), "DD.MM.YYYY"
+        except ValueError:
+            return text, None
+    return text, None
+
+
+def to_xlsx(
+    headers: Sequence[str],
+    rows: Iterable[Sequence[Any]],
+    preamble: Iterable[Sequence[Any]] = (),  # noqa: ANN401
+    sheet: str = "Auswertung",
+) -> bytes:
+    """Dieselben Zeilen wie die CSV-Datei als Excel-Arbeitsmappe (lokal mit openpyxl, MIT-Lizenz). Texte werden nie
+    als Formel gespeichert und tragen das Textpräfix, damit Excel sie auch beim Bearbeiten nicht ausführt (N-7)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = re.sub(r"[\[\]:*?/\\]", " ", sheet)[:31] or "Auswertung"
+    wb.properties.creator = "VAMIREO.verein"
+    widths: dict[int, int] = {}
+    bold = Font(bold=True)
+
+    def put(r: int, values: Sequence[Any], strong: bool = False) -> None:  # noqa: ANN401
+        for c, raw in enumerate(values, start=1):
+            value, number_format = _xlsx_value(raw)
+            if value is None or value == "":
+                continue
+            cell = ws.cell(row=r, column=c, value=value)
+            if isinstance(value, str):
+                cell.data_type = "s"
+                cell.quotePrefix = True
+            if number_format:
+                cell.number_format = number_format
+            if strong:
+                cell.font = bold
+            if r > header_row or strong:
+                widths[c] = max(widths.get(c, 8), min(len(str(raw)) + 2, 60))
+
+    r = 0
+    header_row = 10**9
+    for i, line in enumerate(preamble):
+        r += 1
+        put(r, line, strong=i == 0)
+    r += 1
+    header_row = r
+    put(r, headers, strong=True)
+    for line in rows:
+        r += 1
+        put(r, line)
+    for c, w in widths.items():
+        ws.column_dimensions[get_column_letter(c)].width = w
+    ws.freeze_panes = ws.cell(row=header_row + 1, column=1)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def table_file(
+    fmt: str,
+    headers: Sequence[str],
+    rows: Iterable[Sequence[Any]],
+    preamble: Iterable[Sequence[Any]] = (),  # noqa: ANN401
+    sheet: str = "Auswertung",
+) -> bytes:
+    """Tabelle als CSV oder XLSX – gleiche Zeilen, gleiche Summen, gleiche Filterangaben (V-A-02)."""
+    if fmt == "xlsx":
+        return to_xlsx(headers, list(rows), list(preamble), sheet)
+    return to_csv(headers, rows, preamble)
+
+
 def _meta_rows(title: str, lines: Sequence[str], created: str) -> list[list[str]]:
     return [[title], *[[x] for x in lines], [f"Erstellt am {created}"], []]
 
 
-def evaluation_csv(ev: Evaluation) -> bytes:
+def evaluation_csv(ev: Evaluation, fmt: str = "csv") -> bytes:
     rows: list[list[Any]] = []
     for cn in ev.nodes:
         for tn in cn.children:
@@ -1029,14 +1128,15 @@ def evaluation_csv(ev: Evaluation) -> bytes:
     rows.append([f"Offene Forderungen, heutiger Stand (nicht enthalten): {fmt_money(ev.open_receivables)}"])
     rows.append([f"Berichtsgrundlage: {REPORT_BASIS}"])
     rows.append([f"Datumsfeld: {DATE_BASIS}"])
-    return to_csv(
+    return table_file(
+        fmt,
         ["Kategorie", "Kosten-/Erlösart", "Verwendung", "Anzahl", "Einnahmen", "Ausgaben", "Saldo"],
         rows,
         _meta_rows("Auswertung", ev.filter_lines, ev.created),
     )
 
 
-def year_csv(yo: YearOverview) -> bytes:
+def year_csv(yo: YearOverview, fmt: str = "csv") -> bytes:
     headers = ["Zeile", *[m.strftime("%m/%Y") for m in yo.months], "Summe"]
     pre: list[list[Any]] = [
         [f"Jahresübersicht Geschäftsjahr {yo.year}"],
@@ -1052,10 +1152,10 @@ def year_csv(yo: YearOverview) -> bytes:
     rows += [[x.label, *map(fmt_money, x.months), fmt_money(x.total)] for x in yo.expense]
     rows.append(["Summe Ausgaben", *map(fmt_money, yo.expense_total), fmt_money(sum(yo.expense_total, ZERO))])
     rows.append(["Saldo", *map(fmt_money, yo.balance), fmt_money(sum(yo.balance, ZERO))])
-    return to_csv(headers, rows, pre)
+    return table_file(fmt, headers, rows, pre)
 
 
-def missing_csv(rows: list[MissingRow], lines: list[str]) -> bytes:
+def missing_csv(rows: list[MissingRow], lines: list[str], fmt: str = "csv") -> bytes:
     body: list[list[Any]] = [
         [
             fmt_date(r.booking_date),
@@ -1067,14 +1167,15 @@ def missing_csv(rows: list[MissingRow], lines: list[str]) -> bytes:
         ]
         for r in rows
     ]
-    return to_csv(
+    return table_file(
+        fmt,
         ["Buchungstag", "Konto", "Text", "Betrag", "Buchungsstatus", "Umsatz-ID"],
         body,
         _meta_rows("Fehlende Belege", [*lines, f"Anzahl: {len(rows)}"], created_label()),
     )
 
 
-def overview_csv(ov: AccountOverview) -> bytes:
+def overview_csv(ov: AccountOverview, fmt: str = "csv") -> bytes:
     acc = ov.account
     pre: list[list[Any]] = [
         ["Interne Umsatzübersicht – kein Bank-Original"],
@@ -1102,10 +1203,12 @@ def overview_csv(ov: AccountOverview) -> bytes:
     ]
     body.append(["", "", f"Einnahmen {fmt_money(ov.income)}, Ausgaben {fmt_money(ov.expense)}", "", "", "", ""])
     body.append(["", "", f"Endsaldo {fmt_date(ov.date_to)}", "", "", fmt_money(ov.closing), ""])
-    return to_csv(["Buchungstag", "Wertstellung", "Text", "Referenz", "Belegnummer", "Betrag", "Saldo"], body, pre)
+    return table_file(
+        fmt, ["Buchungstag", "Wertstellung", "Text", "Referenz", "Belegnummer", "Betrag", "Saldo"], body, pre
+    )
 
 
-def audit_csv(ex: AuditExport) -> bytes:
+def audit_csv(ex: AuditExport, fmt: str = "csv") -> bytes:
     pre: list[list[Any]] = [
         [
             f"Export für die Kassenprüfung, Geschäftsjahr {ex.year} "
@@ -1141,7 +1244,8 @@ def audit_csv(ex: AuditExport) -> bytes:
                 created_label(ln.finalized_at) if ln.finalized_at else "",
             ]
         )
-    return to_csv(
+    return table_file(
+        fmt,
         [
             "Konto",
             "Buchungstag",

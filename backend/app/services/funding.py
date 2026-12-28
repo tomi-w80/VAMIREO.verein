@@ -414,7 +414,7 @@ def master_lines(ov: FundingOverview) -> list[str]:
     return out
 
 
-def rows_csv(ov: FundingOverview) -> bytes:
+def rows_csv(ov: FundingOverview, fmt: str = "csv") -> bytes:
     headers = [
         "Nr.",
         "Buchungstag",
@@ -470,7 +470,7 @@ def rows_csv(ov: FundingOverview) -> bytes:
         [f"Erstellt am {ov.created}"],
         [],
     ]
-    return rp.to_csv(headers, rows, preamble=pre)
+    return rp.table_file(fmt, headers, rows, pre, sheet="Belegliste")
 
 
 def summary_rows(ov: FundingOverview) -> list[tuple[str, str]]:

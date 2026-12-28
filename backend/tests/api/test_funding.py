@@ -277,6 +277,8 @@ def test_package_manifest_and_redacted_copy(db, keeper):  # noqa: ANN001, F811
     assert keeper.client.get(f"{FUND}/projects/{fp['id']}/export", params={"format": "pdf"}).content[:4] == b"%PDF"
     csv_r = keeper.client.get(f"{FUND}/projects/{fp['id']}/export", params={"format": "csv"})
     assert csv_r.headers["content-type"].startswith("text/csv")
+    xlsx_r = keeper.client.get(f"{FUND}/projects/{fp['id']}/export", params={"format": "xlsx"})
+    assert "spreadsheetml" in xlsx_r.headers["content-type"] and xlsx_r.content[:2] == b"PK"  # 0.7.0
     link_id = keeper.client.get(f"{FUND}/projects/{fp['id']}").json()["documents"][0]["id"]
     assert keeper.client.post(f"{FUND}/projects/{fp['id']}/documents/{link_id}/remove",
                               json={"reason": "x"}).status_code == 422  # fmt: skip

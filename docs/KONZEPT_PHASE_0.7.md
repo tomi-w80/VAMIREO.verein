@@ -92,3 +92,21 @@ Festlegungen zur Bestätigung.
   Inhalt bleibt beim Verein (keine Steuerberatung durch die Anwendung).
 - Rundmails: Empfänger sehen einander nie; Abmeldung und Kommunikationspräferenzen werden beachtet (V-M-05).
 - Mahnungen: kein automatischer Versand ohne Freigabe (V-B-07).
+
+## 5. Version 0.7.0 – Auswertungen: Festlegungen der Entwicklung (OE-36, offen – bitte bestätigen)
+
+Umgesetzt: Mitgliederstatistik (Mitglieder → Statistik), Beitrags-Soll/Ist (Finanzen → Beitrags-Soll/Ist), Excel-Export
+(XLSX) für diese und alle Auswertungen der Buchhaltung, optionaler Vorjahresvergleich, Vereinslogo im Kopf der
+PDF-Auswertungen. Grundlage V-A-02 und Z-4. Ohne neue Rechte, ohne Datenbankänderung.
+
+| Nr. | Festlegung |
+|---|---|
+| AA-1 | **Bestand:** Stichtag ist das Ende des gewählten Zeitraums. Aktiv ist ein Mitglied, dessen Eintrittsdatum am Stichtag erreicht und dessen Austrittsdatum nicht überschritten ist (dieselbe Regel wie der Status der Mitgliederliste). Archivierte Kontakte zählen nicht mit, anonymisierte schon (Eintritt, Austritt und Personenart bleiben, Q-5). Mitglieder ohne Eintrittsdatum und mit Eintritt nach dem Stichtag werden getrennt gezählt. Zeitraum höchstens zehn Jahre. |
+| AA-2 | **Eintritte und Austritte:** Datum im Zeitraum, Grenzen einschließlich. Das Austrittsdatum ist der letzte Tag der Mitgliedschaft: Wer am 30.06. austritt, steht am Monatsende Juni noch im Bestand. Der Verlauf zeigt je Kalendermonat den Bestand am Monatsende, Eintritte und Austritte. |
+| AA-3 | **Aufteilungen am Stichtag:** Personenart (natürliche/juristische Person); Beitrag nach den am Stichtag gültigen Zuordnungen, nur Beiträge, keine Spenden, sonst „ohne Beitrag“; Funktion nach den am Stichtag gültigen Funktionen, sonst „ohne Funktion“; Altersgruppen nach dem Alter am Stichtag: unter 18, 18–29, 30–49, 50–64, 65–79, 80 und älter, „ohne Geburtsdatum“, juristische Personen getrennt. Mehrere Beiträge oder Funktionen zählen je einmal mit; die Summe kann daher über dem Bestand liegen (Hinweis in jeder Datei). |
+| AA-4 | **Beitrags-Soll/Ist:** festgeschriebene Beitragsrechnungen, deren Abrechnungszeitraum im gewählten Zeitraum beginnt. Soll = Rechnungsbetrag (getrennt Grundbetrag und zusätzlicher Betrag); bezahlt = zugeordnete Zahlungen und „Zahlung ohne erfassten Umsatz“; erlassen und ausgebucht getrennt; offen = Soll − bezahlt − erlassen − ausgebucht, jeweils nach heutigem Stand der offenen Posten. Stornierte Rechnungen sowie Entwürfe und freigegebene, noch nicht festgeschriebene Rechnungen zählen nicht zum Soll und werden mit Anzahl und Summe genannt. Rechnungen über Erlöse sind nicht enthalten. Aufteilung je Beitrag (Filter auf einen Beitrag möglich) und je Monat des Abrechnungsbeginns. |
+| AA-5 | **Vorjahresvergleich (auf Wunsch):** derselbe Zeitraum ein Jahr früher (29.02. wird zum 28.02.). Mitgliederstatistik: Vorjahreswert je Zeile und Veränderung in der Oberfläche. Beitrags-Soll/Ist: Soll, bezahlt und offen des Vorjahres je Beitrag und in der Summe; der Monatsverlauf ohne Vorjahr. |
+| AA-6 | **Rechte (keine neuen):** Mitgliederstatistik ansehen mit `members.read`, herunterladen mit `members.export`. Beitrags-Soll/Ist ansehen mit `receivables.read`, `receivables.manage`, `accounting.read` oder `accounting.export`, herunterladen nur mit `accounting.export` (Rollen „Buchhaltung“ und „Kassenprüfung“; die Rolle „Finanzen“ sieht die Auswertung, lädt sie aber nicht herunter). Jeder Download steht im Audit-Protokoll. |
+| AA-7 | **Excel (XLSX):** dieselben Zeilen, Summen und Filterangaben wie die CSV-Datei; Beträge als exakte Dezimalzahlen mit Zahlenformat, Datumsangaben als Datum, Nummern mit führender Null (z. B. Postleitzahlen) als Text; Texte werden nie als Formel gespeichert und tragen das Textpräfix. Für Mitgliederstatistik, Beitrags-Soll/Ist, alle Auswertungen der Buchhaltung (außer dem Kassenbericht, der nur als PDF unterschrieben wird) und die Belegliste der Förderprojekte. Erzeugt lokal mit `openpyxl` (MIT-Lizenz). |
+| AA-8 | **PDF-Kopf (Z-4):** Vereinsname und Erstellungszeitpunkt wie bisher; das Vereinslogo erscheint oben rechts auf der ersten Seite, wenn unter sys → Organisation ein eigenes Logo hochgeladen ist, sonst nur der Name (das Produktlogo erscheint nicht). Gilt für alle PDF-Auswertungen einschließlich 0.5.3 und 0.5.4; Rechnungen bleiben beim Briefpapier (S-4). |
+

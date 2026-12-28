@@ -126,7 +126,7 @@ export function repeatable(ov: Pick<FundingOverview, "period_closed" | "not_fina
 export function exportParams(
   from: string,
   to: string,
-  format: "zip" | "pdf" | "csv",
+  format: "zip" | "pdf" | "csv" | "xlsx",
   redacted: boolean,
 ): URLSearchParams {
   const p = new URLSearchParams({ date_from: from, date_to: to, format });

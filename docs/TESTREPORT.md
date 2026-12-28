@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.7.0 – 28.12.2026
+
+**Anlass:** Auswertungen (V-A-02): Mitgliederstatistik, Beitrags-Soll/Ist, Vorjahresvergleich, Excel-Export (XLSX),
+Vereinslogo im PDF-Kopf; Festlegungen AA-1 bis AA-8 (OE-36). Nur fiktive Daten.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 636 bestanden (lokal) |
+| Davon neu (`tests/api/test_statistics.py` 9, dazu XLSX in `test_funding.py`) | Bestand am Stichtag ohne archivierte Kontakte und Nicht-Mitglieder, Eintritte/Austritte, künftige und ohne Eintrittsdatum getrennt, Aufteilungen mit Mehrfachzählung, Altersgruppen, Verlauf je Monat, Vorjahr; Soll/Ist mit Teilzahlung, Erlass, Storno und Entwurf außerhalb des Solls, Filter auf einen Beitrag; Rechte und Audit; XLSX mit denselben Werten wie CSV, typisierte Zellen, keine Formeln; Vereinslogo im PDF-Kopf |
+| Datenbank | keine Migration in dieser Version |
+| ruff, ruff format, mypy (161 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 91 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 31 bestanden, davon neu: Statistik und Beitrags-Soll/Ist mit Vorjahr (axe), Downloads Excel und CSV, Excel in den Auswertungen |
+| CI auf GitHub | wird nach dem Push nachgetragen |
+
+**Nicht geprüft:** Darstellung der Excel-Dateien in Microsoft Excel und LibreOffice (geprüft wurde der Dateiinhalt mit
+`openpyxl`); Druckbild der neuen PDF-Auswertungen mit einem echten Vereinslogo.
+
 ## Version 0.6.4 – 28.12.2026
 
 **Anlass:** Zweiter Faktor je Konto (Entscheidung OE-34); Festlegungen Y-1 bis Y-7 (OE-35). Nur fiktive Daten.

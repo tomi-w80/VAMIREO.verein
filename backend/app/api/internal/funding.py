@@ -22,9 +22,10 @@ from app.authz.principal import Principal
 from app.core.errors import not_found
 from app.db.session import get_db
 from app.models import Document, Project, ProjectDocument
-from app.services import audit, organization
+from app.services import audit
 from app.services import funding as svc
 from app.services import report_pdf as pdf
+from app.services import reports as rp
 
 router = APIRouter(prefix="/accounting/funding", tags=["Förderprojekte"])
 
@@ -333,7 +334,7 @@ def get_overview(
 @router.get("/projects/{project_id}/export")
 def export(
     project_id: uuid.UUID,
-    format: Literal["zip", "pdf", "csv"] = "zip",
+    format: Literal["zip", "pdf", "csv", "xlsx"] = "zip",
     date_from: date | None = None,
     date_to: date | None = None,
     redacted: bool = False,
@@ -344,10 +345,12 @@ def export(
     PDF-Übersicht oder nur die Belegliste als CSV."""
     prj = _project(db, project_id)
     ov = svc.overview(db, prj, *_range(prj, date_from, date_to))
-    org = organization.get_organization(db).name
+    org = pdf.org_header(db)
     files = 1
     if format == "csv":
         data, media = svc.rows_csv(ov), "text/csv; charset=utf-8"
+    elif format == "xlsx":
+        data, media = svc.rows_csv(ov, "xlsx"), rp.XLSX_MEDIA
     else:
         overview_pdf = pdf.funding_pdf(ov, org)
         if format == "pdf":

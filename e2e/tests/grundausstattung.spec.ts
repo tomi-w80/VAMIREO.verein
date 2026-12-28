@@ -1390,6 +1390,43 @@ test("Auswertungen: Summen, Teilpositionen, Umsatzübersicht, Kassenbericht (0.5
   expect(problems).toEqual([]);
 });
 
+test("Mitgliederstatistik und Beitrags-Soll/Ist: Vorjahresvergleich, Excel-Export (0.7.0, V-A-02)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Statistik" }).click();
+  await expect(page.getByRole("heading", { name: "Mitgliederstatistik", level: 1 })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Aktive Mitglieder am/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nach Altersgruppe" })).toBeVisible();
+  await page.getByLabel("Mit dem Vorjahr vergleichen").check();
+  await expect(page.getByRole("columnheader", { name: "Vorjahr" }).first()).toBeVisible();
+  await axe(page, "Mitgliederstatistik");
+  const xlsx = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Excel herunterladen" }).click();
+  expect((await xlsx).suggestedFilename()).toMatch(/^Mitgliederstatistik_.*\.xlsx$/);
+
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Beitrags-Soll/Ist" }).click();
+  await expect(page.getByRole("heading", { name: "Beitrags-Soll/Ist", level: 1 })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Summe/ })).toBeVisible();
+  await page.getByLabel("Mit dem Vorjahr vergleichen").check();
+  await expect(page.getByRole("columnheader", { name: "Vorjahr Soll" })).toBeVisible();
+  await axe(page, "Beitrags-Soll/Ist");
+  const csv = page.waitForEvent("download");
+  await page.getByRole("button", { name: "CSV herunterladen" }).click();
+  expect((await csv).suggestedFilename()).toMatch(/^Beitrags-Soll-Ist_.*\.csv$/);
+
+  // Auswertungen der Buchhaltung bieten Excel zusätzlich zu PDF und CSV
+  await work.getByRole("link", { name: "Auswertungen" }).click();
+  const ev = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Excel herunterladen" }).click();
+  expect((await ev).suggestedFilename()).toMatch(/\.xlsx$/);
+  expect(problems).toEqual([]);
+});
+
 test("Förderprojekte: Förderangaben, Teilbetrag aus aufgeteilter Buchung, Nachweispaket (0.5.4, V-D-03, V-D-04, AT-10)", async ({
   page,
 }) => {

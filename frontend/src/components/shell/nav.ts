@@ -39,6 +39,7 @@ export const WORK_NAV: NavEntry[] = [
           p.startsWith("/mitglieder/") &&
           !p.startsWith("/mitglieder/import") &&
           !p.startsWith("/mitglieder/funktionen") &&
+          !p.startsWith("/mitglieder/statistik") &&
           !p.startsWith("/mitglieder/antraege") &&
           !p.startsWith("/mitglieder/beitragsaenderungen"),
       },
@@ -57,6 +58,8 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) => p.startsWith("/mitglieder/beitragsaenderungen/"),
       },
       { to: "/mitglieder/funktionen", label: "Funktionen", perm: "members.read" },
+      // 0.7.0: Mitgliederstatistik (V-A-02)
+      { to: "/mitglieder/statistik", label: "Statistik", perm: "members.read" },
       {
         to: "/mitglieder/import",
         label: "Import",
@@ -97,6 +100,12 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) => p.startsWith("/finanzen/konten/"),
       },
       { to: "/finanzen/offene-posten", label: "Offene Posten", perm: "receivables.read|receivables.manage" },
+      // 0.7.0: Beitrags-Soll/Ist (V-A-02)
+      {
+        to: "/finanzen/beitrags-soll-ist",
+        label: "Beitrags-Soll/Ist",
+        perm: "receivables.read|receivables.manage|accounting.read|accounting.export",
+      },
       { to: "/finanzen/zuordnung", label: "Zuordnung", perm: "receivables.manage" },
       {
         to: "/finanzen/lastschriften",
