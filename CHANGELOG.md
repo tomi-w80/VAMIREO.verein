@@ -6,6 +6,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 ## [Unveröffentlicht]
 
 ### Geändert
+- Phase 0.7 vorbereitet: Konzept und Entscheidungsvorlage; Prioritäten vom Verein entschieden (OE-11, Z-1 bis Z-4). Weitere WISO-Formate entfallen (freigegebene Abweichung von V-I-05).
 - Festlegungen Y-1 bis Y-7 zum zweiten Faktor je Konto vom Verein wie umgesetzt bestätigt (OE-35).
 
 ## [0.6.4] – 2026-12-28
