@@ -49,7 +49,7 @@
 | `members.write` | Mitglieder | Mitglieder und Kontakte anlegen und ändern | nein |
 | `members.archive` | Mitglieder | archivieren und wiederherstellen | nein |
 | `members.export` | Mitglieder | CSV-Export, WISO-Export mit Formelschutz | nein |
-| `portal.applications` | Mitglieder | Aufnahmeanträge aus dem Mitgliederportal ansehen (IBAN gekürzt, Nachweis mit Protokoll), Rückfragen stellen, annehmen (legt Mitglied, Beitrag und Bankverbindung an) und ablehnen (ab 0.6.1) | nein |
+| `portal.applications` | Mitglieder | Aufnahmeanträge aus dem Mitgliederportal ansehen (IBAN gekürzt, Nachweis mit Protokoll), Rückfragen stellen, annehmen (legt Mitglied, Beitrag und Bankverbindung an) und ablehnen (ab 0.6.1); ab 0.6.2 auch Anträge auf Beitragsänderung bearbeiten und genehmigen (legt die neue Beitragszuordnung an) | nein |
 | `members.import` | Mitglieder | Import WISO und Mitgliederliste (Probelauf, Übernahme, Bericht), WISO-Rohdatenexport | nein |
 | `members.functions` | Mitglieder | Funktionen im Verein pflegen, Mitgliedern Funktionen mit Zeitraum zuordnen (ab 0.3.7) | nein |
 | `members.bank.read` | Mitglieder | Bankverbindungen gekürzt sehen, vollständige IBAN abrufen (mit Audit-Eintrag) (ab 0.3.7) | nein |

@@ -103,7 +103,7 @@ freiwillige Einwilligungen gibt es vorerst nicht (W-7).
 
 Jeder Statuswechsel steht mit Zeitpunkt und Person im Verlauf des Antrags und im Audit-Protokoll (V-X-03).
 
-## 5. Beitragsänderung (V-P-03, 0.6.2)
+## 5. Beitragsänderung (V-P-03, umgesetzt 0.6.2, Einzelheiten §11)
 
 - **Identifizierung (W-9):** Das Mitglied gibt Mitgliedsnummer und E-Mail-Adresse ein. Passen beide zu einem aktiven
   Mitglied mit dieser hinterlegten Adresse, geht an **diese** Adresse ein einmaliger Link (30 Minuten gültig, nur einmal
@@ -188,3 +188,23 @@ legen aber Einzelheiten fest, die dort offen waren. U-10 und U-11 weichen von §
 | U-11 | **Benachrichtigung (teilweise abweichend von W-12):** in der Anwendung an alle mit `portal.applications`; E-Mail an das Sammelpostfach nur mit Referenz und Link. Eine Benutzereinstellung „zusätzlich per E-Mail“ gibt es noch nicht. |
 | U-12 | **Noch nicht umgesetzt (vor der Veröffentlichung):** Abgelehnte und zurückgezogene Anträge erscheinen noch nicht nach 6 Monaten in der Löschliste (W-13; vorgesehen 0.6.2). Der Bestätigungslink steht – wie jede E-Mail – im Text der ausgehenden Nachricht in der Datenbank; im E-Mail-Protokoll unter sys ist der Text nicht sichtbar. |
 
+## 11. Festlegungen der Umsetzung 0.6.2 (zur Bestätigung, OE-32)
+
+Bei der Umsetzung der Beitragsänderung und der Löschliste für Anträge habe ich folgende Regeln festgelegt. Sie folgen
+W-9, W-10 und W-13, legen aber Einzelheiten fest, die dort offen waren. V-5 weicht von W-4 ab (kein Nachweis-Upload bei
+der Beitragsänderung).
+
+| Nr. | Festlegung |
+|---|---|
+| V-1 | **Identifizierung (W-9):** Die Mitgliedsnummer wird ohne Punkte und Leerzeichen und ohne Unterschied von Groß- und Kleinschreibung verglichen (`10081` = `10.081`), die E-Mail-Adresse ohne Unterschied der Schreibweise. Einen Link erhält nur ein aktives Mitglied (Mitglied, nicht archiviert, nicht anonymisiert, nicht ausgetreten) mit verwendbarer hinterlegter Adresse; ohne hinterlegte Adresse nur schriftlich. Die Antwort ist immer gleich, auch bei verstecktem Feld, zu schnellem Absenden und erreichtem Grenzwert für E-Mails (3 je Adresse und Tag). Nur der Grenzwert je IP-Adresse wird gemeldet (429). |
+| V-2 | **Einmallink:** 30 Minuten gültig, an das Mitglied gebunden, nur einmal einlösbar. Ansehen des Formulars und Eingabefehler verbrauchen ihn nicht; erst der erfolgreiche Antrag. Das Token steht im Fragment des Links (`#t=…`). |
+| V-3 | **Bezug:** Geändert wird die zuletzt beginnende, heute oder künftig gültige Zuordnung eines **Beitrags**; Spenden werden im Portal nicht geändert. Hat ein Mitglied keine Zuordnung, entsteht bei Genehmigung eine neue. |
+| V-4 | **Frühester Termin (W-10):** Beginn des nächsten Abrechnungszeitraums der Zuordnung nach heute (bzw. nach ihrem Beginn); ist sie bis zu ihrem Ende abgerechnet, der Tag danach; ohne Zuordnung morgen. Wählbar bis 12 Monate nach dem frühesten Termin. Bei der Genehmigung wird der früheste Termin neu berechnet. |
+| V-5 | **Wählbar und Betrag (abweichend von W-4):** Beiträge mit „Im Portal anbieten“ und der bisherige Beitrag (damit nur der zusätzliche Betrag geändert werden kann). Zusätzlicher Betrag in ganzen Euro wie im Aufnahmeantrag (U-5). Die Änderung muss sich vom bisherigen Stand unterscheiden. Einen Nachweis-Upload gibt es bei der Beitragsänderung nicht; ein Nachweis wird bei Bedarf per Rückfrage angefordert. |
+| V-6 | **Ein offener Antrag je Mitglied** (auch in der Datenbank geprüft). Ein weiterer ist erst nach der Entscheidung möglich; das Portal nennt die Referenz des offenen Antrags. |
+| V-7 | **Genehmigung:** Termin vorbelegt mit dem Wunschtermin, frühestens dem neu berechneten frühesten Termin, nicht nach dem Austritt; nur der Termin ist änderbar, nicht Beitrag oder Betrag. „Ändern ab“: Die bisherige Zuordnung endet am Vortag, die neue übernimmt Zahler und Zahlungsbedingung, bei gleichem Beitrag auch Intervall und Textbaustein. Liegen Rechnungen (auch Entwürfe) der bisherigen Zuordnung für Zeiträume ab dem Termin vor, ist die Genehmigung nicht möglich; die Detailseite weist Entwürfe aus. Festgeschriebene Rechnungen werden nie geändert. |
+| V-8 | **Rechte und Ablauf:** dasselbe Recht `portal.applications` wie für Aufnahmeanträge (W-11), keine Beitragsrechte nötig, Audit-Eintrag. Ablauf, Rückfrage (Antwortlink 14 Tage, auch zum Zurückziehen), Ablehnung und „als zurückgezogen kennzeichnen“ wie beim Aufnahmeantrag (U-9). Referenz „B-“ und 8 Zeichen. |
+| V-9 | **E-Mails:** Link, Eingang, Rückfrage, Genehmigung (Beitrag, Betrag, gültig ab) und Ablehnung an die hinterlegte Adresse; Sammelpostfach nur Referenz und Link. Neue Vorlagen unter sys → E-Mail-Vorlagen. |
+| V-10 | **Löschliste (W-13):** Abgelehnte und zurückgezogene Aufnahmeanträge und Anträge auf Beitragsänderung werden am Tag 6 Monate nach der Entscheidung fällig. Vorschlag und Freigabe durch zwei Personen wie bisher. Ausgeführt wird der Antrag mit Verlauf und Nachweisdatei gelöscht; der Eintrag im Verlauf der Löschliste behält nur die Referenz. Bei der Anonymisierung einer Person werden auch ihre angenommenen Aufnahmeanträge (mit Nachweis und Angaben zur Kenntnisnahme) und alle ihre Anträge auf Beitragsänderung gelöscht. |
+| V-11 | **Auskunft:** Die Auskunft nach Art. 15 enthält die Anträge der Person aus dem Portal (Datum, Art, Referenz, Status). |
+| V-12 | **Noch nicht umgesetzt:** persönliche Einstellung „zusätzlich per E-Mail“ (U-11), Verknüpfung eines Aufnahmeantrags mit einem bestehenden Kontakt (U-10), Nachweis-Upload bei der Beitragsänderung (V-5). Abnahme und Sicherheitsprüfung folgen mit 0.6.3. |

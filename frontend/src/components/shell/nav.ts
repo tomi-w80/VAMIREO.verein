@@ -39,7 +39,8 @@ export const WORK_NAV: NavEntry[] = [
           p.startsWith("/mitglieder/") &&
           !p.startsWith("/mitglieder/import") &&
           !p.startsWith("/mitglieder/funktionen") &&
-          !p.startsWith("/mitglieder/antraege"),
+          !p.startsWith("/mitglieder/antraege") &&
+          !p.startsWith("/mitglieder/beitragsaenderungen"),
       },
       // 0.6.1: Aufnahmeanträge aus dem Mitgliederportal (V-P-02), nur mit portal.applications
       {
@@ -47,6 +48,13 @@ export const WORK_NAV: NavEntry[] = [
         label: "Aufnahmeanträge",
         perm: "portal.applications",
         match: (p) => p.startsWith("/mitglieder/antraege/"),
+      },
+      // 0.6.2: Beitragsänderungen aus dem Mitgliederportal (V-P-03), dasselbe Recht
+      {
+        to: "/mitglieder/beitragsaenderungen",
+        label: "Beitragsänderungen",
+        perm: "portal.applications",
+        match: (p) => p.startsWith("/mitglieder/beitragsaenderungen/"),
       },
       { to: "/mitglieder/funktionen", label: "Funktionen", perm: "members.read" },
       {

@@ -168,3 +168,21 @@ export function euro(amount: string): string {
   const n = Number(amount);
   return Number.isFinite(n) ? n.toLocaleString("de-DE", { style: "currency", currency: "EUR" }) : amount;
 }
+
+// ------------------------------------------------------------------------------ Beitragsänderung (0.6.2)
+
+export interface ChangeForm {
+  member_name: string;
+  member_number: string | null;
+  current: {
+    name: string | null;
+    amount: string | null;
+    additional_amount: string;
+    interval_label: string | null;
+  };
+  offers: Offer[];
+  current_type_id: string | null;
+  earliest: string;
+  latest: string;
+  open_reference: string | null;
+}

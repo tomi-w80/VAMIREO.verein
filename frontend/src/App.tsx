@@ -32,6 +32,7 @@ import { StatementImportPage } from "./pages/finance/StatementImportPage";
 import { ReceivablesPage } from "./pages/finance/ReceivablesPage";
 import { ContributionsPage } from "./pages/contributions/ContributionsPage";
 import { ApplicationPage, ApplicationsPage } from "./pages/members/ApplicationsPage";
+import { ChangeRequestPage, ChangeRequestsPage } from "./pages/members/ChangeRequestsPage";
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
 import { MemberFunctionsPage } from "./pages/members/MemberDetails";
@@ -124,6 +125,22 @@ export function App() {
           element={
             <Guard perm="portal.applications">
               <ApplicationPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/beitragsaenderungen"
+          element={
+            <Guard perm="portal.applications">
+              <ChangeRequestsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/beitragsaenderungen/:id"
+          element={
+            <Guard perm="portal.applications">
+              <ChangeRequestPage />
             </Guard>
           }
         />

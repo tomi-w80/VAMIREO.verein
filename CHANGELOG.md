@@ -3,10 +3,23 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.6.2] – 2026-12-28
+
+### Neu
+- **Beitragsänderung im Mitgliederportal (V-P-03):** Mitglieder fordern mit Mitgliedsnummer und hinterlegter E-Mail-Adresse einen Link an (30 Minuten gültig, nur an die hinterlegte Adresse; das Portal antwortet immer gleich) und beantragen darüber einen anderen Beitrag oder zusätzlichen Betrag, frühestens zum Beginn des nächsten Abrechnungszeitraums.
+- **Mitglieder → Beitragsänderungen:** Prüfen, Rückfrage, Genehmigen als „Ändern ab“ (bisherige Beitragszuordnung endet am Vortag, Termin anpassbar), Ablehnen; E-Mails an das Mitglied und Hinweis an das Sammelpostfach. Recht wie für Aufnahmeanträge (`portal.applications`).
+- **Löschliste:** abgelehnte und zurückgezogene Aufnahmeanträge und Anträge auf Beitragsänderung 6 Monate nach der Entscheidung, mit Vier-Augen-Freigabe (W-13). Bei der Anonymisierung einer Person werden ihre Anträge aus dem Portal mit gelöscht.
+- **Auskunft (PDF):** enthält die Anträge der Person aus dem Mitgliederportal.
 
 ### Geändert
 - Festlegungen U-1 bis U-12 zum Aufnahmeantrag vom Verein wie umgesetzt bestätigt, einschließlich Annahme als neuer Kontakt und Benachrichtigung ohne persönliche E-Mail-Einstellung (OE-31).
+- Festlegungen V-1 bis V-12 zur Beitragsänderung und Löschliste für Anträge zur Bestätigung (OE-32).
+
+### Behoben
+- Portal: Wird ein Link aus einer E-Mail (Bestätigung, Rückfrage, Beitragsänderung) in einem Tab geöffnet, der das Portal schon zeigt, übernimmt die Seite jetzt den neuen Link (bisher blieb die alte Ansicht stehen).
+
+### Hinweise zum Update
+- Kein neues Recht: Wer `portal.applications` hat, sieht den neuen Menüpunkt Mitglieder → Beitragsänderungen. Das Portal bleibt ausgeschaltet; es wird erst nach Abnahme (0.6.3) und Freigabe eingeschaltet.
 
 ## [0.6.1] – 2026-12-27
 

@@ -268,6 +268,19 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4y. Tests der Version 0.6.2 (Beitragsänderung, V-P-03, W-9, W-10, W-13, V-1 bis V-12)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Grenze der öffentlichen Endpunkte | vier neue Endpunkte der Beitragsänderung in der festen Liste | `backend/tests/api/test_portal.py` |
+| Identifizierung (V-1) | Link nur bei passender Nummer (auch ohne Punkt) und Adresse (Schreibweise egal); falsche Adresse, unbekannte Nummer, ausgetreten, ohne E-Mail, kein Mitglied: dieselbe Antwort ohne E-Mail; verstecktes Feld; ausgeschaltetes Portal 503 | `backend/tests/api/test_change_requests.py` |
+| Formular und Termin (V-2, V-4, V-5) | bisheriger Beitrag, angebotene Beiträge, frühester und spätester Termin; Ansehen verbraucht den Link nicht; früher Termin monatlich und bei künftiger Rechnung | `backend/tests/api/test_change_requests.py` |
+| Antrag (V-5, V-6) | Termin zu früh oder zu spät, keine Änderung, nicht angebotener Beitrag abgelehnt ohne Verbrauch des Links; Eingang mit Referenz, Benachrichtigung, Sammelpostfach ohne Inhalte; zweiter offener Antrag abgelehnt | `backend/tests/api/test_change_requests.py` |
+| Bearbeitung (V-7, V-8) | Genehmigung legt Nachfolger an, bisherige Zuordnung endet am Vortag, E-Mail mit Beitrag und Termin; zu früher Termin abgelehnt; Rückfrage, Antwort, Zurückziehen über Link; Ablehnung mit Mitteilung; als zurückgezogen kennzeichnen; ohne Recht 403 | `backend/tests/api/test_change_requests.py`, `test_policy_coverage.py` |
+| Löschliste (V-10) | abgelehnte Beitragsänderung und abgelehnter Aufnahmeantrag erst nach 6 Monaten fällig; Vorschlag und Freigabe durch zwei Personen löschen Antrag und Verlauf, Referenz bleibt; Anonymisierung löscht die Anträge der Person | `backend/tests/api/test_change_requests.py`, `test_privacy.py` |
+| Auskunft (V-11) | Anträge aus dem Portal im Auskunfts-PDF | `backend/tests/api/test_change_requests.py` |
+| Oberfläche | Link anfordern (falsche Adresse ohne E-Mail), Link aus der E-Mail-Simulation, Antrag in 360 px Breite ohne Cookies; Mitglieder → Beitragsänderungen, Details, Genehmigung, E-Mail; Löschliste zeigt Anträge; axe auf allen Seiten | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/privacy.test.ts`, `frontend/src/api/applications.test.ts` |
+
 ## 4x. Tests der Version 0.6.1 (Aufnahmeantrag, V-P-02, W-2 bis W-16, U-1 bis U-12)
 
 | Bereich | Testfälle | Datei |
