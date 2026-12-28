@@ -48,7 +48,7 @@ server {
         root /usr/share/nginx/html;
         expires 30d;
         add_header Cache-Control "public, immutable" always;
-        add_header X-Content-Type-Options "nosniff" always;
+        include /etc/nginx/snippets/security_headers.inc;
     }
     # App-Installation (PWA, 0.5.5): Manifest mit korrektem Typ, Service Worker immer frisch vom Server
     location = /app/manifest.webmanifest {
@@ -56,7 +56,7 @@ server {
         types { }
         default_type application/manifest+json;
         add_header Cache-Control "no-cache" always;
-        add_header X-Content-Type-Options "nosniff" always;
+        include /etc/nginx/snippets/security_headers.inc;
     }
     location = /app/sw.js {
         root /usr/share/nginx/html;
