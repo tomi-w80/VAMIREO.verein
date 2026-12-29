@@ -249,3 +249,19 @@ Umsetzung in Teilschritten: Gruppen (I-1); Haushalte (I-2, I-3); gesetzliche Ver
 | JJ-8 | **Jubiläen:** 1 bis 20 Jubiläumsjahre zwischen 1 und 100. Jubiläumstag ist der Jahrestag des anrechenbaren Eintrittsdatums, sonst des Eintrittsdatums (29.02. → 28.02.). Es zählen nur Mitglieder, die am Jubiläumstag nicht ausgetreten sind, aus dem aktuellen Filter der Mitgliederliste. Zeitraum höchstens 366 Tage, vorbelegt mit dem Kalenderjahr. „Mögliche Ehrung“: aktive Arten, deren „ab Jahren“ erreicht ist und die die Person noch nicht hat. |
 | JJ-9 | **Anonymisierung:** Es entfallen die eigenen Vertretungen, das Zustimmungsdatum und die Haushaltszugehörigkeit. Gruppen, Ehrungen und das anrechenbare Eintrittsdatum bleiben wie Funktionen und Mitgliedszeitraum. Ist der anonymisierte Kontakt selbst als Vertretung eines anderen eingetragen, bleibt die Verknüpfung bestehen und zeigt „Anonymisiert“; die Vertretung ist dann neu einzutragen. |
 | JJ-10 | **Listen und Umfang:** Die Haushaltsliste nennt alle Haushalte, denen mindestens ein Kontakt aus der Auswahl angehört, mit allen ihren Personen. Höchstens 5.000 Einträge je Liste, jeder Abruf im Audit-Protokoll. Nicht enthalten: Familienbeiträge je Haushalt (I-3), Post an Minderjährige „zu Händen“ der Vertretung, Benachrichtigung über anstehende Jubiläen, Jubiläen in der Übersicht. |
+
+## 11. Version 0.7.6 – Budgets, Plan-Ist und Export für die Steuerberatung (V-A-03): Entscheidungen BU-1 bis BU-8 (entschieden 29.12.2026)
+
+| Nr. | Entscheidung des Vereins |
+|---|---|
+| BU-1 | **Ebene:** Je Geschäftsjahr ein Planbetrag für eine Kosten-/Erlösart, eine Verwendung oder ein Projekt, auch kombiniert (z. B. Projekt „Sommerfest“ × Art „Verpflegung“). Die Kategorie zeigt die Summe ihrer Arten. |
+| BU-2 | **Richtung:** Einnahmen und Ausgaben werden geplant; Plan-Ist zeigt Einnahmen, Ausgaben und Ergebnis. Gewarnt wird nur bei Ausgaben über Plan. |
+| BU-3 | **Warnung:** gelb ab 90 % (einstellbar), rot über 100 %; auf der Budgetseite, als Kachel in der Übersicht und als Hinweis beim Zuordnen einer Buchung. Nie eine Sperre. |
+| BU-4 | **Ist:** Summe der zugeordneten Teilpositionen nach Buchungstag wie in den Auswertungen; der festgeschriebene Anteil wird getrennt gezeigt. |
+| BU-5 | **Förderprojekte:** Das Förderbudget bleibt das Gesamtbudget über die Laufzeit; Jahresbudgets sind eigene Planwerte, die Budgetseite zeigt beim Projekt beides. |
+| BU-6 | **Kontenzuordnung:** Kontonummer (Ziffern, 1–8 Stellen) je Kosten-/Erlösart und je Vereinskonto bzw. Kasse (Gegenkonto); keine Vorbelegung mit einem Kontenrahmen. Fehlende Nummern meldet der Export als Hinweis. |
+| BU-7 | **Export:** nur festgeschriebene Teilpositionen im frei gewählten Zeitraum (Buchungstag); ist der Zeitraum nicht abgeschlossen oder fehlt etwas, steht „vorläufig“ im Kopf mit der Anzahl offener Buchungen. Umbuchungen erscheinen als Geldtransit zwischen den Vereinskonten. Kein DATEV-Format. |
+| BU-8 | **Rechte:** Budgets und Kontonummern pflegen mit `accounting.master_data`, ansehen mit `accounting.read`, Export mit `accounting.export`. Keine neuen Rechte. |
+
+Umsetzung in Teilschritten: Budgets mit Plan-Ist und Warnungen (BU-1 bis BU-5); Kontenzuordnung und Export (BU-6,
+BU-7); Oberfläche und Abschluss. Festlegungen der Entwicklung folgen mit der Version als OE-42.
