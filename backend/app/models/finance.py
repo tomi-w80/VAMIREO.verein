@@ -55,6 +55,7 @@ class FinanceAccount(Base):
         Index("uq_finance_accounts_name", text("lower(name)"), unique=True),
         Index("uq_finance_accounts_short_code", "short_code", unique=True),
         CheckConstraint("short_code ~ '^[A-Z0-9]{1,12}$'", name="short_code"),
+        CheckConstraint("tax_account IS NULL OR tax_account ~ '^[0-9]{1,8}$'", name="tax_account"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -70,6 +71,8 @@ class FinanceAccount(Base):
     opening_date: Mapped[date] = mapped_column(Date, nullable=False)
     #: Kürzel für die Belegnummer (P-5), z. B. GIRO oder KASSE; nach dem ersten Beleg nicht mehr änderbar
     short_code: Mapped[str] = mapped_column(String(12), nullable=False)
+    #: Kontonummer (Gegenkonto) für den Export an die Steuerberatung (0.7.6, BU-6)
+    tax_account: Mapped[str | None] = mapped_column(String(8))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     note: Mapped[str | None] = mapped_column(String(500))
     #: zuletzt verwendete CSV-Spaltenzuordnung (Profil je Konto, 0.4.1)
