@@ -17,6 +17,7 @@ import {
   type Split,
   type SplitDraft,
 } from "../../api/accounting";
+import type { BudgetImpact } from "../../api/budgets";
 import { api } from "../../api/client";
 import { formatEuro } from "../../api/contributions";
 import type { FinanceAccount } from "../../api/finance";
@@ -456,6 +457,28 @@ function BookingEditor({
   const canEdit = editable && !neutral && !finalized && !d.period_locked;
   const amountCents = toCents(d.amount) ?? 0;
   const rest = remainingCents(d.amount, drafts);
+  // 0.7.6: Hinweis auf Ausgabenbudgets, die mit dieser Zuordnung die Warnschwelle erreichen (BU-3, nie eine Sperre)
+  const impactLines =
+    canEdit && amountCents < 0
+      ? splitsForApi(d.amount, drafts)
+          .filter((x) => x.type_id && x.amount !== "0.00")
+          .map((x) => ({
+            type_id: x.type_id,
+            purpose_id: x.purpose_id || null,
+            project_id: x.project_id,
+            amount: x.amount,
+          }))
+      : [];
+  const impact = useQuery({
+    queryKey: ["budget-impact", d.transaction_id, JSON.stringify(impactLines)],
+    queryFn: () =>
+      api.post<BudgetImpact[]>("/accounting/budgets/impact", {
+        transaction_id: d.transaction_id,
+        lines: impactLines,
+      }),
+    enabled: impactLines.length > 0,
+    staleTime: 30_000,
+  });
   const save = useAction(
     (body: unknown) => api.put<BookingDetail>(`/accounting/bookings/${d.transaction_id}`, body),
     [["bookings"], ["booking", d.transaction_id], ["classification"]],
@@ -506,6 +529,18 @@ function BookingEditor({
     <form onSubmit={submit} noValidate>
       <ErrorAlert error={save.error ?? finalizeOne.error ?? correct.error} />
       {skipped && <Alert kind="warn">{skipped}</Alert>}
+      {impactLines.length > 0 && impact.data && impact.data.length > 0 && (
+        <Alert kind="warn">
+          Hinweis Budget:{" "}
+          {impact.data
+            .map(
+              (b) =>
+                `${b.label}: ${formatEuro(b.after)} von ${formatEuro(b.plan)}${b.percent === null ? "" : ` (${b.percent} %)`}${b.status === "over" ? " – überschritten" : ""}`,
+            )
+            .join("; ")}
+          . Speichern ist trotzdem möglich.
+        </Alert>
+      )}
       <dl className="facts">
         <dt>Konto</dt>
         <dd>{d.account_name}</dd>

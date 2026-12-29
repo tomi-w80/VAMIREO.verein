@@ -571,6 +571,32 @@ def attention_count(db: Session, year: int | None = None) -> tuple[int, int, int
 # ------------------------------------------------------------------------------------------------- Export
 
 
+@dataclass
+class CategorySum:
+    direction: str
+    category: str
+    plan: Decimal
+    actual: Decimal
+    finalized: Decimal
+    count: int
+
+
+NO_CATEGORY = "Projekte ohne Kosten-/Erlösart"
+
+
+def category_sums(pa: PlanActual) -> list[CategorySum]:
+    """Summe der Budgets je Richtung und Kategorie (BU-1: „Die Kategorie zeigt die Summe ihrer Arten“)."""
+    out: dict[tuple[str, str], CategorySum] = {}
+    for r in pa.rows:
+        key = (r.budget.direction, r.category or NO_CATEGORY)
+        cs = out.setdefault(key, CategorySum(key[0], key[1], ZERO, ZERO, ZERO, 0))
+        cs.plan += r.plan
+        cs.actual += r.actual
+        cs.finalized += r.finalized
+        cs.count += 1
+    return list(out.values())
+
+
 def plan_actual_csv(pa: PlanActual, fmt: str = "csv") -> bytes:
     m = reports.fmt_money
     head = [
@@ -608,6 +634,23 @@ def plan_actual_csv(pa: PlanActual, fmt: str = "csv") -> bytes:
         ]
         for r in pa.rows
     ]
+    sums = category_sums(pa)
+    if sums:
+        rows.append([])
+    for cs in sums:
+        rows.append(
+            [
+                "Einnahme" if cs.direction == "income" else "Ausgabe",
+                f"Summe {cs.category}",
+                "",
+                "",
+                "",
+                m(cs.plan),
+                m(cs.actual),
+                m(cs.finalized),
+                m(cs.plan - cs.actual),
+            ]
+        )
     t = pa.totals
     rows += [
         [],

@@ -172,6 +172,9 @@ def test_plan_actual_status_and_finalized(db, keeper):  # noqa: ANN001, F811
     _split(keeper, e, [("A10.02", "-500.00", None)])
     # Summen und Ergebnis über die Budgets, Ist im Geschäftsjahr gesamt getrennt
     pa = s.get(BUD, params={"year": 2027}).json()
+    (cat,) = pa["categories"]
+    assert (cat["direction"], cat["count"], cat["plan"], cat["actual"]) == ("expense", 2, "150.00", "160.00")
+    assert cat["category"].startswith("A10")
     assert pa["totals"]["plan_expense"] == "150.00"
     assert (pa["totals"]["actual_expense"], pa["year_expense"]) == ("160.00", "615.00")
     assert pa["closed"] is False
@@ -276,6 +279,7 @@ def test_dashboard_tile_and_exports(keeper):  # noqa: ANN001, F811
     text = csv.content.decode("utf-8-sig").replace('"', "")
     assert "Plan-Ist 2027" in text and "A10.01 Bürobedarf" in text and "überschritten" in text
     assert "10,00;20,00" in text
+    assert "Ausgabe;Summe A10" in text
     xlsx = s.get(f"{BUD}/export", params={"format": "xlsx", "year": 2027})
     assert xlsx.status_code == 200 and xlsx.content[:2] == b"PK"
     pdf = s.get(f"{BUD}/export", params={"format": "pdf", "year": 2027})

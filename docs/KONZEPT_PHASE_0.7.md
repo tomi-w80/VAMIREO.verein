@@ -264,4 +264,17 @@ Umsetzung in Teilschritten: Gruppen (I-1); Haushalte (I-2, I-3); gesetzliche Ver
 | BU-8 | **Rechte:** Budgets und Kontonummern pflegen mit `accounting.master_data`, ansehen mit `accounting.read`, Export mit `accounting.export`. Keine neuen Rechte. |
 
 Umsetzung in Teilschritten: Budgets mit Plan-Ist und Warnungen (BU-1 bis BU-5); Kontenzuordnung und Export (BU-6,
-BU-7); Oberfläche und Abschluss. Festlegungen der Entwicklung folgen mit der Version als OE-42.
+BU-7); Oberfläche und Abschluss.
+
+### 11.1 Festlegungen der Entwicklung (offen – bitte bestätigen, OE-42)
+
+| Nr. | Festlegung |
+|---|---|
+| KK-1 | **Geschäftsjahre und Umfang:** Budgets für die letzten 10 bis zu den nächsten 5 Geschäftsjahren, höchstens 1.000 je Jahr. Je Geschäftsjahr, Richtung und Kombination aus Art, Verwendung und Projekt gibt es ein Budget. Eine Verwendung setzt ihre Art; die Richtung muss zur Art passen (Art „beides“ passt zu beiden). Ein Budget nur für ein Projekt gibt es je Richtung einmal. Löschen ist jederzeit möglich, auch im abgeschlossenen Geschäftsjahr; Buchungen ändert das nicht. |
+| KK-2 | **Ist und Überschneidung:** Ist = zugeordnete Teilpositionen nach Buchungstag im Geschäftsjahr, ohne Umbuchungen und Stornos. Budgets können sich überschneiden (Art allein und dieselbe Art im Projekt); dann zählt dieselbe Teilposition in beiden, mit Hinweis. Die Summen über alle Budgets zählen sie mehrfach; daneben steht das Ist des Geschäftsjahres insgesamt. Die Kategorie zeigt die Summe ihrer Budgets. |
+| KK-3 | **Stand:** nur bei Ausgaben. „Warnschwelle erreicht“ ab der Schwelle (50 bis 100 %, Voreinstellung 90 %, gilt für alle Jahre), „überschritten“ über 100 %. Ein Plan von 0 € mit Ausgaben gilt als überschritten. Einnahmen haben keinen Stand. Prozent ganzzahlig gerundet. |
+| KK-4 | **Förderbudget:** Beim Förderprojekt stehen das bewilligte Förderbudget und die Ausgaben des Projekts über alle Zeiträume, unabhängig vom Geschäftsjahr. |
+| KK-5 | **Vorjahr übernehmen:** kopiert Plan und Notiz aller Budgets des Vorjahres; schon vorhandene Kombinationen bleiben unverändert. |
+| KK-6 | **Hinweis beim Zuordnen:** nur bei Ausgaben und mit `accounting.write`; er zeigt Ausgabenbudgets, die mit der Eingabe die Warnschwelle erreichen oder überschreiten. Die bisherige Zuordnung desselben Umsatzes zählt nicht doppelt. Speichern bleibt möglich. Die Kachel „Budgets“ in der Übersicht erscheint nur, wenn für das laufende Geschäftsjahr Budgets geplant sind. |
+| KK-7 | **Kontonummern:** Ein leeres Feld entfernt die Nummer. Dieselbe Nummer darf mehrfach vorkommen (z. B. mehrere Arten auf ein Konto). Das Speichern einer Kosten-/Erlösart unter Klassifikation lässt die Nummer unberührt. Pflege auf der Seite Finanzen → Steuerberatung. |
+| KK-8 | **Export für die Steuerberatung:** Zeitraum höchstens 10 Jahre, höchstens 50.000 Teilpositionen. Umbuchungen zählen nach dem Buchungstag des Ausgangs, mit beiden Gegenkonten (Spalte Gegenkonto = abgebendes, Spalte Konto = empfangendes Vereinskonto). „Vorläufig“, wenn der Zeitraum nicht lückenlos abgeschlossen ist oder Umsätze darin nicht festgeschrieben sind; die Anzahl dieser Umsätze steht im Kopf. Fehlende Kontonummern werden genannt, die Zeilen trotzdem exportiert. Kein PDF, kein DATEV. |

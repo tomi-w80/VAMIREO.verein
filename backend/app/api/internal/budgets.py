@@ -74,6 +74,15 @@ class TotalsOut(BaseModel):
     actual_result: Decimal
 
 
+class CategorySumOut(BaseModel):
+    direction: str
+    category: str
+    plan: Decimal
+    actual: Decimal
+    finalized: Decimal
+    count: int
+
+
 class PlanActualOut(BaseModel):
     year: int
     date_from: date
@@ -82,6 +91,8 @@ class PlanActualOut(BaseModel):
     warn_percent: int
     settings_version: int
     rows: list[BudgetOut]
+    #: Summe je Richtung und Kategorie (BU-1)
+    categories: list[CategorySumOut]
     totals: TotalsOut
     year_income: Decimal
     year_expense: Decimal
@@ -129,6 +140,17 @@ def _out(db: Session, year: int) -> PlanActualOut:
         warn_percent=pa.warn_percent,
         settings_version=svc.settings_version(db),
         rows=[_row(r) for r in pa.rows],
+        categories=[
+            CategorySumOut(
+                direction=c.direction,
+                category=c.category,
+                plan=c.plan,
+                actual=c.actual,
+                finalized=c.finalized,
+                count=c.count,
+            )
+            for c in svc.category_sums(pa)
+        ],
         totals=TotalsOut(
             plan_income=t.plan_income,
             plan_expense=t.plan_expense,

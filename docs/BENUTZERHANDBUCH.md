@@ -1229,6 +1229,58 @@ bleibt unverändert. Die Kopie wird nie mit Umsätzen verknüpft und erscheint n
 Herunterladen „geschwärzte Kopien verwenden“ wählen, ersetzt sie im Paket das Original; die Datei heißt dann
 `…_GESCHWAERZT_…` und das Manifest nennt „geschwärzte Kopie, Original intern“.
 
+### 10.9 Budgets und Plan-Ist (ab 0.7.6)
+
+Unter Finanzen → **Budgets** planen Sie für ein Geschäftsjahr Beträge für Einnahmen oder Ausgaben. Ein Budget gilt
+für eine **Kosten-/Erlösart**, eine **Verwendung** (die Art wird dann übernommen) oder ein **Projekt**. Sie können
+beides kombinieren, z. B. Projekt „Sommerfest“ × Art „Verpflegung“; dann zählt nur die Art innerhalb des Projekts. Die
+Richtung muss zur Art passen. Je Geschäftsjahr gibt es jede Kombination nur einmal. Budgets lassen sich für die
+letzten 10 und die nächsten 5 Geschäftsjahre erfassen.
+
+- **Ist** sind alle zugeordneten Teilpositionen nach Buchungstag, ohne Umbuchungen und Stornos (wie in den
+  Auswertungen, §10.7). Der **festgeschriebene** Anteil steht daneben.
+- **Rest** = Plan minus Ist; **%** = Ist im Verhältnis zum Plan.
+- Die Budgets stehen nach Einnahmen und Ausgaben und je **Kategorie**; hat eine Kategorie mehrere Budgets, folgt eine
+  Zeile mit ihrer Summe.
+- **Stand** gibt es nur bei Ausgaben: „Warnschwelle erreicht“ ab der Warnschwelle (Voreinstellung 90 %, einstellbar
+  zwischen 50 und 100 %), „überschritten“ über 100 %. Ein Plan von 0 € mit Ausgaben gilt als überschritten.
+  Einnahmen über Plan sind kein Problem und werden nicht markiert. **Es wird nie gesperrt.**
+- Überschneiden sich Budgets (z. B. Art „Bürobedarf“ und dieselbe Art im Projekt), zählt eine Teilposition in beiden;
+  die Seite weist darauf hin. Die Summen unten zählen sie dann doppelt. Darunter steht das Ist des Geschäftsjahres
+  insgesamt, auch für Arten ohne Budget.
+- Bei **Förderprojekten** steht zusätzlich das bewilligte Förderbudget über die ganze Laufzeit mit den bisherigen
+  Ausgaben (§10.8). Es ist vom Jahresbudget getrennt.
+- **Vorjahr übernehmen** kopiert die Budgets des Vorjahres mit ihren Beträgen ins gewählte Jahr. Kombinationen, die es
+  dort schon gibt, bleiben unverändert.
+- Herunterladen als PDF, CSV oder Excel braucht das Recht „Auswertungen herunterladen“; jeder Download steht im
+  Audit-Protokoll.
+
+**Hinweis beim Zuordnen:** Ordnen Sie unter Finanzen → Buchungen eine Ausgabe zu, mit der ein Ausgabenbudget die
+Warnschwelle erreicht oder überschreitet, erscheint im Dialog ein Hinweis mit dem Stand nach dem Speichern. Speichern
+bleibt möglich. Die Übersicht (Startseite) zeigt eine Kachel „Budgets“ mit überschrittenen und fast ausgeschöpften
+Budgets des laufenden Geschäftsjahres, sobald Budgets geplant sind.
+
+Anlegen, Ändern, Löschen, Vorjahr übernehmen und die Warnschwelle brauchen das Recht „Klassifikation pflegen“
+(`accounting.master_data`), Ansehen ein Recht der Buchhaltung.
+
+### 10.10 Export für die Steuerberatung (ab 0.7.6)
+
+Unter Finanzen → **Steuerberatung** hinterlegen Sie **Kontonummern** und laden den Export für Ihre Steuerberatung
+herunter.
+
+- **Kontonummern:** je Kosten-/Erlösart (Konto) und je Vereinskonto oder Kasse (Gegenkonto), nur Ziffern, 1 bis 8
+  Stellen. Es gibt keinen vorgegebenen Kontenrahmen: Stimmen Sie die Nummern mit Ihrer Steuerberatung ab. Leer lassen
+  geht; der Export nennt dann die fehlenden Nummern. Ändern braucht das Recht „Klassifikation pflegen“; jede Änderung
+  steht im Audit-Protokoll.
+- **Export (CSV oder Excel)** für einen frei wählbaren Zeitraum (Buchungstag): eine Zeile je **festgeschriebener**
+  Teilposition mit Datum, Belegnummer, Vereinskonto, Gegenkonto, Konto, Einnahme/Ausgabe, Betrag, Kosten-/Erlösart,
+  Verwendung, Projekt, Bereich und Buchungstext. **Umbuchungen** zwischen Vereinskonten stehen als „Geldtransit“ mit
+  beiden Gegenkonten. Stornos und stornierte Umsätze fehlen. Am Ende stehen die Summen.
+- **Vorläufig:** Ist der Zeitraum nicht abgeschlossen (§10.5) oder sind Umsätze darin noch nicht festgeschrieben, steht
+  „VORLÄUFIG“ im Kopf der Datei mit der Anzahl der fehlenden Umsätze. Die Seite zeigt diesen Stand vor dem Herunterladen.
+- Ein DATEV-Format gibt es nicht. Herunterladen braucht das Recht „Auswertungen herunterladen“; jeder Download steht im
+  Audit-Protokoll.
+
 ## 11. Mitgliederportal (ab 0.6.0, noch nicht veröffentlicht)
 
 Das Mitgliederportal ist die öffentliche Seite des Vereins unter `https://<host>/portal/`, ohne Anmeldung. Mit 0.6.0

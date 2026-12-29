@@ -115,7 +115,7 @@
 |---|---|---|---|---|---|
 | V-A-01 | Frei filterbare Auswertung bis Teilbuchung | MUSS | 0.5 | 0.5.3: Finanzen → Auswertungen mit Filtern nach Zeitraum, Konto, Richtung, Klassifikation, Projekt, Bereich, Buchungs- und Belegstatus, aufklappbar bis zur Teilposition mit Belegen; PDF und CSV | umgesetzt, getestet |
 | V-A-02 | Jahresübersicht, Mitgliederstatistik, Exporte | MUSS | 0.5 / 0.7 | 0.5.3: Jahresübersicht nach Monat und Kategorie, fehlende Belege, Export für die Kassenprüfung (CSV, PDF; P-12); 0.5.4: Fördermittelübersicht; 0.7.0: Mitgliederstatistik (Stichtag, Eintritte/Austritte, Personenart, Beitrag, Funktion, Altersgruppe, Verlauf je Monat), Beitrags-Soll/Ist (Soll, bezahlt, erlassen, ausgebucht, offen je Beitrag und Monat), Vorjahresvergleich, XLSX mit denselben Zeilen und Summen wie CSV (`test_statistics.py`, E2E) | umgesetzt (Festlegungen AA-1 bis AA-8 bestätigt, OE-36) |
-| V-A-03 | Budgets, Steuerberatungsexport | SOLL | 0.7 | – | offen |
+| V-A-03 | Budgets, Steuerberatungsexport | SOLL | 0.7 | Budgets je Geschäftsjahr für Kosten-/Erlösart, Verwendung oder Projekt, Plan-Ist mit festgeschriebenem Anteil und Kategoriesumme, Warnung ab Schwelle und über Plan nur bei Ausgaben ohne Sperre, Förderbudget daneben, Vorjahr übernehmen, Hinweis beim Zuordnen, Kachel, PDF/CSV/Excel; Kontonummern je Art und Vereinskonto, Export festgeschriebener Teilpositionen mit Umbuchungen als Geldtransit, „vorläufig“ und fehlende Kontonummern, CSV/Excel, kein DATEV (BU-1 bis BU-8; KK-1 bis KK-8 zur Bestätigung, OE-42); `backend/tests/api/test_budgets.py`, `frontend/src/api/budgets.test.ts`, E2E | umgesetzt (0.7.6) |
 
 ### 1.10 Mitgliederportal (§10)
 

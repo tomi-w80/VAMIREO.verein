@@ -571,40 +571,57 @@ def contribution_status_pdf(cs: st_.ContributionStatus, org_name: str) -> bytes:
     )
 
 
+def _budget_rows(pa: bu.PlanActual, direction: str) -> tuple[list[list[str]], set[int], set[int]]:
+    """Zeilen je Kategorie mit Gruppenüberschrift und – ab zwei Budgets – Kategoriesumme (BU-1)."""
+    rows: list[list[str]] = []
+    group: set[int] = set()
+    strong: set[int] = set()
+    sums = {cs.category: cs for cs in bu.category_sums(pa) if cs.direction == direction}
+    current: str | None = None
+    for r in [x for x in pa.rows if x.budget.direction == direction] + [None]:
+        cat = None if r is None else (r.category or bu.NO_CATEGORY)
+        if cat != current:
+            cs = sums.get(current) if current else None
+            if cs is not None and cs.count > 1:
+                strong.add(len(rows))
+                rows.append(
+                    [f"Summe {current}", m(cs.plan), m(cs.actual), m(cs.finalized), m(cs.plan - cs.actual), "", ""]
+                )
+            if cat is not None:
+                group.add(len(rows))
+                rows.append([cat])
+            current = cat
+        if r is None:
+            break
+        label = r.label
+        if r.funding_budget is not None:
+            label += f" (Förderbudget gesamt {m(r.funding_budget)}, ausgegeben {m(r.funding_spent)})"
+        rows.append(
+            [
+                label,
+                m(r.plan),
+                m(r.actual),
+                m(r.finalized),
+                m(r.rest),
+                "" if r.percent is None else f"{r.percent} %",
+                bu.STATUS_LABELS[r.status] if direction == "expense" else "",
+            ]
+        )
+    return rows, group, strong
+
+
 def plan_actual_pdf(pa: bu.PlanActual, org_name: str) -> bytes:
     """Plan-Ist je Budget (0.7.6, BU-1 bis BU-5)."""
     headers = ["Budget", "Plan", "Ist", "davon festgeschr.", "Rest", "%", "Stand"]
     sections: list[Section] = []
     for direction, title in (("income", "Einnahmen"), ("expense", "Ausgaben")):
-        rows: list[list[str]] = []
-        group: set[int] = set()
-        current: str | None = None
-        for r in (x for x in pa.rows if x.budget.direction == direction):
-            cat = r.category or "Projekte ohne Kosten-/Erlösart"
-            if cat != current:
-                group.add(len(rows))
-                rows.append([cat])
-                current = cat
-            label = r.label
-            if r.funding_budget is not None:
-                label += f" (Förderbudget gesamt {m(r.funding_budget)}, ausgegeben {m(r.funding_spent)})"
-            rows.append(
-                [
-                    label,
-                    m(r.plan),
-                    m(r.actual),
-                    m(r.finalized),
-                    m(r.rest),
-                    "" if r.percent is None else f"{r.percent} %",
-                    bu.STATUS_LABELS[r.status] if direction == "expense" else "",
-                ]
-            )
+        rows, group, strong = _budget_rows(pa, direction)
         if rows:
             sections.append(
                 Section(
                     heading=title,
                     table=Table(
-                        headers, rows, "lrrrrrl", set(), group, ["38%", "10%", "10%", "11%", "10%", "6%", "15%"]
+                        headers, rows, "lrrrrrl", strong, group, ["38%", "10%", "10%", "11%", "10%", "6%", "15%"]
                     ),
                 )
             )

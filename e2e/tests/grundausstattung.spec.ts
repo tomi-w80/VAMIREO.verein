@@ -2240,3 +2240,37 @@ test("Gruppen, Haushalt und Ehrungen: Stammdaten, Zuordnung am Kontakt, Filter d
   await expect(page.getByRole("status").filter({ hasText: /^1 Eintrag/ })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test("Budgets und Steuerberatung: Budget anlegen, Plan-Ist, Kontonummer pflegen, Exportstand (0.7.6, V-A-03, BU-1 bis BU-8)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Budgets" }).click();
+  await expect(page.getByRole("heading", { name: "Budgets", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Budget anlegen" }).click();
+  const dlg = page.getByRole("dialog", { name: /Budget anlegen/ });
+  await dlg.getByLabel("Kosten-/Erlösart").selectOption({ label: "A10 › A10.03 Telefon/Internet" });
+  await dlg.getByLabel("Planbetrag (€)").fill("100,00");
+  await axe(page, "Budget anlegen");
+  await dlg.getByRole("button", { name: "Anlegen" }).click();
+  await expect(dlg).toBeHidden();
+  const row = page.getByRole("row", { name: /A10\.03 Telefon\/Internet/ });
+  await expect(row).toContainText("100,00");
+  await expect(page.getByLabel("Warnschwelle in %")).toHaveValue("90");
+  await axe(page, "Budgets");
+
+  await work.getByRole("link", { name: "Steuerberatung" }).click();
+  await expect(page.getByRole("heading", { name: "Export für die Steuerberatung", level: 1 })).toBeVisible();
+  await expect(page.getByText(/Teilpositionen \(Einnahmen/)).toBeVisible();
+  await page.getByLabel("Kontonummer A10.03 Telefon/Internet").fill("49A");
+  await expect(page.getByText("Bitte nur Ziffern, höchstens 8 Stellen.")).toBeVisible();
+  await page.getByLabel("Kontonummer A10.03 Telefon/Internet").fill("4920");
+  await page.getByRole("button", { name: "Kontonummern speichern" }).click();
+  await expect(page.getByText("Kontonummern gespeichert.")).toBeVisible();
+  await expect(page.getByLabel("Kontonummer A10.03 Telefon/Internet")).toHaveValue("4920");
+  await axe(page, "Steuerberatung");
+  expect(problems).toEqual([]);
+});
