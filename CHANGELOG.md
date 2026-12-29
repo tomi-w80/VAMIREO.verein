@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen AA-1 bis AA-8 zu den Auswertungen vom Verein wie umgesetzt bestätigt (OE-36).
+
 ## [0.7.0] – 2026-12-28
 
 ### Neu

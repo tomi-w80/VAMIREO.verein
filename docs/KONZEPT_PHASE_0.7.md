@@ -93,7 +93,7 @@ Festlegungen zur Bestätigung.
 - Rundmails: Empfänger sehen einander nie; Abmeldung und Kommunikationspräferenzen werden beachtet (V-M-05).
 - Mahnungen: kein automatischer Versand ohne Freigabe (V-B-07).
 
-## 5. Version 0.7.0 – Auswertungen: Festlegungen der Entwicklung (OE-36, offen – bitte bestätigen)
+## 5. Version 0.7.0 – Auswertungen: Festlegungen der Entwicklung (OE-36, bestätigt 29.12.2026)
 
 Umgesetzt: Mitgliederstatistik (Mitglieder → Statistik), Beitrags-Soll/Ist (Finanzen → Beitrags-Soll/Ist), Excel-Export
 (XLSX) für diese und alle Auswertungen der Buchhaltung, optionaler Vorjahresvergleich, Vereinslogo im Kopf der
