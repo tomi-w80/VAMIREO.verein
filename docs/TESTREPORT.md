@@ -22,6 +22,10 @@ KK-1 bis KK-8 (OE-42). Nur fiktive Daten (erfundene Kassenbuchungen, Projekte, B
 (nur im Backend); Einlesen des Exports in die Software einer Steuerberatung; Druckbild des Plan-Ist-PDF mit dem echten
 Vereinslogo; große Datenmengen (nur im Rahmen der Tests).
 
+**Rückmeldung des Vereins zu 0.7.6 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.6` ist auf
+der Installation des Vereins durchgelaufen (Migration 0032). Zu Budgets und dem Export für die Steuerberatung liegt noch
+keine Rückmeldung vor.
+
 ## Version 0.7.5 – 29.12.2026
 
 **Anlass:** Gruppen, Haushalte, gesetzliche Vertretung, Ehrungen und Jubiläen (V-M-04); Entscheidungen I-1 bis I-8,
