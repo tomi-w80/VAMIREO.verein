@@ -115,6 +115,7 @@ def create_app() -> FastAPI:
         system,
     ):
         internal.include_router(module.router)
+    internal.include_router(budgets.tax_router)
 
     if s.api_docs_enabled:
 

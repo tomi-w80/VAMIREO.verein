@@ -23,6 +23,7 @@ from app.db.session import get_db
 from app.models import AccountTransaction, Budget
 from app.services import budgets as svc
 from app.services import report_pdf as pdf
+from app.services import tax_export as tax
 
 from .reports import _file
 
@@ -268,3 +269,129 @@ def budget_impact(body: svc.ImpactIn, db: Session = Depends(get_db)) -> list[Imp
         )
         for i in svc.impact(db, tx, body.lines)
     ]
+
+
+# ----------------------------------------------------------------------- Kontenzuordnung und Steuerberatung
+
+tax_router = APIRouter(prefix="/accounting/tax-export", tags=["Steuerberatung"])
+
+
+class MappingTypeOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    category: str
+    direction: str
+    active: bool
+    tax_account: str | None
+    version: int
+
+
+class MappingAccountOut(BaseModel):
+    id: uuid.UUID
+    short_code: str
+    name: str
+    kind: str
+    active: bool
+    tax_account: str | None
+    version: int
+
+
+class MappingOut(BaseModel):
+    types: list[MappingTypeOut]
+    accounts: list[MappingAccountOut]
+
+
+def _mapping(db: Session) -> MappingOut:
+    mp = tax.mapping(db)
+    return MappingOut(
+        types=[
+            MappingTypeOut(
+                id=x.obj.id,
+                code=x.obj.code,
+                name=x.obj.name,
+                category=f"{x.category.code} {x.category.name}",
+                direction=x.obj.direction,
+                active=x.obj.active,
+                tax_account=x.obj.tax_account,
+                version=x.obj.version,
+            )
+            for x in mp.types
+        ],
+        accounts=[
+            MappingAccountOut(
+                id=a.id,
+                short_code=a.short_code,
+                name=a.name,
+                kind=a.kind,
+                active=a.active,
+                tax_account=a.tax_account,
+                version=a.version,
+            )
+            for a in mp.accounts
+        ],
+    )
+
+
+@tax_router.get("/mapping", response_model=MappingOut, dependencies=[Depends(_view)])
+def get_mapping(db: Session = Depends(get_db)) -> MappingOut:
+    return _mapping(db)
+
+
+@tax_router.put("/mapping", response_model=MappingOut)
+def save_mapping(
+    body: tax.MappingIn, principal: Principal = Depends(_master), db: Session = Depends(get_db)
+) -> MappingOut:
+    tax.save_mapping(db, body, principal.actor)
+    _commit(db)
+    return _mapping(db)
+
+
+class TaxStatusOut(BaseModel):
+    date_from: date
+    date_to: date
+    split_count: int
+    transfer_count: int
+    open_count: int
+    closed: bool
+    provisional: bool
+    missing_types: list[str]
+    missing_accounts: list[str]
+    income: Decimal
+    expense: Decimal
+    transfer: Decimal
+    hints: list[str]
+
+
+@tax_router.get("/status", response_model=TaxStatusOut, dependencies=[Depends(_view)])
+def get_tax_status(date_from: date, date_to: date, db: Session = Depends(get_db)) -> TaxStatusOut:
+    ex = tax.build(db, date_from, date_to)
+    return TaxStatusOut(
+        date_from=ex.date_from,
+        date_to=ex.date_to,
+        split_count=ex.split_count,
+        transfer_count=ex.transfer_count,
+        open_count=ex.open_count,
+        closed=ex.closed,
+        provisional=ex.provisional,
+        missing_types=ex.missing_types,
+        missing_accounts=ex.missing_accounts,
+        income=ex.totals["income"],
+        expense=ex.totals["expense"],
+        transfer=ex.totals["transfer"],
+        hints=tax.hint_lines(ex),
+    )
+
+
+@tax_router.get("/export")
+def export_tax(
+    format: Literal["csv", "xlsx"],  # noqa: A002
+    date_from: date,
+    date_to: date,
+    principal: Principal = Depends(_export),
+    db: Session = Depends(get_db),
+) -> Response:
+    ex = tax.build(db, date_from, date_to)
+    name = f"Steuerberatung_{date_from:%Y%m%d}-{date_to:%Y%m%d}"
+    details = {"date_from": date_from.isoformat(), "date_to": date_to.isoformat(), "provisional": ex.provisional}
+    return _file(db, principal, "tax_export", format, tax.to_file(ex, format), name, details)

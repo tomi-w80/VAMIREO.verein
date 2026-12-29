@@ -289,3 +289,143 @@ def test_amounts_are_decimal(db, keeper):  # noqa: ANN001, F811
     _budget(keeper, "0.10", type_id=t)
     b = db.scalars(select(Budget)).one()
     assert b.amount == Decimal("0.10") and isinstance(b.amount, Decimal)
+
+
+# ------------------------------------------------------------------ Kontenzuordnung und Steuerberatung (BU-6, BU-7)
+
+TAX = f"{ACC}/tax-export"
+
+
+def _mapping(s):  # noqa: ANN001, ANN202
+    return s.client.get(f"{TAX}/mapping").json()
+
+
+def _map(s, changes):  # noqa: ANN001, ANN202
+    return s.client.put(f"{TAX}/mapping", json={"changes": changes})
+
+
+def test_mapping_validation_and_rights(db, client_factory, keeper):  # noqa: ANN001, F811
+    kasse = _account(keeper)
+    mp = _mapping(keeper)
+    t = next(x for x in mp["types"] if x["code"] == "A10.01")
+    acc = next(x for x in mp["accounts"] if x["id"] == kasse["id"])
+    assert t["tax_account"] is None and acc["tax_account"] is None
+    r = _map(keeper, [{"kind": "type", "id": t["id"], "tax_account": "48A", "version": t["version"]}])
+    assert r.status_code == 400 and list(r.json()["field_errors"]) == [f"type:{t['id']}"]
+    assert (
+        _map(keeper, [{"kind": "type", "id": t["id"], "tax_account": "123456789", "version": t["version"]}]).status_code
+        == 400
+    )
+    r = _map(
+        keeper,
+        [
+            {"kind": "type", "id": t["id"], "tax_account": " 4930 ", "version": t["version"]},
+            {"kind": "account", "id": acc["id"], "tax_account": "1000", "version": acc["version"]},
+        ],
+    )
+    assert r.status_code == 200
+    mp = r.json()
+    t2 = next(x for x in mp["types"] if x["code"] == "A10.01")
+    assert t2["tax_account"] == "4930"
+    assert next(x for x in mp["accounts"] if x["id"] == kasse["id"])["tax_account"] == "1000"
+    # veraltete Version
+    assert (
+        _map(keeper, [{"kind": "type", "id": t["id"], "tax_account": None, "version": t["version"]}]).status_code == 409
+    )
+    # leeren
+    r = _map(keeper, [{"kind": "type", "id": t["id"], "tax_account": "", "version": t2["version"]}])
+    assert next(x for x in r.json()["types"] if x["code"] == "A10.01")["tax_account"] is None
+    # Stammdaten der Art speichern lässt die Kontonummer unberührt
+    _map(keeper, [{"kind": "type", "id": t["id"], "tax_account": "4930", "version": t2["version"] + 1}])
+    tree = keeper.client.get(f"{ACC}/classification").json()
+    full = next(tt for c in tree["categories"] for tt in c["types"] if tt["code"] == "A10.01")
+    body = {
+        k: full[k]
+        for k in (
+            "category_id",
+            "code",
+            "name",
+            "sort_order",
+            "active",
+            "direction",
+            "default_sphere",
+            "valid_from",
+            "valid_to",
+            "version",
+        )
+    }
+    assert keeper.client.put(f"{ACC}/types/{t['id']}", json={**body, "name": "Bürobedarf neu"}).status_code == 200
+    assert next(x for x in _mapping(keeper)["types"] if x["code"] == "A10.01")["tax_account"] == "4930"
+    changed = db.scalars(select(AuditEntry).where(AuditEntry.action == "accounting.tax_account_changed")).all()
+    assert len(changed) == 4 and changed[0].details == {"old": None, "new": "4930"}
+    # Rechte: Kassenprüfung sieht und exportiert, ändert nicht
+    make_user(db, "pruef.drei", roles=["cash_audit"])
+    auditor = login(client_factory(), "pruef.drei").client
+    assert auditor.get(f"{TAX}/mapping").status_code == 200
+    assert auditor.put(f"{TAX}/mapping", json={"changes": []}).status_code == 403
+    q = {"date_from": "2027-01-01", "date_to": "2027-03-14"}
+    assert auditor.get(f"{TAX}/status", params=q).status_code == 200
+    assert auditor.get(f"{TAX}/export", params={**q, "format": "csv"}).status_code == 200
+    make_role(db, "nur_lesen2", ["accounting.read"])
+    make_user(db, "lese.zwei", roles=["nur_lesen2"])
+    reader = login(client_factory(), "lese.zwei").client
+    assert reader.get(f"{TAX}/export", params={**q, "format": "csv"}).status_code == 403
+
+
+def test_tax_export_contents(db, keeper):  # noqa: ANN001, F811
+    s = keeper.client
+    a = _account(keeper, name="Kasse A")
+    b = _account(keeper, name="Kasse B")
+    prj = _project(keeper, "SF", funding=False)
+    paper = _entry(keeper, a, "-60.00", "2027-01-20", "Papier fiktiv").json()
+    _split(keeper, paper, [("A10.01", "-40.00", prj["id"]), ("A10.02", "-20.00", None)])
+    fee = _entry(keeper, a, "40.00", "2027-01-10", "Beitrag bar fiktiv").json()
+    _split(keeper, fee, [("E10.01", "40.00", None)])
+    loose = _entry(keeper, a, "-5.00", "2027-01-25", "Offen fiktiv").json()
+    _split(keeper, loose, [("A10.01", "-5.00", None)])
+    _entry(keeper, a, "-7.00", "2027-01-26", "Ohne Zuordnung").json()
+    wrong = _entry(keeper, a, "-99.00", "2027-01-27", "Doppelt erfasst").json()
+    r = s.post(f"/api/internal/v1/finance/transactions/{wrong['id']}/reverse", json={"reason": "Doppelt"})
+    assert r.status_code in (200, 201), r.text
+    out = _entry(keeper, a, "-30.00", "2027-01-28", "Umbuchung fiktiv").json()
+    inc = _entry(keeper, b, "30.00", "2027-01-28", "Umbuchung fiktiv").json()
+    r = s.post(
+        "/api/internal/v1/finance/transfers", json={"out_transaction_id": out["id"], "in_transaction_id": inc["id"]}
+    )
+    assert r.status_code == 201, r.text
+    _finalize_tx(keeper, paper, fee)
+    mp = _mapping(keeper)
+    t = next(x for x in mp["types"] if x["code"] == "A10.01")
+    acc = next(x for x in mp["accounts"] if x["id"] == a["id"])
+    _map(
+        keeper,
+        [
+            {"kind": "type", "id": t["id"], "tax_account": "4930", "version": t["version"]},
+            {"kind": "account", "id": acc["id"], "tax_account": "1000", "version": acc["version"]},
+        ],
+    )
+    q = {"date_from": "2027-01-01", "date_to": "2027-01-31"}
+    st = s.get(f"{TAX}/status", params=q).json()
+    # 3 festgeschriebene Teilpositionen, eine Umbuchung; offen: teilweise und ohne Zuordnung
+    assert (st["split_count"], st["transfer_count"], st["open_count"]) == (3, 1, 2)
+    assert (st["income"], st["expense"], st["transfer"]) == ("40.00", "60.00", "30.00")
+    assert st["provisional"] is True and st["closed"] is False
+    assert any(h.startswith("VORLÄUFIG") and "2 Umsätze" in h for h in st["hints"])
+    assert st["missing_types"] == ["A10.02 Porto", "E10.01 Beitrag regulär"]
+    assert st["missing_accounts"] == [f"{b['short_code']} Kasse B"]
+    r = s.get(f"{TAX}/export", params={**q, "format": "csv"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    text = r.content.decode("utf-8-sig").replace('"', "")
+    lines = text.splitlines()
+    rows = [ln for ln in lines if ln.startswith(("10.01.2027", "20.01.2027", "28.01.2027"))]
+    assert len(rows) == 4
+    assert any(";1000;4930;Ausgabe;40,00;A10.01" in ln and "SF " in ln for ln in rows)
+    assert any("Geldtransit;30,00;Umbuchung zwischen Vereinskonten" in ln for ln in rows)
+    assert "Doppelt erfasst" not in text and "Offen fiktiv" not in text
+    assert "Summe Geldtransit;;;;;;30,00" in text
+    xlsx = s.get(f"{TAX}/export", params={**q, "format": "xlsx"})
+    assert xlsx.status_code == 200 and xlsx.content[:2] == b"PK"
+    ex = db.scalars(select(AuditEntry).where(AuditEntry.action == "reports.exported")).all()
+    assert [e.details["report"] for e in ex] == ["tax_export", "tax_export"]
+    assert ex[0].details["provisional"] is True
+    assert s.get(f"{TAX}/status", params={"date_from": "2027-02-01", "date_to": "2027-01-01"}).status_code == 400
