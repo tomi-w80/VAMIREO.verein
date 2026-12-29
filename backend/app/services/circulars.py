@@ -73,6 +73,7 @@ FILTER_KEYS = (
     "active_on",
     "active_dates",
     "function_id",
+    "group_id",
     "include_archived",
 )
 _MULTI = ("status", "missing")
@@ -118,6 +119,7 @@ def to_list_filter(f: dict[str, list[str]]) -> msvc.ListFilter:
     missing = f.get("missing", [])
     month = _one(f, "birthday_month")
     function_id = _one(f, "function_id")
+    group_id = _one(f, "group_id")
     active_dates = _one(f, "active_dates")
     bad = (
         scope not in msvc.SCOPES
@@ -130,6 +132,7 @@ def to_list_filter(f: dict[str, list[str]]) -> msvc.ListFilter:
         raise bad_request("Unzulässiger Filter", {"filter": "Unzulässiger Filter"})
     try:
         fid = uuid.UUID(function_id) if function_id else None
+        gid = uuid.UUID(group_id) if group_id else None
     except ValueError:
         raise bad_request("Unzulässiger Filter", {"filter": "Unzulässiger Filter"}) from None
     return msvc.ListFilter(
@@ -146,6 +149,7 @@ def to_list_filter(f: dict[str, list[str]]) -> msvc.ListFilter:
         active_on=_date(f, "active_on"),
         active_dates=active_dates,
         function_id=fid,
+        group_id=gid,
     )
 
 

@@ -19,7 +19,7 @@ from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
 from app.core.errors import bad_request
-from app.models import Contact, MemberFunction
+from app.models import Contact, MemberFunction, MemberGroup
 from app.services import document_pdf, report_pdf
 from app.services import members as svc
 from app.services import reports as rp
@@ -111,6 +111,9 @@ def filter_lines(db: Session, f: svc.ListFilter) -> list[str]:
     if f.function_id:
         fn = db.get(MemberFunction, f.function_id)
         lines.append(f"Funktion (heute): {fn.name if fn else '–'}")
+    if f.group_id:
+        grp = db.get(MemberGroup, f.group_id)
+        lines.append(f"Gruppe (heute, mit Untergruppen): {grp.name if grp else '–'}")
     if f.active_on:
         lines.append(f"Aktiv von/bis (WISO) am {rp.fmt_date(f.active_on)}")
     return lines

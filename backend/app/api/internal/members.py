@@ -234,6 +234,7 @@ def _filter(
     function_id: uuid.UUID | None = None,
     exit_from: date | None = None,
     exit_to: date | None = None,
+    group_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
     if scope not in svc.SCOPES:
         raise bad_request("Unbekannte Auswahl", {"scope": "Unzulässiger Wert"})
@@ -258,6 +259,7 @@ def _filter(
         active_on=active_on,
         active_dates=active_dates or None,
         function_id=function_id,
+        group_id=group_id,
     )
 
 
@@ -275,6 +277,7 @@ def list_params(
     function_id: uuid.UUID | None = None,
     exit_from: date | None = None,
     exit_to: date | None = None,
+    group_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
     return _filter(
         q,
@@ -290,6 +293,7 @@ def list_params(
         function_id=function_id,
         exit_from=exit_from,
         exit_to=exit_to,
+        group_id=group_id,
     )
 
 
