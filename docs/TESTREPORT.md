@@ -24,6 +24,9 @@ Nur fiktive Daten (erfundene Personen, Beträge, Finanzamt und Steuernummer).
 Druckbild mit dem echten Briefpapier des Vereins; vollständiger Ablauf mit Freigabe und Versand im Browser (im Backend
 abgedeckt).
 
+**Rückmeldung des Vereins zu 0.7.3 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.3` ist auf
+der Installation des Vereins durchgelaufen (Migration 0029). Zu den Zuwendungsbestätigungen liegt noch keine Rückmeldung vor.
+
 ## Version 0.7.2 – 29.12.2026
 
 **Anlass:** Übersicht mit Kennzahlen und Sprung in die gefilterte Liste (V-UI-03); Festlegungen DB-1 bis DB-8 (OE-38).
