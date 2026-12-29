@@ -121,6 +121,10 @@ class MemberDetail(BaseModel):
     external_ids: list[ExternalIdOut]
     archived_at: datetime | None
     archive_reason: str | None
+    circular_preference: str = "auto"
+    newsletter_consent_on: date | None = None
+    newsletter_consent_source: str | None = None
+    newsletter_withdrawn_on: date | None = None
     #: anonymisiert nach dem Löschkonzept (0.5.5); ein anonymisierter Kontakt lässt sich nicht wiederherstellen
     anonymized_at: datetime | None = None
     created_at: datetime

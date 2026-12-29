@@ -14,6 +14,7 @@ from app.models.accounting import (
 )
 from app.models.audit import AuditEntry
 from app.models.banking import BankConnection, BankConnectionAccount, BankSyncRun
+from app.models.circulars import Circular, CircularAttachment, CircularRecipient, DistributionList
 from app.models.config import BrandingAsset, LdapConfig, Setting
 from app.models.contributions import (
     ContributionRate,
@@ -84,6 +85,10 @@ from app.models.revenues import RevenueItem
 from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
 
 __all__ = [
+    "Circular",
+    "CircularAttachment",
+    "CircularRecipient",
+    "DistributionList",
     "Donation",
     "DonationReceipt",
     "DonationReceiptDelivery",

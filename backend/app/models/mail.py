@@ -104,7 +104,11 @@ class EmailAttachment(Base):
     bleibt wie die Nachricht unverändert erhalten."""
 
     __tablename__ = "email_attachments"
-    __table_args__ = (CheckConstraint("position >= 0", name="position"),)
+    __table_args__ = (
+        CheckConstraint("position >= 0", name="position"),
+        # Entweder eigener Inhalt oder Verweis auf einen gemeinsam genutzten Anhang (Rundschreiben, 0.7.4)
+        CheckConstraint("(content IS NULL) <> (shared_attachment_id IS NULL)", name="content_or_shared"),
+    )
     id: Mapped[uuid.UUID] = uuid_pk()
     message_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("email_messages.id", ondelete="CASCADE"), nullable=False, index=True
@@ -112,5 +116,9 @@ class EmailAttachment(Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     filename: Mapped[str] = mapped_column(String(200), nullable=False)
     content_type: Mapped[str] = mapped_column(String(100), nullable=False)
-    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    content: Mapped[bytes | None] = mapped_column(LargeBinary)
+    #: Anhang eines Rundschreibens, den alle E-Mails des Rundschreibens teilen (nicht je Empfänger kopiert)
+    shared_attachment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("circular_attachments.id", ondelete="CASCADE")
+    )
     created_at: Mapped[datetime] = created_at()

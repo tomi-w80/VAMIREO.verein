@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
-from app.models import EmailAttachment, EmailMessage
+from app.models import CircularAttachment, EmailAttachment, EmailMessage
 from app.services import audit, notifications, smtp
 from app.services.templates import Rendered
 
@@ -42,9 +42,11 @@ def enqueue(
     created_by_user_id: uuid.UUID | None = None,
     ics_content: str | None = None,
     attachments: tuple[smtp.Attachment, ...] = (),
+    shared_attachments: tuple[uuid.UUID, ...] = (),
 ) -> uuid.UUID | None:
-    """Legt einen Versandauftrag an. Ein bereits vorhandener Schlüssel erzeugt keinen zweiten Auftrag
-    (dann werden auch keine Anhänge gespeichert)."""
+    """Legt einen Versandauftrag an. ``shared_attachments`` verweist auf Anhänge eines Rundschreibens, die alle
+    E-Mails des Rundschreibens teilen (0.7.4); sie folgen den eigenen Anhängen. Ein bereits vorhandener Schlüssel
+    erzeugt keinen zweiten Auftrag (dann werden auch keine Anhänge gespeichert)."""
     cfg = smtp.get_config(db)
     new_id = uuid.uuid4()
     inserted = db.execute(
@@ -83,15 +85,35 @@ def enqueue(
                     content=att.content,
                 )
             )
+        for pos, shared_id in enumerate(shared_attachments, start=len(attachments)):
+            shared = db.get(CircularAttachment, shared_id)
+            assert shared is not None
+            db.add(
+                EmailAttachment(
+                    message_id=inserted,
+                    position=pos,
+                    filename=shared.filename,
+                    content_type="application/pdf",
+                    shared_attachment_id=shared_id,
+                )
+            )
         db.flush()
     return inserted
 
 
 def attachments_of(db: Session, message_id: uuid.UUID) -> tuple[smtp.Attachment, ...]:
     rows = db.execute(
-        select(EmailAttachment).where(EmailAttachment.message_id == message_id).order_by(EmailAttachment.position)
-    ).scalars()
-    return tuple(smtp.Attachment(a.filename, a.content_type, a.content) for a in rows)
+        select(EmailAttachment, CircularAttachment.content)
+        .outerjoin(CircularAttachment, CircularAttachment.id == EmailAttachment.shared_attachment_id)
+        .where(EmailAttachment.message_id == message_id)
+        .order_by(EmailAttachment.position)
+    ).all()
+    out = []
+    for a, shared in rows:
+        content = a.content if a.content is not None else shared
+        assert content is not None
+        out.append(smtp.Attachment(a.filename, a.content_type, content))
+    return tuple(out)
 
 
 def _claim(db: Session, now: datetime) -> list[EmailMessage]:

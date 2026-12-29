@@ -242,6 +242,11 @@ export const LIST_COLUMNS: Record<string, string> = {
   active_to: "Aktiv bis (AKTIVBIS)",
   marital_status: "Familienstatus",
   debtor_number: "Debitorennummer",
+  circular_preference: "Rundschreiben",
+  newsletter_consent_on: "Einwilligung in Newsletter",
+  newsletter_consent_source: "Herkunft der Einwilligung",
+  newsletter_withdrawn_on: "Widerruf der Einwilligung",
+  circular: "Rundschreiben erhalten",
 };
 /** In der Bildschirmliste verfügbare Spalten (Teilmenge, die die Liste liefert). */
 export const SCREEN_COLUMNS = [

@@ -23,6 +23,8 @@ from app.core.time import berlin_today, format_berlin
 from app.domain import contributions as cdom
 from app.models import (
     AccountTransaction,
+    Circular,
+    CircularRecipient,
     Contact,
     ContactFunction,
     ContactPerson,
@@ -48,6 +50,8 @@ from app.services import mandates as mandsvc
 from app.services import members as msvc
 from app.services import report_pdf as rpdf
 from app.services import reports as rp
+from app.services.circulars import CHANNEL_LABELS as CIRCULAR_CHANNELS
+from app.services.circulars import PREFERENCE_LABELS
 
 CONTACT_FIELDS: tuple[tuple[str, str], ...] = (
     ("number", "Mitglieds- bzw. Kontaktnummer"),
@@ -89,6 +93,11 @@ HISTORY_LABELS = {
     "active_to": "Aktiv bis",
     "archived": "Archiviert",
     "function": "Funktion",
+    "circular_preference": "Rundschreiben",
+    "newsletter_consent_on": "Einwilligung in Newsletter",
+    "newsletter_consent_source": "Herkunft der Einwilligung",
+    "newsletter_withdrawn_on": "Widerruf der Einwilligung",
+    "circular": "Rundschreiben erhalten",
 }
 
 SOURCE_LABELS = {"wiso": "WISO Mein Verein (Import)", "member_list": "Mitgliederliste (CSV-Import)"}
@@ -374,6 +383,36 @@ def sections(db: Session, c: Contact, today: date) -> list[rpdf.Section]:
                     ["Datum", "Antrag", "Referenz", "Status"],
                     [row for _, row in sorted(portal_rows, key=lambda r: r[0])],
                 ),
+            )
+        )
+
+    comm = [["Rundschreiben", PREFERENCE_LABELS.get(c.circular_preference, c.circular_preference)]]
+    if c.newsletter_consent_on:
+        comm.append(
+            ["Einwilligung in Newsletter", f"{_v(c.newsletter_consent_on)} ({c.newsletter_consent_source or '–'})"]
+        )
+    if c.newsletter_withdrawn_on:
+        comm.append(["Widerruf der Einwilligung", _v(c.newsletter_withdrawn_on)])
+    circ_rows = [
+        [_v(circ.sent_at), circ.number or "", circ.subject, CIRCULAR_CHANNELS[r.channel], r.to_address or ""]
+        for r, circ in db.execute(
+            select(CircularRecipient, Circular)
+            .join(Circular, Circular.id == CircularRecipient.circular_id)
+            .where(CircularRecipient.contact_id == c.id)
+            .order_by(Circular.sent_at)
+        ).tuples()
+    ]
+    out.append(
+        rpdf.Section(
+            "Rundschreiben",
+            table=rpdf.Table(["Angabe", "Wert"], comm, widths=("35%", "65%")),
+        )
+    )
+    if circ_rows:
+        out.append(
+            rpdf.Section(
+                "Erhaltene Rundschreiben",
+                table=rpdf.Table(["Versand", "Nummer", "Betreff", "Weg", "Adresse"], circ_rows),
             )
         )
 

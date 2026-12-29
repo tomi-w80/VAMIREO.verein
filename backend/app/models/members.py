@@ -33,11 +33,16 @@ from app.models._types import check_in, created_at, updated_at, uuid_pk
 CONTACT_KINDS = ("person", "organization")
 CUSTOM_FIELD_TYPES = ("text", "date", "number", "choice", "bool")
 CUSTOM_FIELD_SLOTS = 20
+CIRCULAR_PREFERENCES = ("auto", "post", "none")
 
 
 class Contact(Base):
     __tablename__ = "contacts"
     __table_args__ = (
+        CheckConstraint(check_in("circular_preference", CIRCULAR_PREFERENCES), name="circular_preference"),
+        CheckConstraint(
+            "newsletter_withdrawn_on IS NULL OR newsletter_consent_on IS NOT NULL", name="newsletter_withdrawal"
+        ),
         CheckConstraint(check_in("kind", CONTACT_KINDS), name="kind"),
         CheckConstraint("exit_date IS NULL OR entry_date IS NULL OR exit_date >= entry_date", name="exit_after_entry"),
         # „default“ = Vorgabe des Vereins (Abrechnungseinstellungen, 0.3.9, OE-22); leer = keine E-Rechnung
@@ -87,6 +92,14 @@ class Contact(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     # INDIVIDUELL1–20: Originalwerte als Text, Schlüssel "1" … "20" (V-M-02 Reiter 4)
     custom_values: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    #: Rundschreiben (0.7.4, G-2): „auto“ = E-Mail, sonst Brief; „post“ = immer Brief; „none“ = Widerspruch
+    circular_preference: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="auto", server_default=text("'auto'")
+    )
+    #: Einwilligung in Newsletter/Werbung (G-1): Datum, Herkunft, Widerruf; gültig nur ohne Widerruf
+    newsletter_consent_on: Mapped[date | None] = mapped_column(Date)
+    newsletter_consent_source: Mapped[str | None] = mapped_column(String(300))
+    newsletter_withdrawn_on: Mapped[date | None] = mapped_column(Date)
 
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

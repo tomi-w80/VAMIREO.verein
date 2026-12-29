@@ -97,6 +97,8 @@ class DocumentData:
     lines: list[LineRow] = field(default_factory=list)
     totals: list[tuple[str, Decimal]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    #: Brief ohne Positionen und Zahlungsangaben, z. B. Rundschreiben (0.7.4); ohne Titel keine Überschrift
+    letter_only: bool = False
 
 
 # ------------------------------------------------------------------------------------------------- Bausteine
@@ -240,16 +242,21 @@ def build_html(d: DocumentData, with_letterhead: bool) -> str:
         f'<div class="head"><div class="address">{sender}<div>{recipient}</div></div>'
         f'<table class="info">{info}</table></div>'
     )
-    parts.append(f"<h1>{_e(d.title)} {_e(d.number)}</h1>")
+    if d.title or d.number:
+        parts.append(f"<h1>{_e(d.title)} {_e(d.number)}</h1>")
     if d.subject:
         parts.append(f'<p class="subject">{_e(d.subject)}</p>')
     parts.append(_text(d.intro))
-    if d.lines:
+    if d.letter_only:
+        pass
+    elif d.lines:
         parts.append(_lines_table(d))
     else:
         parts.append(_positions_table(d))
     parts.append(_text(d.payment_note))
-    if d.transfer_reference is not None:
+    if d.letter_only:
+        pass
+    elif d.transfer_reference is not None:
         parts.append(_transfer_block(d))
     elif d.debit is not None:
         parts.append(_debit_block(d))

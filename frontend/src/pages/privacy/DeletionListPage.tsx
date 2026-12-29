@@ -420,5 +420,7 @@ function ApproveDialog({ r, onClose }: { r: DeletionRequest; onClose: () => void
 
 /** Fall mit Verweis auf den Kontakt; Aufnahmeanträge ohne Kontakt nur als Text. */
 function CaseLink({ c }: { c: DeletionCandidate | DeletionRequest }) {
+  if (c.kind === "circular" && c.circular_id)
+    return <Link to={`/mitglieder/rundschreiben/${c.circular_id}`}>{caseLabel(c)}</Link>;
   return c.contact_id ? <Link to={`/mitglieder/${c.contact_id}`}>{caseLabel(c)}</Link> : <>{caseLabel(c)}</>;
 }

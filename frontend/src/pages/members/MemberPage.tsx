@@ -29,6 +29,7 @@ import {
   fieldError,
 } from "../../components/ui";
 import { MemberContributions, MemberInvoices } from "../contributions/MemberContributions";
+import { Communication } from "./Communication";
 import { BankAccounts, ContactFunctions, Mandates } from "./MemberDetails";
 
 const TEXT_FIELDS = [
@@ -92,6 +93,7 @@ const TABS = [
   ["bank", "Bankverbindung"],
   ["zusatz", "Zusatzfelder"],
   ["beitraege", "Beiträge & Spenden"],
+  ["kommunikation", "Kommunikation"],
   ["historie", "Historie"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -252,8 +254,14 @@ function MemberView({ id }: { id?: string }) {
       <nav className="tabs" aria-label="Bereiche">
         {TABS.filter(
           ([k]) =>
-            !(isNew && (k === "historie" || k === "beitraege" || k === "funktionen" || k === "bank")) &&
-            !(k === "beitraege" && !can("contributions.read")),
+            !(
+              isNew &&
+              (k === "historie" ||
+                k === "beitraege" ||
+                k === "funktionen" ||
+                k === "bank" ||
+                k === "kommunikation")
+            ) && !(k === "beitraege" && !can("contributions.read")),
         ).map(([k, label]) => (
           <button
             key={k}
@@ -276,6 +284,8 @@ function MemberView({ id }: { id?: string }) {
           <BankAccounts contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
           <Mandates contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
         </>
+      ) : tab === "kommunikation" && m ? (
+        <Communication contactId={m.id} readOnly={!!m.archived_at} />
       ) : tab === "beitraege" && m ? (
         <>
           <MemberContributions contactId={m.id} archived={!!m.archived_at} />

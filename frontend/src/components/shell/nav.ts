@@ -40,6 +40,7 @@ export const WORK_NAV: NavEntry[] = [
           !p.startsWith("/mitglieder/import") &&
           !p.startsWith("/mitglieder/funktionen") &&
           !p.startsWith("/mitglieder/statistik") &&
+          !p.startsWith("/mitglieder/rundschreiben") &&
           !p.startsWith("/mitglieder/antraege") &&
           !p.startsWith("/mitglieder/beitragsaenderungen"),
       },
@@ -58,6 +59,13 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) => p.startsWith("/mitglieder/beitragsaenderungen/"),
       },
       { to: "/mitglieder/funktionen", label: "Funktionen", perm: "members.read" },
+      // 0.7.4: Rundschreiben und Verteiler (V-M-05)
+      {
+        to: "/mitglieder/rundschreiben",
+        label: "Rundschreiben",
+        perm: "members.communicate",
+        match: (p) => p.startsWith("/mitglieder/rundschreiben/"),
+      },
       // 0.7.0: Mitgliederstatistik (V-A-02)
       { to: "/mitglieder/statistik", label: "Statistik", perm: "members.read" },
       {

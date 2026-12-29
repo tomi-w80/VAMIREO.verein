@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { filterFromSearch, filterSummary, filterToSearch, reachedCount } from "./circulars";
+
+describe("Rundschreiben (0.7.4)", () => {
+  it("übernimmt nur bekannte Filter der Mitgliederliste", () => {
+    const sp = new URLSearchParams("q=Beispiel&status=active&status=future&page=3&sort=name&scope=");
+    expect(filterFromSearch(sp)).toEqual({ q: ["Beispiel"], status: ["active", "future"] });
+  });
+
+  it("baut die Adresszeile für die Mitgliederliste wieder auf", () => {
+    expect(filterToSearch({ q: ["Beispiel"], status: ["active", "future"] })).toBe(
+      "q=Beispiel&status=active&status=future",
+    );
+  });
+
+  it("beschreibt den Filter lesbar", () => {
+    expect(filterSummary({ q: ["Probe"], status: ["active"] }, { active: "aktiv" })).toBe(
+      "Mitglieder · Suche: Probe · Status: aktiv",
+    );
+    expect(filterSummary({ scope: ["all"], function_id: ["f1"] }, {}, () => "Vorstand")).toBe(
+      "alle Kontakte · Funktion: Vorstand",
+    );
+  });
+
+  it("zählt E-Mail- und Briefempfänger für die Bestätigung", () => {
+    expect(reachedCount({ email_count: 3, post_count: 2 })).toBe(5);
+  });
+});
