@@ -268,6 +268,17 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4zg. Tests der Version 0.7.5 (Gruppen, Haushalte, gesetzliche Vertretung, Ehrungen und Jubiläen, V-M-04, I-1 bis I-8, JJ-1 bis JJ-10)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Gruppen (JJ-1) | Bezeichnung eindeutig, Über-Gruppe ohne Schleife, höchstens 5 Ebenen, Löschen nur unbenutzt; Zugehörigkeit mit Zeitraum und Historie; Filter mit Untergruppen, nur heute gültig; Rechte (`members.functions` für Stammdaten, `members.write` für Zuordnung) | `backend/tests/api/test_member_relations.py` |
+| Haushalte (JJ-2, JJ-3) | Anlegen mit Rolle, Hinzufügen, Rolle ändern, ein Haushalt je Kontakt, Auflösen beim letzten Austritt, Versionskonflikt; Filter; Rundschreiben „ein Brief je Haushalt“ nach Rolle, E-Mails weiter an jede Person | `backend/tests/api/test_member_relations.py` |
+| Gesetzliche Vertretung (JJ-4 bis JJ-6) | verknüpft oder frei, höchstens zwei, nicht sich selbst; Zustimmung nicht in der Zukunft; Filter „Minderjährig ohne Vertretung“; Übernahme aus dem angenommenen Portal-Antrag mit Datum der Bestätigung | `backend/tests/api/test_member_relations.py`, `backend/tests/api/test_applications.py` |
+| Ehrungen und Jubiläen (JJ-7, JJ-8) | Ehrungsarten eindeutig, deaktivierte nicht neu verleihen, kein Datum in der Zukunft; anrechenbares Eintrittsdatum; Jubiläumsjahre prüfen; Jubiläumsliste mit Austritt, 29.02. und möglicher Ehrung; Ehrungsliste nach Art und Zeitraum; Haushaltsliste | `backend/tests/api/test_member_relations.py` |
+| Anonymisierung und Auskunft (JJ-9) | Haushalt, eigene Vertretungen und Zustimmungsdatum entfernt, Gruppen und Ehrungen bleiben; Abschnitte der Auskunft | `backend/tests/api/test_member_relations.py`, `backend/tests/api/test_privacy.py` |
+| Oberfläche | Alter am Stichtag, Jubiläumsjahre aus Text; Listenparameter; Filter-Zusammenfassung mit Gruppe und Ehrung; Gruppe mit Unter-Gruppe, Ehrungsart, Zuordnung, Haushalt und Ehrung am Kontakt, Historie, Filter der Mitgliederliste (axe) | `frontend/src/pages/members/Relations.test.ts`, `frontend/src/pages/members/ListsDialog.test.ts`, `frontend/src/api/circulars.test.ts`, `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4zf. Tests der Version 0.7.4 (Rundschreiben und Listen, V-M-05, G-1 bis G-8, HH-1 bis HH-10)
 
 | Bereich | Testfälle | Datei |

@@ -47,6 +47,10 @@ export const FILTER_KEYS = [
   "active_on",
   "active_dates",
   "function_id",
+  "group_id",
+  "household",
+  "minor_without_guardian",
+  "honor_type_id",
 ] as const;
 
 export type Filter = Record<string, string[]>;
@@ -83,6 +87,7 @@ export interface Circular extends CircularListItem {
   version: number;
   body: string;
   greeting: "formal" | "personal";
+  one_letter_per_household: boolean;
   distribution_list_id: string | null;
   distribution_list_name: string | null;
   filter: Filter;
@@ -101,6 +106,7 @@ export interface CircularInput {
   subject: string;
   body: string;
   greeting: "formal" | "personal";
+  one_letter_per_household: boolean;
   distribution_list_id: string | null;
   filter: Filter;
   added_ids: string[];
@@ -194,12 +200,18 @@ export function filterSummary(
   f: Filter,
   statusLabels: Record<string, string> = {},
   functionName?: (id: string) => string,
+  names: { group?: (id: string) => string; honor?: (id: string) => string } = {},
 ): string {
   const parts = [SCOPE_LABELS[f.scope?.[0] ?? "members"] ?? f.scope?.[0] ?? "Mitglieder"];
   if (f.q) parts.push(`Suche: ${f.q[0]}`);
   if (f.status) parts.push(`Status: ${f.status.map((s) => statusLabels[s] ?? s).join(", ")}`);
   if (f.function_id)
     parts.push(`Funktion: ${functionName ? functionName(f.function_id[0] ?? "") : f.function_id[0]}`);
+  if (f.group_id) parts.push(`Gruppe: ${names.group ? names.group(f.group_id[0] ?? "") : f.group_id[0]}`);
+  if (f.household) parts.push(f.household[0] === "none" ? "ohne Haushalt" : "gehört einem Haushalt an");
+  if (f.minor_without_guardian?.[0] === "true") parts.push("minderjährig ohne Vertretung");
+  if (f.honor_type_id)
+    parts.push(`Ehrung: ${names.honor ? names.honor(f.honor_type_id[0] ?? "") : f.honor_type_id[0]}`);
   if (f.birthday_month) parts.push(`Geburtsmonat ${f.birthday_month[0]}`);
   if (f.entry_from || f.entry_to)
     parts.push(`Eintritt ${f.entry_from?.[0] ?? "…"} bis ${f.entry_to?.[0] ?? "…"}`);

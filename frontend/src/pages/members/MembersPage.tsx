@@ -23,6 +23,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { ListDialog } from "./CircularsPage";
 import { ListsDialog } from "./ListsDialog";
 import { useMemberFunctions } from "./MemberDetails";
+import { useHonorTypes, useMemberGroups } from "./Relations";
 
 const COLUMNS_KEY = "vamireo.verein.memberColumns";
 const SORTABLE: Partial<Record<ScreenColumn, string>> = {
@@ -75,6 +76,10 @@ function filterParams(sp: URLSearchParams): URLSearchParams {
     "active_on",
     "active_dates",
     "function_id",
+    "group_id",
+    "household",
+    "minor_without_guardian",
+    "honor_type_id",
   ])
     for (const v of sp.getAll(key)) if (v) p.append(key, v);
   return p;
@@ -101,6 +106,8 @@ export function MembersPage() {
 
   const meta = useQuery({ queryKey: ["member-meta"], queryFn: () => api.get<MemberMeta>("/members/meta") });
   const functions = useMemberFunctions();
+  const groups = useMemberGroups();
+  const honorTypes = useHonorTypes();
   const list = useQuery({
     queryKey: ["members", listParams.toString()],
     queryFn: () => api.get<MemberList>(`/members?${listParams}`),
@@ -306,6 +313,58 @@ export function MembersPage() {
               ))}
             </select>
           </div>
+          <div className="field">
+            <label htmlFor="m-group">Gruppe (heute, mit Untergruppen)</label>
+            <select
+              id="m-group"
+              value={sp.get("group_id") ?? ""}
+              onChange={(e) => update({ group_id: e.target.value })}
+            >
+              <option value="">–</option>
+              {[...(groups.data ?? [])]
+                .sort((a, b) => a.path.localeCompare(b.path, "de"))
+                .map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.active ? g.path : `${g.path} (deaktiviert)`}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="m-household">Haushalt</label>
+            <select
+              id="m-household"
+              value={sp.get("household") ?? ""}
+              onChange={(e) => update({ household: e.target.value })}
+            >
+              <option value="">–</option>
+              <option value="any">gehört einem Haushalt an</option>
+              <option value="none">ohne Haushalt</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="m-honor">Ehrung erhalten</label>
+            <select
+              id="m-honor"
+              value={sp.get("honor_type_id") ?? ""}
+              onChange={(e) => update({ honor_type_id: e.target.value })}
+            >
+              <option value="">–</option>
+              {(honorTypes.data ?? []).map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.active ? t.name : `${t.name} (deaktiviert)`}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label className="check" style={{ alignSelf: "end" }}>
+            <input
+              type="checkbox"
+              checked={sp.get("minor_without_guardian") === "true"}
+              onChange={(e) => update({ minor_without_guardian: e.target.checked ? "true" : null })}
+            />
+            <span>Minderjährig ohne gesetzliche Vertretung</span>
+          </label>
           <div className="field">
             <label htmlFor="m-active-dates">Aktiv von/bis (WISO)</label>
             <select

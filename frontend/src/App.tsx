@@ -41,6 +41,7 @@ import { ChangeRequestPage, ChangeRequestsPage } from "./pages/members/ChangeReq
 import { ImportBatchPage, ImportListPage } from "./pages/members/ImportPage";
 import { MemberPage } from "./pages/members/MemberPage";
 import { MemberFunctionsPage } from "./pages/members/MemberDetails";
+import { HonorsPage, MemberGroupsPage } from "./pages/members/Relations";
 import { MembersPage } from "./pages/members/MembersPage";
 import { RolesPage } from "./pages/admin/RolesPage";
 import { SettingsPage } from "./pages/admin/SettingsPage";
@@ -138,6 +139,22 @@ export function App() {
           element={
             <Guard perm="members.read">
               <MemberFunctionsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/gruppen"
+          element={
+            <Guard perm="members.read">
+              <MemberGroupsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/ehrungen"
+          element={
+            <Guard perm="members.read">
+              <HonorsPage />
             </Guard>
           }
         />

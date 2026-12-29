@@ -206,6 +206,17 @@ export const HISTORY_FIELDS: Record<string, string> = {
   active_to: "Aktiv bis",
   archived: "Archiviert",
   function: "Funktion",
+  circular_preference: "Rundschreiben",
+  newsletter_consent_on: "Einwilligung in Newsletter",
+  newsletter_consent_source: "Herkunft der Einwilligung",
+  newsletter_withdrawn_on: "Widerruf der Einwilligung",
+  circular: "Rundschreiben erhalten",
+  group: "Gruppe",
+  household: "Haushalt",
+  guardian: "Gesetzliche Vertretung",
+  guardian_consent_on: "Zustimmung der Vertretung",
+  honor: "Ehrung",
+  credited_entry_date: "Anrechenbares Eintrittsdatum",
 };
 
 export const MISSING_LABELS: Record<string, string> = {
@@ -242,11 +253,6 @@ export const LIST_COLUMNS: Record<string, string> = {
   active_to: "Aktiv bis (AKTIVBIS)",
   marital_status: "Familienstatus",
   debtor_number: "Debitorennummer",
-  circular_preference: "Rundschreiben",
-  newsletter_consent_on: "Einwilligung in Newsletter",
-  newsletter_consent_source: "Herkunft der Einwilligung",
-  newsletter_withdrawn_on: "Widerruf der Einwilligung",
-  circular: "Rundschreiben erhalten",
 };
 /** In der Bildschirmliste verfügbare Spalten (Teilmenge, die die Liste liefert). */
 export const SCREEN_COLUMNS = [
@@ -396,4 +402,108 @@ export function downloadUrl(path: string, params?: URLSearchParams) {
 
 export function fullName(m: { last_name: string; first_name: string | null }) {
   return m.first_name ? `${m.last_name}, ${m.first_name}` : m.last_name;
+}
+
+// ------------------------------------------------------------- 0.7.5: Gruppen, Haushalte, Vertretung, Ehrungen
+
+export interface MemberGroup {
+  id: string;
+  name: string;
+  kind: string | null;
+  parent_id: string | null;
+  path: string;
+  leader: string | null;
+  active: boolean;
+  sort_order: number;
+  current: number;
+  used: number;
+  version: number;
+}
+
+export interface ContactGroup {
+  id: string;
+  group_id: string;
+  name: string;
+  path: string;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+  version: number;
+}
+
+export type HouseholdRole = "parent" | "partner" | "child" | "other";
+export const HOUSEHOLD_ROLES: Record<HouseholdRole, string> = {
+  parent: "Elternteil",
+  partner: "Partner/in",
+  child: "Kind",
+  other: "sonstige",
+};
+
+export interface Household {
+  id: string;
+  name: string;
+  note: string | null;
+  members: {
+    id: string;
+    contact_id: string;
+    label: string;
+    number: string | null;
+    is_member: boolean;
+    role: HouseholdRole;
+    role_label: string;
+  }[];
+  version: number;
+}
+
+export interface Guardian {
+  id: string;
+  guardian_contact_id: string | null;
+  label: string;
+  relation: string | null;
+  name: string | null;
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+  email: string | null;
+  phone: string | null;
+  version: number;
+}
+
+export interface Guardianship {
+  minor: boolean;
+  missing: boolean;
+  consent_on: string | null;
+  contact_version: number;
+  guardians: Guardian[];
+  wards: { contact_id: string; label: string }[];
+}
+
+export interface HonorType {
+  id: string;
+  name: string;
+  min_years: number | null;
+  active: boolean;
+  sort_order: number;
+  used: number;
+  version: number;
+}
+
+export interface Honors {
+  honors: {
+    id: string;
+    honor_type_id: string;
+    honor_type_name: string;
+    awarded_on: string;
+    note: string | null;
+    version: number;
+  }[];
+  entry_date: string | null;
+  credited_entry_date: string | null;
+  membership_start: string | null;
+  contact_version: number;
+}
+
+export interface JubileeSettings {
+  years: number[];
+  version: number;
 }

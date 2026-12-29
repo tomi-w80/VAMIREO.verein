@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.7.5 – 29.12.2026
+
+**Anlass:** Gruppen, Haushalte, gesetzliche Vertretung, Ehrungen und Jubiläen (V-M-04); Entscheidungen I-1 bis I-8,
+Festlegungen JJ-1 bis JJ-10 (OE-41). Nur fiktive Daten (erfundene Personen, Gruppen und Ehrungen).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 682 bestanden (lokal, volle Suite) |
+| Davon neu (`tests/api/test_member_relations.py` 10, je 1 in `test_applications.py` und `test_privacy.py`) | Gruppen mit Über-Gruppe, Ebenen, Schleifen, Filter mit Untergruppen; Haushalt mit Rollen, ein Haushalt je Kontakt, Auflösen, ein Brief je Haushalt; Vertretung verknüpft oder frei, Grenzen, Zustimmung, Filter; Übernahme aus dem Portal-Antrag; Ehrungen, Jubiläumsjahre, Jubiläums-, Ehrungs- und Haushaltsliste; Anonymisierung; Auskunft; Rechte |
+| Datenbank | Migration 0031 (neue Tabellen, zwei Felder am Kontakt, Option am Rundschreiben); `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (183 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 112 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 36 bestanden, davon neu: Gruppe mit Unter-Gruppe, Ehrungsart und Jubiläumsjahre, Gruppe, Haushalt und Ehrung am Kontakt, Historie, Filter Gruppe und Haushalt in der Mitgliederliste |
+
+**Nicht geprüft:** Druckbild der neuen Listen mit dem echten Vereinslogo; Rundschreiben „ein Brief je Haushalt“ im
+Browser (nur im Backend); Übernahme der Vertretung aus einem echten Portal-Antrag im Browser (nur im Backend);
+große Datenmengen (nur im Rahmen der Tests).
+
 ## Version 0.7.4 – 29.12.2026
 
 **Anlass:** Rundschreiben und Listen (V-M-05); Entscheidungen G-1 bis G-8, Festlegungen HH-1 bis HH-10 (OE-40).

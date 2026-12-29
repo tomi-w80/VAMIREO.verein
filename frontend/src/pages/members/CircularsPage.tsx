@@ -36,6 +36,7 @@ import {
   TextArea,
 } from "../../components/ui";
 import { useMemberFunctions } from "./MemberDetails";
+import { useHonorTypes, useMemberGroups } from "./Relations";
 
 const LIST_FILTERS = [
   { value: "", label: "Alle" },
@@ -49,11 +50,17 @@ const DEFAULT_BODY = "{briefanrede},\n\n\n\nMit freundlichen Grüßen\n{vereinsn
 function useSummary() {
   const meta = useQuery({ queryKey: ["member-meta"], queryFn: () => api.get<MemberMeta>("/members/meta") });
   const functions = useMemberFunctions();
+  const groups = useMemberGroups();
+  const honorTypes = useHonorTypes();
   return (f: Filter) =>
     filterSummary(
       f,
       (meta.data?.statuses ?? {}) as Record<string, string>,
       (id) => functions.data?.find((fn) => fn.id === id)?.name ?? "unbekannt",
+      {
+        group: (id) => groups.data?.find((g) => g.id === id)?.path ?? "unbekannt",
+        honor: (id) => honorTypes.data?.find((t) => t.id === id)?.name ?? "unbekannt",
+      },
     );
 }
 
@@ -73,6 +80,7 @@ function useCreate() {
           subject: "",
           body: DEFAULT_BODY,
           greeting: "formal",
+          one_letter_per_household: false,
           filter: source.filter ?? { scope: ["members"] },
           distribution_list_id: source.distribution_list_id ?? null,
           added_ids: [],
@@ -348,6 +356,7 @@ function toInput(c: Circular): CircularInput {
     subject: c.subject,
     body: c.body,
     greeting: c.greeting,
+    one_letter_per_household: c.one_letter_per_household,
     distribution_list_id: c.distribution_list_id,
     filter: c.filter,
     added_ids: c.added.map((a) => a.id),
@@ -463,6 +472,16 @@ function DraftView({ c, onNotice }: { c: Circular; onNotice: (n: string | null) 
             ]}
           />
         </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.one_letter_per_household}
+            onChange={(e) => set("one_letter_per_household", e.target.checked)}
+          />
+          <span>
+            Nur ein Brief je Haushalt (an Elternteil bzw. Partner/in; E-Mails gehen weiter an jede Person)
+          </span>
+        </label>
         <Field
           label="Betreff"
           value={form.subject}
