@@ -3,6 +3,25 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.7.6 – 29.12.2026
+
+**Anlass:** Budgets, Plan-Ist und Export für die Steuerberatung (V-A-03); Entscheidungen BU-1 bis BU-8, Festlegungen
+KK-1 bis KK-8 (OE-42). Nur fiktive Daten (erfundene Kassenbuchungen, Projekte, Beträge und Kontonummern).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 693 bestanden (lokal, volle Suite); `tests/api/test_budgets.py` nach der letzten Änderung (Summe je Kategorie) erneut 11 bestanden |
+| Davon neu (`tests/api/test_budgets.py` 11) | Anlegen mit Ziel, Verwendung, Richtung, Geschäftsjahr und Eindeutigkeit; Plan-Ist mit Projektanteil, festgeschriebenem Anteil, Warnschwelle, Überschreitung und Kategoriesumme; Einnahmen ohne Stand; Ändern, Löschen, Vorjahr übernehmen; Förderbudget; Hinweis beim Zuordnen ohne Doppelzählung; Kachel; Export PDF/CSV/Excel; Kontonummern mit Prüfung und Versionskonflikt; Export Steuerberatung mit Geldtransit, „vorläufig“ und fehlenden Kontonummern; Rechte und Audit |
+| Datenbank | Migration 0032 (Tabelle `budgets`, Kontonummer an Kosten-/Erlösarten und Vereinskonten mit Prüfregel); `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (186 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 115 bestanden (3 neu), Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 37 bestanden, davon neu: Budget anlegen, Plan-Ist, Warnschwelle, Kontonummer mit Fehlerhinweis speichern, Exportstand |
+| CI auf GitHub ([52574126621](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52574126621)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 37 bestanden; Prüfskript „alle Prüfungen bestanden“; ZAP-Basisscan ohne Fehler (4 bekannte Hinweise) |
+
+**Nicht geprüft:** Inhalt einer heruntergeladenen Datei im Browser (nur im Backend); Hinweis beim Zuordnen im Browser
+(nur im Backend); Einlesen des Exports in die Software einer Steuerberatung; Druckbild des Plan-Ist-PDF mit dem echten
+Vereinslogo; große Datenmengen (nur im Rahmen der Tests).
+
 ## Version 0.7.5 – 29.12.2026
 
 **Anlass:** Gruppen, Haushalte, gesetzliche Vertretung, Ehrungen und Jubiläen (V-M-04); Entscheidungen I-1 bis I-8,
@@ -21,6 +40,10 @@ Festlegungen JJ-1 bis JJ-10 (OE-41). Nur fiktive Daten (erfundene Personen, Grup
 **Nicht geprüft:** Druckbild der neuen Listen mit dem echten Vereinslogo; Rundschreiben „ein Brief je Haushalt“ im
 Browser (nur im Backend); Übernahme der Vertretung aus einem echten Portal-Antrag im Browser (nur im Backend);
 große Datenmengen (nur im Rahmen der Tests).
+
+**Rückmeldung des Vereins zu 0.7.5 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.5` ist auf
+der Installation des Vereins durchgelaufen (Migration 0031). Zu Gruppen, Haushalten, Vertretung und Ehrungen liegt noch
+keine Rückmeldung vor.
 
 ## Version 0.7.4 – 29.12.2026
 

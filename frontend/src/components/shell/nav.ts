@@ -154,6 +154,17 @@ export const WORK_NAV: NavEntry[] = [
         label: "Förderprojekte",
         perm: "accounting.read|accounting.write|accounting.finalize|accounting.close|accounting.export|accounting.master_data",
       },
+      // 0.7.6: Budgets und Export für die Steuerberatung (V-A-03)
+      {
+        to: "/finanzen/budgets",
+        label: "Budgets",
+        perm: "accounting.read|accounting.write|accounting.master_data|accounting.finalize|accounting.close|accounting.export",
+      },
+      {
+        to: "/finanzen/steuerberatung",
+        label: "Steuerberatung",
+        perm: "accounting.read|accounting.write|accounting.master_data|accounting.finalize|accounting.close|accounting.export",
+      },
       {
         to: "/finanzen/klassifikation",
         label: "Klassifikation",

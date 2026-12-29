@@ -402,7 +402,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Buchhaltung",
         "Umsätze und Kassenbuchungen in Teilpositionen aufteilen und klassifizieren, Kategorien, Kosten-/Erlösarten, "
         "Verwendungen und Projekte pflegen (ab 0.5.0), Buchungen festschreiben und korrigieren, Zeiträume "
-        "abschließen (ab 0.5.1), Belege ablegen und verknüpfen (ab 0.5.2), Auswertungen herunterladen (ab 0.5.3). "
+        "abschließen (ab 0.5.1), Belege ablegen und verknüpfen (ab 0.5.2), Auswertungen herunterladen (ab 0.5.3), "
+        "Budgets und Kontonummern für die Steuerberatung pflegen (ab 0.7.6). "
         "Wiederöffnen (accounting.reopen) und die Einstellungen (accounting.settings) gehören bewusst nicht dazu.",
         frozenset((_with_prefix("accounting.") - {"accounting.reopen", "accounting.settings"}) | {"documents.write"}),
     ),

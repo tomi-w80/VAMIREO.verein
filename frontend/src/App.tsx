@@ -27,6 +27,8 @@ import { ClassificationPage } from "./pages/accounting/ClassificationPage";
 import { PeriodsPage } from "./pages/accounting/PeriodsPage";
 import { ReceiptsPage } from "./pages/accounting/ReceiptsPage";
 import { FundingPage } from "./pages/accounting/FundingPage";
+import { BudgetsPage } from "./pages/accounting/BudgetsPage";
+import { TaxExportPage } from "./pages/accounting/TaxExportPage";
 import { DeletionListPage } from "./pages/privacy/DeletionListPage";
 import { ReportsPage } from "./pages/accounting/ReportsPage";
 import { ContributionStatusPage } from "./pages/finance/ContributionStatusPage";
@@ -363,6 +365,22 @@ export function App() {
           element={
             <Guard perm="accounting.read|accounting.write|accounting.finalize|accounting.close|accounting.export|accounting.master_data">
               <FundingPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/budgets"
+          element={
+            <Guard perm="accounting.read|accounting.write|accounting.master_data|accounting.finalize|accounting.close|accounting.export">
+              <BudgetsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="finanzen/steuerberatung"
+          element={
+            <Guard perm="accounting.read|accounting.write|accounting.master_data|accounting.finalize|accounting.close|accounting.export">
+              <TaxExportPage />
             </Guard>
           }
         />

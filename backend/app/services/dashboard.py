@@ -29,7 +29,7 @@ from app.models import (
     StatementImport,
 )
 from app.models.portal import OPEN_APPLICATION_STATUSES, OPEN_CHANGE_STATUSES
-from app.services import accounting, finance, periods, reports
+from app.services import accounting, budgets, finance, periods, reports
 from app.services import dunning as dunning_svc
 from app.services import members as members_svc
 
@@ -45,6 +45,14 @@ ACCOUNT_PERMS = ("finance.read",)
 RESULT_PERMS = ("accounting.read", "accounting.write", "accounting.finalize", "accounting.close", "accounting.export")
 BOOKING_PERMS = ("accounting.read", "accounting.write", "accounting.master_data", "accounting.finalize")
 APPLICATION_PERMS = ("portal.applications",)
+BUDGET_PERMS = (
+    "accounting.read",
+    "accounting.write",
+    "accounting.master_data",
+    "accounting.finalize",
+    "accounting.close",
+    "accounting.export",
+)
 ALL_PERMS = tuple(
     dict.fromkeys(
         MEMBERS_PERMS
@@ -54,6 +62,7 @@ ALL_PERMS = tuple(
         + RESULT_PERMS
         + BOOKING_PERMS
         + APPLICATION_PERMS
+        + BUDGET_PERMS
     )
 )
 
@@ -289,6 +298,30 @@ def _applications(db: Session) -> Tile:
     )
 
 
+def _budgets(db: Session, today: date) -> Tile | None:
+    """Ausgabenbudgets an der Warnschwelle oder überschritten (0.7.6, BU-3); nur wenn Budgets geplant sind."""
+    year = periods.fiscal_year_of(today, periods.fiscal_year_start_month(db))
+    warn_n, over_n, total = budgets.attention_count(db, year)
+    if total == 0:
+        return None
+    link = _url("/finanzen/budgets", year=str(year))
+    return Tile(
+        "budgets",
+        "Budgets",
+        [
+            Metric("überschritten", count=over_n, link=link, attention=over_n > 0),
+            Metric(
+                f"ab {budgets.get_settings(db).warn_percent} % ausgeschöpft",
+                count=warn_n,
+                link=link,
+                attention=warn_n > 0,
+            ),
+            Metric("Budgets im Geschäftsjahr", count=total, link=link),
+        ],
+        note=f"Ausgaben, Geschäftsjahr {year}",
+    )
+
+
 def build(db: Session, principal: Principal, today: date | None = None) -> Dashboard:
     today = today or berlin_today()
     tiles: list[Tile] = []
@@ -306,4 +339,6 @@ def build(db: Session, principal: Principal, today: date | None = None) -> Dashb
         tiles.append(_bookings(db))
     if _any(principal, APPLICATION_PERMS):
         tiles.append(_applications(db))
+    if _any(principal, BUDGET_PERMS) and (tile := _budgets(db, today)) is not None:
+        tiles.append(tile)
     return Dashboard(today, tiles)

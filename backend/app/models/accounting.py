@@ -9,6 +9,8 @@
 - Ab 0.5.1: Festschreiben mit Belegnummer (``ReceiptCounter``, P-5), Korrektur als neue Buchung mit Verweis auf die
   ersetzte (V-K-04), Vorgabe-Klassifikation für Rechnungen (``ClassDefault``, P-4) und Periodenabschluss
   (``PeriodLock``, P-7). Festgeschriebene Buchungen und ihre Teilpositionen sind per Datenbank-Trigger unveränderlich.
+- Ab 0.7.6: ``Budget`` – Planbetrag je Geschäftsjahr und Richtung für eine Kosten-/Erlösart, eine Verwendung, ein
+  Projekt oder eine Kombination (BU-1); Kontonummer für die Steuerberatung an der Kosten-/Erlösart (BU-6).
 """
 
 import uuid
@@ -31,6 +33,10 @@ CLASS_OBJECTS = ("category", "type", "purpose", "project")
 SPLIT_ORIGINS = ("manual", "invoice")
 #: Vorgabe-Klassifikation für Rechnungen: Pooleintrag (Beitrag), zzgl. Betrag eines Pooleintrags, Erlös
 DEFAULT_OBJECTS = ("pool", "pool_extra", "revenue")
+#: Budgets gelten für eine Richtung (BU-2)
+BUDGET_DIRECTIONS = ("income", "expense")
+#: Kontonummer für die Steuerberatung (BU-6): nur Ziffern, 1 bis 8 Stellen
+TAX_ACCOUNT_CHECK = "tax_account IS NULL OR tax_account ~ '^[0-9]{1,8}$'"
 
 _VALIDITY = "valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to"
 
@@ -66,6 +72,7 @@ class ClassType(Base):
         CheckConstraint(check_in("direction", DIRECTIONS), name="direction"),
         CheckConstraint(f"default_sphere IS NULL OR {check_in('default_sphere', SPHERES)}", name="default_sphere"),
         CheckConstraint(_VALIDITY, name="validity"),
+        CheckConstraint(TAX_ACCOUNT_CHECK, name="tax_account"),
         Index("uq_class_types_code", text("lower(code)"), unique=True),
         Index("ix_class_types_category", "category_id"),
     )
@@ -78,6 +85,8 @@ class ClassType(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     direction: Mapped[str] = mapped_column(String(10), nullable=False)
     default_sphere: Mapped[str | None] = mapped_column(String(12))
+    #: Kontonummer für den Export an die Steuerberatung (0.7.6, BU-6)
+    tax_account: Mapped[str | None] = mapped_column(String(8))
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     valid_from: Mapped[date | None] = mapped_column(Date)
@@ -335,6 +344,50 @@ class PeriodLock(Base):
     reopened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reopened_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     reopen_reason: Mapped[str | None] = mapped_column(String(500))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
+
+class Budget(Base):
+    """Planbetrag je Geschäftsjahr (0.7.6, BU-1 bis BU-5).
+
+    Gilt für eine Kosten-/Erlösart, eine Verwendung (mit ihrer Art), ein Projekt oder eine Kombination; je Jahr,
+    Richtung und Kombination höchstens ein Budget. Das Ist wird nie gespeichert, sondern aus den Teilpositionen
+    berechnet.
+    """
+
+    __tablename__ = "budgets"
+    __table_args__ = (
+        CheckConstraint(check_in("direction", BUDGET_DIRECTIONS), name="direction"),
+        CheckConstraint("amount >= 0", name="amount"),
+        CheckConstraint("fiscal_year BETWEEN 2000 AND 2100", name="fiscal_year"),
+        CheckConstraint("type_id IS NOT NULL OR project_id IS NOT NULL", name="target"),
+        CheckConstraint("purpose_id IS NULL OR type_id IS NOT NULL", name="purpose_with_type"),
+        Index(
+            "uq_budgets_target",
+            "fiscal_year",
+            "direction",
+            "type_id",
+            "purpose_id",
+            "project_id",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    fiscal_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    direction: Mapped[str] = mapped_column(String(10), nullable=False)
+    type_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("class_types.id", ondelete="RESTRICT"))
+    purpose_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("class_purposes.id", ondelete="RESTRICT"))
+    project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id", ondelete="RESTRICT"))
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = created_at()
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = updated_at()
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     __mapper_args__ = {"version_id_col": version}

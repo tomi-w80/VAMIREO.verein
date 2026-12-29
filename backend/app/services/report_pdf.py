@@ -16,6 +16,7 @@ from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
 from app.models import BrandingAsset
+from app.services import budgets as bu
 from app.services import funding as fd
 from app.services import organization
 from app.services import reports as rp
@@ -567,4 +568,88 @@ def contribution_status_pdf(cs: st_.ContributionStatus, org_name: str) -> bytes:
             Section(notes=cs.notes),
         ],
         landscape=True,
+    )
+
+
+def _budget_rows(pa: bu.PlanActual, direction: str) -> tuple[list[list[str]], set[int], set[int]]:
+    """Zeilen je Kategorie mit Gruppenüberschrift und – ab zwei Budgets – Kategoriesumme (BU-1)."""
+    rows: list[list[str]] = []
+    group: set[int] = set()
+    strong: set[int] = set()
+    sums = {cs.category: cs for cs in bu.category_sums(pa) if cs.direction == direction}
+    current: str | None = None
+    for r in [x for x in pa.rows if x.budget.direction == direction] + [None]:
+        cat = None if r is None else (r.category or bu.NO_CATEGORY)
+        if cat != current:
+            cs = sums.get(current) if current else None
+            if cs is not None and cs.count > 1:
+                strong.add(len(rows))
+                rows.append(
+                    [f"Summe {current}", m(cs.plan), m(cs.actual), m(cs.finalized), m(cs.plan - cs.actual), "", ""]
+                )
+            if cat is not None:
+                group.add(len(rows))
+                rows.append([cat])
+            current = cat
+        if r is None:
+            break
+        label = r.label
+        if r.funding_budget is not None:
+            label += f" (Förderbudget gesamt {m(r.funding_budget)}, ausgegeben {m(r.funding_spent)})"
+        rows.append(
+            [
+                label,
+                m(r.plan),
+                m(r.actual),
+                m(r.finalized),
+                m(r.rest),
+                "" if r.percent is None else f"{r.percent} %",
+                bu.STATUS_LABELS[r.status] if direction == "expense" else "",
+            ]
+        )
+    return rows, group, strong
+
+
+def plan_actual_pdf(pa: bu.PlanActual, org_name: str) -> bytes:
+    """Plan-Ist je Budget (0.7.6, BU-1 bis BU-5)."""
+    headers = ["Budget", "Plan", "Ist", "davon festgeschr.", "Rest", "%", "Stand"]
+    sections: list[Section] = []
+    for direction, title in (("income", "Einnahmen"), ("expense", "Ausgaben")):
+        rows, group, strong = _budget_rows(pa, direction)
+        if rows:
+            sections.append(
+                Section(
+                    heading=title,
+                    table=Table(
+                        headers, rows, "lrrrrrl", strong, group, ["38%", "10%", "10%", "11%", "10%", "6%", "15%"]
+                    ),
+                )
+            )
+    t = pa.totals
+    total = Table(
+        ["", "Plan", "Ist"],
+        [
+            ["Einnahmen", m(t.plan_income), m(t.actual_income)],
+            ["Ausgaben", m(t.plan_expense), m(t.actual_expense)],
+            ["Ergebnis", m(t.plan_result), m(t.actual_result)],
+        ],
+        "lrr",
+        {2},
+    )
+    notes = [
+        "Ist: zugeordnete Teilpositionen im Geschäftsjahr nach Buchungstag, ohne Umbuchungen und Stornos. "
+        f"Warnschwelle {pa.warn_percent} %; gewarnt wird nur bei Ausgaben.",
+        f"Tatsächlich im Geschäftsjahr insgesamt: Einnahmen {m(pa.year_income)}, Ausgaben {m(pa.year_expense)}.",
+    ]
+    if pa.overlaps:
+        notes.append("Budgets überschneiden sich; dieselbe Teilposition zählt dann in mehreren Zeilen und Summen.")
+    if not pa.closed:
+        notes.append("Das Geschäftsjahr ist noch nicht abgeschlossen; die Zahlen können sich ändern.")
+    sections.append(Section(heading="Summen der Budgets", table=total, notes=notes))
+    return render(
+        org_name=org_name,
+        title=f"Plan-Ist {pa.year}",
+        subtitle_lines=[f"Geschäftsjahr {pa.year}: {d(pa.date_from)} bis {d(pa.date_to)}"],
+        created=pa.created,
+        sections=sections,
     )

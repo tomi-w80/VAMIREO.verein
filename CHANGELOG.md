@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [0.7.6] – 2026-12-29
+
+### Neu
+- **Budgets** (V-A-03, BU-1 bis BU-5) unter Finanzen → Budgets: Planbetrag je Geschäftsjahr für Einnahmen oder Ausgaben, für eine Kosten-/Erlösart, eine Verwendung oder ein Projekt, auch kombiniert. **Plan-Ist** mit Ist aus den zugeordneten Teilpositionen, festgeschriebenem Anteil, Rest, Prozent und Summe je Kategorie; beim Förderprojekt zusätzlich das Förderbudget über die Laufzeit. **Warnung** bei Ausgaben ab der Warnschwelle (Voreinstellung 90 %, einstellbar) und über Plan – nie eine Sperre. **Vorjahr übernehmen**. Download als PDF, CSV und Excel.
+- **Hinweis beim Zuordnen** unter Finanzen → Buchungen, wenn eine Ausgabe ein Budget an die Warnschwelle bringt oder überschreitet; Kachel **„Budgets“** in der Übersicht.
+- **Export für die Steuerberatung** (BU-6, BU-7) unter Finanzen → Steuerberatung: **Kontonummern** je Kosten-/Erlösart und je Vereinskonto bzw. Kasse (Gegenkonto), ohne vorgegebenen Kontenrahmen. Export der festgeschriebenen Teilpositionen eines frei wählbaren Zeitraums als CSV oder Excel, Umbuchungen als Geldtransit, Kennzeichen „vorläufig“ mit Anzahl nicht festgeschriebener Umsätze, Hinweis auf fehlende Kontonummern. Kein DATEV-Format.
+
+### Geändert
+- Rechte: **keine neuen Rechte** (BU-8). Budgets, Warnschwelle und Kontonummern pflegt, wer `accounting.master_data` hat; Downloads brauchen `accounting.export` (auch die Rolle „Kassenprüfung“). Bestehende Rollen bleiben beim Update unverändert.
+- Datenbank: Migration 0032 (Tabelle `budgets`, leere Kontonummern an Kosten-/Erlösarten und Vereinskonten). Keine Änderung bestehender Daten.
+- Festlegungen KK-1 bis KK-8 zur Bestätigung vorgelegt (OE-42).
+- Festlegungen JJ-1 bis JJ-10 zu Gruppen, Haushalten, gesetzlicher Vertretung, Ehrungen und Jubiläen vom Verein wie umgesetzt bestätigt (OE-41).
+
 ## [0.7.5] – 2026-12-29
 
 ### Neu

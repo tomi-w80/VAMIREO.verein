@@ -10,6 +10,7 @@ from app.api.internal import (
     auth,
     banking,
     billing,
+    budgets,
     circulars,
     contribution_changes,
     contributions,
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
         accounting,
         receipts,
         reports,
+        budgets,
         statistics,
         funding,
         privacy,
@@ -113,6 +115,7 @@ def create_app() -> FastAPI:
         system,
     ):
         internal.include_router(module.router)
+    internal.include_router(budgets.tax_router)
 
     if s.api_docs_enabled:
 

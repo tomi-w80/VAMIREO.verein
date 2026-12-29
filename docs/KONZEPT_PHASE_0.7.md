@@ -235,7 +235,7 @@ Mitgliederportal und setzt damit dessen Freigabe und Einschalten voraus; bis dah
 Umsetzung in Teilschritten: Gruppen (I-1); Haushalte (I-2, I-3); gesetzliche Vertretung (I-4); Ehrungen und Jubiläen
 (I-5 bis I-7); Oberfläche und Abschluss. Umgesetzt mit 0.7.5; die Festlegungen der Entwicklung stehen in §10.1.
 
-### 10.1 Festlegungen der Entwicklung (offen – bitte bestätigen, OE-41)
+### 10.1 Festlegungen der Entwicklung (vom Verein am 29.12.2026 wie umgesetzt bestätigt, OE-41)
 
 | Nr. | Festlegung |
 |---|---|
@@ -249,3 +249,32 @@ Umsetzung in Teilschritten: Gruppen (I-1); Haushalte (I-2, I-3); gesetzliche Ver
 | JJ-8 | **Jubiläen:** 1 bis 20 Jubiläumsjahre zwischen 1 und 100. Jubiläumstag ist der Jahrestag des anrechenbaren Eintrittsdatums, sonst des Eintrittsdatums (29.02. → 28.02.). Es zählen nur Mitglieder, die am Jubiläumstag nicht ausgetreten sind, aus dem aktuellen Filter der Mitgliederliste. Zeitraum höchstens 366 Tage, vorbelegt mit dem Kalenderjahr. „Mögliche Ehrung“: aktive Arten, deren „ab Jahren“ erreicht ist und die die Person noch nicht hat. |
 | JJ-9 | **Anonymisierung:** Es entfallen die eigenen Vertretungen, das Zustimmungsdatum und die Haushaltszugehörigkeit. Gruppen, Ehrungen und das anrechenbare Eintrittsdatum bleiben wie Funktionen und Mitgliedszeitraum. Ist der anonymisierte Kontakt selbst als Vertretung eines anderen eingetragen, bleibt die Verknüpfung bestehen und zeigt „Anonymisiert“; die Vertretung ist dann neu einzutragen. |
 | JJ-10 | **Listen und Umfang:** Die Haushaltsliste nennt alle Haushalte, denen mindestens ein Kontakt aus der Auswahl angehört, mit allen ihren Personen. Höchstens 5.000 Einträge je Liste, jeder Abruf im Audit-Protokoll. Nicht enthalten: Familienbeiträge je Haushalt (I-3), Post an Minderjährige „zu Händen“ der Vertretung, Benachrichtigung über anstehende Jubiläen, Jubiläen in der Übersicht. |
+
+## 11. Version 0.7.6 – Budgets, Plan-Ist und Export für die Steuerberatung (V-A-03): Entscheidungen BU-1 bis BU-8 (entschieden 29.12.2026)
+
+| Nr. | Entscheidung des Vereins |
+|---|---|
+| BU-1 | **Ebene:** Je Geschäftsjahr ein Planbetrag für eine Kosten-/Erlösart, eine Verwendung oder ein Projekt, auch kombiniert (z. B. Projekt „Sommerfest“ × Art „Verpflegung“). Die Kategorie zeigt die Summe ihrer Arten. |
+| BU-2 | **Richtung:** Einnahmen und Ausgaben werden geplant; Plan-Ist zeigt Einnahmen, Ausgaben und Ergebnis. Gewarnt wird nur bei Ausgaben über Plan. |
+| BU-3 | **Warnung:** gelb ab 90 % (einstellbar), rot über 100 %; auf der Budgetseite, als Kachel in der Übersicht und als Hinweis beim Zuordnen einer Buchung. Nie eine Sperre. |
+| BU-4 | **Ist:** Summe der zugeordneten Teilpositionen nach Buchungstag wie in den Auswertungen; der festgeschriebene Anteil wird getrennt gezeigt. |
+| BU-5 | **Förderprojekte:** Das Förderbudget bleibt das Gesamtbudget über die Laufzeit; Jahresbudgets sind eigene Planwerte, die Budgetseite zeigt beim Projekt beides. |
+| BU-6 | **Kontenzuordnung:** Kontonummer (Ziffern, 1–8 Stellen) je Kosten-/Erlösart und je Vereinskonto bzw. Kasse (Gegenkonto); keine Vorbelegung mit einem Kontenrahmen. Fehlende Nummern meldet der Export als Hinweis. |
+| BU-7 | **Export:** nur festgeschriebene Teilpositionen im frei gewählten Zeitraum (Buchungstag); ist der Zeitraum nicht abgeschlossen oder fehlt etwas, steht „vorläufig“ im Kopf mit der Anzahl offener Buchungen. Umbuchungen erscheinen als Geldtransit zwischen den Vereinskonten. Kein DATEV-Format. |
+| BU-8 | **Rechte:** Budgets und Kontonummern pflegen mit `accounting.master_data`, ansehen mit `accounting.read`, Export mit `accounting.export`. Keine neuen Rechte. |
+
+Umsetzung in Teilschritten: Budgets mit Plan-Ist und Warnungen (BU-1 bis BU-5); Kontenzuordnung und Export (BU-6,
+BU-7); Oberfläche und Abschluss.
+
+### 11.1 Festlegungen der Entwicklung (offen – bitte bestätigen, OE-42)
+
+| Nr. | Festlegung |
+|---|---|
+| KK-1 | **Geschäftsjahre und Umfang:** Budgets für die letzten 10 bis zu den nächsten 5 Geschäftsjahren, höchstens 1.000 je Jahr. Je Geschäftsjahr, Richtung und Kombination aus Art, Verwendung und Projekt gibt es ein Budget. Eine Verwendung setzt ihre Art; die Richtung muss zur Art passen (Art „beides“ passt zu beiden). Ein Budget nur für ein Projekt gibt es je Richtung einmal. Löschen ist jederzeit möglich, auch im abgeschlossenen Geschäftsjahr; Buchungen ändert das nicht. |
+| KK-2 | **Ist und Überschneidung:** Ist = zugeordnete Teilpositionen nach Buchungstag im Geschäftsjahr, ohne Umbuchungen und Stornos. Budgets können sich überschneiden (Art allein und dieselbe Art im Projekt); dann zählt dieselbe Teilposition in beiden, mit Hinweis. Die Summen über alle Budgets zählen sie mehrfach; daneben steht das Ist des Geschäftsjahres insgesamt. Die Kategorie zeigt die Summe ihrer Budgets. |
+| KK-3 | **Stand:** nur bei Ausgaben. „Warnschwelle erreicht“ ab der Schwelle (50 bis 100 %, Voreinstellung 90 %, gilt für alle Jahre), „überschritten“ über 100 %. Ein Plan von 0 € mit Ausgaben gilt als überschritten. Einnahmen haben keinen Stand. Prozent ganzzahlig gerundet. |
+| KK-4 | **Förderbudget:** Beim Förderprojekt stehen das bewilligte Förderbudget und die Ausgaben des Projekts über alle Zeiträume, unabhängig vom Geschäftsjahr. |
+| KK-5 | **Vorjahr übernehmen:** kopiert Plan und Notiz aller Budgets des Vorjahres; schon vorhandene Kombinationen bleiben unverändert. |
+| KK-6 | **Hinweis beim Zuordnen:** nur bei Ausgaben und mit `accounting.write`; er zeigt Ausgabenbudgets, die mit der Eingabe die Warnschwelle erreichen oder überschreiten. Die bisherige Zuordnung desselben Umsatzes zählt nicht doppelt. Speichern bleibt möglich. Die Kachel „Budgets“ in der Übersicht erscheint nur, wenn für das laufende Geschäftsjahr Budgets geplant sind. |
+| KK-7 | **Kontonummern:** Ein leeres Feld entfernt die Nummer. Dieselbe Nummer darf mehrfach vorkommen (z. B. mehrere Arten auf ein Konto). Das Speichern einer Kosten-/Erlösart unter Klassifikation lässt die Nummer unberührt. Pflege auf der Seite Finanzen → Steuerberatung. |
+| KK-8 | **Export für die Steuerberatung:** Zeitraum höchstens 10 Jahre, höchstens 50.000 Teilpositionen. Umbuchungen zählen nach dem Buchungstag des Ausgangs, mit beiden Gegenkonten (Spalte Gegenkonto = abgebendes, Spalte Konto = empfangendes Vereinskonto). „Vorläufig“, wenn der Zeitraum nicht lückenlos abgeschlossen ist oder Umsätze darin nicht festgeschrieben sind; die Anzahl dieser Umsätze steht im Kopf. Fehlende Kontonummern werden genannt, die Zeilen trotzdem exportiert. Kein PDF, kein DATEV. |

@@ -268,6 +268,20 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4zh. Tests der Version 0.7.6 (Budgets, Plan-Ist und Export für die Steuerberatung, V-A-03, BU-1 bis BU-8, KK-1 bis KK-8)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Budgets anlegen (BU-1, BU-2) | Ziel Pflicht, Verwendung passt zur Art und setzt sie, Richtung passt zur Art, Geschäftsjahr im erlaubten Bereich, kein negativer Plan, Kombination eindeutig, Projekt allein in beide Richtungen; Ändern mit Versionsprüfung, Löschen, Vorjahr übernehmen nur fehlender Kombinationen; Audit | `backend/tests/api/test_budgets.py` |
+| Plan-Ist und Warnung (BU-3, BU-4) | Ist aus Teilpositionen mit Projektanteil, festgeschriebener Anteil, Warnschwelle und Überschreitung nur bei Ausgaben, Einnahmen ohne Stand, Schwelle einstellbar (50 bis 100), Überschneidung erkannt, Ist des Geschäftsjahres gesamt; Beträge als Decimal | `backend/tests/api/test_budgets.py` |
+| Förderbudget (BU-5) | Förderbudget über die Laufzeit neben dem Jahresbudget | `backend/tests/api/test_budgets.py` |
+| Hinweis beim Zuordnen und Kachel | Stand nach dem Speichern ohne Doppelzählung der bisherigen Zuordnung, keine Sperre, Einnahmen ohne Hinweis; Kachel nur mit Budgets, Link ins Geschäftsjahr | `backend/tests/api/test_budgets.py` |
+| Export Plan-Ist | CSV mit Dezimalkomma, Excel, PDF; Audit | `backend/tests/api/test_budgets.py` |
+| Kontonummern (BU-6) | nur Ziffern 1 bis 8, leeren, Versionskonflikt, Speichern der Art lässt die Nummer unberührt; Audit | `backend/tests/api/test_budgets.py` |
+| Export Steuerberatung (BU-7) | nur festgeschriebene Teilpositionen, Umbuchung als Geldtransit, ohne Storno und offene Buchungen, „vorläufig“ mit Anzahl, fehlende Kontonummern, Summen, CSV und Excel, Zeitraum geprüft; Audit | `backend/tests/api/test_budgets.py` |
+| Rechte (BU-8) | Pflege mit `accounting.master_data`, Ansehen mit Rechten der Buchhaltung, Export mit `accounting.export`; Kassenprüfung sieht und exportiert, ändert nicht; Administration ohne Zugriff; Rechteabdeckung | `backend/tests/api/test_budgets.py`, `backend/tests/api/test_policy_coverage.py` |
+| Oberfläche | Kontonummer prüfen, Geschäftsjahre, nur geänderte Kontonummern senden; Budget anlegen, Plan-Ist, Warnschwelle, Kontonummer pflegen mit Fehlerhinweis, Exportstand (axe) | `frontend/src/api/budgets.test.ts`, `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4zg. Tests der Version 0.7.5 (Gruppen, Haushalte, gesetzliche Vertretung, Ehrungen und Jubiläen, V-M-04, I-1 bis I-8, JJ-1 bis JJ-10)
 
 | Bereich | Testfälle | Datei |

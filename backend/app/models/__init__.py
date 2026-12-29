@@ -1,6 +1,7 @@
 from app.models.accounting import (
     Booking,
     BookingSplit,
+    Budget,
     ClassCategory,
     ClassDefault,
     ClassNameHistory,
@@ -118,6 +119,7 @@ __all__ = [
     "ReceiptExemption",
     "Booking",
     "BookingSplit",
+    "Budget",
     "ClassCategory",
     "ClassDefault",
     "ClassNameHistory",
