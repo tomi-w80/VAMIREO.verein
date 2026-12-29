@@ -235,7 +235,7 @@ Mitgliederportal und setzt damit dessen Freigabe und Einschalten voraus; bis dah
 Umsetzung in Teilschritten: Gruppen (I-1); Haushalte (I-2, I-3); gesetzliche Vertretung (I-4); Ehrungen und Jubiläen
 (I-5 bis I-7); Oberfläche und Abschluss. Umgesetzt mit 0.7.5; die Festlegungen der Entwicklung stehen in §10.1.
 
-### 10.1 Festlegungen der Entwicklung (offen – bitte bestätigen, OE-41)
+### 10.1 Festlegungen der Entwicklung (vom Verein am 29.12.2026 wie umgesetzt bestätigt, OE-41)
 
 | Nr. | Festlegung |
 |---|---|
