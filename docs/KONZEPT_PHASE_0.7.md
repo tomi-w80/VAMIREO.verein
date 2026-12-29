@@ -137,7 +137,7 @@ PDF-Auswertungen. Grundlage V-A-02 und Z-4. Ohne neue Rechte, ohne Datenbankänd
 | DD-7 | **Mahngebühr:** Der Rechnungsentwurf über die Gebühr entsteht bei der Freigabe und muss unter Beiträge → Rechnungen freigegeben und festgeschrieben werden; erst dann ist er eine offene Forderung (und kann selbst gemahnt werden, wenn er überfällig wird). Ohne aktiven Erlös lässt sich keine Gebühr speichern. |
 | DD-8 | **Sichtbarkeit:** Die Seite Mahnungen sehen Personen mit `billing.prepare`, `billing.approve`, `invoices.send` oder `billing.settings`; die Einstellungen ändert nur `billing.settings`. Unter Finanzen → Offene Posten sieht die Rolle „Finanzen“ Mahnstufe und Stundung und kann stunden, aber keine Mahnungen erstellen. |
 
-## 7. Version 0.7.2 – Übersicht (V-UI-03): Festlegungen der Entwicklung (OE-38, offen – bitte bestätigen)
+## 7. Version 0.7.2 – Übersicht (V-UI-03): Festlegungen der Entwicklung (OE-38, vom Verein am 29.12.2026 wie umgesetzt bestätigt)
 
 Die Startseite (verein → Übersicht) zeigt oberhalb von „Ihre Rollen“ Kacheln mit Kennzahlen. Jede Kennzahl führt zur
 gefilterten Liste. Keine neuen Rechte.

@@ -5,6 +5,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Festlegungen DB-1 bis DB-8 zur Übersicht vom Verein wie umgesetzt bestätigt (OE-38).
+
 ## [0.7.2] – 2026-12-29
 
 ### Neu
