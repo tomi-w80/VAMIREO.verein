@@ -21,6 +21,9 @@ Vereinslogo im PDF-Kopf; Festlegungen AA-1 bis AA-8 (OE-36). Nur fiktive Daten.
 **Nicht geprüft:** Darstellung der Excel-Dateien in Microsoft Excel und LibreOffice (geprüft wurde der Dateiinhalt mit
 `openpyxl`); Druckbild der neuen PDF-Auswertungen mit einem echten Vereinslogo.
 
+**Rückmeldung des Vereins zu 0.7.0 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.0` ist auf
+der Installation des Vereins durchgelaufen. Zu den neuen Seiten und den Excel-Dateien liegt noch keine Rückmeldung vor.
+
 ## Version 0.6.4 – 28.12.2026
 
 **Anlass:** Zweiter Faktor je Konto (Entscheidung OE-34); Festlegungen Y-1 bis Y-7 (OE-35). Nur fiktive Daten.
