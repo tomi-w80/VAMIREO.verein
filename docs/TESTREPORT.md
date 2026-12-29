@@ -16,6 +16,7 @@ fiktive Daten.
 | ruff, ruff format, mypy (165 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 94 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 32 bestanden, davon neu: Mahnungen mit Vorschlägen, Entwürfen und Einstellungen (Platzhalterhinweis, Ablehnung durch den Server, Vorschau, Speichern), Nummernkreis MA unter sys (axe) |
+| CI auf GitHub ([52488774592](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52488774592)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 32 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5) |
 
 **Nicht geprüft:** Freigabe, Versand und Druckliste der Mahnungen sowie die Stundung im Browser (im Backend
 abgedeckt; im Browser-Test gibt es keine überfällige Rechnung, weil die Testdaten das heutige Datum verwenden);
