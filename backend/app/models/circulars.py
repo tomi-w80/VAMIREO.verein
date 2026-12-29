@@ -14,6 +14,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -79,6 +80,10 @@ class Circular(Base):
     #: Klartext mit Platzhaltern {name}; Leerzeilen trennen Absätze. Leer nach dem Löschen über die Löschliste.
     body: Mapped[str] = mapped_column(Text, nullable=False, default="")
     greeting: Mapped[str] = mapped_column(String(10), nullable=False, default="formal")
+    #: nur ein Brief je Haushalt (0.7.5, I-2); E-Mails gehen weiter an jede Person
+    one_letter_per_household: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     #: Auswahl: Filter der Mitgliederliste bzw. eines Verteilers, dazu einzeln hinzugefügte/entfernte Kontakte
     filter: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     distribution_list_id: Mapped[uuid.UUID | None] = mapped_column(

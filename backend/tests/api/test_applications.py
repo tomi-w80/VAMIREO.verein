@@ -378,6 +378,20 @@ def test_minor_needs_guardian_who_confirms(db, client, portal, staff):  # noqa: 
     assert r.headers["cache-control"] == "no-store"
     detail = staff.client.get(f"{API}/{app.id}").json()
     assert detail["minor"] is True and detail["events"][-1]["kind"] == "proof_viewed"
+    # 0.7.5 (I-4): Die Annahme legt die Vertretung an; Zustimmung am Tag der Bestätigung
+    accept = {
+        k: detail[k]
+        for k in ("salutation", "title", "first_name", "last_name", "contact_person", "birth_date", "street",
+                  "postal_code", "city", "district", "email", "phone", "contribution_type_id", "additional_amount")
+    }  # fmt: skip
+    accept.update(version=detail["version"], entry_date=add_months(today.replace(day=1), 1).isoformat())
+    r = staff.client.post(f"{API}/{app.id}/accept", json=accept)
+    assert r.status_code == 200, r.text
+    g = staff.client.get(f"/api/internal/v1/members/{r.json()['contact_id']}/guardians").json()
+    assert g["minor"] is True and g["missing"] is False and g["consent_on"] == today.isoformat()
+    assert [(x["name"], x["email"]) for x in g["guardians"]] == [
+        ("Erika Musterfrau", "erika.musterfrau@beispiel.example")
+    ]
 
 
 def test_reject_withdraw_and_rights(db, client, client_factory, portal, staff, admin):  # noqa: ANN001

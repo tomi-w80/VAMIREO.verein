@@ -148,6 +148,7 @@ Ein Klick auf den Namen öffnet die Maske, **Neu anlegen** eine leere Maske (Rec
 - **Zusatzfelder:** die vom Verein eingerichteten Felder (bis zu 20, beim WISO-Export als INDIVIDUELL1–20) mit Typprüfung (Text, Datum, Zahl, Auswahl, Ja/Nein); Pflichtfelder sind gekennzeichnet. Der WISO-Import füllt sie nicht.
 - **Beiträge & Spenden:** nur mit dem Recht `contributions.read`; siehe Abschnitt 8.4.
 - **Funktionen:** die Funktionen im Verein mit Zeitraum, siehe 6.5.
+- **Gruppen**, **Familie & Vertretung** und **Ehrungen** (ab 0.7.5): siehe 6.12 bis 6.14.
 - **Bankverbindung:** nur mit dem Recht `members.bank.read`, siehe 6.6.
 - **Historie:** jede Änderung an Mitgliedschaft, Nummer und Status mit Zeitpunkt, Person, vorher, nachher und Begründung.
 
@@ -338,6 +339,66 @@ Rundschreiben; jedes versendete Rundschreiben erscheint auch in der Historie des
 Freigabe werden Text, Anhänge, Empfängerliste, E-Mails und die Einträge in der Historie gelöscht; Nummer, Betreff,
 Versanddatum und Anzahlen bleiben. Beim Anonymisieren eines Kontakts werden seine Empfängerangaben und seine
 Einwilligung geleert. Die Auskunft nach Art. 15 DSGVO nennt Weg, Einwilligung und erhaltene Rundschreiben.
+
+**Ein Brief je Haushalt** (ab 0.7.5): Mit dem Kästchen im Entwurf bekommt in jedem Haushalt (6.13) nur eine Person
+einen Brief: zuerst ein Elternteil, dann Partner/in, sonstige, zuletzt Kinder. Die übrigen erscheinen in der Vorschau
+als übersprungen mit dem Hinweis, wer den Brief erhält. E-Mails gehen weiter an jede Person.
+
+### 6.12 Gruppen und Abteilungen (ab 0.7.5)
+
+Unter Mitglieder → **Gruppen** pflegt der Verein Abteilungen, Gruppen, Mannschaften oder Kurse (Recht
+`members.functions`, wie bei den Funktionen). Je Gruppe: Bezeichnung (eindeutig), **Art** (frei, z. B. „Abteilung“),
+optional eine **übergeordnete Gruppe** (z. B. Abteilung Sport › Schwimmen, höchstens 5 Ebenen), Leitung als Hinweis,
+Reihenfolge und aktiv/deaktiviert. Gruppen mit Zuordnungen oder Untergruppen lassen sich nicht löschen, nur
+deaktivieren. Die Zahl „heute zugehörig“ führt zur gefilterten Mitgliederliste.
+
+Im Reiter **Gruppen** der Mitgliedsmaske ordnen Sie Gruppen mit Zeitraum zu (Recht `members.write`); mehrere Gruppen
+sind möglich, jede Änderung steht in der Historie. Der Filter **„Gruppe (heute, mit Untergruppen)“** der
+Mitgliederliste – und damit Verteiler, Rundschreiben und Listen – findet alle, die heute der Gruppe oder einer ihrer
+Untergruppen angehören.
+
+### 6.13 Haushalte und gesetzliche Vertretung (ab 0.7.5)
+
+Im Reiter **Familie & Vertretung**:
+
+- **Haushalt:** fasst Personen ausdrücklich zusammen, z. B. eine Familie; er wird nie aus Nachnamen oder Anschrift
+  abgeleitet. **Neuen Haushalt anlegen** (Bezeichnung, z. B. „Familie Beispiel“, und Ihre Rolle) oder **Bestehendem
+  Haushalt zuordnen** (Suche nach Bezeichnung oder Person). Rollen: Elternteil, Partner/in, Kind, sonstige. Ein
+  Kontakt gehört höchstens einem Haushalt an, ein Haushalt umfasst höchstens 30 Personen; verlässt die letzte Person
+  den Haushalt, wird er aufgelöst. **Beiträge bleiben je Person** – Familienbeiträge rechnen Sie wie bisher über einen
+  Familien-Pooleintrag und einen abweichenden Zahler ab (I-3). Filter **„Haushalt“** in der Mitgliederliste, Liste
+  **„Haushalte“** unter „Listen“.
+- **Gesetzliche Vertretung:** bis zu zwei Vertretungen je Person, entweder ein **vorhandener Kontakt** (dessen
+  Anschrift und Erreichbarkeit gelten) oder **frei erfasst** (Name Pflicht, Anschrift, E-Mail, Telefon), mit
+  Beziehung (z. B. Mutter, Vormund). Dazu **„Zustimmung zur Mitgliedschaft erteilt am“**. Ist eine Person unter 18
+  Jahren (nach Berliner Datum) ohne Vertretung eingetragen, zeigt die Mitgliedsmaske oben einen Hinweis; der Filter
+  **„Minderjährig ohne gesetzliche Vertretung“** findet alle. Bei einem verknüpften Kontakt steht in dessen Maske
+  „Gesetzliche Vertretung für …“. Wird ein Aufnahmeantrag aus dem Mitgliederportal angenommen, wird die Vertretung aus
+  dem Antrag übernommen; als Zustimmung gilt der Tag, an dem sie den Antrag bestätigt hat.
+
+Jede Änderung steht in der Historie. Beim Anonymisieren (6.8) entfallen die eigenen Vertretungen, das
+Zustimmungsdatum und die Haushaltszugehörigkeit; Gruppen und Ehrungen bleiben wie die Funktionen.
+
+### 6.14 Ehrungen und Jubiläen (ab 0.7.5)
+
+Unter Mitglieder → **Ehrungen** pflegt der Verein die **Ehrungsarten** (Recht `members.functions`), z. B. Ehrennadel
+Silber, Urkunde, Ehrenmitgliedschaft, optional mit **„ab Jahren Mitgliedschaft“**. Verliehene Arten lassen sich nicht
+löschen, nur deaktivieren. Darunter stehen die **Jubiläumsjahre** (Voreinstellung 10, 25, 40, 50, 60).
+
+Im Reiter **Ehrungen** der Mitgliedsmaske tragen Sie Ehrungen mit Datum der Verleihung und Bemerkung ein (Recht
+`members.write`; mehrere möglich, kein Datum in der Zukunft, Verlauf in der Historie). Dort steht auch das
+**anrechenbare Eintrittsdatum** (optional): Bei Wiedereintritt nach einer Unterbrechung zählt für Jubiläen dieses
+Datum statt des Eintrittsdatums.
+
+Unter „Listen“ in der Mitgliederliste:
+
+- **Jubiläumsliste** (PDF, CSV, Excel) für einen Zeitraum (vorbelegt: dieses Jahr, höchstens 366 Tage): alle
+  Mitglieder, deren Mitgliedschaft im Zeitraum eine der Jubiläumsdauern erreicht, mit Datum, Jahren, verliehenen
+  Ehrungen und **möglicher Ehrung** (aktive Ehrungsarten, deren „ab Jahren“ erreicht ist und die die Person noch nicht
+  hat). Wer vor dem Jubiläumstag ausgetreten ist, erscheint nicht.
+- **Ehrungen** (PDF, CSV, Excel): verliehene Ehrungen, wahlweise einer Art und eines Zeitraums.
+
+Der Filter **„Ehrung erhalten“** der Mitgliederliste findet alle mit einer bestimmten Ehrung.
 
 ## 7. Import
 

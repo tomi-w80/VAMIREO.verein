@@ -200,7 +200,11 @@ Offen bleibt allein die Prüfung des Wortlauts durch die Steuerberatung vor dem 
 Umsetzung in Teilschritten: Listen (G-7); Kommunikationseinstellungen am Kontakt und Verteiler (G-1, G-2, G-5);
 Rundschreiben mit Versand, Serienbrief und Archiv (G-2 bis G-4, G-6, G-8); Oberfläche und Abschluss.
 
-### 9.1 Festlegungen der Entwicklung zu 0.7.4 (OE-40, offen – bitte bestätigen)
+### 9.1 Festlegungen der Entwicklung zu 0.7.4 (OE-40, vom Verein am 29.12.2026 wie umgesetzt bestätigt)
+
+**Vorgemerkt** (Wunsch des Vereins zu HH-10, für eine spätere Version): Newsletter erhalten einen **Abmeldelink**, über
+den der Empfänger seine Einwilligung selbst widerruft, ohne dem Verein zu antworten. Der Link führt ins
+Mitgliederportal und setzt damit dessen Freigabe und Einschalten voraus; bis dahin gilt der Widerruf per Antwort.
 
 | Nr. | Festlegung |
 |---|---|
@@ -214,3 +218,34 @@ Rundschreiben mit Versand, Serienbrief und Archiv (G-2 bis G-4, G-6, G-8); Oberf
 | HH-8 | **Aufbewahrung:** Ein Rundschreiben wird am 1. Januar des vierten Jahres nach dem Versandjahr in der Löschliste fällig (Freigabe durch eine zweite Person). Gelöscht werden Text, Anhänge, Empfängerliste, E-Mails und Historieneinträge; Nummer, Betreff, Versanddatum und Anzahlen bleiben. Beim Anonymisieren eines Kontakts werden seine Empfängerzeilen (Name, Adresse) und seine Einwilligung geleert. Die Auskunft nennt Weg, Einwilligung und erhaltene Rundschreiben. |
 | HH-9 | **Sichtbarkeit:** Die Liste der erhaltenen Rundschreiben am Kontakt sieht nur, wer `members.communicate` hat; den Weg und die Einwilligung sieht, wer `members.read` hat. |
 | HH-10 | **Nicht enthalten:** Abmeldelink und Newsletter-Anmeldung im Portal, Öffnungs- und Klickverfolgung, HTML-Gestaltung der E-Mails, Zeitplanung des Versands, Gruppen als Filter (mit 0.7.5). |
+
+## 10. Version 0.7.5 – Gruppen, Haushalte, gesetzliche Vertretung, Ehrungen und Jubiläen (V-M-04): Entscheidungen I-1 bis I-8 (entschieden 29.12.2026)
+
+| Nr. | Entscheidung des Vereins |
+|---|---|
+| I-1 | **Gruppen und Abteilungen in einer Liste:** Stammdaten wie die Funktionen mit Name, Art (freie Liste, z. B. Abteilung, Gruppe, Mannschaft, Kurs), optional einer übergeordneten Gruppe (z. B. Abteilung Sport → Gruppe Schwimmen) und der Leitung als Hinweis. Mitglieder mit Zeitraum von/bis, mehrere je Person, mit Verlauf. Filter „Gruppe (heute)“ in Mitgliederliste, Verteilern und Rundschreiben. |
+| I-2 | **Haushalt mit Rollen:** Ein Haushalt fasst Kontakte ausdrücklich zusammen (Name, z. B. „Familie Beispiel“; Rolle je Person: Elternteil, Kind, Partner/in, sonstige). Nie aus Nachnamen oder Anschrift erraten. Anzeige am Kontakt, Filter, Liste der Haushalte; optional bei Rundschreiben ein Brief je Haushalt. |
+| I-3 | **Keine Familienbeiträge:** Beiträge bleiben je Person (Familien-Pooleintrag für eine Person, abweichende Zahler wie bisher); der Haushalt zeigt das nur an. |
+| I-4 | **Gesetzliche Vertretung:** Am minderjährigen Mitglied eine oder zwei Vertretungen – ein bestehender Kontakt oder Name, Anschrift und E-Mail frei –, dazu „Zustimmung zur Mitgliedschaft erteilt am“. Hinweis in der Mitgliedsmaske bei unter 18 ohne Vertretung, Filter „Minderjährig ohne Vertretung“; aus Portal-Anträgen vorbelegt. |
+| I-5 | **Ehrungen:** Ehrungsarten als Stammdaten (Name, optional „ab X Jahren Mitgliedschaft“); je Person Art, Datum der Verleihung und Bemerkung, mehrere möglich, mit Verlauf. Filter und Liste „Ehrungen“ als PDF, CSV und Excel. |
+| I-6 | **Jubiläen 10, 25, 40, 50 und 60 Jahre** (unter Einstellungen änderbar): Liste für einen Zeitraum (vorbelegt: dieses Jahr) mit Datum, Jahren, Name und bereits verliehenen Ehrungen; Grundlage ist das Eintrittsdatum. |
+| I-7 | **Anrechenbares Eintrittsdatum:** Gerechnet wird ab dem Eintrittsdatum; bei Wiedereintritt lässt sich ein abweichendes „anrechenbares Eintrittsdatum“ setzen (neues optionales Feld). |
+| I-8 | **Rechte wie bei Funktionen:** Stammdaten (Gruppen, Ehrungsarten, Jubiläumsjahre) mit `members.functions`, Zuordnung an der Person mit `members.write`, Ansehen mit `members.read`, Listen mit `members.export`. Keine neuen Rechte. |
+
+Umsetzung in Teilschritten: Gruppen (I-1); Haushalte (I-2, I-3); gesetzliche Vertretung (I-4); Ehrungen und Jubiläen
+(I-5 bis I-7); Oberfläche und Abschluss. Umgesetzt mit 0.7.5; die Festlegungen der Entwicklung stehen in §10.1.
+
+### 10.1 Festlegungen der Entwicklung (offen – bitte bestätigen, OE-41)
+
+| Nr. | Festlegung |
+|---|---|
+| JJ-1 | **Gruppen:** Bezeichnung eindeutig (ohne Unterschied der Groß- und Kleinschreibung), höchstens 5 Ebenen, keine Schleife. Löschen nur ohne Zuordnungen und ohne Untergruppen, sonst deaktivieren. Der Filter „Gruppe (heute)“ schließt Untergruppen ein und zählt nur heute gültige Zugehörigkeiten. Die Leitung ist ein freier Text, keine Verknüpfung mit einem Kontakt. |
+| JJ-2 | **Haushalt:** Ein Kontakt gehört höchstens einem Haushalt an; ein Haushalt umfasst höchstens 30 Personen. Verlässt die letzte Person den Haushalt, wird er aufgelöst. Anonymisierte Kontakte lassen sich nicht aufnehmen. Die Bezeichnung muss nicht eindeutig sein. |
+| JJ-3 | **Ein Brief je Haushalt:** Kästchen je Rundschreiben, Voreinstellung aus. Es betrifft nur Briefe: In jedem Haushalt erhält zuerst ein Elternteil, dann Partner/in, sonstige, zuletzt ein Kind den Brief, bei gleicher Rolle die Person, die in der Empfängerliste zuerst steht. Die übrigen werden mit Grund („Brief geht an …“) übersprungen. E-Mails gehen weiter an jede Person. |
+| JJ-4 | **Gesetzliche Vertretung:** höchstens zwei je Kontakt; verknüpft (Angaben des Kontakts gelten, keine Kopie) oder frei erfasst (Name Pflicht). Nicht sich selbst, kein anonymisierter Kontakt, derselbe Kontakt nicht doppelt. Eine Vertretung bleibt nach dem 18. Geburtstag eingetragen, bis sie jemand entfernt. |
+| JJ-5 | **Minderjährig** heißt: Person mit Geburtsdatum, am heutigen Tag (Berliner Datum) unter 18 Jahren; wer am 29.02. geboren ist, wird in Gemeinjahren am 28.02. volljährig. Organisationen und Personen ohne Geburtsdatum erhalten keinen Hinweis. |
+| JJ-6 | **Zustimmung und Portal:** Das Zustimmungsdatum darf nicht in der Zukunft liegen. Bei Annahme eines Aufnahmeantrags mit Vertretung entsteht eine frei erfasste Vertretung mit Name und E-Mail aus dem Antrag; Zustimmungsdatum ist der Tag, an dem die Vertretung den Antrag bestätigt hat. Der Hinweis in der Notiz bleibt zusätzlich bestehen. |
+| JJ-7 | **Ehrungen:** Ehrungsart eindeutig, „ab Jahren“ optional von 1 bis 100. Deaktivierte Arten lassen sich nicht neu verleihen; bestehende Ehrungen bleiben änderbar. Kein Verleihungsdatum in der Zukunft. Löschen einer Art nur, solange sie nie verliehen wurde. |
+| JJ-8 | **Jubiläen:** 1 bis 20 Jubiläumsjahre zwischen 1 und 100. Jubiläumstag ist der Jahrestag des anrechenbaren Eintrittsdatums, sonst des Eintrittsdatums (29.02. → 28.02.). Es zählen nur Mitglieder, die am Jubiläumstag nicht ausgetreten sind, aus dem aktuellen Filter der Mitgliederliste. Zeitraum höchstens 366 Tage, vorbelegt mit dem Kalenderjahr. „Mögliche Ehrung“: aktive Arten, deren „ab Jahren“ erreicht ist und die die Person noch nicht hat. |
+| JJ-9 | **Anonymisierung:** Es entfallen die eigenen Vertretungen, das Zustimmungsdatum und die Haushaltszugehörigkeit. Gruppen, Ehrungen und das anrechenbare Eintrittsdatum bleiben wie Funktionen und Mitgliedszeitraum. Ist der anonymisierte Kontakt selbst als Vertretung eines anderen eingetragen, bleibt die Verknüpfung bestehen und zeigt „Anonymisiert“; die Vertretung ist dann neu einzutragen. |
+| JJ-10 | **Listen und Umfang:** Die Haushaltsliste nennt alle Haushalte, denen mindestens ein Kontakt aus der Auswahl angehört, mit allen ihren Personen. Höchstens 5.000 Einträge je Liste, jeder Abruf im Audit-Protokoll. Nicht enthalten: Familienbeiträge je Haushalt (I-3), Post an Minderjährige „zu Händen“ der Vertretung, Benachrichtigung über anstehende Jubiläen, Jubiläen in der Übersicht. |

@@ -2168,3 +2168,75 @@ test("Rundschreiben: Verteiler aus der Mitgliederliste, Platzhalterprüfung, Vor
   await axe(page, "Kommunikation am Kontakt");
   expect(problems).toEqual([]);
 });
+
+test("Gruppen, Haushalt und Ehrungen: Stammdaten, Zuordnung am Kontakt, Filter der Mitgliederliste (0.7.5, V-M-04, I-1 bis I-8)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  // Stammdaten: Gruppe mit Untergruppe, Ehrungsart
+  await work.getByRole("link", { name: "Gruppen" }).click();
+  await expect(page.getByRole("heading", { name: "Gruppen", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Neue Gruppe" }).click();
+  let dlg = page.getByRole("dialog", { name: "Neue Gruppe" });
+  await dlg.getByLabel("Bezeichnung").fill("E2E Abteilung Musik");
+  await dlg.getByLabel("Art (optional)").fill("Abteilung");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg).toBeHidden();
+  await page.getByRole("button", { name: "Neue Gruppe" }).click();
+  dlg = page.getByRole("dialog", { name: "Neue Gruppe" });
+  await dlg.getByLabel("Bezeichnung").fill("E2E Chor");
+  await dlg.getByLabel("Gehört zu (optional)").selectOption({ label: "E2E Abteilung Musik" });
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /E2E Abteilung Musik › E2E Chor/ })).toBeVisible();
+  await axe(page, "Gruppen");
+  await work.getByRole("link", { name: "Ehrungen" }).click();
+  await page.getByRole("button", { name: "Neue Ehrungsart" }).click();
+  dlg = page.getByRole("dialog", { name: "Neue Ehrungsart" });
+  await dlg.getByLabel("Bezeichnung").fill("E2E Ehrennadel");
+  await dlg.getByLabel("Ab Jahren Mitgliedschaft (optional)").fill("10");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /E2E Ehrennadel/ })).toBeVisible();
+  await expect(page.getByLabel("Jahre (durch Komma getrennt)")).toHaveValue("10, 25, 40, 50, 60");
+  await axe(page, "Ehrungen");
+
+  // Am Kontakt: Gruppe, Haushalt, Ehrung
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByRole("table").getByRole("link").first().click();
+  await page.getByRole("button", { name: "Gruppen", exact: true }).click();
+  await page.getByRole("button", { name: "Gruppe zuordnen" }).click();
+  dlg = page.getByRole("dialog", { name: "Gruppe zuordnen" });
+  await dlg.getByLabel("Gruppe").selectOption({ label: "E2E Abteilung Musik › E2E Chor" });
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /E2E Chor.*aktuell/ })).toBeVisible();
+  await page.getByRole("button", { name: "Familie & Vertretung" }).click();
+  await page.getByRole("button", { name: "Neuen Haushalt anlegen" }).click();
+  dlg = page.getByRole("dialog", { name: "Neuen Haushalt anlegen" });
+  await dlg.getByLabel("Bezeichnung").fill("E2E Familie");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("heading", { name: "Haushalt: E2E Familie" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gesetzliche Vertretung" })).toBeVisible();
+  await axe(page, "Familie und Vertretung");
+  await page.getByRole("button", { name: "Ehrungen", exact: true }).click();
+  await page.getByRole("button", { name: "Ehrung eintragen" }).click();
+  dlg = page.getByRole("dialog", { name: "Ehrung eintragen" });
+  await dlg.getByLabel("Ehrung").selectOption({ label: "E2E Ehrennadel" });
+  await dlg.getByLabel("Verliehen am").fill("2026-05-01");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("row", { name: /E2E Ehrennadel.*01\.05\.2026/ })).toBeVisible();
+  await axe(page, "Ehrungen am Kontakt");
+  await page.getByRole("button", { name: "Historie", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Gruppe/ }).first()).toBeVisible();
+  await expect(page.getByRole("row", { name: /Haushalt/ }).first()).toBeVisible();
+
+  // Filter der Mitgliederliste
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByLabel("Gruppe (heute, mit Untergruppen)").selectOption({ label: "E2E Abteilung Musik" });
+  await expect(page.getByRole("status").filter({ hasText: /^1 Eintrag/ })).toBeVisible();
+  await page.getByLabel("Gruppe (heute, mit Untergruppen)").selectOption({ label: "–" });
+  await page.getByLabel("Haushalt").selectOption({ label: "gehört einem Haushalt an" });
+  await expect(page.getByRole("status").filter({ hasText: /^1 Eintrag/ })).toBeVisible();
+  expect(problems).toEqual([]);
+});

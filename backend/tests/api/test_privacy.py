@@ -243,6 +243,28 @@ def test_disclosure_pdf(db, client_factory, staff):  # noqa: ANN001
     s = login(client_factory(), "ds.auskunft")
     c = _contact(staff, "9.040", entry_date="2015-04-01", email="erika.probe@example.org", city="Beispielstadt")
     _bank(staff, c)
+    # 0.7.5: Gruppe, Haushalt, Vertretung und Ehrung erscheinen in der Auskunft
+    from app.models import ContactHonor, HonorType
+
+    grp = staff.client.post("/api/internal/v1/member-groups", json={"name": "Chor", "kind": "Gruppe"})
+    if grp.status_code == 403:  # Stammdaten der Gruppen brauchen members.functions
+        make_role(db, "gruppen_pflege", ["members.functions"])
+        make_user(db, "gr.pflege", roles=["gruppen_pflege"])
+        grp = login(client_factory(), "gr.pflege").client.post(
+            "/api/internal/v1/member-groups", json={"name": "Chor", "kind": "Gruppe"}
+        )
+    assert grp.status_code == 201, grp.text
+    assert staff.client.post(f"/api/internal/v1/members/{c['id']}/groups",
+                             json={"group_id": grp.json()["id"]}).status_code == 201  # fmt: skip
+    assert staff.client.post("/api/internal/v1/households", json={"name": "Familie Probe", "member": {
+        "contact_id": c["id"], "role": "parent"}}).status_code == 201  # fmt: skip
+    assert staff.client.post(f"/api/internal/v1/members/{c['id']}/guardians",
+                             json={"name": "Hans Probe", "relation": "Vater"}).status_code == 201  # fmt: skip
+    ht = HonorType(name="Ehrennadel Silber")
+    db.add(ht)
+    db.flush()
+    db.add(ContactHonor(contact_id=c["id"], honor_type_id=ht.id, awarded_on=date(2025, 5, 1)))
+    db.commit()
     r = s.client.get(f"{PRIV}/disclosure/{c['id']}")
     assert r.status_code == 200, r.text
     assert r.headers["content-type"] == "application/pdf" and "Auskunft_9.040.pdf" in r.headers["content-disposition"]
@@ -251,5 +273,8 @@ def test_disclosure_pdf(db, client_factory, staff):  # noqa: ANN001
     assert "erika.probe@example.org" in text and "Beispielstadt" in text and "Bankverbindungen" in text
     assert MEMBER_IBAN not in text.replace(" ", "")  # IBAN nur maskiert
     assert "Ihre Rechte" in text
+    for part in ("Gruppen und Abteilungen", "Chor", "Haushalt: Familie Probe", "Elternteil", "Gesetzliche Vertretung",
+                 "Hans Probe", "Ehrungen", "Ehrennadel Silber", "01.05.2025"):  # fmt: skip
+        assert part in text, part
     entry = db.scalar(select(AuditEntry).where(AuditEntry.action == "privacy.disclosure.created"))
     assert entry is not None and entry.object_id == c["id"]

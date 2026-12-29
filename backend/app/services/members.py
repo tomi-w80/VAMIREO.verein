@@ -31,8 +31,13 @@ from app.core.time import berlin_today, utcnow
 from app.models import (
     Contact,
     ContactFunction,
+    ContactGroup,
+    ContactHonor,
     ContactPerson,
     CustomFieldDef,
+    HouseholdMember,
+    LegalGuardian,
+    MemberGroup,
     MemberStatusHistory,
     NumberHistory,
     Setting,
@@ -631,6 +636,14 @@ class ListFilter:
     active_on: date | None = None  # AKTIVVON ≤ Stichtag ≤ AKTIVBIS (offene Grenzen gelten als erfüllt)
     active_dates: str | None = None  # "any": AKTIVVON oder AKTIVBIS angegeben, "none": keines von beiden
     function_id: uuid.UUID | None = None  # Funktion, die am heutigen Tag gilt
+    #: Gruppe (heute), einschließlich ihrer Untergruppen (0.7.5, I-1)
+    group_id: uuid.UUID | None = None
+    #: Haushalt: "any" = gehört einem Haushalt an, "none" = keinem (0.7.5, I-2)
+    household: str | None = None
+    #: Person unter 18 Jahren ohne gesetzliche Vertretung (0.7.5, I-4)
+    minor_without_guardian: bool = False
+    #: Ehrung erhalten (Art) (0.7.5, I-5)
+    honor_type_id: uuid.UUID | None = None
 
 
 def _escape_like(value: str) -> str:
@@ -692,6 +705,36 @@ def list_conditions(f: ListFilter, today: date) -> list[ColumnElement[bool]]:
                 ContactFunction.function_id == f.function_id,
                 or_(ContactFunction.valid_from.is_(None), ContactFunction.valid_from <= today),
                 or_(ContactFunction.valid_to.is_(None), ContactFunction.valid_to >= today),
+            )
+            .exists()
+        )
+    if f.household in ("any", "none"):
+        in_household = select(HouseholdMember.id).where(HouseholdMember.contact_id == Contact.id).exists()
+        conds.append(in_household if f.household == "any" else ~in_household)
+    if f.minor_without_guardian:
+        try:
+            cutoff = today.replace(year=today.year - 18)
+        except ValueError:  # 29.02.
+            cutoff = today.replace(year=today.year - 18, day=28)
+        conds.append(Contact.kind == "person")
+        conds.append(Contact.birth_date > cutoff)
+        conds.append(~select(LegalGuardian.id).where(LegalGuardian.contact_id == Contact.id).exists())
+    if f.honor_type_id:
+        conds.append(
+            select(ContactHonor.id)
+            .where(ContactHonor.contact_id == Contact.id, ContactHonor.honor_type_id == f.honor_type_id)
+            .exists()
+        )
+    if f.group_id:
+        tree = select(MemberGroup.id).where(MemberGroup.id == f.group_id).cte("group_tree", recursive=True)
+        tree = tree.union_all(select(MemberGroup.id).where(MemberGroup.parent_id == tree.c.id))
+        conds.append(
+            select(ContactGroup.id)
+            .where(
+                ContactGroup.contact_id == Contact.id,
+                ContactGroup.group_id.in_(select(tree.c.id)),
+                or_(ContactGroup.valid_from.is_(None), ContactGroup.valid_from <= today),
+                or_(ContactGroup.valid_to.is_(None), ContactGroup.valid_to >= today),
             )
             .exists()
         )

@@ -100,6 +100,10 @@ class Contact(Base):
     newsletter_consent_on: Mapped[date | None] = mapped_column(Date)
     newsletter_consent_source: Mapped[str | None] = mapped_column(String(300))
     newsletter_withdrawn_on: Mapped[date | None] = mapped_column(Date)
+    #: anrechenbares Eintrittsdatum für Jubiläen, z. B. bei Wiedereintritt (0.7.5, I-7); leer = Eintrittsdatum
+    credited_entry_date: Mapped[date | None] = mapped_column(Date)
+    #: Zustimmung der gesetzlichen Vertretung zur Mitgliedschaft erteilt am (0.7.5, I-4)
+    guardian_consent_on: Mapped[date | None] = mapped_column(Date)
 
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

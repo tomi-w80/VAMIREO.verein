@@ -22,6 +22,25 @@ describe("Rundschreiben (0.7.4)", () => {
     );
   });
 
+  it("kennt die Filter aus 0.7.5 (Gruppe, Haushalt, Vertretung, Ehrung)", () => {
+    const sp = new URLSearchParams("group_id=g1&household=none&minor_without_guardian=true&honor_type_id=h1");
+    const f = filterFromSearch(sp);
+    expect(Object.keys(f).sort()).toEqual([
+      "group_id",
+      "honor_type_id",
+      "household",
+      "minor_without_guardian",
+    ]);
+    expect(
+      filterSummary(f, {}, undefined, {
+        group: () => "Abteilung Sport › Schwimmen",
+        honor: () => "Ehrennadel",
+      }),
+    ).toBe(
+      "Mitglieder · Gruppe: Abteilung Sport › Schwimmen · ohne Haushalt · minderjährig ohne Vertretung · Ehrung: Ehrennadel",
+    );
+  });
+
   it("zählt E-Mail- und Briefempfänger für die Bestätigung", () => {
     expect(reachedCount({ email_count: 3, post_count: 2 })).toBe(5);
   });

@@ -3,7 +3,24 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.7.5] – 2026-12-29
+
+### Neu
+- **Gruppen und Abteilungen** (V-M-04, I-1) unter Mitglieder → Gruppen: Bezeichnung, Art, übergeordnete Gruppe (z. B. Abteilung Sport › Schwimmen), Leitung als Hinweis. Reiter **Gruppen** in der Mitgliedsmaske mit Zeitraum und Verlauf; Filter **„Gruppe (heute, mit Untergruppen)“** in Mitgliederliste, Verteilern, Rundschreiben und Listen.
+- Reiter **Familie & Vertretung**: **Haushalt** mit Rollen (Elternteil, Partner/in, Kind, sonstige), ausdrücklich angelegt, nie aus Namen oder Anschrift erraten (I-2); Beiträge bleiben je Person (I-3). **Gesetzliche Vertretung** (I-4): bis zu zwei, als vorhandener Kontakt oder frei erfasst, mit „Zustimmung zur Mitgliedschaft erteilt am“; Hinweis in der Mitgliedsmaske und Filter **„Minderjährig ohne gesetzliche Vertretung“**. Angenommene Aufnahmeanträge aus dem Portal übernehmen die Vertretung aus dem Antrag.
+- Rundschreiben: **ein Brief je Haushalt** auf Wunsch; E-Mails gehen weiter an jede Person.
+- **Ehrungen** (I-5) unter Mitglieder → Ehrungen: Ehrungsarten mit „ab Jahren Mitgliedschaft“; Reiter **Ehrungen** in der Mitgliedsmaske mit Datum, Bemerkung und Verlauf; **anrechenbares Eintrittsdatum** (I-7). **Jubiläumsjahre** einstellbar, Voreinstellung 10, 25, 40, 50, 60 (I-6). Filter **„Ehrung erhalten“**.
+- Listen: **Haushalte**, **Ehrungen** und **Jubiläumsliste** mit verliehenen und möglichen Ehrungen (je PDF, CSV, Excel).
+
+### Geändert
+- Anonymisierung: Es entfallen auch Haushaltszugehörigkeit, eigene gesetzliche Vertretungen und Zustimmungsdatum; Gruppen und Ehrungen bleiben wie die Funktionen. Die Auskunft nach Art. 15 DSGVO nennt Gruppen, Haushalt, Vertretungen und Ehrungen.
+- Rechte: **keine neuen Rechte** (I-8). Stammdaten mit `members.functions`, Zuordnung mit `members.write`, Listen mit `members.export`. Bestehende Rollen bleiben beim Update unverändert.
+- Datenbank: Migration 0031 (Gruppen, Zugehörigkeiten, Haushalte, gesetzliche Vertretungen, Ehrungsarten, Ehrungen; anrechenbares Eintrittsdatum und Zustimmungsdatum am Kontakt; Option „ein Brief je Haushalt“ am Rundschreiben). Keine Änderung bestehender Daten.
+- Festlegungen JJ-1 bis JJ-10 zur Bestätigung vorgelegt (OE-41).
+- Festlegungen HH-1 bis HH-10 zu Rundschreiben und Listen vom Verein wie umgesetzt bestätigt (OE-40). Vorgemerkt für eine spätere Version: Abmeldelink für Newsletter über das Mitgliederportal.
+
+### Behoben
+- Historie am Kontakt: Änderungen an Weg für Rundschreiben, Einwilligung und erhaltene Rundschreiben (0.7.4) zeigten statt einer Bezeichnung den internen Feldnamen.
 
 ## [0.7.4] – 2026-12-29
 

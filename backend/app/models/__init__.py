@@ -81,6 +81,15 @@ from app.models.portal import (
     PortalVerification,
 )
 from app.models.privacy import DeletionRequest
+from app.models.relations import (
+    ContactGroup,
+    ContactHonor,
+    HonorType,
+    Household,
+    HouseholdMember,
+    LegalGuardian,
+    MemberGroup,
+)
 from app.models.revenues import RevenueItem
 from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
 
@@ -177,4 +186,11 @@ __all__ = [
     "NumberCounter",
     "RenderedDocument",
     "DeletionRequest",
+    "ContactGroup",
+    "ContactHonor",
+    "HonorType",
+    "Household",
+    "HouseholdMember",
+    "LegalGuardian",
+    "MemberGroup",
 ]

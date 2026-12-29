@@ -35,11 +35,13 @@ from app.models import (
     Contact,
     DistributionList,
     EmailMessage,
+    HouseholdMember,
     MemberContribution,
     MemberStatusHistory,
     User,
 )
 from app.services import audit, billing, clamav, delivery, document_pdf, organization, outbox
+from app.services import households as hhsvc
 from app.services import members as msvc
 from app.services.audit import Actor
 from app.services.documents import format_date, format_euro
@@ -73,6 +75,10 @@ FILTER_KEYS = (
     "active_on",
     "active_dates",
     "function_id",
+    "group_id",
+    "household",
+    "minor_without_guardian",
+    "honor_type_id",
     "include_archived",
 )
 _MULTI = ("status", "missing")
@@ -118,6 +124,9 @@ def to_list_filter(f: dict[str, list[str]]) -> msvc.ListFilter:
     missing = f.get("missing", [])
     month = _one(f, "birthday_month")
     function_id = _one(f, "function_id")
+    group_id = _one(f, "group_id")
+    honor_type_id = _one(f, "honor_type_id")
+    household = _one(f, "household")
     active_dates = _one(f, "active_dates")
     bad = (
         scope not in msvc.SCOPES
@@ -125,11 +134,14 @@ def to_list_filter(f: dict[str, list[str]]) -> msvc.ListFilter:
         or any(m not in msvc.MISSING for m in missing)
         or (month is not None and (not month.isdigit() or not 1 <= int(month) <= 12))
         or (active_dates is not None and active_dates not in ("any", "none"))
+        or (household is not None and household not in ("any", "none"))
     )
     if bad:
         raise bad_request("Unzulässiger Filter", {"filter": "Unzulässiger Filter"})
     try:
         fid = uuid.UUID(function_id) if function_id else None
+        gid = uuid.UUID(group_id) if group_id else None
+        hid = uuid.UUID(honor_type_id) if honor_type_id else None
     except ValueError:
         raise bad_request("Unzulässiger Filter", {"filter": "Unzulässiger Filter"}) from None
     return msvc.ListFilter(
@@ -146,6 +158,10 @@ def to_list_filter(f: dict[str, list[str]]) -> msvc.ListFilter:
         active_on=_date(f, "active_on"),
         active_dates=active_dates,
         function_id=fid,
+        group_id=gid,
+        household=household,
+        minor_without_guardian=_one(f, "minor_without_guardian") == "true",
+        honor_type_id=hid,
     )
 
 
@@ -286,6 +302,8 @@ class CircularIn(BaseModel):
     subject: str = Field(default="", max_length=200)
     body: str = Field(default="", max_length=MAX_BODY)
     greeting: str = Field(default="formal", pattern="^(formal|personal)$")
+    #: nur ein Brief je Haushalt (0.7.5, I-2)
+    one_letter_per_household: bool = False
     distribution_list_id: uuid.UUID | None = None
     filter: dict[str, Any] = Field(default_factory=dict)
     added_ids: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_RECIPIENTS)
@@ -326,6 +344,7 @@ def save_circular(db: Session, c: Circular | None, body: CircularIn, actor: Acto
             raise conflict()
         event = "circular.updated"
     c.kind, c.subject, c.body, c.greeting = body.kind, subject, body.body.replace("\r\n", "\n"), body.greeting
+    c.one_letter_per_household = body.one_letter_per_household
     c.distribution_list_id, c.distribution_list_name, c.filter = body.distribution_list_id, list_name, flt
     removed = set(body.removed_ids)
     c.added_ids = [i for i in dict.fromkeys(body.added_ids) if i not in removed]
@@ -413,7 +432,33 @@ def plan(db: Session, c: Circular, today: date | None = None) -> list[Planned]:
             postal_complete=postal_complete(x),
         )
         out.append(Planned(x, ch.channel, ch.reason, email if ch.channel == "email" else None))
+    if c.one_letter_per_household:
+        _one_letter_per_household(db, out)
     return out
+
+
+def _one_letter_per_household(db: Session, planned: list[Planned]) -> None:
+    """Je Haushalt bekommt nur eine Person einen Brief: zuerst Elternteil, dann Partner/in, sonstige und Kinder,
+    bei gleicher Rolle in der Reihenfolge der Auswahl. E-Mails gehen weiter an jede Person (I-2)."""
+    post = [p for p in planned if p.channel == "post"]
+    if len(post) < 2:
+        return
+    rows = db.execute(
+        select(HouseholdMember.contact_id, HouseholdMember.role, HouseholdMember.household_id).where(
+            HouseholdMember.contact_id.in_([p.contact.id for p in post])
+        )
+    ).all()
+    info = {cid: (role, hid) for cid, role, hid in rows}
+    by_household: dict[uuid.UUID, list[Planned]] = {}
+    for p in post:
+        if p.contact.id in info:
+            by_household.setdefault(info[p.contact.id][1], []).append(p)
+    for members in by_household.values():
+        members.sort(key=lambda p: hhsvc.ROLE_ORDER.get(info[p.contact.id][0], 9))
+        receiver = members[0]
+        for p in members[1:]:
+            p.channel, p.email = "skipped", None
+            p.reason = f"{dom.SKIP_HOUSEHOLD} {msvc_name(receiver.contact)}"
 
 
 def _contributions(db: Session, contact_ids: Sequence[uuid.UUID], today: date) -> dict[uuid.UUID, tuple[str, str]]:

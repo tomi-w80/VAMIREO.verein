@@ -18,7 +18,7 @@ from app.db.session import get_db
 from app.domain import wiso_csv
 from app.models import Contact, ExternalIdentity, MemberStatusHistory, User
 from app.models.members import CUSTOM_FIELD_SLOTS
-from app.services import audit, member_export, member_lists, report_pdf
+from app.services import audit, honors, member_export, member_lists, report_pdf
 from app.services import members as svc
 from app.services.reports import XLSX_MEDIA
 
@@ -234,7 +234,13 @@ def _filter(
     function_id: uuid.UUID | None = None,
     exit_from: date | None = None,
     exit_to: date | None = None,
+    group_id: uuid.UUID | None = None,
+    household: str | None = None,
+    minor_without_guardian: bool = False,
+    honor_type_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
+    if household not in (None, "", "any", "none"):
+        raise bad_request("Unbekannter Filter", {"household": "Unzulässiger Wert"})
     if scope not in svc.SCOPES:
         raise bad_request("Unbekannte Auswahl", {"scope": "Unzulässiger Wert"})
     if bad := [s for s in status if s not in svc.STATUSES]:
@@ -258,6 +264,10 @@ def _filter(
         active_on=active_on,
         active_dates=active_dates or None,
         function_id=function_id,
+        group_id=group_id,
+        household=household or None,
+        minor_without_guardian=minor_without_guardian,
+        honor_type_id=honor_type_id,
     )
 
 
@@ -275,6 +285,10 @@ def list_params(
     function_id: uuid.UUID | None = None,
     exit_from: date | None = None,
     exit_to: date | None = None,
+    group_id: uuid.UUID | None = None,
+    household: str | None = Query(default=None, max_length=4),
+    minor_without_guardian: bool = False,
+    honor_type_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
     return _filter(
         q,
@@ -290,6 +304,10 @@ def list_params(
         function_id=function_id,
         exit_from=exit_from,
         exit_to=exit_to,
+        group_id=group_id,
+        household=household,
+        minor_without_guardian=minor_without_guardian,
+        honor_type_id=honor_type_id,
     )
 
 
@@ -383,11 +401,13 @@ def download_list(
     skip: int = Query(default=0, ge=0, le=99),
     title: str | None = Query(default=None, max_length=200),
     subtitle: str | None = Query(default=None, max_length=300),
+    honor_filter: uuid.UUID | None = Query(default=None, alias="list_honor_type_id"),
     principal: Principal = Depends(_export),
     db: Session = Depends(get_db),
 ) -> Response:
     """Adress-, Geburtstags- und Unterschriftenliste (PDF, CSV, XLSX) sowie Adressetiketten (PDF) aus dem Filter
-    der Mitgliederliste (0.7.4, G-7). Jeder Abruf steht im Audit-Protokoll."""
+    der Mitgliederliste (0.7.4, G-7); ab 0.7.5 auch Haushalte, Ehrungen und Jubiläen (I-2, I-5, I-6).
+    Jeder Abruf steht im Audit-Protokoll."""
     if kind not in member_lists.KINDS:
         raise bad_request("Unbekannte Liste")
     if format not in member_lists.FORMATS or (kind == "labels" and format != "pdf"):
@@ -433,6 +453,47 @@ def download_list(
             if format == "pdf"
             else lst.table_file(format, name, lines, headers, rows)
         )
+    elif kind == "households":
+        headers, rows, count = lst.household_table(db, contacts)
+        lines.append("Haushalte, denen mindestens ein Kontakt aus der Auswahl angehört, mit allen Personen")
+        data = (
+            lst.table_pdf(org, name, lines, headers, rows, widths=("20%", "22%", "10%", "12%", "36%"))
+            if format == "pdf"
+            else lst.table_file(format, name, lines, headers, rows)
+        )
+    elif kind == "honors":
+        hrows = honors.honor_rows(db, contacts, honor_filter, date_from, date_to)
+        count = len(hrows)
+        headers, rows = honors.honor_table(hrows)
+        if date_from or date_to:
+            lines.insert(0, "Verliehen " + " ".join(
+                x for x in (f"ab {date_from:%d.%m.%Y}" if date_from else "",
+                            f"bis {date_to:%d.%m.%Y}" if date_to else "") if x
+            ))  # fmt: skip
+        if honor_filter is not None:
+            lines.insert(0, f"Ehrung: {honors.get_type(db, honor_filter).name}")
+        data = (
+            lst.table_pdf(org, name, lines, headers, rows)
+            if format == "pdf"
+            else lst.table_file(format, name, lines, headers, rows)
+        )
+    elif kind == "jubilees":
+        start, end = honors.default_range(berlin_today())
+        start, end = date_from or start, date_to or end
+        years = honors.get_settings(db).years
+        jrows = honors.jubilee_rows(db, contacts, start, end, years)
+        count = len(jrows)
+        headers, rows = honors.jubilee_table(jrows)
+        lines.insert(0, f"Jubiläen vom {start:%d.%m.%Y} bis {end:%d.%m.%Y}")
+        note = [
+            "Jubiläumsjahre: " + ", ".join(str(y) for y in years) + ". Grundlage ist das anrechenbare "
+            "Eintrittsdatum, sonst das Eintrittsdatum; es zählen nur Mitglieder am Jubiläumstag."
+        ]
+        data = (
+            lst.table_pdf(org, name, lines, headers, rows, notes=note)
+            if format == "pdf"
+            else lst.table_file(format, name, lines, headers, rows)
+        )
     else:
         fmt = lst.LABEL_FORMATS.get(label_format)
         if fmt is None:
@@ -449,7 +510,8 @@ def download_list(
     )
     db.commit()
     stem = {"address": "adressliste", "birthdays": "geburtstage", "signatures": "unterschriften",
-            "labels": "etiketten"}[kind]  # fmt: skip
+            "labels": "etiketten", "households": "haushalte", "honors": "ehrungen",
+            "jubilees": "jubilaeen"}[kind]  # fmt: skip
     media = {"pdf": "application/pdf", "csv": "text/csv; charset=utf-8", "xlsx": XLSX_MEDIA}[format]
     return Response(
         content=data,

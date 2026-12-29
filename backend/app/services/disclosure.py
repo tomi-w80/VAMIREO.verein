@@ -1,9 +1,10 @@
 """Auskunft nach Art. 15 DSGVO als PDF (Phase 0.5.5, OE-15, Festlegungen Q-8 und Q-9).
 
 Das PDF enthält alle in der Anwendung zu einer Person gespeicherten Angaben: Stammdaten, Ansprechpartner,
-Zusatzfelder, Funktionen, Beitragszuordnungen, Bankverbindungen (IBAN nur maskiert), SEPA-Mandate, Rechnungen mit
-Zahlungen und Versand, Lastschriften, Anträge aus dem Mitgliederportal (Aufnahme, Beitragsänderung), die Historie der
-Mitgliedschaftsangaben und die Herkunft der Daten (Import).
+Zusatzfelder, Funktionen, Gruppen, Haushalt, gesetzliche Vertretung, Ehrungen, Beitragszuordnungen, Bankverbindungen
+(IBAN nur maskiert), SEPA-Mandate, Rechnungen mit Zahlungen und Versand, Lastschriften, Anträge aus dem
+Mitgliederportal (Aufnahme, Beitragsänderung), die Historie der Mitgliedschaftsangaben und die Herkunft der Daten
+(Import).
 Danach folgen allgemeine Angaben zu Zwecken, Empfängern, Speicherdauer und Rechten, die der Verein prüft.
 
 Nicht enthalten sind Audit-Protokoll und technische Protokolle; sie dienen der Sicherheit des Systems und werden nach
@@ -27,6 +28,7 @@ from app.models import (
     CircularRecipient,
     Contact,
     ContactFunction,
+    ContactHonor,
     ContactPerson,
     ContributionChangeRequest,
     ContributionType,
@@ -81,6 +83,8 @@ CONTACT_FIELDS: tuple[tuple[str, str], ...] = (
     ("einvoice_email", "E-Mail für E-Rechnungen"),
     ("einvoice_buyer_reference", "Käuferreferenz (E-Rechnung)"),
     ("notes", "Notizen"),
+    ("credited_entry_date", "Anrechenbares Eintrittsdatum"),
+    ("guardian_consent_on", "Zustimmung der gesetzlichen Vertretung am"),
 )
 
 HISTORY_LABELS = {
@@ -98,6 +102,12 @@ HISTORY_LABELS = {
     "newsletter_consent_source": "Herkunft der Einwilligung",
     "newsletter_withdrawn_on": "Widerruf der Einwilligung",
     "circular": "Rundschreiben erhalten",
+    "group": "Gruppe",
+    "household": "Haushalt",
+    "guardian": "Gesetzliche Vertretung",
+    "guardian_consent_on": "Zustimmung der Vertretung",
+    "honor": "Ehrung",
+    "credited_entry_date": "Anrechenbares Eintrittsdatum",
 }
 
 SOURCE_LABELS = {"wiso": "WISO Mein Verein (Import)", "member_list": "Mitgliederliste (CSV-Import)"}
@@ -145,6 +155,50 @@ def _v(value: object) -> str:
     if isinstance(value, bool):
         return "ja" if value else "nein"
     return str(value)
+
+
+def _relation_sections(db: Session, c: Contact) -> list[rpdf.Section]:
+    """Gruppen, Haushalt, gesetzliche Vertretung und Ehrungen (0.7.5)."""
+    from app.services import guardians, households, member_groups
+
+    out: list[rpdf.Section] = []
+    groups = member_groups.contact_groups(db, c.id)
+    if groups:
+        rows = [[member_groups.path(db, g.group), _period(g.valid_from, g.valid_to)] for g in groups]
+        out.append(rpdf.Section("Gruppen und Abteilungen", table=rpdf.Table(["Gruppe", "Zeitraum"], rows)))
+    h = households.of_contact(db, c.id)
+    if h is not None:
+        rows = [
+            [
+                households.contact_label(x) if (x := db.get(Contact, m.contact_id)) else "–",
+                households.ROLE_LABELS[m.role],
+            ]
+            for m in households.sorted_members(h)
+        ]
+        out.append(rpdf.Section(f"Haushalt: {h.name}", table=rpdf.Table(["Person", "Rolle"], rows)))
+    own = guardians.guardians_of(db, c.id)
+    if own:
+        rows = [
+            [
+                guardians.label(db, g),
+                g.relation or "",
+                ", ".join(x for x in (g.street, " ".join(y for y in (g.postal_code, g.city) if y), g.email, g.phone)
+                          if x),
+            ]
+            for g in own
+        ]  # fmt: skip
+        out.append(rpdf.Section("Gesetzliche Vertretung", table=rpdf.Table(["Name", "Beziehung", "Kontakt"], rows)))
+    wards = guardians.wards_of(db, c.id)
+    if wards:
+        rows = [[households.contact_label(w)] for w in wards]
+        out.append(rpdf.Section("Gesetzliche Vertretung für", table=rpdf.Table(["Person"], rows)))
+    honors = list(
+        db.scalars(select(ContactHonor).where(ContactHonor.contact_id == c.id).order_by(ContactHonor.awarded_on))
+    )
+    if honors:
+        rows = [[x.honor_type.name, _v(x.awarded_on), x.note or ""] for x in honors]
+        out.append(rpdf.Section("Ehrungen", table=rpdf.Table(["Ehrung", "Verliehen am", "Bemerkung"], rows)))
+    return out
 
 
 def _period(a: date | None, b: date | None) -> str:
@@ -203,6 +257,7 @@ def sections(db: Session, c: Contact, today: date) -> list[rpdf.Section]:
     if functions:
         rows = [[f.function.name, _period(f.valid_from, f.valid_to)] for f in functions]
         out.append(rpdf.Section("Funktionen im Verein", table=rpdf.Table(["Funktion", "Zeitraum"], rows)))
+    out.extend(_relation_sections(db, c))
 
     contribs = list(
         db.execute(

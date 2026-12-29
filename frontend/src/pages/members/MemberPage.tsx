@@ -31,6 +31,13 @@ import {
 import { MemberContributions, MemberInvoices } from "../contributions/MemberContributions";
 import { Communication } from "./Communication";
 import { BankAccounts, ContactFunctions, Mandates } from "./MemberDetails";
+import {
+  ContactGroups,
+  ContactGuardians,
+  ContactHonors,
+  ContactHousehold,
+  MinorGuardianHint,
+} from "./Relations";
 
 const TEXT_FIELDS = [
   "number",
@@ -90,6 +97,9 @@ const TABS = [
   ["mitgliedschaft", "Mitgliedschaft"],
   ["ansprechpartner", "Ansprechpartner"],
   ["funktionen", "Funktionen"],
+  ["gruppen", "Gruppen"],
+  ["familie", "Familie & Vertretung"],
+  ["ehrungen", "Ehrungen"],
   ["bank", "Bankverbindung"],
   ["zusatz", "Zusatzfelder"],
   ["beitraege", "Beiträge & Spenden"],
@@ -251,6 +261,15 @@ function MemberView({ id }: { id?: string }) {
         </Alert>
       )}
 
+      {m && !m.anonymized_at && (
+        <MinorGuardianHint
+          contactId={m.id}
+          kind={m.kind}
+          birthDate={m.birth_date}
+          onOpen={() => setTab("familie")}
+        />
+      )}
+
       <nav className="tabs" aria-label="Bereiche">
         {TABS.filter(
           ([k]) =>
@@ -259,6 +278,9 @@ function MemberView({ id }: { id?: string }) {
               (k === "historie" ||
                 k === "beitraege" ||
                 k === "funktionen" ||
+                k === "gruppen" ||
+                k === "familie" ||
+                k === "ehrungen" ||
                 k === "bank" ||
                 k === "kommunikation")
             ) && !(k === "beitraege" && !can("contributions.read")),
@@ -279,6 +301,20 @@ function MemberView({ id }: { id?: string }) {
         <History id={m.id} />
       ) : tab === "funktionen" && m ? (
         <ContactFunctions contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
+      ) : tab === "gruppen" && m ? (
+        <ContactGroups contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
+      ) : tab === "familie" && m ? (
+        <>
+          <ContactHousehold
+            contactId={m.id}
+            contactLabel={fullName(m)}
+            meta={meta.data}
+            readOnly={!!m.archived_at}
+          />
+          <ContactGuardians contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
+        </>
+      ) : tab === "ehrungen" && m ? (
+        <ContactHonors contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />
       ) : tab === "bank" && m ? (
         <>
           <BankAccounts contactId={m.id} meta={meta.data} readOnly={!!m.archived_at} />

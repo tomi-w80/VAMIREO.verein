@@ -39,6 +39,8 @@ export const WORK_NAV: NavEntry[] = [
           p.startsWith("/mitglieder/") &&
           !p.startsWith("/mitglieder/import") &&
           !p.startsWith("/mitglieder/funktionen") &&
+          !p.startsWith("/mitglieder/gruppen") &&
+          !p.startsWith("/mitglieder/ehrungen") &&
           !p.startsWith("/mitglieder/statistik") &&
           !p.startsWith("/mitglieder/rundschreiben") &&
           !p.startsWith("/mitglieder/antraege") &&
@@ -59,6 +61,9 @@ export const WORK_NAV: NavEntry[] = [
         match: (p) => p.startsWith("/mitglieder/beitragsaenderungen/"),
       },
       { to: "/mitglieder/funktionen", label: "Funktionen", perm: "members.read" },
+      // 0.7.5: Gruppen und Ehrungen (V-M-04)
+      { to: "/mitglieder/gruppen", label: "Gruppen", perm: "members.read" },
+      { to: "/mitglieder/ehrungen", label: "Ehrungen", perm: "members.read" },
       // 0.7.4: Rundschreiben und Verteiler (V-M-05)
       {
         to: "/mitglieder/rundschreiben",
