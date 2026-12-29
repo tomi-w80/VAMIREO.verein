@@ -16,6 +16,7 @@ Festlegungen JJ-1 bis JJ-10 (OE-41). Nur fiktive Daten (erfundene Personen, Grup
 | ruff, ruff format, mypy (183 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 112 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 36 bestanden, davon neu: Gruppe mit Unter-Gruppe, Ehrungsart und Jubiläumsjahre, Gruppe, Haushalt und Ehrung am Kontakt, Historie, Filter Gruppe und Haushalt in der Mitgliederliste |
+| CI auf GitHub ([52555843482](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52555843482)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 36 bestanden; Prüfskript „alle Prüfungen bestanden“; ZAP-Basisscan ohne Fehler (4 bekannte Hinweise) |
 
 **Nicht geprüft:** Druckbild der neuen Listen mit dem echten Vereinslogo; Rundschreiben „ein Brief je Haushalt“ im
 Browser (nur im Backend); Übernahme der Vertretung aus einem echten Portal-Antrag im Browser (nur im Backend);
