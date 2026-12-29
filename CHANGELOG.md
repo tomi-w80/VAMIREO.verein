@@ -5,6 +5,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Festlegungen DD-1 bis DD-8 zum Mahnwesen vom Verein wie umgesetzt bestätigt (OE-37).
+
 ## [0.7.1] – 2026-12-29
 
 ### Neu

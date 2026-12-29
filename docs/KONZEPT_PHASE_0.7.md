@@ -124,7 +124,7 @@ PDF-Auswertungen. Grundlage V-A-02 und Z-4. Ohne neue Rechte, ohne Datenbankänd
 | C-7 | Rechte | Rechte der Rechnungen: Vorschläge und Entwürfe `billing.prepare`, Freigabe `billing.approve` (Vier-Augen-Schalter wie B-11), Versand `invoices.send`, Stundung `receivables.manage`, Mahneinstellungen `billing.settings`. Keine neuen Rechte. |
 | C-8 | Mindestbetrag und Texte | Unter 1 € offen je Zahler wird nicht gemahnt (einstellbar). Je Stufe Betreff und Text mit Platzhaltern, vorbelegt und änderbar; PDF auf dem Briefpapier mit GiroCode; Versand per E-Mail, sonst Druckliste. |
 
-### 6.1 Festlegungen der Entwicklung zu 0.7.1 (OE-37, offen – bitte bestätigen)
+### 6.1 Festlegungen der Entwicklung zu 0.7.1 (OE-37, vom Verein am 29.12.2026 wie umgesetzt bestätigt)
 
 | Nr. | Festlegung |
 |---|---|
