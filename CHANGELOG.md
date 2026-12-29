@@ -5,6 +5,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Festlegungen FF-1 bis FF-10 zu den Zuwendungsbestätigungen vom Verein wie umgesetzt bestätigt (OE-39). Offen bleibt die Prüfung des Wortlauts durch die Steuerberatung vor dem Produktivbetrieb.
+
 ## [0.7.3] – 2026-12-29
 
 ### Neu

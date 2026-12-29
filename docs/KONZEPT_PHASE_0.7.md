@@ -167,7 +167,9 @@ gefilterten Liste. Keine neuen Rechte.
 | E-7 | **Nur Geldzuwendungen:** im Muster „Verzicht auf Erstattung von Aufwendungen: Nein“. Sach- und Aufwandsspenden später bei Bedarf. |
 | E-8 | **Zwei neue Rechte:** `donations.manage` (Zuwendungen ansehen, Spenden erfassen und stornieren, Entwürfe erstellen und verwerfen) und `donations.confirm` (freigeben, versenden, stornieren, Einstellungen). Bei Neuinstallation in der Rolle „Finanzen“; bestehende Rollen erhalten sie beim Update nicht. |
 
-### 8.1 Festlegungen der Entwicklung zu 0.7.3 (OE-39, offen – bitte bestätigen)
+### 8.1 Festlegungen der Entwicklung zu 0.7.3 (OE-39, vom Verein am 29.12.2026 wie umgesetzt bestätigt)
+
+Offen bleibt allein die Prüfung des Wortlauts durch die Steuerberatung vor dem Produktivbetrieb (FF-3).
 
 | Nr. | Festlegung |
 |---|---|
