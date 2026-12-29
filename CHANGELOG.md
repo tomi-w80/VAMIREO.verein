@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Festlegungen KK-1 bis KK-8 zu Budgets, Plan-Ist und Export für die Steuerberatung vom Verein wie umgesetzt bestätigt (OE-42).
+
 ## [0.7.6] – 2026-12-29
 
 ### Neu

@@ -266,7 +266,7 @@ Umsetzung in Teilschritten: Gruppen (I-1); Haushalte (I-2, I-3); gesetzliche Ver
 Umsetzung in Teilschritten: Budgets mit Plan-Ist und Warnungen (BU-1 bis BU-5); Kontenzuordnung und Export (BU-6,
 BU-7); Oberfläche und Abschluss.
 
-### 11.1 Festlegungen der Entwicklung (offen – bitte bestätigen, OE-42)
+### 11.1 Festlegungen der Entwicklung (vom Verein am 29.12.2026 wie umgesetzt bestätigt, OE-42)
 
 | Nr. | Festlegung |
 |---|---|
