@@ -22,6 +22,10 @@ Festlegungen JJ-1 bis JJ-10 (OE-41). Nur fiktive Daten (erfundene Personen, Grup
 Browser (nur im Backend); Übernahme der Vertretung aus einem echten Portal-Antrag im Browser (nur im Backend);
 große Datenmengen (nur im Rahmen der Tests).
 
+**Rückmeldung des Vereins zu 0.7.5 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.5` ist auf
+der Installation des Vereins durchgelaufen (Migration 0031). Zu Gruppen, Haushalten, Vertretung und Ehrungen liegt noch
+keine Rückmeldung vor.
+
 ## Version 0.7.4 – 29.12.2026
 
 **Anlass:** Rundschreiben und Listen (V-M-05); Entscheidungen G-1 bis G-8, Festlegungen HH-1 bis HH-10 (OE-40).
