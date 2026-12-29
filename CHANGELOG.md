@@ -21,6 +21,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - Festlegungen FF-1 bis FF-10 zur Bestätigung vorgelegt (OE-39); der Wortlaut ist vor dem Produktivbetrieb mit der Steuerberatung zu prüfen.
 - Festlegungen DB-1 bis DB-8 zur Übersicht vom Verein wie umgesetzt bestätigt (OE-38).
 
+### Behoben
+- Mahnungen → Einstellungen: Die Meldung „Gespeichert.“ verschwand gleich wieder, weil das Formular nach dem Speichern neu geladen wurde (fiel im Browsertest der CI auf).
+
 ## [0.7.2] – 2026-12-29
 
 ### Neu

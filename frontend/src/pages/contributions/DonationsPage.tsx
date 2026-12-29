@@ -1060,6 +1060,8 @@ function PrintView() {
 // ------------------------------------------------------------------------------------------------ Einstellungen
 
 function SettingsView({ meta }: { meta: DonationsMeta }) {
+  // „Gespeichert.“ liegt hier, weil das Formular nach dem Speichern mit der neuen Version neu aufgebaut wird
+  const [saved, setSaved] = useState(false);
   const cfg = useQuery({
     queryKey: ["donations", "settings"],
     queryFn: () => api.get<DonationSettings>(`${DONATIONS}/settings`),
@@ -1072,21 +1074,28 @@ function SettingsView({ meta }: { meta: DonationsMeta }) {
         <Loading />
       ) : (
         <ReadOnlyScope editable={meta.can_confirm}>
-          <SettingsForm key={cfg.data.version} cfg={cfg.data} />
+          <SettingsForm key={cfg.data.version} cfg={cfg.data} saved={saved} setSaved={setSaved} />
         </ReadOnlyScope>
       )}
     </section>
   );
 }
 
-function SettingsForm({ cfg }: { cfg: DonationSettings }) {
+function SettingsForm({
+  cfg,
+  saved,
+  setSaved,
+}: {
+  cfg: DonationSettings;
+  saved: boolean;
+  setSaved: (v: boolean) => void;
+}) {
   const [deductible, setDeductible] = useState(cfg.members_deductible);
   const [mode, setMode] = useState(cfg.signature_mode);
   const [notified, setNotified] = useState(cfg.machine_notified);
   const [name, setName] = useState(cfg.signatory_name ?? "");
   const [fn, setFn] = useState(cfg.signatory_function ?? "");
   const [place, setPlace] = useState(cfg.place ?? "");
-  const [saved, setSaved] = useState(false);
   const save = useAction(
     () =>
       api.put<DonationSettings>(`${DONATIONS}/settings`, {
