@@ -57,6 +57,18 @@ TEMPLATES = (
         "Mit freundlichen Grüßen\n{{verein}}\n",
         ["mahnnummer"],
     ),
+    # Spenden (0.7.3, E-5): nur maschinell erstellte Bestätigungen gehen per E-Mail; das PDF hängt an.
+    (
+        "zuwendungsbestaetigung_versand",
+        "Zuwendungsbestätigung per E-Mail (an Spender und Mitglieder)",
+        "extern",
+        "{{verein}}: {{dokument}} {{bestaetigungsnummer}}",
+        "Guten Tag {{name}},\n\n"
+        "herzlichen Dank für Ihre Unterstützung. Anbei erhalten Sie unsere {{dokument}} {{bestaetigungsnummer}} "
+        "über {{summe}} als PDF. Bitte bewahren Sie sie für Ihre Steuererklärung auf.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["bestaetigungsnummer"],
+    ),
     # Mitgliederportal, Aufnahmeantrag (0.6.1, W-16): keine Bankdaten in E-Mails (W-5).
     (
         "portal_antrag_bestaetigen",

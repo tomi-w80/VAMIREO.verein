@@ -5,7 +5,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.7.3] – 2026-12-29
+
+### Neu
+- **Zuwendungsbestätigungen** (V-S-01, Entscheidungen E-1 bis E-8) unter Beiträge → Zuwendungsbestätigungen: Zuwendungen aus bezahlten Rechnungen über Spenden aus dem Beitrags-Pool, auf Wunsch auch Mitgliedsbeiträge (Einstellung, Voreinstellung aus); **Spende von Hand** aus einem Zahlungseingang oder einer Kasseneinnahme. Tag der Zuwendung ist der Buchungstag.
+- **Einzel- und Sammelbestätigung** nach amtlichem Muster über Geldzuwendungen, Betrag in Ziffern und Worten, Sammelbestätigung je Zuwendendem und abgeschlossenem Kalenderjahr mit Anlage. Entwurf mit Vorschau, Freigabe mit Nummer (neuer Nummernkreis **ZB**) und archiviertem PDF, Storno mit Grund. Jede Zuwendung wird nur einmal bestätigt.
+- Versand: mit Unterschrift (Voreinstellung) über die eigene Druckliste; maschinell erstellt (nur nach Anzeige beim Finanzamt) per E-Mail mit der neuen Vorlage `zuwendungsbestaetigung_versand`.
+- sys → Organisation: **Art des Bescheids**, Veranlagungszeitraum und steuerbegünstigte Zwecke. Ohne vollständige Angaben oder bei zu altem Bescheid (5 bzw. 3 Jahre) lässt sich keine Bestätigung freigeben.
+
 ### Geändert
+- Bestätigte Zahlungszuordnungen lassen sich nicht mehr lösen, bestätigte Spenden und ihre Umsätze nicht stornieren; eine Rücklastschrift löst die Zuordnung weiterhin und erzeugt einen Hinweis an der Bestätigung.
+- Erfasste Spenden verbrauchen den Zahlungseingang wie eine Zuordnung (Zuordnung, Übersicht).
+- Rechte: neu `donations.manage` und `donations.confirm`, bei Neuinstallation in der Rolle „Finanzen“. **Bestehende Rollen erhalten beim Update keine neuen Rechte**; die Administration vergibt sie bei Bedarf.
+- Datenbank: Migration 0029 (Spenden, Zuwendungsbestätigungen mit Einträgen und Versand; Schutz freigegebener Bestätigungen; Nummernkreis ZB). Keine Änderung bestehender Daten.
+- Festlegungen FF-1 bis FF-10 zur Bestätigung vorgelegt (OE-39); der Wortlaut ist vor dem Produktivbetrieb mit der Steuerberatung zu prüfen.
 - Festlegungen DB-1 bis DB-8 zur Übersicht vom Verein wie umgesetzt bestätigt (OE-38).
 
 ## [0.7.2] – 2026-12-29

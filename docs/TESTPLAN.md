@@ -268,6 +268,17 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4ze. Tests der Version 0.7.3 (Spenden und Zuwendungsbestätigungen, V-S-01, E-1 bis E-8, FF-1 bis FF-10)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Regeln | Betrag in Worten (ein Euro, einhunderteins, Cent, Millionen); Prüfung des Bescheids (fehlende Angaben, genau 5 Jahre noch gültig, § 60a mit 3 Jahren und 29.02., Datum in der Zukunft); Wortlaut des Bescheidtextes je Art | `backend/tests/api/test_donations.py` |
+| Rechte (E-8) | Administration und Abrechnung 403; Rolle „Finanzen“ beide Rechte; nur `donations.manage` darf nicht freigeben, keine Einstellungen, keine Druckliste | `backend/tests/api/test_donations.py` |
+| Einzelbestätigung | Spende von Hand nur bis zum freien Rest, Umsatz danach verbraucht; Beiträge nicht bestätigt bei E-1 „aus“; Entwurf nur einmal je Zuwendung; Freigabe ohne Bescheid abgelehnt, mit Bescheid Nummer ZB, archiviertes PDF mit Muster, Betrag in Worten, Bescheid und Unterschriftszeile; Datenbank verhindert Änderung; bestätigte Spende nicht stornierbar; Versand mit Unterschrift nur über die Druckliste; Storno leert die Druckliste und öffnet die Zuwendungen; Audit-Einträge | `backend/tests/api/test_donations.py` |
+| Sammelbestätigung | erst nach Ablauf des Jahres; Vorschläge mit Anzahl und Summe, ohne Anschrift gesperrt; PDF mit Zeitraum, Anlage, Gesamtsumme; bestätigte Zuordnung nicht lösbar, Umsatz nicht stornierbar; Rücklastschrift löst trotzdem und erzeugt einen Hinweis | `backend/tests/api/test_donations.py` |
+| Einstellungen und Versand | maschinell nur nach Anzeige beim Finanzamt; Beiträge als Mitgliedsbeitrag bei E-1 „an“; geänderte Einstellung macht den Entwurf ungültig; maschinell erstellt per E-Mail mit Vorlage `zuwendungsbestaetigung_versand` und demselben PDF (lokaler SMTP-Testserver), ohne IBAN | `backend/tests/api/test_donations.py` |
+| Oberfläche | Zustand einer Zuwendung, Jahresauswahl, PDF-Adressen; Seite mit Hinweis auf fehlenden Bescheid, Dialog Spende erfassen, Sammelbestätigungen, Einstellungen mit Fehlermeldung (axe); Felder unter sys → Organisation; Nummernkreis ZB unter Verein | `frontend/src/api/donations.test.ts`, `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4zd. Tests der Version 0.7.2 (Übersicht, V-UI-03, DB-1 bis DB-8)
 
 | Bereich | Testfälle | Datei |

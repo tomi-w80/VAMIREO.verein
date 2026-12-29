@@ -8,7 +8,7 @@ Recht ``system.org.manage`` angezeigt; öffentlich bzw. in der Kopfzeile erschei
 import re
 import uuid
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
@@ -51,6 +51,14 @@ class Organization(BaseModel):
     vat_id: str | None = Field(default=None, max_length=20)
     exemption_notice_date: date | None = None
     exemption_notice_note: str | None = Field(default=None, max_length=1000)
+    # Steuerbegünstigung für Zuwendungsbestätigungen (0.7.3, E-6): Freistellungsbescheid bzw. Anlage zum
+    # Körperschaftsteuerbescheid („notice“) oder Feststellung nach § 60a AO („assessment_60a“); Datum in
+    # ``exemption_notice_date``
+    exemption_kind: Literal["notice", "assessment_60a"] | None = None
+    #: letzter Veranlagungszeitraum laut Freistellungsbescheid, z. B. „2023“ oder „2021 bis 2023“
+    exemption_period: str | None = Field(default=None, max_length=60)
+    #: steuerbegünstigte Zwecke, z. B. „der Hilfe für Menschen mit Behinderung (§ 52 Abs. 2 Satz 1 Nr. 10 AO)“
+    tax_privileged_purposes: str | None = Field(default=None, max_length=1000)
     # SEPA-Lastschrift
     creditor_id: str | None = Field(default=None, max_length=35)
     # Bankverbindung für Überweisungen auf Rechnungen und den GiroCode (B-14, ab 0.3.3)
@@ -74,6 +82,8 @@ class Organization(BaseModel):
         "tax_number",
         "vat_id",
         "exemption_notice_note",
+        "exemption_period",
+        "tax_privileged_purposes",
         "creditor_id",
         "email",
         "bank_account_holder",

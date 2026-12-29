@@ -234,6 +234,10 @@ export interface Organization {
   vat_id: string | null;
   exemption_notice_date: string | null;
   exemption_notice_note: string | null;
+  /** Steuerbegünstigung für Zuwendungsbestätigungen (0.7.3, E-6) */
+  exemption_kind: "notice" | "assessment_60a" | null;
+  exemption_period: string | null;
+  tax_privileged_purposes: string | null;
   creditor_id: string | null;
   /** Bankverbindung für Überweisungen und den GiroCode auf Rechnungen (B-14, 0.3.3) */
   bank_account_holder: string | null;

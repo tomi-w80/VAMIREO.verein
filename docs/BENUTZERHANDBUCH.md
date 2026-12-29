@@ -607,6 +607,35 @@ Jedes Schreiben setzt eine neue Zahlungsfrist (Voreinstellung 14 Tage). Nach der
 
 Die Liste der Rechnungen und Beträge setzt die Anwendung selbst unter den Text. Jede Freigabe, jeder Versand und jede Änderung der Einstellungen steht im Audit-Protokoll.
 
+### 8.10 Zuwendungsbestätigungen (ab 0.7.3)
+
+**verein → Beiträge → Zuwendungsbestätigungen** (sichtbar mit `donations.manage` oder `donations.confirm`; bei Neuinstallation in der Rolle „Finanzen“, bei einem Update vergibt die Administration die Rechte). Bestätigt werden **Geldzuwendungen** nach dem amtlichen Muster (Entscheidungen des Vereins E-1 bis E-8). Sach- und Aufwandsspenden sind nicht enthalten.
+
+**Voraussetzung:** Unter sys → Organisation müssen Finanzamt, Steuernummer, Art und Datum des Bescheids (Freistellungsbescheid oder Feststellung nach § 60a AO), beim Freistellungsbescheid der Veranlagungszeitraum und die steuerbegünstigten Zwecke eingetragen sein. Fehlt etwas oder ist der Bescheid zu alt (Freistellungsbescheid 5 Jahre, Feststellung 3 Jahre), zeigt die Seite oben den Grund, und es lässt sich **keine Bestätigung freigeben**. Entwürfe sind trotzdem möglich.
+
+**Was ist eine Zuwendung?**
+
+- **Bezahlte Rechnungen über Spenden** aus dem Beitrags-Pool (Pooleinträge der Art „Spende“): Jede Zahlung, die einer festgeschriebenen Rechnung zugeordnet ist, ist eine Zuwendung. Zuwendender ist der Rechnungsempfänger, **Tag der Zuwendung der Buchungstag** der Zahlung. Eine „Zahlung ohne erfassten Umsatz“ zählt nicht.
+- **Mitgliedsbeiträge** (einschließlich zzgl. Betrag) nur, wenn unter Einstellungen „Mitgliedsbeiträge sind steuerlich abziehbar“ eingeschaltet ist. Das ist bei Vereinen, die z. B. Sport, Kultur oder Freizeit fördern, nicht zulässig (§ 10b Abs. 1 Satz 8 EStG); im Zweifel mit der Steuerberatung klären.
+- **Spende von Hand:** Reiter Zuwendungen → **Spende erfassen**. Zuerst den Zahlungseingang wählen (Bankumsatz oder Einnahme im Kassenbuch, Suche nach Verwendungszweck oder Name), dann den Zuwendenden (Kontakt, auch ohne Mitgliedschaft; vorher unter Mitglieder anlegen), Betrag und optional einen internen Zweck. Der Betrag darf den noch nicht zugeordneten Rest des Umsatzes nicht übersteigen; der Umsatz gilt danach in dieser Höhe als verwendet. Ohne erfassten Umsatz gibt es keine Spende. Eine noch nicht bestätigte Spende lässt sich mit Grund **stornieren**.
+
+**Reiter Zuwendungen:** alle Zuwendungen eines Jahres mit Zustand (offen, im Entwurf, bestätigt mit Nummer) und Summe. **Einzelbestätigung** erstellt einen Entwurf für genau diese Zuwendung.
+
+**Reiter Sammelbestätigungen:** für ein **abgeschlossenes Kalenderjahr** je Zuwendendem alle noch nicht bestätigten Zuwendungen, mit Anzahl und Summe. Zuwendende auswählen und **Entwürfe erstellen**. Wer keine vollständige Anschrift hat oder anonymisiert ist, kann nicht ausgewählt werden; der Grund steht in der Zeile. Für das laufende Jahr gibt es nur Einzelbestätigungen.
+
+**Reiter Entwürfe:** **Öffnen** zeigt die Zuwendungen und eine **Vorschau (PDF)** mit dem Vermerk „ENTWURF“.
+
+- **Freigeben** (`donations.confirm`): Die Bestätigung erhält eine Nummer (z. B. `ZB-2027-00001`), Ausstellungsdatum ist der Tag der Freigabe; Anschrift, Angaben des Vereins und das PDF werden archiviert und lassen sich danach nicht mehr ändern. Jede Zuwendung wird nur einmal bestätigt.
+- Hat sich seit dem Entwurf etwas geändert (Zahlungszuordnung gelöst, Spende oder Umsatz storniert, Einstellung zu Beiträgen oder Unterschrift geändert), wird die Freigabe abgelehnt. **Verwerfen** Sie den Entwurf mit Grund und erstellen Sie ihn neu.
+
+**Reiter Ausgestellt:** **Versenden** – mit Unterschrift (Voreinstellung) kommt die Bestätigung auf die **Druckliste**: ausdrucken, unterschreiben lassen, per Post versenden und als versendet markieren. Ist „maschinell erstellt, ohne Unterschrift“ eingestellt, geht sie per E-Mail mit PDF an die hinterlegte Adresse, ohne Adresse auf die Druckliste. **Stornieren** mit Grund: Das PDF bleibt archiviert und als storniert gekennzeichnet, die Zuwendungen sind wieder offen und können neu bestätigt werden; eine bereits versendete Bestätigung fordern Sie beim Zuwendenden zurück. Unter „Anzeigen: storniert“ finden Sie stornierte Bestätigungen.
+
+**Sperren:** Solange eine Bestätigung gilt, lassen sich die bestätigte Zahlungszuordnung nicht lösen, die Spende nicht stornieren und der Umsatz nicht stornieren. Eine **Rücklastschrift** löst die Zuordnung trotzdem; die Bestätigung zeigt dann einen Hinweis und ist zu stornieren.
+
+**Reiter Einstellungen** (ändern mit `donations.confirm`): Mitgliedsbeiträge abziehbar (aus), Unterschrift (mit Unterschrift / maschinell – nur mit Bestätigung, dass das Verfahren dem Finanzamt angezeigt ist), Name und Funktion der unterschreibenden Person, Ort für „Ort, Datum“ (leer = Ort des Vereins).
+
+Der Wortlaut folgt dem amtlichen Muster; prüfen Sie ihn vor dem ersten Einsatz mit Ihrer Steuerberatung (OE-39). Jede Erfassung, Freigabe, jeder Versand, jedes Storno und jede Änderung der Einstellungen steht im Audit-Protokoll.
+
 ## 9. Finanzen (ab 0.4.0)
 
 Der Bereich **verein → Finanzen** zeigt die Konten des Vereins und den Zahlungsstand der Rechnungen. Er ist nur mit der Rolle **„Finanzen“** sichtbar (oder einer eigenen Rolle mit den Rechten `finance.*` bzw. `receivables.*`); die Administration vergibt sie. **Es besteht keine Verbindung zu einer Bank.** Bankumsätze kommen über den Import von Kontoauszügen aus Ihrem Onlinebanking (ab 0.4.1, §9.4), Lastschriften ab 0.4.2.

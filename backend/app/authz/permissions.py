@@ -27,6 +27,7 @@ _BILLING = "Abrechnung"
 _FINANCE = "Finanzen"
 _ACCOUNTING = "Buchhaltung"
 _PRIVACY = "Datenschutz"
+_DONATIONS = "Spenden"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
 # sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
 # 0.3.3: Festschreibung und Storno.
@@ -205,6 +206,19 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Zahlungen Rechnungen zuordnen und Zuordnungen lösen; Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, "
         "Erlass, Ausbuchung) mit Begründung erfassen und zurücknehmen (ab 0.4.0)",
     ),
+    # Spenden und Zuwendungsbestätigungen (0.7.3, E-8): bei Neuinstallation in der Rolle „Finanzen“
+    _p(
+        "donations.manage",
+        _DONATIONS,
+        "Zuwendungen und Zuwendungsbestätigungen ansehen, Spenden aus Zahlungseingängen und Kassenbuchungen erfassen "
+        "und mit Grund stornieren, Entwürfe von Bestätigungen erstellen und verwerfen (ab 0.7.3)",
+    ),
+    _p(
+        "donations.confirm",
+        _DONATIONS,
+        "Zuwendungsbestätigungen freigeben, versenden und mit Grund stornieren; Einstellungen für Bestätigungen "
+        "ändern (ab 0.7.3)",
+    ),
     _p("system.roles.read", "System", "Rollen und Einzelrechte ansehen", _SYS),
     _p(
         "system.roles.manage",
@@ -293,6 +307,7 @@ PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
             "accounting.",
             "documents.",
             "portal.",
+            "donations.",
         )
     )
 )
@@ -370,8 +385,11 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Finanzen",
         "Vereinskonten und Kassen pflegen, Kassenbuch führen, Kontoauszüge importieren, Lastschriften vorbereiten und "
         "freigeben, offene Posten ansehen, "
-        "Zahlungen zuordnen und Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0).",
-        frozenset(_with_prefix("finance.") | _with_prefix("receivables.") | {"members.read"}),
+        "Zahlungen zuordnen und Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0); "
+        "Spenden erfassen und Zuwendungsbestätigungen ausstellen (ab 0.7.3).",
+        frozenset(
+            _with_prefix("finance.") | _with_prefix("receivables.") | _with_prefix("donations.") | {"members.read"}
+        ),
     ),
     RoleDef(
         "accounting",

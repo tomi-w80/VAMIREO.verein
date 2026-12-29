@@ -153,3 +153,31 @@ gefilterten Liste. Keine neuen Rechte.
 | DB-7 | **Rechte:** Jede Kachel erscheint nur mit dem Recht, das auch die Zielliste verlangt; ein Verweis entsteht nur, wenn die Person die Zielseite öffnen darf (z. B. „Zahlungseingänge ohne Rechnung“ ohne `receivables.manage` ohne Verweis). Konten ohne fachliche Rechte, also die Administration, sehen keine Kennzahlen. |
 | DB-8 | **Aktualität und Umfang:** Die Zahlen werden bei jedem Aufruf neu berechnet; die Übersicht speichert nichts. Hervorgehoben werden Kennzahlen mit Handlungsbedarf (überfällig, ohne Zuordnung, fehlende Belege, offene Anträge). Nicht enthalten: frei zusammenstellbare Kacheln, Diagramme, Aufgabenliste je Person (z. B. Entwürfe zur Freigabe). |
 
+
+## 8. Version 0.7.3 – Spenden und Zuwendungsbestätigungen (V-S-01): Entscheidungen E-1 bis E-8 (entschieden 29.12.2026)
+
+| Nr. | Entscheidung des Vereins |
+|---|---|
+| E-1 | **Umfang je Verein einstellbar:** Einstellung „Mitgliedsbeiträge sind abziehbar“, Voreinstellung aus. Aus: bestätigt werden nur Spenden; an: Spenden und Mitgliedsbeiträge in einer Bestätigung. |
+| E-2 | **zzgl. Betrag als Teil des Beitrags:** Der freiwillige zusätzliche Betrag zum Beitrag gehört zum Mitgliedsbeitrag und wird nur bestätigt, wenn Mitgliedsbeiträge abziehbar sind (E-1). |
+| E-3 | **Aus Zahlungen und von Hand:** automatisch aus bezahlten Rechnungen über Spenden aus dem Beitrags-Pool (bei E-1 „an“ auch über Beiträge); dazu von Hand eine Spende aus einem Zahlungseingang oder einer Kasseneinnahme mit Zuwendendem und Zweck. Ohne erfassten Umsatz keine Spende. |
+| E-4 | **Einzel- und Sammelbestätigung:** Sammelbestätigung je Zuwendendem und Kalenderjahr mit Anlage der Einzelzuwendungen; Einzelbestätigung auf Wunsch. Jede Zuwendung wird nur einmal bestätigt. |
+| E-5 | **Unterschrift einstellbar, Voreinstellung mit Unterschrift:** ausdrucken, unterschreiben, per Post (Druckliste). Alternativ „maschinell erstellt, ohne Unterschrift“, nur wenn das Verfahren dem Finanzamt angezeigt ist; dann Versand per E-Mail, sonst Druckliste. |
+| E-6 | **Freigabe gesperrt ohne gültigen Bescheid:** Pflege unter sys → Organisation (Art des Bescheids, Finanzamt, Steuernummer, Datum, Veranlagungszeitraum, begünstigte Zwecke). Fehlt eine Angabe oder ist der Bescheid zu alt (Freistellungsbescheid über 5 Jahre, Feststellung nach § 60a AO über 3 Jahre), lässt sich keine Bestätigung freigeben. |
+| E-7 | **Nur Geldzuwendungen:** im Muster „Verzicht auf Erstattung von Aufwendungen: Nein“. Sach- und Aufwandsspenden später bei Bedarf. |
+| E-8 | **Zwei neue Rechte:** `donations.manage` (Zuwendungen ansehen, Spenden erfassen und stornieren, Entwürfe erstellen und verwerfen) und `donations.confirm` (freigeben, versenden, stornieren, Einstellungen). Bei Neuinstallation in der Rolle „Finanzen“; bestehende Rollen erhalten sie beim Update nicht. |
+
+### 8.1 Festlegungen der Entwicklung zu 0.7.3 (OE-39, offen – bitte bestätigen)
+
+| Nr. | Festlegung |
+|---|---|
+| FF-1 | **Zuwendender und Tag:** Zuwendender einer Rechnungszahlung ist der Rechnungsempfänger (Zahler); Tag der Zuwendung ist der Buchungstag des Zahlungseingangs, nicht das Rechnungsdatum. Eine „Zahlung ohne erfassten Umsatz“ zählt nicht. Bei Teilzahlungen zählt jede Zahlung für sich. |
+| FF-2 | **Sammelbestätigung nur für abgeschlossene Kalenderjahre** (Zeitraum 01.01. bis 31.12.), unabhängig vom Geschäftsjahr. Für das laufende Jahr nur Einzelbestätigungen. |
+| FF-3 | **Muster:** Ausgestellt wird immer das amtliche Muster „Bestätigung über Geldzuwendungen/Mitgliedsbeitrag“ bzw. „Sammelbestätigung über Geldzuwendungen/Mitgliedsbeiträge“. Sind Mitgliedsbeiträge nicht abziehbar, enthält es den Satz, dass es sich nicht um einen Mitgliedsbeitrag handelt, dessen Abzug nach § 10b Abs. 1 EStG ausgeschlossen ist. Der Wortlaut ist vor dem Produktivbetrieb gegen das aktuelle BMF-Muster und mit der Steuerberatung zu prüfen. |
+| FF-4 | **Pflichtangaben:** Ohne vollständige Anschrift oder bei anonymisiertem Kontakt kein Entwurf. Der Zweck einer Spende von Hand ist nur intern und erscheint nicht in der Bestätigung. |
+| FF-5 | **Unveränderlich:** Mit der Freigabe erhält die Bestätigung eine Nummer (Nummernkreis ZB, unter Verein einstellbar), Datum, Anschrift, Ausstellerangaben und das PDF werden archiviert; auch die Datenbank verhindert Änderungen. Korrektur nur durch Storno mit Grund; die Zuwendungen sind danach wieder offen. |
+| FF-6 | **Gesperrte Vorgänge:** Eine bestätigte Zahlungszuordnung lässt sich nicht lösen, eine bestätigte Spende nicht stornieren und der Umsatz nicht stornieren, solange die Bestätigung gilt. Ausnahme Rücklastschrift: Die Zuordnung wird gelöst, die Bestätigung zeigt einen Hinweis und ist zu stornieren. |
+| FF-7 | **Veraltete Entwürfe:** Ändert sich nach dem Entwurf eine Zuordnung, eine Spende, ein Umsatz oder die Einstellung zu Mitgliedsbeiträgen bzw. zur Unterschrift, wird die Freigabe abgelehnt; der Entwurf ist mit Grund zu verwerfen und neu zu erstellen. |
+| FF-8 | **Versand:** Mit Unterschrift immer über die Druckliste, auch bei hinterlegter E-Mail-Adresse; maschinell per E-Mail mit dem archivierten PDF, ohne gültige Adresse über die Druckliste. Keine Bankdaten in der E-Mail. |
+| FF-9 | **Kein Vier-Augen-Prinzip** für Bestätigungen (wer `donations.confirm` hat, gibt allein frei). |
+| FF-10 | **Nicht enthalten:** Vorbelegung der Buchhaltung aus Spenden von Hand, Sach- und Aufwandsspenden, Spenden im Auskunfts-PDF nach Art. 15 DSGVO, Zuwendungsempfängerregister, elektronische Übermittlung an das Finanzamt. |

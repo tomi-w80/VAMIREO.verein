@@ -589,7 +589,7 @@ def return_item(db: Session, batch: DirectDebitBatch, item_id: uuid.UUID, body: 
         item.return_transaction_id = ret.id
     reason = f"Rücklastschrift {code or ''} {note or ''}".strip()
     if item.status == "paid" and item.allocation_id is not None:
-        finance.release_allocation(db, item.allocation_id, reason, actor)
+        finance.release_allocation(db, item.allocation_id, reason, actor, return_debit=True)
         if item.return_transaction_id is not None and item.credit_transaction_id is not None:
             db.add(
                 TransactionOffset(

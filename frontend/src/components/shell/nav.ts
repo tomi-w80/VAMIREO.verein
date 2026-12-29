@@ -88,6 +88,8 @@ export const WORK_NAV: NavEntry[] = [
         label: "Mahnungen",
         perm: "billing.prepare|billing.approve|invoices.send|billing.settings",
       },
+      // 0.7.3: Spenden und Zuwendungsbestätigungen (V-S-01)
+      { to: "/zuwendungen", label: "Zuwendungsbestätigungen", perm: "donations.manage|donations.confirm" },
       { to: "/abrechnung/einstellungen", label: "Abrechnungseinstellungen", perm: "billing.settings" },
     ],
   },

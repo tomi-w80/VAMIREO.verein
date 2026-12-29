@@ -29,6 +29,8 @@ TYPE_LABELS = {
     "cancellation": "Storno",
     # Mahnwesen (0.7.1): eigener Kreis für Zahlungserinnerungen und Mahnungen
     "dunning": "Mahnung",
+    # Spenden (0.7.3): eigener Kreis für Zuwendungsbestätigungen
+    "donation_receipt": "Zuwendungsbestätigung",
 }
 
 
@@ -58,6 +60,7 @@ class DocumentNumbers(BaseModel):
     invoice: DocumentFormat = DocumentFormat(title="Rechnung", prefix="RE")
     cancellation: DocumentFormat = DocumentFormat(title="Storno", prefix="ST")
     dunning: DocumentFormat = DocumentFormat(title="Mahnung", prefix="MA")
+    donation_receipt: DocumentFormat = DocumentFormat(title="Zuwendungsbestätigung", prefix="ZB")
 
     def prefix_clashes(self) -> list[str]:
         """Dokumenttypen, deren Präfix (ohne Groß-/Kleinschreibung) schon ein vorheriger Typ verwendet."""
