@@ -21,6 +21,9 @@ Nur fiktive Daten.
 **Nicht geprüft:** Ladezeit der Übersicht mit großem Datenbestand (die Zahlen werden bei jedem Aufruf neu berechnet);
 Kacheln Lastschriften und Kontostände mit Bankkonto und Kontoauszug im Browser (im Backend abgedeckt).
 
+**Rückmeldung des Vereins zu 0.7.2 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.2` ist auf
+der Installation des Vereins durchgelaufen. Zur Übersicht liegt noch keine Rückmeldung vor.
+
 ## Version 0.7.1 – 29.12.2026
 
 **Anlass:** Mahnwesen und Stundung (V-B-07, Entscheidungen C-1 bis C-8); Festlegungen DD-1 bis DD-8 (OE-37). Nur
