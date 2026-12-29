@@ -110,3 +110,16 @@ PDF-Auswertungen. Grundlage V-A-02 und Z-4. Ohne neue Rechte, ohne Datenbankänd
 | AA-7 | **Excel (XLSX):** dieselben Zeilen, Summen und Filterangaben wie die CSV-Datei; Beträge als exakte Dezimalzahlen mit Zahlenformat, Datumsangaben als Datum, Nummern mit führender Null (z. B. Postleitzahlen) als Text; Texte werden nie als Formel gespeichert und tragen das Textpräfix. Für Mitgliederstatistik, Beitrags-Soll/Ist, alle Auswertungen der Buchhaltung (außer dem Kassenbericht, der nur als PDF unterschrieben wird) und die Belegliste der Förderprojekte. Erzeugt lokal mit `openpyxl` (MIT-Lizenz). |
 | AA-8 | **PDF-Kopf (Z-4):** Vereinsname und Erstellungszeitpunkt wie bisher; das Vereinslogo erscheint oben rechts auf der ersten Seite, wenn unter sys → Organisation ein eigenes Logo hochgeladen ist, sonst nur der Name (das Produktlogo erscheint nicht). Gilt für alle PDF-Auswertungen einschließlich 0.5.3 und 0.5.4; Rechnungen bleiben beim Briefpapier (S-4). |
 
+
+## 6. Version 0.7.1 – Mahnwesen (V-B-07): Entscheidungen C-1 bis C-8 (entschieden 29.12.2026)
+
+| Nr. | Frage | Entscheidung des Vereins |
+|---|---|---|
+| C-1 | Stufen und Fristen | Zahlungserinnerung frühestens 14 Tage nach Fälligkeit, 1. Mahnung 14 Tage nach der Erinnerung, 2. Mahnung 14 Tage nach der 1. Mahnung; jedes Schreiben setzt eine neue Zahlungsfrist von 14 Tagen. Alle Werte in den Mahneinstellungen änderbar. |
+| C-2 | Mahngebühr | Voreinstellung ohne Gebühr; je Stufe ein Betrag einstellbar. Ist ein Betrag hinterlegt, entsteht bei der Freigabe ein Rechnungsentwurf über den Erlös „Mahngebühr“ (Steuersatz des Erlöses, z. B. 0 %), der wie jede Rechnung festgeschrieben und gebucht wird. |
+| C-3 | Mehrere Rechnungen | Ein Schreiben je Zahler mit allen mahnfähigen Rechnungen; die Stufe des Schreibens richtet sich nach der am weitesten fortgeschrittenen Rechnung; ein GiroCode über die Gesamtsumme. |
+| C-4 | Ungeklärte Zahlungen | Gesperrt, solange für die Rechnung ein Zuordnungsvorschlag besteht. Ist der letzte Kontoauszug-Import oder Bankabruf älter als 7 Tage, erscheint eine Warnung und Entwürfe entstehen erst nach ausdrücklicher Bestätigung. |
+| C-5 | Stundung | Je Rechnung „gestundet bis“ mit Datum und Grund; bis dahin keine Mahnung, danach gilt das Stundungsende als neue Fälligkeit. Vorzeitig aufheben mit Grund. Audit-Protokoll. |
+| C-6 | Lastschrift | Rechnungen mit Zahlungsart Lastschrift werden nicht gemahnt, solange sie eingezogen werden können oder in einem Stapel liegen. Nach einer Rücklastschrift sind sie mahnfähig; die Frist läuft ab dem Tag der Rückbuchung. |
+| C-7 | Rechte | Rechte der Rechnungen: Vorschläge und Entwürfe `billing.prepare`, Freigabe `billing.approve` (Vier-Augen-Schalter wie B-11), Versand `invoices.send`, Stundung `receivables.manage`, Mahneinstellungen `billing.settings`. Keine neuen Rechte. |
+| C-8 | Mindestbetrag und Texte | Unter 1 € offen je Zahler wird nicht gemahnt (einstellbar). Je Stufe Betreff und Text mit Platzhaltern, vorbelegt und änderbar; PDF auf dem Briefpapier mit GiroCode; Versand per E-Mail, sonst Druckliste. |
