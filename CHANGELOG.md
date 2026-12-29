@@ -5,7 +5,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.7.4] – 2026-12-29
+
+### Neu
+- **Listen** in der Mitgliederliste (V-M-05, G-7): Adressliste, Geburtstagsliste mit runden Geburtstagen, Unterschriftenliste für die Mitgliederversammlung (je PDF, CSV und Excel) und Adressetiketten auf DIN-A4-Bögen (PDF), jeweils aus dem aktuellen Filter. Recht `members.export`.
+- **Rundschreiben** unter Mitglieder → Rundschreiben (G-1 bis G-6, G-8): Vereinsmitteilung an Mitglieder oder Newsletter an Kontakte mit Einwilligung; Platzhalter mit Briefanrede und Beitragsdaten, bis zu 5 PDF-Anhänge mit Virenprüfung, Vorschau mit Anzahl je Weg und Gründen für nicht Erreichte, Testmail an sich selbst, Versand nach Bestätigung der Empfängerzahl mit Nummer `RS-Jahr-0001`. Per E-Mail an alle mit Adresse, sonst als **Serienbrief** (PDF auf dem Briefpapier, Anhänge hinter jedem Brief); Zustellstand je Empfänger.
+- **Verteiler:** Filter der Mitgliederliste unter einem Namen speichern, bei jedem Rundschreiben neu ausgewertet.
+- Reiter **Kommunikation** am Kontakt: Weg für Rundschreiben („E-Mail, sonst Brief“, „immer per Brief“, „keine Rundschreiben“), Einwilligung in Newsletter mit Datum, Herkunft und Widerruf, erhaltene Rundschreiben. Jedes Rundschreiben erscheint in der Historie des Kontakts.
+
 ### Geändert
+- Löschliste: Rundschreiben werden drei Jahre nach Ende des Versandjahres fällig; die Anonymisierung eines Kontakts leert seine Empfängerangaben und seine Einwilligung. Die Auskunft nach Art. 15 DSGVO nennt Weg, Einwilligung und erhaltene Rundschreiben.
+- Rechte: neu `members.communicate`, bei Neuinstallation in der Rolle „Mitgliederverwaltung“. **Bestehende Rollen erhalten beim Update keine neuen Rechte**; die Administration ergänzt es bei Bedarf.
+- Datenbank: Migration 0030 (Rundschreiben, Anhänge, Empfänger, Verteiler; Kommunikationsfelder am Kontakt mit Voreinstellung „E-Mail, sonst Brief“; gemeinsame Anhänge im E-Mail-Versand). Keine Änderung bestehender Daten.
+- Festlegungen HH-1 bis HH-10 zur Bestätigung vorgelegt (OE-40).
 - Festlegungen FF-1 bis FF-10 zu den Zuwendungsbestätigungen vom Verein wie umgesetzt bestätigt (OE-39). Offen bleibt die Prüfung des Wortlauts durch die Steuerberatung vor dem Produktivbetrieb.
 
 ## [0.7.3] – 2026-12-29

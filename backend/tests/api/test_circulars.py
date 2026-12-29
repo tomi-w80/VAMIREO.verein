@@ -222,6 +222,10 @@ def test_preview_channels_notice_and_newsletter(db, people, writer):  # noqa: AN
     assert (pv["email_count"], pv["post_count"]) == (2, 2)  # Erika, Organisation; Max, Paula
     assert pv["sample_name"] == "Beispiel, Erika" and pv["body"].startswith("Sehr geehrte Frau Beispiel,")
     assert pv["problems"] == []
+    empty = writer.client.post(CIRC, json={"kind": "notice"})
+    assert empty.status_code == 201 and empty.json()["subject"] == ""
+    pv_empty = writer.client.get(f"{CIRC}/{empty.json()['id']}/preview").json()
+    assert pv_empty["problems"] == ["Der Betreff ist leer.", "Der Text ist leer."]
 
     news = _draft(writer, kind="newsletter", filter={"scope": "all"}, greeting="personal")
     pv = writer.client.get(f"{CIRC}/{news['id']}/preview").json()

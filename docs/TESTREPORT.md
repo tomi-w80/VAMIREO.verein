@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.7.4 – 29.12.2026
+
+**Anlass:** Rundschreiben und Listen (V-M-05); Entscheidungen G-1 bis G-8, Festlegungen HH-1 bis HH-10 (OE-40).
+Nur fiktive Daten (erfundene Personen, Adressen und Texte).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 672 bestanden (lokal, volle Suite); nach der Korrektur „leerer Entwurf“ die betroffene Datei erneut: 8 bestanden |
+| Davon neu (`tests/api/test_member_lists.py` 8, `tests/api/test_circulars.py` 8) | Listen mit Filtern, Geburtstagsregeln, Etiketten, Grenzen und Rechten; Platzhalter, Briefanrede, Wegwahl; Kommunikation am Kontakt mit Prüfungen und Historie; Verteiler; Vorschau; Anhänge (PDF, Grenzen, Virus, Scanner aus); Versand mit SMTP-Testserver, gemeinsamem Anhang, Serienbrief und Historie; Löschliste und Anonymisierung |
+| Datenbank | Migration 0030 (neue Tabellen, Kommunikationsfelder, gemeinsame Anhänge, Löschliste); `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (177 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 108 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 35 bestanden, davon neu: Verteiler aus der Mitgliederliste, Platzhalterfehler, Vorschau, Versand mit Bestätigung, Kommunikation am Kontakt. Der neue Test fiel im ersten Lauf auf: Ein neuer Entwurf ohne Betreff wurde abgelehnt; jetzt darf ein Entwurf leer beginnen, der fehlende Betreff verhindert erst Testmail und Versand |
+| Druckbild | Serienbrief mit erfundenen Angaben gerendert und angesehen: Brief auf dem Briefpapier ohne Positionen und Zahlungsangaben, Anhang dahinter |
+
+**Nicht geprüft:** Zustellung an echte Postfächer (nur Mailpit und SMTP-Testserver); Druckbild mit dem echten
+Briefpapier des Vereins; Serienbrief und Etiketten auf echtem Drucker; große Empfängerzahlen (nur im Rahmen der Tests).
+
 ## Version 0.7.3 – 29.12.2026
 
 **Anlass:** Spenden und Zuwendungsbestätigungen (V-S-01); Entscheidungen E-1 bis E-8, Festlegungen FF-1 bis FF-10 (OE-39).

@@ -2135,11 +2135,11 @@ test("Rundschreiben: Verteiler aus der Mitgliederliste, Platzhalterprüfung, Vor
   await page.getByRole("row", { name: /E2E Alle Mitglieder/ }).getByRole("button", { name: "Rundschreiben" }).click();
   await expect(page.getByRole("heading", { name: /Rundschreiben \(Entwurf\)/ })).toBeVisible();
   await page.getByLabel("Betreff").fill("Einladung zur Mitgliederversammlung");
-  await page.getByLabel("Text").fill("{briefanrede},\nIhre IBAN: {iban}");
+  await page.getByLabel("Text", { exact: true }).fill("{briefanrede},\nIhre IBAN: {iban}");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Text: Unbekannter Platzhalter {iban}")).toBeVisible();
   await expect(page.getByRole("button", { name: "Versenden …" })).toBeDisabled();
-  await page.getByLabel("Text").fill("{briefanrede},\nwir laden Sie herzlich ein.\n\n{vereinsname}");
+  await page.getByLabel("Text", { exact: true }).fill("{briefanrede},\nwir laden Sie herzlich ein.\n\n{vereinsname}");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText(/Text für .* \(E-Mail\)/)).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: /Empfänger: \d+ per E-Mail, \d+ per Brief/ })).toBeVisible();

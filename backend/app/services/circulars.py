@@ -283,7 +283,7 @@ def get_list(db: Session, list_id: uuid.UUID) -> DistributionList:
 class CircularIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: str = Field(pattern="^(notice|newsletter)$")
-    subject: str = Field(min_length=1, max_length=200)
+    subject: str = Field(default="", max_length=200)
     body: str = Field(default="", max_length=MAX_BODY)
     greeting: str = Field(default="formal", pattern="^(formal|personal)$")
     distribution_list_id: uuid.UUID | None = None
@@ -310,8 +310,6 @@ def _draft(c: Circular) -> None:
 
 def save_circular(db: Session, c: Circular | None, body: CircularIn, actor: Actor) -> Circular:
     subject = body.subject.strip()
-    if not subject:
-        raise bad_request("Bitte einen Betreff angeben.", {"subject": "Pflichtangabe"})
     if body.distribution_list_id is not None:
         dl = get_list(db, body.distribution_list_id)
         flt: dict[str, list[str]] = {}
@@ -353,7 +351,8 @@ def discard(db: Session, c: Circular, version: int, reason: str, actor: Actor) -
 
 def problems(c: Circular) -> list[str]:
     """Hinderungsgründe für Testmail und Versand (ohne Empfänger)."""
-    out = [f"Betreff: {p.message}" for p in dom.check(c.subject)]
+    out = [] if c.subject.strip() else ["Der Betreff ist leer."]
+    out += [f"Betreff: {p.message}" for p in dom.check(c.subject)]
     out += [f"Text: {p.message}" for p in dom.check(c.body)]
     if not c.body.strip():
         out.append("Der Text ist leer.")
