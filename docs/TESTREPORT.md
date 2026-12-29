@@ -22,6 +22,9 @@ fiktive Daten.
 abgedeckt; im Browser-Test gibt es keine überfällige Rechnung, weil die Testdaten das heutige Datum verwenden);
 Druckbild des Mahnschreibens mit echtem Briefpapier des Vereins.
 
+**Rückmeldung des Vereins zu 0.7.1 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.1` ist auf
+der Installation des Vereins durchgelaufen. Zu Mahnungen und Stundung liegt noch keine Rückmeldung vor.
+
 ## Version 0.7.0 – 28.12.2026
 
 **Anlass:** Auswertungen (V-A-02): Mitgliederstatistik, Beitrags-Soll/Ist, Vorjahresvergleich, Excel-Export (XLSX),
