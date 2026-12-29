@@ -21,8 +21,9 @@ from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict, not_found
 from app.core.time import berlin_today
 from app.db.session import get_db
-from app.models import Contact, ContactGroup, Household, LegalGuardian, MemberGroup
+from app.models import Contact, ContactGroup, HonorType, Household, LegalGuardian, MemberGroup
 from app.services import guardians as gdsvc
+from app.services import honors as hnsvc
 from app.services import households as hhsvc
 from app.services import member_groups as grpsvc
 from app.services import members as svc
@@ -490,3 +491,183 @@ def set_guardian_consent(
     _commit(db)
     db.refresh(contact)
     return _guardianship(db, contact)
+
+
+# ------------------------------------------------------------------------------------ Ehrungen und Jubiläen
+
+
+class HonorTypeOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    min_years: int | None
+    active: bool
+    sort_order: int
+    used: int
+    version: int
+
+
+class HonorTypeSave(hnsvc.HonorTypeIn):
+    version: int
+
+
+class HonorOut(BaseModel):
+    id: uuid.UUID
+    honor_type_id: uuid.UUID
+    honor_type_name: str
+    awarded_on: date
+    note: str | None
+    version: int
+
+
+class HonorSave(hnsvc.HonorIn):
+    version: int
+
+
+class HonorsOut(BaseModel):
+    honors: list[HonorOut]
+    entry_date: date | None
+    credited_entry_date: date | None
+    #: Beginn der Mitgliedschaft für Jubiläen
+    membership_start: date | None
+    contact_version: int
+
+
+class JubileeSettingsOut(BaseModel):
+    years: list[int]
+    version: int
+
+
+def _types_out(db: Session, types: list[HonorType]) -> list[HonorTypeOut]:
+    used = hnsvc.usage_counts(db)
+    return [
+        HonorTypeOut(id=t.id, name=t.name, min_years=t.min_years, active=t.active, sort_order=t.sort_order,
+                     used=used.get(t.id, 0), version=t.version)
+        for t in types
+    ]  # fmt: skip
+
+
+def _honors_out(db: Session, contact: Contact) -> HonorsOut:
+    return HonorsOut(
+        honors=[
+            HonorOut(id=h.id, honor_type_id=h.honor_type_id, honor_type_name=h.honor_type.name,
+                     awarded_on=h.awarded_on, note=h.note, version=h.version)
+            for h in hnsvc.contact_honors(db, contact.id)
+        ],
+        entry_date=contact.entry_date, credited_entry_date=contact.credited_entry_date,
+        membership_start=hnsvc.membership_start(contact), contact_version=contact.version,
+    )  # fmt: skip
+
+
+@router.get("/honor-types", response_model=list[HonorTypeOut])
+def list_honor_types(principal: Principal = Depends(_read), db: Session = Depends(get_db)) -> list[HonorTypeOut]:
+    return _types_out(db, hnsvc.list_types(db))
+
+
+@router.post("/honor-types", response_model=HonorTypeOut, status_code=201)
+def create_honor_type(
+    body: hnsvc.HonorTypeIn, principal: Principal = Depends(_master), db: Session = Depends(get_db)
+) -> HonorTypeOut:
+    t = hnsvc.save_type(db, None, None, body, principal.actor)
+    _commit(db)
+    return _types_out(db, [t])[0]
+
+
+@router.put("/honor-types/{type_id}", response_model=HonorTypeOut)
+def update_honor_type(
+    type_id: uuid.UUID, body: HonorTypeSave, principal: Principal = Depends(_master), db: Session = Depends(get_db)
+) -> HonorTypeOut:
+    t = hnsvc.get_type(db, type_id)
+    hnsvc.save_type(db, t, body.version, hnsvc.HonorTypeIn.model_validate(body.model_dump(exclude={"version"})),
+                    principal.actor)  # fmt: skip
+    _commit(db)
+    db.refresh(t)
+    return _types_out(db, [t])[0]
+
+
+@router.delete("/honor-types/{type_id}", status_code=204, response_class=Response)
+def delete_honor_type(
+    type_id: uuid.UUID,
+    version: int = Query(),
+    principal: Principal = Depends(_master),
+    db: Session = Depends(get_db),
+) -> Response:
+    hnsvc.delete_type(db, hnsvc.get_type(db, type_id), version, principal.actor)
+    _commit(db)
+    return Response(status_code=204)
+
+
+@router.get("/jubilee-settings", response_model=JubileeSettingsOut)
+def get_jubilee_settings(principal: Principal = Depends(_read), db: Session = Depends(get_db)) -> JubileeSettingsOut:
+    return JubileeSettingsOut(years=hnsvc.get_settings(db).years, version=hnsvc.settings_version(db))
+
+
+@router.put("/jubilee-settings", response_model=JubileeSettingsOut)
+def save_jubilee_settings(
+    body: hnsvc.JubileeSettingsIn, principal: Principal = Depends(_master), db: Session = Depends(get_db)
+) -> JubileeSettingsOut:
+    hnsvc.save_settings(db, body, principal.actor)
+    _commit(db)
+    return JubileeSettingsOut(years=hnsvc.get_settings(db).years, version=hnsvc.settings_version(db))
+
+
+@router.get("/members/{contact_id}/honors", response_model=HonorsOut)
+def contact_honors(
+    contact_id: uuid.UUID, principal: Principal = Depends(_read), db: Session = Depends(get_db)
+) -> HonorsOut:
+    return _honors_out(db, _contact(db, principal, contact_id, "members.read"))
+
+
+@router.post("/members/{contact_id}/honors", response_model=HonorsOut, status_code=201)
+def add_honor(
+    contact_id: uuid.UUID, body: hnsvc.HonorIn, principal: Principal = Depends(_write), db: Session = Depends(get_db)
+) -> HonorsOut:
+    contact = _contact(db, principal, contact_id, "members.write")
+    hnsvc.add_honor(db, contact, body, principal.actor)
+    _commit(db)
+    db.refresh(contact)
+    return _honors_out(db, contact)
+
+
+@router.put("/members/{contact_id}/honors/{honor_id}", response_model=HonorsOut)
+def update_honor(
+    contact_id: uuid.UUID,
+    honor_id: uuid.UUID,
+    body: HonorSave,
+    principal: Principal = Depends(_write),
+    db: Session = Depends(get_db),
+) -> HonorsOut:
+    contact = _contact(db, principal, contact_id, "members.write")
+    h = hnsvc.get_honor(db, contact, honor_id)
+    hnsvc.update_honor(db, contact, h, body.version, hnsvc.HonorIn.model_validate(body.model_dump(exclude={"version"})),
+                       principal.actor)  # fmt: skip
+    _commit(db)
+    db.refresh(contact)
+    return _honors_out(db, contact)
+
+
+@router.delete("/members/{contact_id}/honors/{honor_id}", status_code=204, response_class=Response)
+def remove_honor(
+    contact_id: uuid.UUID,
+    honor_id: uuid.UUID,
+    version: int = Query(),
+    principal: Principal = Depends(_write),
+    db: Session = Depends(get_db),
+) -> Response:
+    contact = _contact(db, principal, contact_id, "members.write")
+    hnsvc.remove_honor(db, contact, hnsvc.get_honor(db, contact, honor_id), version, principal.actor)
+    _commit(db)
+    return Response(status_code=204)
+
+
+@router.put("/members/{contact_id}/credited-entry", response_model=HonorsOut)
+def set_credited_entry(
+    contact_id: uuid.UUID,
+    body: hnsvc.CreditedEntryIn,
+    principal: Principal = Depends(_write),
+    db: Session = Depends(get_db),
+) -> HonorsOut:
+    contact = _contact(db, principal, contact_id, "members.write")
+    hnsvc.set_credited_entry(db, contact, body, principal.actor)
+    _commit(db)
+    db.refresh(contact)
+    return _honors_out(db, contact)

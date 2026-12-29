@@ -14,22 +14,26 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
 from app.core.errors import bad_request
-from app.models import Contact, HonorType, MemberFunction, MemberGroup
+from app.models import Contact, HonorType, Household, HouseholdMember, MemberFunction, MemberGroup
 from app.services import document_pdf, report_pdf
 from app.services import members as svc
 from app.services import reports as rp
 
-KINDS = ("address", "birthdays", "signatures", "labels")
+KINDS = ("address", "birthdays", "signatures", "labels", "households", "honors", "jubilees")
 KIND_TITLES = {
     "address": "Adressliste",
     "birthdays": "Geburtstagsliste",
     "signatures": "Unterschriftenliste",
     "labels": "Adressetiketten",
+    "households": "Haushalte",
+    "honors": "Ehrungen",
+    "jubilees": "Jubiläumsliste",
 }
 FORMATS = ("pdf", "csv", "xlsx")
 #: Sortierungen der Adressliste; die übrigen Listen sind fest sortiert
@@ -223,6 +227,33 @@ def birthday_table(rows: Sequence[BirthdayRow], hide_year: bool) -> tuple[list[s
         for r in rows
     ]
     return headers, out
+
+
+def household_table(db: Session, contacts: Sequence[Contact]) -> tuple[list[str], list[list[str]], int]:
+    """Haushalte, denen mindestens ein Kontakt aus dem Filter angehört, mit allen ihren Personen (0.7.5, I-2).
+    Liefert Kopf, Zeilen und die Zahl der Haushalte."""
+    from app.services import households as hh
+
+    ids = [c.id for c in contacts]
+    if not ids:
+        return ["Haushalt", "Person", "Nr.", "Rolle", "Anschrift"], [], 0
+    found = list(
+        db.execute(
+            select(Household)
+            .join(HouseholdMember, HouseholdMember.household_id == Household.id)
+            .where(HouseholdMember.contact_id.in_(ids))
+            .distinct()
+        ).scalars()
+    )
+    found.sort(key=lambda h: (h.name.lower(), h.created_at))
+    rows: list[list[str]] = []
+    for h in found:
+        for m in hh.sorted_members(h):
+            c = db.get(Contact, m.contact_id)
+            if c is None:
+                continue
+            rows.append([h.name, list_name(c), c.number or "", hh.ROLE_LABELS[m.role], address_text(c)])
+    return ["Haushalt", "Person", "Nr.", "Rolle", "Anschrift"], rows, len(found)
 
 
 def signature_table(contacts: Sequence[Contact]) -> tuple[list[str], list[list[str]]]:

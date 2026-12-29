@@ -106,7 +106,9 @@ def test_group_filter_in_distribution_list_and_list_header(mv):  # noqa: ANN001
     assert dl.status_code == 201, dl.text
     assert dl.json()["count"] == 1
     pdf = mv.client.get(f"{MEMBERS}/lists/address", params={"group_id": chor["id"], "format": "csv"})
-    assert pdf.status_code == 200 and "Gruppe (heute, mit Untergruppen): Chor" in pdf.content.decode("utf-8-sig")
+    assert pdf.status_code == 200 and "Gruppe (heute, mit Untergruppen): Chor" in pdf.content.decode(
+        "utf-8-sig"
+    ).replace('"', "")
 
 
 def test_admin_sees_no_groups(admin):  # noqa: ANN001
@@ -261,3 +263,130 @@ def test_anonymize_removes_household_and_guardians_keeps_groups(db, mv):  # noqa
     assert db.scalar(select(LegalGuardian).where(LegalGuardian.contact_id == kid["id"])) is None
     assert mv.client.get(f"{MEMBERS}/{parent['id']}/household").json()["members"][0]["contact_id"] == parent["id"]
     assert db.scalar(select(ContactGroup).where(ContactGroup.contact_id == kid["id"])) is not None
+
+
+# ------------------------------------------------------------------------------------ Ehrungen und Jubiläen
+
+HONOR_TYPES = f"{API}/honor-types"
+
+
+def _pdf_text(content: bytes) -> str:
+    import io
+
+    from pypdf import PdfReader
+
+    return "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(content)).pages)
+
+
+def test_honor_types_and_honors_with_history_filter_and_rights(db, client_factory, mv):  # noqa: ANN001
+    silver = mv.client.post(HONOR_TYPES, json={"name": "Ehrennadel Silber", "min_years": 25})
+    assert silver.status_code == 201, silver.text
+    silver = silver.json()
+    gold = mv.client.post(HONOR_TYPES, json={"name": "Ehrennadel Gold", "min_years": 40}).json()
+    assert mv.client.post(HONOR_TYPES, json={"name": "ehrennadel silber"}).status_code == 400
+    assert mv.client.post(HONOR_TYPES, json={"name": "Zu früh", "min_years": 0}).status_code == 422
+    erika = _member(mv, first_name="Erika")
+    url = f"{MEMBERS}/{erika['id']}/honors"
+    future = (berlin_today() + timedelta(days=1)).isoformat()
+    assert mv.client.post(url, json={"honor_type_id": silver["id"], "awarded_on": future}).status_code == 400
+    r = mv.client.post(url, json={"honor_type_id": silver["id"], "awarded_on": "2024-05-01", "note": " MV 2024 "})
+    assert r.status_code == 201, r.text
+    h = r.json()["honors"][0]
+    assert h["honor_type_name"] == "Ehrennadel Silber" and h["note"] == "MV 2024"
+    upd = mv.client.put(f"{url}/{h['id']}", json={"honor_type_id": silver["id"], "awarded_on": "2024-05-02",
+                                                  "version": h["version"]})  # fmt: skip
+    assert upd.status_code == 200 and upd.json()["honors"][0]["awarded_on"] == "2024-05-02"
+    # Filter „Ehrung erhalten“
+    _member(mv, first_name="Otto", last_name="Muster")
+    found = mv.client.get(MEMBERS, params={"honor_type_id": silver["id"]}).json()
+    assert [i["id"] for i in found["items"]] == [erika["id"]]
+    assert mv.client.get(MEMBERS, params={"honor_type_id": gold["id"]}).json()["total"] == 0
+    # Verwendete Art lässt sich nicht löschen, nur deaktivieren; deaktivierte nicht neu vergeben
+    types = {t["name"]: t for t in mv.client.get(HONOR_TYPES).json()}
+    assert types["Ehrennadel Silber"]["used"] == 1
+    assert mv.client.delete(f"{HONOR_TYPES}/{silver['id']}", params={"version": silver["version"]}).status_code == 400
+    off = mv.client.put(f"{HONOR_TYPES}/{gold['id']}", json={"name": "Ehrennadel Gold", "min_years": 40,
+                                                             "active": False, "version": gold["version"]})  # fmt: skip
+    assert off.status_code == 200
+    r = mv.client.post(url, json={"honor_type_id": gold["id"], "awarded_on": "2024-05-01"})
+    assert r.status_code == 400 and r.json()["field_errors"]["honor_type_id"] == "Die Ehrungsart ist deaktiviert"
+    assert mv.client.delete(f"{HONOR_TYPES}/{gold['id']}", params={"version": off.json()["version"]}).status_code == 204
+    # entfernen mit Historie
+    cur = mv.client.get(url).json()["honors"][0]
+    assert mv.client.delete(f"{url}/{cur['id']}", params={"version": cur["version"]}).status_code == 204
+    hist = list(db.execute(select(MemberStatusHistory).where(MemberStatusHistory.field == "honor")).scalars())
+    assert [(x.old_value, x.new_value) for x in hist] == [
+        (None, "Ehrennadel Silber (01.05.2024)"),
+        ("Ehrennadel Silber (01.05.2024)", "Ehrennadel Silber (02.05.2024)"),
+        ("Ehrennadel Silber (02.05.2024)", None),
+    ]
+    # Rechte: Stammdaten nur mit members.functions, Verleihen nur mit members.write
+    make_role(db, "nur_lesen_ehr", ["members.read"])
+    make_user(db, "leser.ehr", roles=["nur_lesen_ehr"])
+    reader = login(client_factory(), "leser.ehr")
+    assert reader.client.get(HONOR_TYPES).status_code == 200 and reader.client.get(url).status_code == 200
+    assert reader.client.post(HONOR_TYPES, json={"name": "X"}).status_code == 403
+    assert reader.client.post(url, json={"honor_type_id": silver["id"], "awarded_on": "2024-01-01"}).status_code == 403
+    assert db.scalar(select(AuditEntry).where(AuditEntry.action == "members.honor.awarded")) is not None
+
+
+def test_credited_entry_jubilee_settings_and_lists(db, mv):  # noqa: ANN001
+    year = berlin_today().year
+    silver = mv.client.post(HONOR_TYPES, json={"name": "Ehrennadel Silber", "min_years": 25}).json()
+    erika = _member(mv, first_name="Erika", entry_date=f"{year - 25}-03-15")  # 25 Jahre
+    otto = _member(mv, first_name="Otto", last_name="Muster", entry_date=f"{year - 3}-06-01")
+    _member(mv, first_name="Lena", last_name="Probe", entry_date=f"{year - 12}-01-10")  # kein Jubiläum
+    gone = _member(mv, first_name="Paul", last_name="Weg", entry_date=f"{year - 10}-09-01",
+                   exit_date=f"{year}-08-31")  # Austritt vor dem Jubiläumstag  # fmt: skip
+    assert gone["exit_date"]
+    # anrechenbares Eintrittsdatum: Otto war schon früher Mitglied
+    r = mv.client.put(f"{MEMBERS}/{otto['id']}/credited-entry",
+                      json={"credited_entry_date": f"{year - 40}-06-01", "version": otto["version"]})  # fmt: skip
+    assert r.status_code == 200 and r.json()["membership_start"] == f"{year - 40}-06-01"
+    stale = mv.client.put(f"{MEMBERS}/{otto['id']}/credited-entry",
+                          json={"credited_entry_date": None, "version": otto["version"]})  # fmt: skip
+    assert stale.status_code == 409
+    # Jubiläumsjahre
+    s = mv.client.get(f"{API}/jubilee-settings").json()
+    assert s == {"years": [10, 25, 40, 50, 60], "version": 0}
+    assert mv.client.put(f"{API}/jubilee-settings", json={"years": [], "version": 0}).status_code == 422
+    # Liste (CSV)
+    r = mv.client.get(f"{MEMBERS}/lists/jubilees", params={"format": "csv"})
+    assert r.status_code == 200, r.text
+    text = r.content.decode("utf-8-sig").replace('"', "")
+    assert f"15.03.{year};25;Beispiel, Erika" in text and "Ehrennadel Silber" in text  # mögliche Ehrung
+    assert f"01.06.{year};40;Muster, Otto" in text
+    assert "Probe" not in text and "Weg, Paul" not in text
+    # 12 Jahre aufnehmen
+    r = mv.client.put(f"{API}/jubilee-settings", json={"years": [12, 25, 40], "version": 0})
+    assert r.status_code == 200 and r.json()["years"] == [12, 25, 40]
+    text = (
+        mv.client.get(f"{MEMBERS}/lists/jubilees", params={"format": "csv"})
+        .content.decode("utf-8-sig")
+        .replace('"', "")
+    )
+    assert "Probe, Lena" in text
+    # verliehene Ehrung erscheint, mögliche entfällt
+    mv.client.post(
+        f"{MEMBERS}/{erika['id']}/honors", json={"honor_type_id": silver["id"], "awarded_on": f"{year}-01-02"}
+    )
+    pdf = mv.client.get(f"{MEMBERS}/lists/jubilees", params={"format": "pdf"})
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
+    assert "Jubiläumsliste" in _pdf_text(pdf.content)
+    # Ehrungsliste mit Filter auf die Art
+    r = mv.client.get(f"{MEMBERS}/lists/honors", params={"format": "csv", "list_honor_type_id": silver["id"]})
+    assert r.status_code == 200
+    text = r.content.decode("utf-8-sig").replace('"', "")
+    assert "Ehrung: Ehrennadel Silber" in text and f"02.01.{year};Ehrennadel Silber;Beispiel, Erika" in text
+    assert mv.client.get(f"{MEMBERS}/lists/honors", params={"format": "xlsx"}).status_code == 200
+    # Haushaltsliste
+    first = {"contact_id": erika["id"], "role": "parent"}
+    h = mv.client.post(f"{API}/households", json={"name": "Familie Beispiel", "member": first}).json()
+    second = {"contact_id": otto["id"], "role": "partner", "version": h["version"]}
+    mv.client.post(f"{API}/households/{h['id']}/members", json=second)
+    r = mv.client.get(f"{MEMBERS}/lists/households", params={"format": "csv", "ids": [erika["id"]]})
+    text = r.content.decode("utf-8-sig").replace('"', "")
+    assert "Familie Beispiel;Beispiel, Erika;;Elternteil" in text
+    assert "Familie Beispiel;Muster, Otto;;Partner/in" in text
+    audit = list(db.execute(select(AuditEntry).where(AuditEntry.action == "members.list_exported")).scalars())
+    assert {a.details["list"] for a in audit} >= {"jubilees", "honors", "households"}
