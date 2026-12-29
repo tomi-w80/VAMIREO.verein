@@ -3,6 +3,27 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.7.3 – 29.12.2026
+
+**Anlass:** Spenden und Zuwendungsbestätigungen (V-S-01); Entscheidungen E-1 bis E-8, Festlegungen FF-1 bis FF-10 (OE-39).
+Nur fiktive Daten (erfundene Personen, Beträge, Finanzamt und Steuernummer).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 656 bestanden (lokal) |
+| Davon neu (`tests/api/test_donations.py` 7) | Betrag in Worten; Prüfung des Bescheids (5 bzw. 3 Jahre, 29.02., Zukunft); Wortlaut je Bescheidart; Rechte (Administration und Abrechnung 403, nur `donations.manage` ohne Freigabe); Einzelbestätigung von der Spende von Hand bis zum Storno mit Nummer ZB, archiviertem PDF, Datenbanksperre, Druckliste und Audit; Sammelbestätigung erst nach Jahresende mit Anlage, Sperre von Zuordnung und Umsatz, Hinweis nach Rücklastschrift; Mitgliedsbeiträge bei E-1 „an“, veralteter Entwurf, maschinell erstellt per E-Mail (lokaler SMTP-Testserver) mit demselben PDF |
+| Datenbank | Migration 0029 (neue Tabellen, Schutz-Trigger, Nummernkreis ZB); `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (172 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 100 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 34 bestanden (vor und nach der Korrektur), davon neu: Zuwendungsbestätigungen mit Sperrhinweis ohne Bescheid, Dialog Spende erfassen, Sammelbestätigungen, Einstellungen mit Fehlermeldung (axe), Felder unter sys → Organisation, Nummernkreis ZB |
+| Druckbild | Einzel- und Sammelbestätigung mit erfundenen Angaben gerendert und angesehen: Einzelbestätigung eine Seite, Sammelbestätigung mit Anlage auf Seite 2 |
+| CI auf GitHub, erster Lauf ([52518250947](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52518250947)) | backend, frontend, images bestanden; e2e 1 fehlgeschlagen: Mahnungen → Einstellungen, Meldung „Gespeichert.“ verschwand nach dem Neuaufbau des Formulars (Fehler seit 0.7.1, lokal nicht aufgetreten). Behoben, die Zuwendungsbestätigungen hatten denselben Aufbau |
+| CI auf GitHub ([52522003093](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52522003093)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 34 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5) |
+
+**Nicht geprüft:** Wortlaut gegen das aktuelle BMF-Muster durch eine Steuerberatung (OE-39, vor dem Produktivbetrieb);
+Druckbild mit dem echten Briefpapier des Vereins; vollständiger Ablauf mit Freigabe und Versand im Browser (im Backend
+abgedeckt).
+
 ## Version 0.7.2 – 29.12.2026
 
 **Anlass:** Übersicht mit Kennzahlen und Sprung in die gefilterte Liste (V-UI-03); Festlegungen DB-1 bis DB-8 (OE-38).
@@ -20,6 +41,9 @@ Nur fiktive Daten.
 
 **Nicht geprüft:** Ladezeit der Übersicht mit großem Datenbestand (die Zahlen werden bei jedem Aufruf neu berechnet);
 Kacheln Lastschriften und Kontostände mit Bankkonto und Kontoauszug im Browser (im Backend abgedeckt).
+
+**Rückmeldung des Vereins zu 0.7.2 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.2` ist auf
+der Installation des Vereins durchgelaufen. Zur Übersicht liegt noch keine Rückmeldung vor.
 
 ## Version 0.7.1 – 29.12.2026
 

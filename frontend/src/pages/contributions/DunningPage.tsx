@@ -755,6 +755,8 @@ function PrintView() {
 // ------------------------------------------------------------------------------------------------ Einstellungen
 
 function SettingsView({ meta }: { meta: DunningMeta }) {
+  // „Gespeichert.“ liegt hier, weil das Formular nach dem Speichern mit der neuen Version neu aufgebaut wird
+  const [saved, setSaved] = useState(false);
   const cfg = useQuery({
     queryKey: ["dunning", "settings"],
     queryFn: () => api.get<DunningSettingsView>(`${DUNNING}/settings`),
@@ -767,14 +769,22 @@ function SettingsView({ meta }: { meta: DunningMeta }) {
         <Loading />
       ) : (
         <ReadOnlyScope editable={meta.can_settings}>
-          <SettingsForm key={cfg.data.version} cfg={cfg.data} />
+          <SettingsForm key={cfg.data.version} cfg={cfg.data} saved={saved} setSaved={setSaved} />
         </ReadOnlyScope>
       )}
     </section>
   );
 }
 
-function SettingsForm({ cfg }: { cfg: DunningSettingsView }) {
+function SettingsForm({
+  cfg,
+  saved,
+  setSaved,
+}: {
+  cfg: DunningSettingsView;
+  saved: boolean;
+  setSaved: (v: boolean) => void;
+}) {
   const [waits, setWaits] = useState(cfg.waits.map(String));
   const [deadline, setDeadline] = useState(String(cfg.deadline_days));
   const [minAmount, setMinAmount] = useState(euroInput(cfg.min_amount));
@@ -783,7 +793,6 @@ function SettingsForm({ cfg }: { cfg: DunningSettingsView }) {
   const [texts, setTexts] = useState(cfg.texts);
   const [closing, setClosing] = useState(cfg.closing);
   const [preview, setPreview] = useState<number | null>(null);
-  const [saved, setSaved] = useState(false);
   const save = useAction(
     () =>
       api.put<DunningSettingsView>(`${DUNNING}/settings`, {

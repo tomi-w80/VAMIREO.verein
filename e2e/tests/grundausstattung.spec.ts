@@ -1473,6 +1473,60 @@ test("Mahnwesen: Vorschläge, Einstellungen mit Platzhalterprüfung, Nummernkrei
   expect(problems).toEqual([]);
 });
 
+test("Zuwendungsbestätigungen: Sperre ohne Bescheid, Spende erfassen, Einstellungen, Nummernkreis ZB (0.7.3, V-S-01, E-1 bis E-8)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Zuwendungsbestätigungen" }).click();
+  await expect(page.getByRole("heading", { name: "Zuwendungsbestätigungen", level: 1 })).toBeVisible();
+  // ohne Angaben zur Steuerbegünstigung keine Freigabe (E-6)
+  await expect(page.getByText("Zuwendungsbestätigungen können derzeit nicht freigegeben werden")).toBeVisible();
+  await expect(page.getByText("Mitgliedsbeiträge sind nicht abziehbar; bestätigt werden nur Spenden.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Zuwendungen \d{4}$/ })).toBeVisible();
+  await axe(page, "Zuwendungen");
+
+  await page.getByRole("button", { name: "Spende erfassen" }).click();
+  const add = page.getByRole("dialog", { name: "Spende erfassen" });
+  await expect(add.getByRole("heading", { name: "1. Zahlungseingang" })).toBeVisible();
+  await expect(add.getByRole("button", { name: "Spende erfassen" })).toBeDisabled();
+  await axe(page, "Spende erfassen");
+  await add.getByRole("button", { name: "Abbrechen" }).click();
+
+  const tabs = page.getByRole("navigation", { name: "Bereiche" });
+  await tabs.getByRole("button", { name: "Sammelbestätigungen" }).click();
+  await expect(page.getByLabel("Kalenderjahr")).toBeVisible();
+  await axe(page, "Sammelbestätigungen");
+  await tabs.getByRole("button", { name: /^Entwürfe/ }).click();
+  await expect(page.getByText("Keine Entwürfe.")).toBeVisible();
+
+  // maschinell erstellt nur nach Anzeige beim Finanzamt (E-5)
+  await tabs.getByRole("button", { name: "Einstellungen", exact: true }).click();
+  const form = page.getByRole("form", { name: "Einstellungen Zuwendungsbestätigungen" });
+  await form.getByLabel("Unterschrift").selectOption("machine");
+  await form.getByRole("button", { name: "Speichern" }).click();
+  await expect(form.getByText("dem Finanzamt angezeigt ist", { exact: false }).first()).toBeVisible();
+  await form.getByLabel("Unterschrift").selectOption("signature");
+  await form.getByLabel("Name der unterschreibenden Person").fill("Karla Kasse");
+  await form.getByLabel("Funktion").fill("Schatzmeisterin");
+  await form.getByRole("button", { name: "Speichern" }).click();
+  await expect(form.getByText("Gespeichert.")).toBeVisible();
+  await axe(page, "Zuwendungsbestätigungen Einstellungen");
+  await page.context().clearCookies();
+
+  // Angaben zur Steuerbegünstigung unter sys → Organisation, Nummernkreis ZB unter Verein
+  const year = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }).slice(0, 4);
+  await loginWithCode(page);
+  await page.goto("/app/admin/organisation");
+  await expect(page.getByLabel("Art des Bescheids")).toBeVisible();
+  await expect(page.getByLabel("Steuerbegünstigte Zwecke")).toBeVisible();
+  await page.goto("/app/admin/verein");
+  await expect(page.getByText(`ZB-${year}-00001`)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("Übersicht: Kennzahlen je Recht, Sprung in die gefilterte Liste (0.7.2, V-UI-03)", async ({ page }) => {
   const problems = watchProblems(page);
   await loginMember(page);

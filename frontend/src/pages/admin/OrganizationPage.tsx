@@ -201,8 +201,22 @@ function OrganizationForm({
           <Field label="Finanzamt" maxLength={200} {...text("tax_office")} />
           <Field label="Steuernummer" maxLength={30} {...text("tax_number")} autoComplete="off" />
           <Field label="USt-IdNr." maxLength={20} {...text("vat_id")} autoComplete="off" />
+          <SelectField
+            label="Art des Bescheids"
+            value={f.exemption_kind ?? ""}
+            error={err("exemption_kind")}
+            onChange={(v) => {
+              setF({ ...f, exemption_kind: (v || null) as FormState["exemption_kind"] });
+              setSaved(false);
+            }}
+            options={[
+              { value: "", label: "– nicht angegeben –" },
+              { value: "notice", label: "Freistellungsbescheid (Anlage zum Körperschaftsteuerbescheid)" },
+              { value: "assessment_60a", label: "Feststellung der Satzungsmäßigkeit (§ 60a AO)" },
+            ]}
+          />
           <Field
-            label="Datum des Freistellungsbescheids"
+            label="Datum des Bescheids"
             type="date"
             value={f.exemption_notice_date ?? ""}
             error={err("exemption_notice_date")}
@@ -221,8 +235,30 @@ function OrganizationForm({
             setF({ ...f, exemption_notice_note: v });
             setSaved(false);
           }}
-          hint="z. B. Veranlagungszeitraum und begünstigte Zwecke"
+          hint="Interner Hinweis, erscheint in keinem Dokument"
         />
+        <Field
+          label="Veranlagungszeitraum (nur Freistellungsbescheid)"
+          maxLength={60}
+          {...text("exemption_period")}
+          hint="z. B. 2023 bis 2025"
+        />
+        <TextArea
+          label="Steuerbegünstigte Zwecke"
+          value={f.tax_privileged_purposes ?? ""}
+          maxLength={1000}
+          error={err("tax_privileged_purposes")}
+          onChange={(v) => {
+            setF({ ...f, tax_privileged_purposes: v });
+            setSaved(false);
+          }}
+          hint="Wortlaut wie im Bescheid, im Genitiv nach „Förderung …“, z. B. „der Jugendhilfe und der Bildung“. Erscheint in den Zuwendungsbestätigungen."
+        />
+        <p className="small muted">
+          Zuwendungsbestätigungen lassen sich nur freigeben, wenn Finanzamt, Steuernummer, Art und Datum des
+          Bescheids und die Zwecke eingetragen sind und der Bescheid nicht zu alt ist (Freistellungsbescheid 5
+          Jahre, Feststellung nach § 60a AO 3 Jahre).
+        </p>
       </fieldset>
       <fieldset>
         <legend>SEPA-Lastschrift</legend>

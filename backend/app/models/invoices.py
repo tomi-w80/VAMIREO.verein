@@ -54,7 +54,7 @@ INACTIVE_STATUSES = ("discarded", "cancelled")
 #: Dokumenttypen (S-1): Beitragsrechnung für den Pool, Rechnung für Erlöse (ab 0.3.5), Storno
 DOCUMENT_TYPES = ("contribution_invoice", "invoice", "cancellation")
 #: Nummernkreise: Dokumenttypen und Mahnungen (ab 0.7.1)
-NUMBER_TYPES = (*DOCUMENT_TYPES, "dunning")
+NUMBER_TYPES = (*DOCUMENT_TYPES, "dunning", "donation_receipt")
 #: Rechnungen über Erlöse (0.3.5)
 REVENUE_DOCUMENT = "invoice"
 INVOICE_ORIGINS = ("automatic", "manual")

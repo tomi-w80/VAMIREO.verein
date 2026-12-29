@@ -30,6 +30,9 @@ from app.models import (
     AccountTransaction,
     AccountTransfer,
     Contact,
+    Donation,
+    DonationReceipt,
+    DonationReceiptItem,
     FinanceAccount,
     Invoice,
     PaymentAllocation,
@@ -396,6 +399,18 @@ def _offset_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decima
     return {r[0]: Decimal(r[1]) for r in rows}
 
 
+def _donation_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """Von Hand erfasste Spenden je Umsatz (0.7.3): verbrauchen den Umsatz wie eine Zuordnung zu einer Rechnung."""
+    if not tx_ids:
+        return {}
+    rows = db.execute(
+        select(Donation.transaction_id, func.sum(Donation.amount))
+        .where(Donation.transaction_id.in_(tx_ids), Donation.status == "active")
+        .group_by(Donation.transaction_id)
+    )
+    return {r[0]: Decimal(r[1]) for r in rows}
+
+
 def allocated_sum(db: Session, tx_id: uuid.UUID) -> Decimal:
     """Verbrauchter Betrag eines Umsatzes: aktive Zuordnungen plus Verrechnung mit Rücklastschriften."""
     value = db.scalar(
@@ -405,6 +420,7 @@ def allocated_sum(db: Session, tx_id: uuid.UUID) -> Decimal:
     )
     offset = _offset_sums(db, [tx_id]).get(tx_id, Decimal(0))
     offset += _transfer_in_sums(db, [tx_id]).get(tx_id, Decimal(0))
+    offset += _donation_sums(db, [tx_id]).get(tx_id, Decimal(0))
     return (Decimal(value or 0) + offset).quantize(Decimal("0.01"))
 
 
@@ -421,6 +437,8 @@ def allocated_sums(db: Session, tx_ids: list[uuid.UUID]) -> dict[uuid.UUID, Deci
         out[tx_id] = out.get(tx_id, Decimal(0)) + amount
     for tx_id, amount in _transfer_in_sums(db, tx_ids).items():
         out[tx_id] = out.get(tx_id, Decimal(0)) + amount
+    for tx_id, amount in _donation_sums(db, tx_ids).items():
+        out[tx_id] = out.get(tx_id, Decimal(0)) + amount
     return {k: v.quantize(Decimal("0.01")) for k, v in out.items()}
 
 
@@ -431,7 +449,8 @@ def reversed_ids(db: Session, tx_ids: list[uuid.UUID]) -> set[uuid.UUID]:
 
 
 def open_incoming(db: Session, search: str | None = None, limit: int = 50) -> list[tuple[AccountTransaction, Decimal]]:
-    """Zahlungseingänge mit noch nicht zugeordnetem Rest (nicht storniert, keine Storno-Buchung)."""
+    """Zahlungseingänge mit noch nicht zugeordnetem Rest (nicht storniert, keine Storno-Buchung); erfasste Spenden
+    verbrauchen den Umsatz wie eine Zuordnung (0.7.3)."""
     alloc = (
         select(PaymentAllocation.transaction_id, func.sum(PaymentAllocation.amount).label("used"))
         .where(PaymentAllocation.released_at.is_(None))
@@ -443,13 +462,25 @@ def open_incoming(db: Session, search: str | None = None, limit: int = 50) -> li
         .group_by(TransactionOffset.credit_transaction_id)
         .subquery()
     )
+    dons = (
+        select(Donation.transaction_id, func.sum(Donation.amount).label("used"))
+        .where(Donation.status == "active")
+        .group_by(Donation.transaction_id)
+        .subquery()
+    )
     rev = select(AccountTransaction.reverses_id).where(AccountTransaction.reverses_id.is_not(None))
     transferred = select(AccountTransfer.in_transaction_id).where(AccountTransfer.released_at.is_(None))
-    rest = AccountTransaction.amount - func.coalesce(alloc.c.used, 0) - func.coalesce(offs.c.used, 0)
+    rest = (
+        AccountTransaction.amount
+        - func.coalesce(alloc.c.used, 0)
+        - func.coalesce(offs.c.used, 0)
+        - func.coalesce(dons.c.used, 0)
+    )
     q = (
         select(AccountTransaction, rest)
         .outerjoin(alloc, alloc.c.transaction_id == AccountTransaction.id)
         .outerjoin(offs, offs.c.credit_transaction_id == AccountTransaction.id)
+        .outerjoin(dons, dons.c.transaction_id == AccountTransaction.id)
         .where(
             AccountTransaction.amount > 0,
             AccountTransaction.reverses_id.is_(None),
@@ -673,13 +704,33 @@ def allocate(db: Session, body: AllocationIn, actor: Actor) -> PaymentAllocation
     return alloc
 
 
-def release_allocation(db: Session, alloc_id: uuid.UUID, reason: str, actor: Actor) -> PaymentAllocation:
+def release_allocation(
+    db: Session, alloc_id: uuid.UUID, reason: str, actor: Actor, *, return_debit: bool = False
+) -> PaymentAllocation:
     alloc = db.scalar(select(PaymentAllocation).where(PaymentAllocation.id == alloc_id).with_for_update())
     if alloc is None:
         raise bad_request("Die Zuordnung gibt es nicht.")
     text = _reason(reason)
     if alloc.released_at is not None:
         raise bad_request("Die Zuordnung ist bereits gelöst.")
+    if not return_debit:
+        # 0.7.3: Eine bestätigte Zuwendung bleibt belegt; die Bestätigung wird zuerst storniert (Korrektur durch
+        # Storno). Eine Rücklastschrift löst die Zuordnung trotzdem; die Bestätigung zeigt das dann als Hinweis.
+        confirmed = db.scalar(
+            select(DonationReceipt.number)
+            .join(DonationReceiptItem, DonationReceiptItem.receipt_id == DonationReceipt.id)
+            .where(
+                DonationReceiptItem.allocation_id == alloc.id,
+                DonationReceiptItem.active.is_(True),
+                DonationReceipt.status == "released",
+            )
+        )
+        if confirmed:
+            raise bad_request(
+                f"Die Zahlung ist in der Zuwendungsbestätigung {confirmed} bestätigt. Bitte zuerst die Bestätigung "
+                "stornieren (Spenden → Bestätigungen).",
+                code="donation_confirmed",
+            )
     alloc.released_at, alloc.released_by, alloc.release_reason = utcnow(), actor.user_id, text
     db.flush()
     audit.record(
