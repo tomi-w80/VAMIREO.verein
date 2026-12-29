@@ -273,6 +273,7 @@ E-Rechnungen (XRechnung, ZUGFeRD EN 16931) entstehen beim Festschreiben von Rech
 - Liste aller E-Mails mit Empfänger, Vorlage, Zeitpunkt, Versuchen, Status und letzter Fehlermeldung – **ohne** Nachrichtentext.
 - Filter nach Status (ausstehend, wird gesendet, übergeben, fehlgeschlagen, abgebrochen) und Suche nach Empfänger oder Vorlage.
 - **Erneut senden** bei fehlgeschlagenen Nachrichten: Dieselbe Nachricht wird erneut eingereiht; es entsteht keine zweite Nachricht. Die Aktion wird protokolliert (`email.requeued`).
+- Zahlungserinnerungen und Mahnungen (ab 0.7.1) erscheinen mit der Vorlage `mahnung_versand`, ebenfalls mit dem archivierten PDF als Anhang.
 - Rechnungen und Stornos per E-Mail (ab 0.3.4) erscheinen hier mit der Vorlage `rechnung_versand` bzw. `storno_versand`; das PDF hängt an und wird mit der Nachricht aufbewahrt (Tabelle `email_attachments`, unveränderlich). Den Versandstand sieht die Abrechnung zusätzlich direkt an der Rechnung („E-Mail in Warteschlange“, „per E-Mail versendet“, „E-Mail fehlgeschlagen“). Eine hier erneut gesendete Nachricht ändert den Stand an der Rechnung entsprechend.
 
 ## 7. E-Mail-Versand (SMTP)
@@ -298,7 +299,7 @@ E-Rechnungen (XRechnung, ZUGFeRD EN 16931) entstehen beim Festschreiben von Rech
 
 **sys → Anbindungen → E-Mail-Vorlagen** (Recht `config.templates.manage`)
 
-- Version 0.1.0 enthält die interne Vorlage **„Benachrichtigung per E-Mail“**. Ab 0.3.4 kommen die Vorlagen an Mitglieder **„Rechnung per E-Mail“** (`rechnung_versand`) und **„Storno per E-Mail“** (`storno_versand`) hinzu; das PDF hängt jeweils an. Sie werden bei der Installation bzw. beim Update angelegt, falls sie fehlen, und danach nie überschrieben. Vorlagen für die Vorabinformation zur Lastschrift und Portal-Bestätigungen folgen mit ihren Phasen.
+- Version 0.1.0 enthält die interne Vorlage **„Benachrichtigung per E-Mail“**. Ab 0.3.4 kommen die Vorlagen an Mitglieder **„Rechnung per E-Mail“** (`rechnung_versand`) und **„Storno per E-Mail“** (`storno_versand`) hinzu, ab 0.7.1 **„Zahlungserinnerung und Mahnung per E-Mail“** (`mahnung_versand`, Platzhalter `{{dokument}}`, `{{mahnnummer}}`, `{{summe}}`, `{{frist}}`); das PDF hängt jeweils an. Sie werden bei der Installation bzw. beim Update angelegt, falls sie fehlen, und danach nie überschrieben. Vorlagen für die Vorabinformation zur Lastschrift und Portal-Bestätigungen folgen mit ihren Phasen.
 - Platzhalter in doppelten geschweiften Klammern: `{{vorname}}`, `{{nachname}}`, `{{verein}}`, für den Rechnungsversand `{{name}}` (Empfänger), `{{mitgliedsnummer}}`, `{{dokument}}` (z. B. Beitragsrechnung), `{{rechnungsnummer}}`, `{{stornonummer}}`, `{{betrag}}`, `{{faelligkeit}}` und `{{zahlungshinweis}}` (bei Überweisung mit Bankverbindung und Verwendungszweck) sowie nur intern `{{betreff}}`, `{{hinweis}}`, `{{link}}`. Unbekannte Platzhalter, interne Platzhalter in Vorlagen an Mitglieder und fehlende Pflichtplatzhalter werden beim Speichern abgewiesen. Werte werden beim Einsetzen maskiert; Vorlagen können keinen Code ausführen.
 - **Vorschau mit Beispieldaten** zeigt den eingegebenen Text mit fiktiven Werten.
 - Jede Änderung erhöht die Version; versendete Nachrichten merken sich die verwendete Version.
@@ -397,6 +398,7 @@ Je Dokumenttyp ein eigener Nummernkreis im Format `Präfix-Jahr-laufende Nummer`
 | Beitragsrechnung | Beitragsrechnung | `BR` | `BR-2027-00001` | Beiträge und Spenden aus dem Pool (ohne Umsatzsteuer, ohne E-Rechnung) |
 | Rechnung | Rechnung | `RE` | `RE-2027-00001` | selbst hinterlegte Erlöse (ab 0.3.5) |
 | Storno | Storno | `ST` | `ST-2027-00001` | Storno einer festgeschriebenen Rechnung |
+| Mahnung | Mahnung | `MA` | `MA-2027-00001` | Zahlungserinnerung und Mahnungen (ab 0.7.1); Nummer bei der Freigabe des Schreibens, Jahr des Briefdatums. Die Überschrift im Schreiben ist die Stufe (Zahlungserinnerung, 1. Mahnung, 2. Mahnung) |
 
 Einstellbar sind **Überschrift** (erscheint auf dem Dokument), **Präfix** (Buchstaben und Ziffern, je Typ verschieden) und **Stellen der laufenden Nummer** (3 bis 9). Die Nummer wird erst beim **Festschreiben** vergeben, lückenlos: Schlägt eine Festschreibung fehl, wird die Nummer nicht verbraucht. Die laufende Nummer beginnt jedes Kalenderjahr (Jahr des Rechnungsdatums) bei 1. Bereits vergebene Nummern ändern sich bei einer Änderung nicht; die laufende Nummer zählt weiter. Die Seite zeigt die nächste Nummer je Typ. Jede Änderung steht im Audit-Protokoll (`config.document_numbers.updated`).
 

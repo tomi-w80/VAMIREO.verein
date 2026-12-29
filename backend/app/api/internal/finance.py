@@ -22,8 +22,18 @@ from app.authz.principal import Principal
 from app.core.errors import bad_request, conflict
 from app.core.time import berlin_today
 from app.db.session import get_db
+from app.domain import dunning as dunning_dom
 from app.domain import sepa
-from app.models import AccountTransaction, Contact, FinanceAccount, Invoice
+from app.models import (
+    AccountTransaction,
+    Contact,
+    DunningItem,
+    DunningLetter,
+    FinanceAccount,
+    Invoice,
+    InvoiceDeferral,
+)
+from app.services import dunning as dunning_svc
 from app.services import finance as svc
 
 router = APIRouter(prefix="/finance", tags=["Finanzen"])
@@ -423,6 +433,10 @@ class ReceivableOut(BaseModel):
     overdue: bool
     days_overdue: int
     aging: str
+    #: Mahnwesen (0.7.1): wirksame Stundung und erreichte Mahnstufe
+    deferred_until: date | None = None
+    dunning_level: int = 0
+    dunning_label: str | None = None
 
 
 class AgingOut(BaseModel):
@@ -441,7 +455,13 @@ class ReceivablePage(BaseModel):
 
 
 def _receivable_out(
-    inv: Invoice, member: Contact, recipient: Contact, sums: svc.Receivable, today: date
+    inv: Invoice,
+    member: Contact,
+    recipient: Contact,
+    sums: svc.Receivable,
+    today: date,
+    deferral: InvoiceDeferral | None = None,
+    level: int = 0,
 ) -> ReceivableOut:
     status, open_amount, overdue = svc.payment_status(inv, sums, today)
     days = (today - inv.due_date).days if overdue and inv.due_date else 0
@@ -463,6 +483,9 @@ def _receivable_out(
         overdue=overdue,
         days_overdue=days,
         aging=svc.aging_bucket(inv.due_date, today) if open_amount > 0 else "",
+        deferred_until=deferral.until if deferral is not None and deferral.until >= today else None,
+        dunning_level=level,
+        dunning_label=dunning_dom.LEVEL_LABELS.get(level),
     )
 
 
@@ -479,10 +502,17 @@ def list_receivables(
     rows, count, open_sum, aging = svc.list_receivables(
         db, state=state, search=search, contact_id=contact_id, page=page, page_size=page_size
     )
-    sums = svc.receivable_sums(db, [inv.id for inv, _m, _r in rows])
+    ids = [inv.id for inv, _m, _r in rows]
+    sums = svc.receivable_sums(db, ids)
+    deferrals, levels = dunning_svc.active_deferrals(db, ids), dunning_svc.levels_of(db, ids)
     today = berlin_today()
     return ReceivablePage(
-        items=[_receivable_out(inv, m, r, sums[inv.id], today) for inv, m, r in rows],
+        items=[
+            _receivable_out(
+                inv, m, r, sums[inv.id], today, deferrals.get(inv.id), levels[inv.id].level if inv.id in levels else 0
+            )
+            for inv, m, r in rows
+        ],
         total_count=count,
         open_sum=open_sum,
         aging=[AgingOut(key=k, label=label, amount=aging[k]) for k, label, _lo, _hi in svc.AGING_BUCKETS],
@@ -517,9 +547,29 @@ class SettlementOut(BaseModel):
     revoke_reason: str | None
 
 
+class DeferralOut(BaseModel):
+    id: uuid.UUID
+    until: date
+    reason: str
+    created_at: datetime
+    revoked_at: datetime | None
+    revoke_reason: str | None
+
+
+class DunningRef(BaseModel):
+    letter_id: uuid.UUID
+    number: str | None
+    status: str
+    level_label: str
+    letter_date: date | None
+    deadline: date | None
+
+
 class ReceivableDetail(ReceivableOut):
     allocations: list[AllocationOut]
     settlements: list[SettlementOut]
+    deferrals: list[DeferralOut] = []
+    dunning_letters: list[DunningRef] = []
 
 
 def _receivable_invoice(db: Session, principal: Principal, perm: str, invoice_id: uuid.UUID) -> Invoice:
@@ -534,8 +584,23 @@ def _detail(db: Session, inv: Invoice) -> ReceivableDetail:
     recipient = db.get(Contact, inv.recipient_contact_id)
     assert member is not None and recipient is not None
     sums = svc.receivable_sums(db, [inv.id])[inv.id]
-    base = _receivable_out(inv, member, recipient, sums, berlin_today())
+    level = dunning_svc.levels_of(db, [inv.id]).get(inv.id)
+    base = _receivable_out(
+        inv,
+        member,
+        recipient,
+        sums,
+        berlin_today(),
+        dunning_svc.active_deferrals(db, [inv.id]).get(inv.id),
+        level.level if level else 0,
+    )
     allocs, settlements = svc.history(db, inv.id)
+    letters = db.execute(
+        select(DunningLetter)
+        .join(DunningItem, DunningItem.letter_id == DunningLetter.id)
+        .where(DunningItem.invoice_id == inv.id, DunningLetter.status != "discarded")
+        .order_by(DunningLetter.created_at)
+    ).scalars()
     return ReceivableDetail(
         **base.model_dump(),
         allocations=[
@@ -568,6 +633,28 @@ def _detail(db: Session, inv: Invoice) -> ReceivableDetail:
             )
             for s in settlements
         ],
+        deferrals=[
+            DeferralOut(
+                id=d.id,
+                until=d.until,
+                reason=d.reason,
+                created_at=d.created_at,
+                revoked_at=d.revoked_at,
+                revoke_reason=d.revoke_reason,
+            )  # fmt: skip
+            for d in dunning_svc.deferral_history(db, inv.id)
+        ],
+        dunning_letters=[
+            DunningRef(
+                letter_id=x.id,
+                number=x.number,
+                status=x.status,
+                level_label=dunning_dom.LEVEL_LABELS[x.level],
+                letter_date=x.letter_date,
+                deadline=x.deadline,
+            )
+            for x in letters
+        ],  # fmt: skip
     )
 
 
@@ -617,5 +704,33 @@ def revoke_settlement(
 ) -> ReceivableDetail:
     s = svc.revoke_settlement(db, settlement_id, body.reason, principal.actor)
     inv = _receivable_invoice(db, principal, _REC_MANAGE, s.invoice_id)
+    _commit(db)
+    return _detail(db, inv)
+
+
+# ------------------------------------------------------------------------------------------------ Stundung (0.7.1)
+
+
+@router.post("/receivables/{invoice_id}/deferral", response_model=ReceivableDetail, status_code=201)
+def defer(
+    invoice_id: uuid.UUID,
+    body: dunning_svc.DeferralIn,
+    principal: Principal = Depends(_rec_manage),
+    db: Session = Depends(get_db),
+) -> ReceivableDetail:
+    """Rechnung stunden (C-5): bis zum Datum keine Mahnung; eine neue Stundung ersetzt die bisherige."""
+    inv = _receivable_invoice(db, principal, _REC_MANAGE, invoice_id)
+    dunning_svc.defer(db, inv.id, body, principal.actor)
+    _commit(db)
+    db.refresh(inv)
+    return _detail(db, inv)
+
+
+@router.post("/deferrals/{deferral_id}/revoke", response_model=ReceivableDetail)
+def revoke_deferral(
+    deferral_id: uuid.UUID, body: ReasonIn, principal: Principal = Depends(_rec_manage), db: Session = Depends(get_db)
+) -> ReceivableDetail:
+    d = dunning_svc.revoke_deferral(db, deferral_id, body.reason, principal.actor)
+    inv = _receivable_invoice(db, principal, _REC_MANAGE, d.invoice_id)
     _commit(db)
     return _detail(db, inv)

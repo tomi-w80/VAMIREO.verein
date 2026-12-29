@@ -23,6 +23,7 @@ from app.models.contributions import (
     TextTemplate,
 )
 from app.models.documents import Document, DocumentLink, ReceiptExemption
+from app.models.dunning import DunningDelivery, DunningItem, DunningLetter, InvoiceDeferral
 from app.models.finance import (
     AccountTransaction,
     AccountTransfer,
@@ -82,6 +83,10 @@ from app.models.revenues import RevenueItem
 from app.models.sepa import DirectDebitBatch, DirectDebitItem, SepaMandate, TransactionOffset
 
 __all__ = [
+    "DunningDelivery",
+    "DunningItem",
+    "DunningLetter",
+    "InvoiceDeferral",
     "LegalDocument",
     "PortalRateEvent",
     "PortalVerification",

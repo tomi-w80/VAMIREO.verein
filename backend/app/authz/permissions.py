@@ -348,7 +348,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "billing",
         "Abrechnung",
         "Rechnungsentwürfe prüfen, neu berechnen, verwerfen, freigeben und festschreiben, Rechnungen stornieren und "
-        "versenden, Erlöse pflegen und Rechnungen über Erlöse anlegen; Beiträge und Mitglieder ansehen. Für ein "
+        "versenden, Erlöse pflegen und Rechnungen über Erlöse anlegen, Zahlungserinnerungen und Mahnungen vorbereiten, "
+        "freigeben und versenden (ab 0.7.1); Beiträge und Mitglieder ansehen. Für ein "
         "Vier-Augen-Prinzip lassen sich Vorbereiten und "
         "Freigeben auf getrennte Rollen verteilen. Die Abrechnungseinstellungen (billing.settings) gehören bewusst "
         "nicht dazu.",

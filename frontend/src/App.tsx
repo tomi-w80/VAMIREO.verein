@@ -15,6 +15,7 @@ import { PortalPage } from "./pages/admin/PortalPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { BillingPage } from "./pages/contributions/BillingPage";
 import { BillingSettingsPage } from "./pages/contributions/BillingSettingsPage";
+import { DunningPage } from "./pages/contributions/DunningPage";
 import { PrintListPage } from "./pages/contributions/PrintListPage";
 import { RevenuesPage } from "./pages/contributions/RevenuesPage";
 import { AccountTransactionsPage, AccountsPage } from "./pages/finance/AccountsPage";
@@ -207,6 +208,14 @@ export function App() {
           element={
             <Guard perm="invoices.send">
               <PrintListPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="abrechnung/mahnungen"
+          element={
+            <Guard perm="billing.prepare|billing.approve|invoices.send|billing.settings">
+              <DunningPage />
             </Guard>
           }
         />

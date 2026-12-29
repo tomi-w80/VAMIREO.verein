@@ -53,6 +53,8 @@ INVOICE_STATUSES = ("draft", "approved", "finalized", "cancelled", "discarded")
 INACTIVE_STATUSES = ("discarded", "cancelled")
 #: Dokumenttypen (S-1): Beitragsrechnung für den Pool, Rechnung für Erlöse (ab 0.3.5), Storno
 DOCUMENT_TYPES = ("contribution_invoice", "invoice", "cancellation")
+#: Nummernkreise: Dokumenttypen und Mahnungen (ab 0.7.1)
+NUMBER_TYPES = (*DOCUMENT_TYPES, "dunning")
 #: Rechnungen über Erlöse (0.3.5)
 REVENUE_DOCUMENT = "invoice"
 INVOICE_ORIGINS = ("automatic", "manual")
@@ -243,7 +245,7 @@ class NumberCounter(Base):
 
     __tablename__ = "number_counters"
     __table_args__ = (
-        CheckConstraint(check_in("document_type", DOCUMENT_TYPES), name="document_type"),
+        CheckConstraint(check_in("document_type", NUMBER_TYPES), name="document_type"),
         CheckConstraint("next_value >= 1", name="next_value"),
     )
     document_type: Mapped[str] = mapped_column(String(30), primary_key=True)

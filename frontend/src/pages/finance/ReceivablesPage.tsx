@@ -25,6 +25,7 @@ import { Dialog, ErrorAlert, Field, Loading, SelectField, TextArea, fieldError }
 
 const INVALIDATE = [
   ["receivables"],
+  ["dunning"],
   ["receivable"],
   ["open-incoming"],
   ["payment-suggestions"],
@@ -56,7 +57,8 @@ export function ReceivablesPage() {
           <p className="muted">
             Festgeschriebene Rechnungen und ihr Zahlungsstand. Zahlungseingänge ordnen Sie hier einer Rechnung
             zu; ohne erfassten Umsatz gleichen Sie eine Rechnung mit Begründung aus (Zahlung ohne erfassten
-            Umsatz, Erlass, Ausbuchung). Mahnungen kommen in einer späteren Version.
+            Umsatz, Erlass, Ausbuchung). Eine Stundung setzt Mahnungen bis zu einem Datum aus; die Mahnungen
+            selbst bereiten Sie unter Beiträge → Mahnungen vor.
           </p>
         </div>
       </div>
@@ -156,6 +158,10 @@ export function ReceivablesPage() {
                         {paymentLabel(r.payment_status, r.overdue)}
                       </span>
                       {r.overdue && <div className="small muted">seit {r.days_overdue} Tagen</div>}
+                      {r.dunning_label && <div className="small">{r.dunning_label}</div>}
+                      {r.deferred_until && (
+                        <div className="small muted">gestundet bis {formatDate(r.deferred_until)}</div>
+                      )}
                     </td>
                     <td className="actions">
                       <button className="btn small" type="button" onClick={() => setSelected(r.invoice_id)}>
@@ -218,7 +224,9 @@ type Sub =
   | { kind: "allocate" }
   | { kind: "settle" }
   | { kind: "release"; id: string; label: string }
-  | { kind: "revoke"; id: string; label: string };
+  | { kind: "revoke"; id: string; label: string }
+  | { kind: "defer" }
+  | { kind: "undefer"; id: string; label: string };
 
 /** Zahlungsverlauf einer Rechnung mit Zuordnen, Ausgleichen, Lösen und Zurücknehmen. */
 function ReceivableDialog({ invoiceId, onClose }: { invoiceId: string; onClose: () => void }) {
@@ -265,6 +273,9 @@ function ReceivableDialog({ invoiceId, onClose }: { invoiceId: string; onClose: 
               </button>
               <button className="btn" type="button" onClick={() => setSub({ kind: "settle" })}>
                 Ohne Umsatz ausgleichen
+              </button>
+              <button className="btn" type="button" onClick={() => setSub({ kind: "defer" })}>
+                {r.deferred_until ? "Stundung ändern" : "Stunden"}
               </button>
             </div>
           )}
@@ -335,6 +346,42 @@ function ReceivableDialog({ invoiceId, onClose }: { invoiceId: string; onClose: 
               ))}
             </ul>
           )}
+          <h3>Stundung und Mahnungen</h3>
+          {r.deferrals.length === 0 && r.dunning_letters.length === 0 ? (
+            <p className="muted">Keine.</p>
+          ) : (
+            <ul className="plain">
+              {r.deferrals.map((d) => (
+                <li key={d.id}>
+                  Gestundet bis {formatDate(d.until)} (eingetragen am {formatDateTime(d.created_at)})
+                  <div className="small">Grund: {d.reason}</div>
+                  {d.revoked_at ? (
+                    <div className="small muted">
+                      aufgehoben am {formatDateTime(d.revoked_at)}, Grund: {d.revoke_reason}
+                    </div>
+                  ) : (
+                    manage && (
+                      <button
+                        className="btn small"
+                        type="button"
+                        onClick={() =>
+                          setSub({ kind: "undefer", id: d.id, label: `Stundung bis ${formatDate(d.until)}` })
+                        }
+                      >
+                        Stundung aufheben
+                      </button>
+                    )
+                  )}
+                </li>
+              ))}
+              {r.dunning_letters.map((l) => (
+                <li key={l.letter_id}>
+                  {l.level_label} {l.number ?? "(Entwurf)"}
+                  {l.letter_date && ` vom ${formatDate(l.letter_date)}, Frist ${formatDate(l.deadline)}`}
+                </li>
+              ))}
+            </ul>
+          )}
           {r.payment_status !== "open" && (
             <p className="small muted">
               Eine Rechnung mit Zahlungen oder Ausgleich lässt sich erst stornieren, wenn diese gelöst bzw.
@@ -353,6 +400,7 @@ function ReceivableDialog({ invoiceId, onClose }: { invoiceId: string; onClose: 
 function SubForm({ detail, sub, onDone }: { detail: Receivable; sub: Sub; onDone: () => void }) {
   if (sub.kind === "allocate") return <AllocateForm detail={detail} onDone={onDone} />;
   if (sub.kind === "settle") return <SettleForm detail={detail} onDone={onDone} />;
+  if (sub.kind === "defer") return <DeferForm detail={detail} onDone={onDone} />;
   return <ReasonForm sub={sub} invoiceId={detail.invoice_id} onDone={onDone} />;
 }
 
@@ -537,7 +585,7 @@ function ReasonForm({
   sub,
   onDone,
 }: {
-  sub: Extract<Sub, { kind: "release" | "revoke" }>;
+  sub: Extract<Sub, { kind: "release" | "revoke" | "undefer" }>;
   invoiceId: string;
   onDone: () => void;
 }) {
@@ -545,13 +593,20 @@ function ReasonForm({
   const path =
     sub.kind === "release"
       ? `/finance/allocations/${sub.id}/release`
-      : `/finance/settlements/${sub.id}/revoke`;
+      : sub.kind === "undefer"
+        ? `/finance/deferrals/${sub.id}/revoke`
+        : `/finance/settlements/${sub.id}/revoke`;
   const save = useAction(() => api.post(path, { reason }), INVALIDATE);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (await save.mutateAsync(undefined).catch(() => null)) onDone();
   }
-  const title = sub.kind === "release" ? "Zuordnung lösen" : "Ausgleich zurücknehmen";
+  const title =
+    sub.kind === "release"
+      ? "Zuordnung lösen"
+      : sub.kind === "undefer"
+        ? "Stundung aufheben"
+        : "Ausgleich zurücknehmen";
   return (
     <form onSubmit={submit} noValidate aria-label={title}>
       <h3>{title}</h3>
@@ -571,6 +626,55 @@ function ReasonForm({
         </button>
         <button className="btn danger" type="submit" disabled={save.isPending}>
           {title}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Stundung (0.7.1, C-5): bis zum Datum keine Mahnung; danach gilt das Stundungsende als neue Fälligkeit. */
+function DeferForm({ detail, onDone }: { detail: Receivable; onDone: () => void }) {
+  const [until, setUntil] = useState(detail.deferred_until ?? "");
+  const [reason, setReason] = useState("");
+  const save = useAction(
+    () => api.post(`/finance/receivables/${detail.invoice_id}/deferral`, { until, reason }),
+    INVALIDATE,
+  );
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await save.mutateAsync(undefined).catch(() => null)) onDone();
+  }
+  return (
+    <form onSubmit={submit} noValidate aria-label="Rechnung stunden">
+      <h3>Rechnung stunden</h3>
+      <p>
+        Bis einschließlich zum gewählten Tag wird {detail.number} nicht gemahnt. Danach gilt der Folgetag als
+        neue Fälligkeit. {detail.deferred_until && "Die bisherige Stundung wird ersetzt."}
+      </p>
+      <ErrorAlert error={save.error} />
+      <Field
+        label="Gestundet bis"
+        type="date"
+        min={today()}
+        value={until}
+        onChange={(e) => setUntil(e.target.value)}
+        error={fieldError(save.error, "until")}
+        required
+      />
+      <TextArea
+        label="Grund"
+        value={reason}
+        onChange={setReason}
+        error={fieldError(save.error, "reason")}
+        required
+        maxLength={500}
+      />
+      <div className="row">
+        <button className="btn" type="button" onClick={onDone}>
+          Zurück
+        </button>
+        <button className="btn primary" type="submit" disabled={save.isPending}>
+          Stundung speichern
         </button>
       </div>
     </form>

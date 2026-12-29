@@ -3,6 +3,25 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.7.1 – 29.12.2026
+
+**Anlass:** Mahnwesen und Stundung (V-B-07, Entscheidungen C-1 bis C-8); Festlegungen DD-1 bis DD-8 (OE-37). Nur
+fiktive Daten.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 645 bestanden (lokal) |
+| Davon neu (`tests/api/test_dunning.py` 9) | Regeln der Stufen mit Stundung, Lastschrift, Rückbuchung, Stapel, Zuordnungsvorschlag und Entwurf; Vorschläge je Zahler mit Mindestbetrag; Platzhalter; Ablauf Entwurf → Vorschau → Freigabe mit Nummer MA, Frist und archiviertem PDF; Mahnstufe in den offenen Posten; Unveränderlichkeit per Trigger; Druckliste mit Sammel-PDF; Folgestufe erst nach Fristablauf; Stundung mit Rechten, Ersetzen und Aufheben; erneute Prüfung bei Teilzahlung, Verwerfen, Vier-Augen-Prinzip; Warnung bei fehlendem Kontoauszug mit Bestätigung; Einstellungen mit Rechten, Platzhalter- und Gebührenprüfung, Mahngebühr als Rechnungsentwurf; E-Mail mit byte-gleichem PDF über die lokale SMTP-Simulation |
+| Datenbank | Migration 0028 (vier neue Tabellen, Trigger, erweiterter Nummernkreis), `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (165 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 94 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 32 bestanden, davon neu: Mahnungen mit Vorschlägen, Entwürfen und Einstellungen (Platzhalterhinweis, Ablehnung durch den Server, Vorschau, Speichern), Nummernkreis MA unter sys (axe) |
+| CI auf GitHub ([52488774592](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52488774592)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 32 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5) |
+
+**Nicht geprüft:** Freigabe, Versand und Druckliste der Mahnungen sowie die Stundung im Browser (im Backend
+abgedeckt; im Browser-Test gibt es keine überfällige Rechnung, weil die Testdaten das heutige Datum verwenden);
+Druckbild des Mahnschreibens mit echtem Briefpapier des Vereins.
+
 ## Version 0.7.0 – 28.12.2026
 
 **Anlass:** Auswertungen (V-A-02): Mitgliederstatistik, Beitrags-Soll/Ist, Vorjahresvergleich, Excel-Export (XLSX),
@@ -20,6 +39,9 @@ Vereinslogo im PDF-Kopf; Festlegungen AA-1 bis AA-8 (OE-36). Nur fiktive Daten.
 
 **Nicht geprüft:** Darstellung der Excel-Dateien in Microsoft Excel und LibreOffice (geprüft wurde der Dateiinhalt mit
 `openpyxl`); Druckbild der neuen PDF-Auswertungen mit einem echten Vereinslogo.
+
+**Rückmeldung des Vereins zu 0.7.0 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.0` ist auf
+der Installation des Vereins durchgelaufen. Zu den neuen Seiten und den Excel-Dateien liegt noch keine Rückmeldung vor.
 
 ## Version 0.6.4 – 28.12.2026
 

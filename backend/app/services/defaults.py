@@ -43,6 +43,20 @@ TEMPLATES = (
         "Mit freundlichen Grüßen\n{{verein}}\n",
         ["rechnungsnummer", "stornonummer"],
     ),
+    # Mahnwesen (0.7.1, C-8): Das Schreiben hängt als PDF an; keine Bankdaten des Mitglieds in der E-Mail.
+    (
+        "mahnung_versand",
+        "Zahlungserinnerung und Mahnung per E-Mail (an Mitglieder)",
+        "extern",
+        "{{verein}}: {{dokument}} {{mahnnummer}}",
+        "Guten Tag {{name}},\n\n"
+        "anbei erhalten Sie unsere {{dokument}} {{mahnnummer}} als PDF. Offen sind insgesamt {{summe}}; bitte "
+        "zahlen Sie den Betrag bis zum {{frist}}.\n\n"
+        "Falls Sie in den letzten Tagen bereits gezahlt haben, betrachten Sie dieses Schreiben bitte als "
+        "gegenstandslos.\n\n"
+        "Mit freundlichen Grüßen\n{{verein}}\n",
+        ["mahnnummer"],
+    ),
     # Mitgliederportal, Aufnahmeantrag (0.6.1, W-16): keine Bankdaten in E-Mails (W-5).
     (
         "portal_antrag_bestaetigen",

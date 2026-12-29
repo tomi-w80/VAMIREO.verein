@@ -554,6 +554,45 @@ Rechnungen über Erlöse an Unternehmen oder Behörden können zusätzlich als *
 
 **Grenzen:** Eingehende E-Rechnungen kann die Anwendung noch nicht annehmen. Das ZUGFeRD-PDF liegt auf Ihrem Briefpapier und wird **nicht als PDF/A-3 bescheinigt**; geprüft ist die eingebettete XML-Datei. Verlangt ein Empfänger ein geprüftes PDF/A-3, wählen Sie XRechnung (siehe OE-21).
 
+### 8.9 Mahnungen (ab 0.7.1)
+
+**verein → Beiträge → Mahnungen** (sichtbar mit `billing.prepare`, `billing.approve`, `invoices.send` oder `billing.settings`). Gemahnt werden **festgeschriebene, überfällige** Rechnungen in drei Stufen (Entscheidungen des Vereins C-1 bis C-8):
+
+| Stufe | frühestens (Voreinstellung) |
+|---|---|
+| Zahlungserinnerung | 14 Tage nach Fälligkeit |
+| 1. Mahnung | 14 Tage nach der Zahlungserinnerung und nach Ablauf ihrer Zahlungsfrist |
+| 2. Mahnung | 14 Tage nach der 1. Mahnung und nach Ablauf ihrer Zahlungsfrist |
+
+Jedes Schreiben setzt eine neue Zahlungsfrist (Voreinstellung 14 Tage). Nach der 2. Mahnung schlägt die Anwendung nichts mehr vor; wie es weitergeht, entscheidet der Verein. Hat ein Zahler mehrere überfällige Rechnungen, kommt **ein Schreiben** mit allen mahnfähigen Rechnungen; die Stufe richtet sich nach der am weitesten fortgeschrittenen Rechnung, der GiroCode gilt für die Gesamtsumme.
+
+**Reiter Vorschläge** (wird bei jedem Aufruf neu berechnet):
+
+1. Zahler mit Häkchen auswählen (oder alle) und **Entwürfe erstellen** (`billing.prepare`). Die Spalte Versand zeigt, ob das Schreiben per E-Mail oder über die Druckliste hinausgehen wird.
+2. **Unter dem Mindestbetrag** stehen Zahler, deren offener Betrag unter der Grenze liegt (Voreinstellung 1 €); sie werden nicht gemahnt.
+3. **Überfällig, aber nicht vorgeschlagen** nennt je Rechnung den Grund, z. B. „gestundet bis …“, „wird per Lastschrift eingezogen“, „liegt in einem offenen Lastschriftstapel“, „Zahlungseingang möglicherweise vorhanden (Zuordnungsvorschlag)“, „steht bereits in einem Entwurf“, „nächste Stufe ab …“ oder „alle Stufen ausgeschöpft“.
+
+**Veraltete Kontoumsätze:** Ist der letzte Kontoauszug-Import oder Bankabruf älter als 7 Tage (oder gab es noch keinen, obwohl ein Bankkonto angelegt ist), erscheint eine Warnung. Importieren Sie zuerst die aktuellen Umsätze und ordnen Sie Zahlungen zu. Wollen Sie trotzdem mahnen, setzen Sie das Häkchen „Ich habe die Kontoumsätze geprüft …“; das wird am Schreiben vermerkt.
+
+**Lastschrift:** Rechnungen mit Zahlungsart Lastschrift und gültigem Mandat werden nicht gemahnt. Nach einer **Rücklastschrift** sind sie mahnfähig; die Wartezeit läuft ab dem Tag der Rückbuchung.
+
+**Reiter Entwürfe:** Mit **Öffnen** sehen Sie die Rechnungen, den offenen Betrag und eine **Vorschau (PDF)** ohne Nummer.
+
+- **Freigeben** (`billing.approve`): Das Schreiben erhält eine Nummer (z. B. `MA-2027-00001`), Briefdatum ist der Tag der Freigabe, die Zahlungsfrist wird berechnet, Anschrift und Text werden übernommen und das PDF wird archiviert. Danach lässt es sich nicht mehr ändern. Ist das Vier-Augen-Prinzip eingeschaltet (Abrechnungseinstellungen), gibt eine zweite Person frei.
+- Hat sich seit dem Entwurf etwas geändert (z. B. ist eine Zahlung eingegangen oder die Rechnung wurde gestundet), wird die Freigabe abgelehnt. **Verwerfen** Sie den Entwurf dann mit Grund und erstellen Sie aus den Vorschlägen einen neuen.
+
+**Reiter Freigegeben:** **Versenden** (`invoices.send`) per E-Mail mit dem PDF als Anhang an die aktuelle E-Mail-Adresse des Zahlers, ohne gültige Adresse auf die Druckliste; **Per Post (Druckliste)** wählt ausdrücklich den Postweg. **Alle noch nicht versendeten versenden** erledigt das für alle auf einmal. Ein versendetes Schreiben geht nur mit **Erneut versenden** noch einmal hinaus.
+
+**Reiter Druckliste:** wie bei Rechnungen (8.6) – Sammel-PDF herunterladen, drucken, kuvertieren, dann **als versendet markieren**; **Herausnehmen** entfernt einen Eintrag ohne Versand.
+
+**Reiter Einstellungen** (ändern nur mit `billing.settings`, sonst nur Ansicht):
+
+- Wartezeit je Stufe (0–365 Tage), neue Zahlungsfrist (1–90 Tage), Mindestbetrag je Zahler.
+- **Mahngebühr** je Stufe, Voreinstellung 0 (keine). Ist ein Betrag eingetragen, muss ein **Erlös** gewählt sein (z. B. „Mahngebühr“, angelegt unter Beiträge → Erlöse mit dem passenden Steuersatz, bei nicht umsatzsteuerpflichtigen Vereinen 0 %). Bei der Freigabe entsteht dann ein **Rechnungsentwurf** über die Gebühr, den Sie unter Beiträge → Rechnungen freigeben und festschreiben.
+- **Betreff und Text je Stufe** und die Grußformel mit Platzhaltern, z. B. `{anrede}`, `{name}`, `{mitgliedsnummer}`, `{summe}`, `{frist}`, `{stufe}`, `{vereinsname}`, `{gebuehr}`. Ein unbekannter Platzhalter wird schon beim Tippen angezeigt und beim Speichern abgelehnt. **Vorschau mit Beispielwerten** zeigt den Text mit erfundenen Angaben.
+
+Die Liste der Rechnungen und Beträge setzt die Anwendung selbst unter den Text. Jede Freigabe, jeder Versand und jede Änderung der Einstellungen steht im Audit-Protokoll.
+
 ## 9. Finanzen (ab 0.4.0)
 
 Der Bereich **verein → Finanzen** zeigt die Konten des Vereins und den Zahlungsstand der Rechnungen. Er ist nur mit der Rolle **„Finanzen“** sichtbar (oder einer eigenen Rolle mit den Rechten `finance.*` bzw. `receivables.*`); die Administration vergibt sie. **Es besteht keine Verbindung zu einer Bank.** Bankumsätze kommen über den Import von Kontoauszügen aus Ihrem Onlinebanking (ab 0.4.1, §9.4), Lastschriften ab 0.4.2.
@@ -597,10 +636,11 @@ Mit **„Zahlungen“** öffnen Sie den Verlauf einer Rechnung. Wer das Recht �
   - **Erlass**, z. B. nach einem Vorstandsbeschluss;
   - **Ausbuchung**, wenn die Forderung uneinbringlich ist.
 - **Zuordnung lösen** und **Ausgleich zurücknehmen**, jeweils mit Grund. Nichts wird gelöscht; der Verlauf zeigt, wer was wann zurückgenommen hat.
+- **Stunden** (ab 0.7.1, C-5): „Gestundet bis“ (frühestens heute, höchstens 3 Jahre voraus) und Grund eintragen. Bis einschließlich zu diesem Tag wird die Rechnung nicht gemahnt; danach gilt der Folgetag als neue Fälligkeit. **Stundung ändern** ersetzt die bisherige, **Stundung aufheben** beendet sie vorzeitig (mit Grund). Unter „Stundung und Mahnungen“ stehen alle Stundungen und die Mahnschreiben zur Rechnung; in der Liste erscheinen Mahnstufe und „gestundet bis …“ beim Status.
 
 **Storno:** Eine Rechnung mit zugeordneten Zahlungen oder einem Ausgleich lässt sich erst stornieren, wenn diese gelöst bzw. zurückgenommen sind (K-5). Die Meldung beim Stornieren weist darauf hin.
 
-**Noch nicht enthalten:** Mahnungen, SEPA-Lastschriften (0.4.2), Vorschläge für die Zuordnung (0.4.3) und der Abruf bei der Bank (0.4.4). Importierte Zahlungseingänge ordnen Sie bis dahin wie oben von Hand zu.
+Mahnungen bereiten Sie unter Beiträge → Mahnungen vor (8.9).
 
 ### 9.3a Beitrags-Soll/Ist (ab 0.7.0)
 

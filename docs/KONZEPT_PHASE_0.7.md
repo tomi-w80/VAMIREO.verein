@@ -93,7 +93,7 @@ Festlegungen zur Bestätigung.
 - Rundmails: Empfänger sehen einander nie; Abmeldung und Kommunikationspräferenzen werden beachtet (V-M-05).
 - Mahnungen: kein automatischer Versand ohne Freigabe (V-B-07).
 
-## 5. Version 0.7.0 – Auswertungen: Festlegungen der Entwicklung (OE-36, offen – bitte bestätigen)
+## 5. Version 0.7.0 – Auswertungen: Festlegungen der Entwicklung (OE-36, bestätigt 29.12.2026)
 
 Umgesetzt: Mitgliederstatistik (Mitglieder → Statistik), Beitrags-Soll/Ist (Finanzen → Beitrags-Soll/Ist), Excel-Export
 (XLSX) für diese und alle Auswertungen der Buchhaltung, optionaler Vorjahresvergleich, Vereinslogo im Kopf der
@@ -110,3 +110,29 @@ PDF-Auswertungen. Grundlage V-A-02 und Z-4. Ohne neue Rechte, ohne Datenbankänd
 | AA-7 | **Excel (XLSX):** dieselben Zeilen, Summen und Filterangaben wie die CSV-Datei; Beträge als exakte Dezimalzahlen mit Zahlenformat, Datumsangaben als Datum, Nummern mit führender Null (z. B. Postleitzahlen) als Text; Texte werden nie als Formel gespeichert und tragen das Textpräfix. Für Mitgliederstatistik, Beitrags-Soll/Ist, alle Auswertungen der Buchhaltung (außer dem Kassenbericht, der nur als PDF unterschrieben wird) und die Belegliste der Förderprojekte. Erzeugt lokal mit `openpyxl` (MIT-Lizenz). |
 | AA-8 | **PDF-Kopf (Z-4):** Vereinsname und Erstellungszeitpunkt wie bisher; das Vereinslogo erscheint oben rechts auf der ersten Seite, wenn unter sys → Organisation ein eigenes Logo hochgeladen ist, sonst nur der Name (das Produktlogo erscheint nicht). Gilt für alle PDF-Auswertungen einschließlich 0.5.3 und 0.5.4; Rechnungen bleiben beim Briefpapier (S-4). |
 
+
+## 6. Version 0.7.1 – Mahnwesen (V-B-07): Entscheidungen C-1 bis C-8 (entschieden 29.12.2026)
+
+| Nr. | Frage | Entscheidung des Vereins |
+|---|---|---|
+| C-1 | Stufen und Fristen | Zahlungserinnerung frühestens 14 Tage nach Fälligkeit, 1. Mahnung 14 Tage nach der Erinnerung, 2. Mahnung 14 Tage nach der 1. Mahnung; jedes Schreiben setzt eine neue Zahlungsfrist von 14 Tagen. Alle Werte in den Mahneinstellungen änderbar. |
+| C-2 | Mahngebühr | Voreinstellung ohne Gebühr; je Stufe ein Betrag einstellbar. Ist ein Betrag hinterlegt, entsteht bei der Freigabe ein Rechnungsentwurf über den Erlös „Mahngebühr“ (Steuersatz des Erlöses, z. B. 0 %), der wie jede Rechnung festgeschrieben und gebucht wird. |
+| C-3 | Mehrere Rechnungen | Ein Schreiben je Zahler mit allen mahnfähigen Rechnungen; die Stufe des Schreibens richtet sich nach der am weitesten fortgeschrittenen Rechnung; ein GiroCode über die Gesamtsumme. |
+| C-4 | Ungeklärte Zahlungen | Gesperrt, solange für die Rechnung ein Zuordnungsvorschlag besteht. Ist der letzte Kontoauszug-Import oder Bankabruf älter als 7 Tage, erscheint eine Warnung und Entwürfe entstehen erst nach ausdrücklicher Bestätigung. |
+| C-5 | Stundung | Je Rechnung „gestundet bis“ mit Datum und Grund; bis dahin keine Mahnung, danach gilt das Stundungsende als neue Fälligkeit. Vorzeitig aufheben mit Grund. Audit-Protokoll. |
+| C-6 | Lastschrift | Rechnungen mit Zahlungsart Lastschrift werden nicht gemahnt, solange sie eingezogen werden können oder in einem Stapel liegen. Nach einer Rücklastschrift sind sie mahnfähig; die Frist läuft ab dem Tag der Rückbuchung. |
+| C-7 | Rechte | Rechte der Rechnungen: Vorschläge und Entwürfe `billing.prepare`, Freigabe `billing.approve` (Vier-Augen-Schalter wie B-11), Versand `invoices.send`, Stundung `receivables.manage`, Mahneinstellungen `billing.settings`. Keine neuen Rechte. |
+| C-8 | Mindestbetrag und Texte | Unter 1 € offen je Zahler wird nicht gemahnt (einstellbar). Je Stufe Betreff und Text mit Platzhaltern, vorbelegt und änderbar; PDF auf dem Briefpapier mit GiroCode; Versand per E-Mail, sonst Druckliste. |
+
+### 6.1 Festlegungen der Entwicklung zu 0.7.1 (OE-37, offen – bitte bestätigen)
+
+| Nr. | Festlegung |
+|---|---|
+| DD-1 | **Stundung:** nur für festgeschriebene Rechnungen mit offenem Betrag, „gestundet bis“ frühestens heute und höchstens 3 Jahre im Voraus, Grund Pflicht. Je Rechnung gilt höchstens eine Stundung; eine neue ersetzt die bisherige (diese erhält den Vermerk „ersetzt durch Stundung bis …“). Aufheben mit Grund. Alles bleibt im Verlauf der Rechnung sichtbar. |
+| DD-2 | **Wann eine Stufe fällig ist:** Zahlungserinnerung frühestens Wartezeit (C-1) nach dem spätesten von Fälligkeit, Tag nach dem Stundungsende und Tag der Rückbuchung. Jede weitere Stufe frühestens Wartezeit nach dem letzten Schreiben **und** erst nach Ablauf von dessen Zahlungsfrist. Nach der 2. Mahnung schlägt die Anwendung nichts mehr vor („alle Stufen ausgeschöpft“); das Weitere entscheidet der Verein. |
+| DD-3 | **Nicht vorgeschlagen werden** (Grund in der Liste „Überfällig, aber nicht vorgeschlagen“): bezahlte Rechnungen; Zahler archiviert oder anonymisiert; alle Stufen ausgeschöpft; Rechnung steht bereits in einem Entwurf; gestundet; in einem offenen Lastschriftstapel; Lastschrift ohne Rückbuchung; möglicher Zahlungseingang (Zuordnungsvorschlag); noch nicht fällig. Liegt der offene Betrag eines Zahlers unter dem Mindestbetrag, steht er unter „Unter dem Mindestbetrag“. |
+| DD-4 | **Freigabe prüft erneut:** Hat sich seit dem Entwurf etwas geändert (Zahlung, Stundung, Storno, Zuordnungsvorschlag), wird die Freigabe abgelehnt; der Entwurf wird mit Grund verworfen und neu erstellt. Die Warnung zu veralteten Kontoumsätzen (C-4) erscheint nur, wenn mindestens ein aktives Bankkonto besteht; die Bestätigung wird am Schreiben gespeichert. |
+| DD-5 | **Schreiben:** Nummer `MA-Jahr-laufende Nummer` (eigener Nummernkreis unter sys → Vereinseinstellungen) erst bei der Freigabe; Briefdatum = Freigabetag, Zahlungsfrist = Briefdatum + Frist. Anschrift und Absender werden bei der Freigabe aus den aktuellen Stammdaten übernommen und mit dem PDF archiviert; danach ist das Schreiben unveränderlich (auch in der Datenbank gesperrt). Der Entwurf zeigt eine Vorschau ohne Nummer. |
+| DD-6 | **Versand:** wie bei Rechnungen per E-Mail mit dem archivierten PDF (Vorlage „Zahlungserinnerung und Mahnung per E-Mail“), ohne gültige Adresse oder auf Wunsch auf die eigene Druckliste der Mahnungen. Nur auf Anstoß, jedes Schreiben einmal; erneut versenden ist eine bewusste Handlung. Die E-Mail enthält keine Bankdaten des Mitglieds. |
+| DD-7 | **Mahngebühr:** Der Rechnungsentwurf über die Gebühr entsteht bei der Freigabe und muss unter Beiträge → Rechnungen freigegeben und festgeschrieben werden; erst dann ist er eine offene Forderung (und kann selbst gemahnt werden, wenn er überfällig wird). Ohne aktiven Erlös lässt sich keine Gebühr speichern. |
+| DD-8 | **Sichtbarkeit:** Die Seite Mahnungen sehen Personen mit `billing.prepare`, `billing.approve`, `invoices.send` oder `billing.settings`; die Einstellungen ändert nur `billing.settings`. Unter Finanzen → Offene Posten sieht die Rolle „Finanzen“ Mahnstufe und Stundung und kann stunden, aber keine Mahnungen erstellen. |
