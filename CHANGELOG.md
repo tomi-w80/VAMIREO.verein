@@ -7,6 +7,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ### Geändert
 - Festlegungen KK-1 bis KK-8 zu Budgets, Plan-Ist und Export für die Steuerberatung vom Verein wie umgesetzt bestätigt (OE-42).
+- Phase 0.9 vorbereitet: Konzept und Entscheidungen Q-A bis Q-H zu Testmigration, Parallelbetrieb, FinTS-Abruf, Benachrichtigungen, Schulung und Restpunkten bis 1.0 (OE-43).
 
 ## [0.7.6] – 2026-12-29
 
