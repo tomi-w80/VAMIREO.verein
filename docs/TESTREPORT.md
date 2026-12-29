@@ -17,6 +17,7 @@ Nur fiktive Daten (erfundene Personen, Adressen und Texte).
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 108 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 35 bestanden, davon neu: Verteiler aus der Mitgliederliste, Platzhalterfehler, Vorschau, Versand mit Bestätigung, Kommunikation am Kontakt. Der neue Test fiel im ersten Lauf auf: Ein neuer Entwurf ohne Betreff wurde abgelehnt; jetzt darf ein Entwurf leer beginnen, der fehlende Betreff verhindert erst Testmail und Versand |
 | Druckbild | Serienbrief mit erfundenen Angaben gerendert und angesehen: Brief auf dem Briefpapier ohne Positionen und Zahlungsangaben, Anhang dahinter |
+| CI auf GitHub ([52535506754](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52535506754)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 35 bestanden; Prüfskript „alle Prüfungen bestanden“; ZAP-Basisscan ohne Fehler (4 bekannte Hinweise) |
 
 **Nicht geprüft:** Zustellung an echte Postfächer (nur Mailpit und SMTP-Testserver); Druckbild mit dem echten
 Briefpapier des Vereins; Serienbrief und Etiketten auf echtem Drucker; große Empfängerzahlen (nur im Rahmen der Tests).
