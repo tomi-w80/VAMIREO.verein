@@ -5,6 +5,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Festlegungen HH-1 bis HH-10 zu Rundschreiben und Listen vom Verein wie umgesetzt bestätigt (OE-40). Vorgemerkt für eine spätere Version: Abmeldelink für Newsletter über das Mitgliederportal.
+
 ## [0.7.4] – 2026-12-29
 
 ### Neu

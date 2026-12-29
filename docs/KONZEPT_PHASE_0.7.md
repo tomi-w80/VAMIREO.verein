@@ -200,7 +200,11 @@ Offen bleibt allein die Prüfung des Wortlauts durch die Steuerberatung vor dem 
 Umsetzung in Teilschritten: Listen (G-7); Kommunikationseinstellungen am Kontakt und Verteiler (G-1, G-2, G-5);
 Rundschreiben mit Versand, Serienbrief und Archiv (G-2 bis G-4, G-6, G-8); Oberfläche und Abschluss.
 
-### 9.1 Festlegungen der Entwicklung zu 0.7.4 (OE-40, offen – bitte bestätigen)
+### 9.1 Festlegungen der Entwicklung zu 0.7.4 (OE-40, vom Verein am 29.12.2026 wie umgesetzt bestätigt)
+
+**Vorgemerkt** (Wunsch des Vereins zu HH-10, für eine spätere Version): Newsletter erhalten einen **Abmeldelink**, über
+den der Empfänger seine Einwilligung selbst widerruft, ohne dem Verein zu antworten. Der Link führt ins
+Mitgliederportal und setzt damit dessen Freigabe und Einschalten voraus; bis dahin gilt der Widerruf per Antwort.
 
 | Nr. | Festlegung |
 |---|---|
