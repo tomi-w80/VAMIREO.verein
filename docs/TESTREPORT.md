@@ -22,6 +22,9 @@ Nur fiktive Daten (erfundene Personen, Adressen und Texte).
 **Nicht geprüft:** Zustellung an echte Postfächer (nur Mailpit und SMTP-Testserver); Druckbild mit dem echten
 Briefpapier des Vereins; Serienbrief und Etiketten auf echtem Drucker; große Empfängerzahlen (nur im Rahmen der Tests).
 
+**Rückmeldung des Vereins zu 0.7.4 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.7.4` ist auf
+der Installation des Vereins durchgelaufen (Migration 0030). Zu Rundschreiben und Listen liegt noch keine Rückmeldung vor.
+
 ## Version 0.7.3 – 29.12.2026
 
 **Anlass:** Spenden und Zuwendungsbestätigungen (V-S-01); Entscheidungen E-1 bis E-8, Festlegungen FF-1 bis FF-10 (OE-39).
