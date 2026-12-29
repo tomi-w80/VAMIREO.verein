@@ -124,7 +124,7 @@ PDF-Auswertungen. Grundlage V-A-02 und Z-4. Ohne neue Rechte, ohne Datenbankänd
 | C-7 | Rechte | Rechte der Rechnungen: Vorschläge und Entwürfe `billing.prepare`, Freigabe `billing.approve` (Vier-Augen-Schalter wie B-11), Versand `invoices.send`, Stundung `receivables.manage`, Mahneinstellungen `billing.settings`. Keine neuen Rechte. |
 | C-8 | Mindestbetrag und Texte | Unter 1 € offen je Zahler wird nicht gemahnt (einstellbar). Je Stufe Betreff und Text mit Platzhaltern, vorbelegt und änderbar; PDF auf dem Briefpapier mit GiroCode; Versand per E-Mail, sonst Druckliste. |
 
-### 6.1 Festlegungen der Entwicklung zu 0.7.1 (OE-37, offen – bitte bestätigen)
+### 6.1 Festlegungen der Entwicklung zu 0.7.1 (OE-37, vom Verein am 29.12.2026 wie umgesetzt bestätigt)
 
 | Nr. | Festlegung |
 |---|---|
@@ -136,3 +136,20 @@ PDF-Auswertungen. Grundlage V-A-02 und Z-4. Ohne neue Rechte, ohne Datenbankänd
 | DD-6 | **Versand:** wie bei Rechnungen per E-Mail mit dem archivierten PDF (Vorlage „Zahlungserinnerung und Mahnung per E-Mail“), ohne gültige Adresse oder auf Wunsch auf die eigene Druckliste der Mahnungen. Nur auf Anstoß, jedes Schreiben einmal; erneut versenden ist eine bewusste Handlung. Die E-Mail enthält keine Bankdaten des Mitglieds. |
 | DD-7 | **Mahngebühr:** Der Rechnungsentwurf über die Gebühr entsteht bei der Freigabe und muss unter Beiträge → Rechnungen freigegeben und festgeschrieben werden; erst dann ist er eine offene Forderung (und kann selbst gemahnt werden, wenn er überfällig wird). Ohne aktiven Erlös lässt sich keine Gebühr speichern. |
 | DD-8 | **Sichtbarkeit:** Die Seite Mahnungen sehen Personen mit `billing.prepare`, `billing.approve`, `invoices.send` oder `billing.settings`; die Einstellungen ändert nur `billing.settings`. Unter Finanzen → Offene Posten sieht die Rolle „Finanzen“ Mahnstufe und Stundung und kann stunden, aber keine Mahnungen erstellen. |
+
+## 7. Version 0.7.2 – Übersicht (V-UI-03): Festlegungen der Entwicklung (OE-38, offen – bitte bestätigen)
+
+Die Startseite (verein → Übersicht) zeigt oberhalb von „Ihre Rollen“ Kacheln mit Kennzahlen. Jede Kennzahl führt zur
+gefilterten Liste. Keine neuen Rechte.
+
+| Nr. | Festlegung |
+|---|---|
+| DB-1 | **Aktive Mitglieder und anstehende Ein- und Austritte:** aktiv wie in der Mitgliederliste (Status „aktiv“ heute, ohne archivierte und Kontakte ohne Mitgliedschaft). Anstehend sind Eintritte ab morgen und Austritte ab heute (das Austrittsdatum ist der letzte Tag) bis einschließlich heute + 30 Tage. Die Mitgliederliste erhält dafür den Filter **Austritt ab/bis**. |
+| DB-2 | **Offene Forderungen:** festgeschriebene Rechnungen mit offenem Betrag nach heutigem Stand (wie Finanzen → Offene Posten), davon überfällig (Fälligkeit vor heute). Dazu **Zahlungseingänge ohne Rechnung**: nicht zugeordneter Rest von Zahlungseingängen ohne Umbuchungen und Stornos (wie Finanzen → Zuordnung), gezählt bis 1.000 Umsätze. |
+| DB-3 | **Geplante Lastschriften:** Stapel mit noch offenen Einzügen, getrennt nach „vorbereitet“, „freigegeben, Datei noch nicht erzeugt“ und „an die Bank übergeben, Einzug offen“, jeweils mit Summe der offenen Einzüge; dazu der nächste Einzugstermin. |
+| DB-4 | **Kontostände:** alle aktiven Vereinskonten und Kassen mit Stand nach den erfassten Buchungen und Tag der letzten Buchung, bei Bankkonten zusätzlich der Zeitpunkt der letzten Übernahme (Kontoauszug-Import oder Bankabruf). Sind die Bankumsätze älter als 7 Tage, erscheint derselbe Hinweis wie im Mahnwesen (C-4). |
+| DB-5 | **Einnahmen und Ausgaben:** laufendes Geschäftsjahr, Summen wie in der Jahresübersicht (Teilpositionen und nicht zugeordneter Rest, ohne Umbuchungen und Stornos, N-1). |
+| DB-6 | **Buchhaltung:** Umsätze ohne Zuordnung, teilweise zugeordnete Umsätze und fehlende Belege über alle Zeiträume (wie Finanzen → Buchungen). **Offene Anträge:** Aufnahmeanträge und Beitragsänderungen, die eingegangen, in Prüfung oder mit Rückfrage sind. |
+| DB-7 | **Rechte:** Jede Kachel erscheint nur mit dem Recht, das auch die Zielliste verlangt; ein Verweis entsteht nur, wenn die Person die Zielseite öffnen darf (z. B. „Zahlungseingänge ohne Rechnung“ ohne `receivables.manage` ohne Verweis). Konten ohne fachliche Rechte, also die Administration, sehen keine Kennzahlen. |
+| DB-8 | **Aktualität und Umfang:** Die Zahlen werden bei jedem Aufruf neu berechnet; die Übersicht speichert nichts. Hervorgehoben werden Kennzahlen mit Handlungsbedarf (überfällig, ohne Zuordnung, fehlende Belege, offene Anträge). Nicht enthalten: frei zusammenstellbare Kacheln, Diagramme, Aufgabenliste je Person (z. B. Entwürfe zur Freigabe). |
+

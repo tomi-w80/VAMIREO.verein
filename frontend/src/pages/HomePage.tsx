@@ -1,7 +1,57 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation } from "react-router-dom";
+import { api } from "../api/client";
+import { DASHBOARD_PERMS, metricText, type Dashboard, type DashboardMetric } from "../api/dashboard";
 import { useAuth } from "../auth/AuthContext";
+import { formatDate } from "../components/format";
 import { ADMIN_NAV } from "../components/shell/nav";
-import { Alert } from "../components/ui";
+import { Alert, ErrorAlert, Loading } from "../components/ui";
+
+function Metric({ m }: { m: DashboardMetric }) {
+  const { value, extra } = metricText(m);
+  const body = (
+    <>
+      <span className="stat-value">{value}</span>
+      <span className="stat-label">{m.label}</span>
+      {extra && <span className="stat-extra">{extra}</span>}
+      {m.note && <small className="muted">{m.note}</small>}
+    </>
+  );
+  const cls = `stat${m.attention ? " warn" : ""}`;
+  return m.link ? (
+    <Link className={cls} to={m.link}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/** Übersicht (0.7.2, V-UI-03): Kennzahlen je Recht; jede Kennzahl führt zur gefilterten Liste. */
+function DashboardTiles() {
+  const q = useQuery({ queryKey: ["dashboard"], queryFn: () => api.get<Dashboard>("/dashboard") });
+  if (q.isLoading) return <Loading />;
+  if (q.error) return <ErrorAlert error={q.error} />;
+  if (!q.data || q.data.tiles.length === 0) return null;
+  return (
+    <section aria-labelledby="dash-title">
+      <h2 id="dash-title">Übersicht zum {formatDate(q.data.today)}</h2>
+      <div className="dash-grid">
+        {q.data.tiles.map((t) => (
+          <section key={t.key} className="card" aria-labelledby={`dash-${t.key}`}>
+            <h3 id={`dash-${t.key}`}>{t.title}</h3>
+            <div className="stat-grid">
+              {t.metrics.map((m) => (
+                <Metric key={m.label} m={m} />
+              ))}
+            </div>
+            {t.note && <p className="muted">{t.note}</p>}
+          </section>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function HomePage() {
   const { me, can } = useAuth();
@@ -21,6 +71,8 @@ export function HomePage() {
           <p className="muted">Vereinsverwaltung</p>
         </div>
       </div>
+
+      {can(DASHBOARD_PERMS) && <DashboardTiles />}
 
       {me.grants.length === 0 && (
         <Alert kind="info">

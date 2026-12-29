@@ -1473,6 +1473,40 @@ test("Mahnwesen: Vorschläge, Einstellungen mit Platzhalterprüfung, Nummernkrei
   expect(problems).toEqual([]);
 });
 
+test("Übersicht: Kennzahlen je Recht, Sprung in die gefilterte Liste (0.7.2, V-UI-03)", async ({ page }) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  await expect(page.getByRole("heading", { name: /^Übersicht zum/, level: 2 })).toBeVisible();
+  const members = page.getByRole("region", { name: "Aktive Mitglieder" });
+  await expect(members).toBeVisible();
+  await expect(page.getByRole("region", { name: "Offene Forderungen" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Anstehende Ein- und Austritte" })).toBeVisible();
+  await axe(page, "Übersicht");
+  // Aktive Mitglieder → Mitgliederliste mit Statusfilter
+  await members.getByRole("link", { name: /aktiv/ }).click();
+  await expect(page).toHaveURL(/:\d+\/app\/mitglieder\?status=active$/);
+  await expect(page.getByRole("heading", { name: "Mitglieder und Kontakte", level: 1 })).toBeVisible();
+  // Überfällige Rechnungen → offene Posten mit vorgewähltem Reiter
+  await page.goto("/app/");
+  await page
+    .getByRole("region", { name: "Offene Forderungen" })
+    .getByRole("link", { name: /davon überfällig/ })
+    .click();
+  await expect(page).toHaveURL(/:\d+\/app\/finanzen\/offene-posten\?state=overdue$/);
+  await expect(
+    page.getByRole("navigation", { name: "Zahlungsstand" }).getByRole("button", { name: "Überfällig" }),
+  ).toHaveAttribute("aria-current", "page");
+  // Anstehende Austritte → Mitgliederliste mit Austrittsfilter in den Feldern
+  await page.goto("/app/");
+  await page
+    .getByRole("region", { name: "Anstehende Ein- und Austritte" })
+    .getByRole("link", { name: /Austritte/ })
+    .click();
+  await expect(page).toHaveURL(/:\d+\/app\/mitglieder\?exit_from=\d{4}-\d{2}-\d{2}&exit_to=/);
+  await expect(page.getByLabel("Austritt ab")).not.toHaveValue("");
+  expect(problems).toEqual([]);
+});
+
 test("Förderprojekte: Förderangaben, Teilbetrag aus aufgeteilter Buchung, Nachweispaket (0.5.4, V-D-03, V-D-04, AT-10)", async ({
   page,
 }) => {
