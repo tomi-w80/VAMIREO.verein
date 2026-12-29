@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { filterFromSearch } from "../../api/circulars";
 import { api } from "../../api/client";
 import {
   DEFAULT_SCREEN_COLUMNS,
@@ -18,6 +19,9 @@ import {
 } from "../../api/members";
 import { formatDate } from "../../components/format";
 import { Dialog, ErrorAlert, Loading, SelectField } from "../../components/ui";
+import { useAuth } from "../../auth/AuthContext";
+import { ListDialog } from "./CircularsPage";
+import { ListsDialog } from "./ListsDialog";
 import { useMemberFunctions } from "./MemberDetails";
 
 const COLUMNS_KEY = "vamireo.verein.memberColumns";
@@ -81,6 +85,9 @@ export function MembersPage() {
   const [columns, setColumns] = useState<ScreenColumn[]>(loadColumns);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [wisoOpen, setWisoOpen] = useState(false);
+  const [listsOpen, setListsOpen] = useState(false);
+  const [saveListOpen, setSaveListOpen] = useState(false);
+  const { can } = useAuth();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const sort = sp.get("sort") ?? "name";
   const desc = sp.get("desc") === "1";
@@ -344,6 +351,19 @@ export function MembersPage() {
                 <button className="btn" type="button" onClick={() => setWisoOpen(true)}>
                   WISO-Export
                 </button>
+                <button className="btn" type="button" onClick={() => setListsOpen(true)}>
+                  Listen
+                </button>
+              </>
+            )}
+            {can("members.communicate") && (
+              <>
+                <Link className="btn" to={`/mitglieder/rundschreiben?neu=1&${filters.toString()}`}>
+                  Rundschreiben
+                </Link>
+                <button className="btn" type="button" onClick={() => setSaveListOpen(true)}>
+                  Als Verteiler speichern
+                </button>
               </>
             )}
           </div>
@@ -461,6 +481,17 @@ export function MembersPage() {
           canRaw={meta.data?.can_import ?? false}
           onClose={() => setWisoOpen(false)}
           onExport={exportWiso}
+        />
+      )}
+      {saveListOpen && (
+        <ListDialog list={null} filter={filterFromSearch(filters)} onClose={() => setSaveListOpen(false)} />
+      )}
+      {listsOpen && (
+        <ListsDialog
+          total={total}
+          selected={selected}
+          filters={filters}
+          onClose={() => setListsOpen(false)}
         />
       )}
     </>

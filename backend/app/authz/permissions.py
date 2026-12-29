@@ -44,6 +44,12 @@ CATALOG: tuple[PermissionDef, ...] = (
     ),
     _p("members.functions", _MEMBERS, "Liste der Funktionen im Verein pflegen (z. B. Vorstand, Ehrenmitglied)"),
     _p(
+        "members.communicate",
+        _MEMBERS,
+        "Rundschreiben (Vereinsmitteilungen, Newsletter) und Verteiler: Entwurf, Testmail, Versand, Serienbrief "
+        "(ab 0.7.4)",
+    ),
+    _p(
         "portal.applications",
         _MEMBERS,
         "Aufnahmeanträge aus dem Mitgliederportal ansehen, Rückfragen stellen, annehmen (legt Mitglied, Beitrag und "
@@ -349,7 +355,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "member_management",
         "Mitgliederverwaltung",
         "Mitglieder und Kontakte pflegen, archivieren, importieren und exportieren; Funktionen und Bankverbindungen; "
-        "Aufnahmeanträge aus dem Portal bearbeiten.",
+        "Aufnahmeanträge aus dem Portal bearbeiten; Rundschreiben und Verteiler.",
         frozenset(_with_prefix("members.") | {"portal.applications"}),
     ),
     RoleDef(

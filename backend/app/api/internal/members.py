@@ -18,8 +18,9 @@ from app.db.session import get_db
 from app.domain import wiso_csv
 from app.models import Contact, ExternalIdentity, MemberStatusHistory, User
 from app.models.members import CUSTOM_FIELD_SLOTS
-from app.services import audit, member_export
+from app.services import audit, member_export, member_lists, report_pdf
 from app.services import members as svc
+from app.services.reports import XLSX_MEDIA
 
 router = APIRouter(prefix="/members", tags=["Mitglieder"])
 _read = require_object_permission("members.read")
@@ -120,6 +121,10 @@ class MemberDetail(BaseModel):
     external_ids: list[ExternalIdOut]
     archived_at: datetime | None
     archive_reason: str | None
+    circular_preference: str = "auto"
+    newsletter_consent_on: date | None = None
+    newsletter_consent_source: str | None = None
+    newsletter_withdrawn_on: date | None = None
     #: anonymisiert nach dem Löschkonzept (0.5.5); ein anonymisierter Kontakt lässt sich nicht wiederherstellen
     anonymized_at: datetime | None = None
     created_at: datetime
@@ -360,6 +365,100 @@ def export_list(
     )
     db.commit()
     return _download(data, f"mitglieder-{berlin_today().isoformat()}.csv")
+
+
+@router.get("/lists/{kind}")
+def download_list(
+    kind: str,
+    f: svc.ListFilter = Depends(list_params),
+    ids: list[uuid.UUID] = Query(default=[]),
+    format: str = Query(default="pdf"),  # noqa: A002
+    sort: str = Query(default="name"),
+    with_phone: bool = False,
+    with_email: bool = False,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    hide_year: bool = False,
+    label_format: str = Query(default="70x37"),
+    skip: int = Query(default=0, ge=0, le=99),
+    title: str | None = Query(default=None, max_length=200),
+    subtitle: str | None = Query(default=None, max_length=300),
+    principal: Principal = Depends(_export),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Adress-, Geburtstags- und Unterschriftenliste (PDF, CSV, XLSX) sowie Adressetiketten (PDF) aus dem Filter
+    der Mitgliederliste (0.7.4, G-7). Jeder Abruf steht im Audit-Protokoll."""
+    if kind not in member_lists.KINDS:
+        raise bad_request("Unbekannte Liste")
+    if format not in member_lists.FORMATS or (kind == "labels" and format != "pdf"):
+        raise bad_request("Unbekanntes Dateiformat", {"format": "Unzulässiger Wert"})
+    if kind == "address" and sort not in member_lists.ADDRESS_SORTS:
+        raise bad_request("Unbekannte Sortierung", {"sort": "Unzulässiger Wert"})
+    f.ids = ids
+    lst = member_lists
+    org = report_pdf.org_header(db)
+    name = lst.KIND_TITLES[kind]
+    lines = lst.filter_lines(db, f)
+    contacts = lst.contacts_for(db, f, sort if kind == "address" else "name")
+    count = len(contacts)
+    if kind == "address":
+        headers, rows = lst.address_table(contacts, with_phone, with_email)
+        lines.append("Sortiert nach " + lst.ADDRESS_SORTS[sort])
+        data = (
+            lst.table_pdf(org, name, lines, headers, rows)
+            if format == "pdf"
+            else lst.table_file(format, name, lines, headers, rows)
+        )
+    elif kind == "birthdays":
+        start, end = lst.default_birthday_range(berlin_today())
+        start, end = date_from or start, date_to or end
+        brows = lst.birthday_rows(contacts, start, end)
+        count = len(brows)
+        headers, rows = lst.birthday_table(brows, hide_year)
+        lines.insert(0, f"Geburtstage vom {start:%d.%m.%Y} bis {end:%d.%m.%Y}")
+        note = [] if hide_year else ["Runder Geburtstag: jedes Vielfache von 10, ab 75 auch jedes Vielfache von 5."]
+        data = (
+            lst.table_pdf(org, name, lines, headers, rows,
+                          strong={i for i, r in enumerate(brows) if r.round and not hide_year}, notes=note)
+            if format == "pdf"
+            else lst.table_file(format, name, lines, headers, rows)
+        )  # fmt: skip
+    elif kind == "signatures":
+        name = (title or "").strip() or "Anwesenheitsliste"
+        if (subtitle or "").strip():
+            lines.insert(0, subtitle.strip())  # type: ignore[union-attr]
+        headers, rows = lst.signature_table(contacts)
+        data = (
+            lst.table_pdf(org, name, lines, headers, rows, widths=("10%", "38%", "17%", "35%"), tall_rows=True)
+            if format == "pdf"
+            else lst.table_file(format, name, lines, headers, rows)
+        )
+    else:
+        fmt = lst.LABEL_FORMATS.get(label_format)
+        if fmt is None:
+            raise bad_request("Unbekanntes Etikettenformat", {"label_format": "Unzulässiger Wert"})
+        addresses = [a for c in contacts if (a := lst.label_address(c)) is not None]
+        count = len(addresses)
+        data = lst.labels_pdf(addresses, fmt, skip)
+    audit.record(
+        db,
+        "members.list_exported",
+        principal.actor,
+        object_type="contact",
+        details={"list": kind, "format": format, "count": count},
+    )
+    db.commit()
+    stem = {"address": "adressliste", "birthdays": "geburtstage", "signatures": "unterschriften",
+            "labels": "etiketten"}[kind]  # fmt: skip
+    media = {"pdf": "application/pdf", "csv": "text/csv; charset=utf-8", "xlsx": XLSX_MEDIA}[format]
+    return Response(
+        content=data,
+        media_type=media,
+        headers={
+            "Content-Disposition": f'attachment; filename="{stem}-{berlin_today().isoformat()}.{format}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get("/export/wiso")

@@ -268,6 +268,20 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4zf. Tests der Version 0.7.4 (Rundschreiben und Listen, V-M-05, G-1 bis G-8, HH-1 bis HH-10)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Listen (G-7, HH-1) | Adress-, Geburtstags- und Unterschriftenliste als PDF, CSV und Excel, Etiketten als PDF; Filter und Auswahl; Geburtstage über den Jahreswechsel, 29.02. im Gemeinjahr, runde Geburtstage, ohne Geburtsjahr; Grenzen (366 Tage, 5.000); Recht `members.export`, Audit | `backend/tests/api/test_member_lists.py`, `frontend/src/pages/members/ListsDialog.test.ts` |
+| Regeln (HH-2, HH-5) | Platzhalterprüfung (unbekannt, einzelne Klammer), Briefanrede förmlich/persönlich/Organisation, Wegwahl je Art und Einstellung | `backend/tests/api/test_circulars.py` |
+| Kommunikation am Kontakt (HH-3, HH-9) | Herkunft Pflicht, kein Zukunftsdatum, Widerruf nicht vor Einwilligung, Historie, Rechte (`members.write`, Liste nur mit `members.communicate`) | `backend/tests/api/test_circulars.py` |
+| Verteiler (HH-7) | Name eindeutig, Filter neu ausgewertet, Löschen übergibt den Filter an Entwürfe | `backend/tests/api/test_circulars.py` |
+| Vorschau | Mitteilung nur an Mitglieder, Newsletter nur mit Einwilligung, Brief bei fehlender Adresse, Widerspruch, leerer Entwurf mit Problemen | `backend/tests/api/test_circulars.py` |
+| Anhänge (HH-6) | nur PDF, Anzahl und Gesamtgröße, Virus abgelehnt, Scanner aus abgelehnt | `backend/tests/api/test_circulars.py` |
+| Versand (HH-4) | Testmail, Bestätigung der Zahl, Nummer RS, E-Mails mit gemeinsamem Anhang (SMTP-Testserver), Serienbrief-PDF, „gedruckt“, Historie; ohne SMTP bzw. ohne Empfänger abgelehnt | `backend/tests/api/test_circulars.py` |
+| Löschliste und Anonymisierung (HH-8) | fällig nach drei Jahren, Freigabe durch zweite Person, Inhalte gelöscht, Anzahlen bleiben; Anonymisierung leert Empfängerzeilen und Einwilligung | `backend/tests/api/test_circulars.py` |
+| Oberfläche | Filter in Adresse und zurück, Zusammenfassung, Anzahlen; Verteiler aus der Mitgliederliste, Platzhalterfehler, Vorschau, Versand mit Häkchen, Kommunikation am Kontakt mit Pflicht zur Herkunft (axe) | `frontend/src/api/circulars.test.ts`, `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4ze. Tests der Version 0.7.3 (Spenden und Zuwendungsbestätigungen, V-S-01, E-1 bis E-8, FF-1 bis FF-10)
 
 | Bereich | Testfälle | Datei |

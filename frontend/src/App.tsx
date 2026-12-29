@@ -30,6 +30,7 @@ import { FundingPage } from "./pages/accounting/FundingPage";
 import { DeletionListPage } from "./pages/privacy/DeletionListPage";
 import { ReportsPage } from "./pages/accounting/ReportsPage";
 import { ContributionStatusPage } from "./pages/finance/ContributionStatusPage";
+import { CircularPage, CircularsPage } from "./pages/members/CircularsPage";
 import { StatisticsPage } from "./pages/members/StatisticsPage";
 import { MatchingPage } from "./pages/finance/MatchingPage";
 import { StatementImportPage } from "./pages/finance/StatementImportPage";
@@ -105,6 +106,22 @@ export function App() {
           element={
             <Guard perm="members.write">
               <MemberPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/rundschreiben"
+          element={
+            <Guard perm="members.communicate">
+              <CircularsPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="mitglieder/rundschreiben/:id"
+          element={
+            <Guard perm="members.communicate">
+              <CircularPage />
             </Guard>
           }
         />

@@ -38,6 +38,7 @@ from app.core.ids import uuid7
 from app.core.time import berlin_today, to_berlin, utcnow
 from app.models import (
     AccountTransaction,
+    Circular,
     Contact,
     ContactPerson,
     ContributionChangeRequest,
@@ -74,6 +75,7 @@ KIND_LABELS = {
     "bank_account": "Bankverbindung und Mandate löschen",
     "application": "Aufnahmeantrag löschen",
     "change_request": "Antrag auf Beitragsänderung löschen",
+    "circular": "Rundschreiben löschen (Text, Anhänge, Empfänger)",
 }
 
 #: Felder eines Kontakts mit Personenbezug, die beim Anonymisieren geleert werden (Q-5)
@@ -98,6 +100,9 @@ CLEARED_CONTACT_FIELDS = (
     "birth_date",
     "marital_status",
     "notes",
+    "newsletter_consent_on",
+    "newsletter_consent_source",
+    "newsletter_withdrawn_on",
 )
 
 
@@ -126,10 +131,11 @@ class Candidate:
     deferred: DeletionRequest | None = None
     application: MembershipApplication | None = None
     change_request: ContributionChangeRequest | None = None
+    circular: Circular | None = None
 
     @property
     def object_id(self) -> uuid.UUID:
-        for obj in (self.application, self.change_request, self.account, self.contact):
+        for obj in (self.application, self.change_request, self.circular, self.account, self.contact):
             if obj is not None:
                 return obj.id
         raise AssertionError("Candidate ohne Gegenstand")  # pragma: no cover
@@ -140,18 +146,22 @@ class Candidate:
 
     @property
     def reference(self) -> str | None:
+        if self.circular is not None:
+            return self.circular.number
         obj = self.application or self.change_request
         return obj.reference if obj else None
 
     @property
     def sort_name(self) -> str:
+        if self.circular is not None:
+            return self.circular.subject
         if self.application is not None:
             return self.application.last_name
         return self.contact.last_name if self.contact else ""
 
 
 def request_key(r: DeletionRequest) -> tuple[str, uuid.UUID]:
-    obj = r.application_id or r.change_request_id or r.bank_account_id or r.contact_id
+    obj = r.application_id or r.change_request_id or r.circular_id or r.bank_account_id or r.contact_id
     assert obj is not None
     return (r.kind, obj)
 
@@ -379,6 +389,23 @@ def change_candidates(db: Session, today: date, *, change_request_id: uuid.UUID 
     return out
 
 
+def circular_candidates(db: Session, today: date, *, circular_id: uuid.UUID | None = None) -> list[Candidate]:
+    """Versendete Rundschreiben 3 Jahre nach Ende des Versandjahres (G-8)."""
+    from app.services import circulars
+
+    stmt = select(Circular).where(Circular.status == "sent", Circular.purged_at.is_(None))
+    if circular_id is not None:
+        stmt = stmt.where(Circular.id == circular_id)
+    out: list[Candidate] = []
+    for c in db.scalars(stmt):
+        due_on = circulars.due_on(c)
+        if due_on <= today:
+            assert c.sent_at is not None
+            basis = f"Versendet {_fmt(to_berlin(c.sent_at).date())}"
+            out.append(Candidate("circular", None, due_on, basis, circular=c))
+    return out
+
+
 def _deferrals(db: Session, today: date) -> dict[tuple[str, uuid.UUID], DeletionRequest]:
     """Zurückgestellte Fälle, deren Datum noch nicht erreicht ist (neuester je Fall)."""
     out: dict[tuple[str, uuid.UUID], DeletionRequest] = {}
@@ -414,6 +441,7 @@ def overview(db: Session, today: date | None = None) -> Overview:
         + bank_candidates(db, today)
         + application_candidates(db, today)
         + change_candidates(db, today)
+        + circular_candidates(db, today)
     )
     deferrals = _deferrals(db, today)
     requests = _open_requests(db)
@@ -449,6 +477,7 @@ def _candidate(
     *,
     application_id: uuid.UUID | None = None,
     change_request_id: uuid.UUID | None = None,
+    circular_id: uuid.UUID | None = None,
 ) -> Candidate:
     found: list[Candidate]
     if kind == "contact" and contact_id is not None:
@@ -463,6 +492,8 @@ def _candidate(
         found = application_candidates(db, today, application_id=application_id)
     elif kind == "change_request" and change_request_id is not None:
         found = change_candidates(db, today, change_request_id=change_request_id)
+    elif kind == "circular" and circular_id is not None:
+        found = circular_candidates(db, today, circular_id=circular_id)
     else:
         raise bad_request("Unzulässige Art des Löschvorgangs.")
     if not found:
@@ -482,6 +513,7 @@ class ProposeIn(BaseModel):
     bank_account_id: uuid.UUID | None = None
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
+    circular_id: uuid.UUID | None = None
     note: str | None = Field(default=None, max_length=500)
 
 
@@ -496,6 +528,7 @@ class DeferCandidateIn(DeferIn):
     bank_account_id: uuid.UUID | None = None
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
+    circular_id: uuid.UUID | None = None
 
 
 def _note(v: str | None) -> str | None:
@@ -516,6 +549,8 @@ def _target(req: DeletionRequest) -> tuple[str, uuid.UUID | None]:
     """Gegenstand im Audit-Protokoll: der Kontakt, bei Aufnahmeanträgen ohne Kontakt der Antrag."""
     if req.contact_id is not None:
         return "contact", req.contact_id
+    if req.kind == "circular":
+        return "circular", req.circular_id
     return "membership_application", req.application_id
 
 
@@ -540,6 +575,7 @@ def _new_request(cand: Candidate, kind: str, **values: Any) -> DeletionRequest:
         bank_account_id=cand.account.id if cand.account else None,
         application_id=cand.application.id if cand.application else None,
         change_request_id=cand.change_request.id if cand.change_request else None,
+        circular_id=cand.circular.id if cand.circular else None,
         object_reference=cand.reference,
         due_on=cand.due_on,
         **values,
@@ -555,6 +591,7 @@ def _resolve(db: Session, kind: str, body: ProposeIn | DeferCandidateIn, today: 
         today,
         application_id=body.application_id,
         change_request_id=body.change_request_id,
+        circular_id=body.circular_id,
     )
 
 
@@ -653,6 +690,7 @@ def approve(
         today,
         application_id=req.application_id,
         change_request_id=req.change_request_id,
+        circular_id=req.circular_id,
     )
     if cand.blockers:
         raise bad_request("Dieser Fall ist inzwischen gesperrt: " + "; ".join(cand.blockers) + ".")
@@ -668,6 +706,11 @@ def approve(
     elif req.kind == "change_request":
         assert cand.change_request is not None
         result = delete_change_requests(db, [cand.change_request.id])
+    elif req.kind == "circular":
+        from app.services import circulars
+
+        assert cand.circular is not None
+        result = circulars.purge(db, cand.circular)
     else:
         contact = db.scalar(select(Contact).where(Contact.id == req.contact_id).with_for_update())
         assert contact is not None
@@ -804,5 +847,8 @@ def anonymize_contact(db: Session, contact: Contact, actor: Actor, today: date) 
         db.scalars(select(ContributionChangeRequest.id).where(ContributionChangeRequest.contact_id == contact.id))
     )
     result.update(delete_change_requests(db, change_ids))
+    from app.services import circulars
+
+    result["circular_recipients"] = circulars.anonymize_recipients(db, contact.id)
     db.flush()
     return {k: v for k, v in result.items() if v}

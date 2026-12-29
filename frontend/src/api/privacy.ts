@@ -1,6 +1,6 @@
 /** Löschliste und Auskunft nach Art. 15 DSGVO (0.5.5, OE-15). */
 
-export type DeletionKind = "contact" | "bank_account" | "application" | "change_request";
+export type DeletionKind = "contact" | "bank_account" | "application" | "change_request" | "circular";
 
 export interface DeletionCandidate {
   kind: DeletionKind;
@@ -14,6 +14,8 @@ export interface DeletionCandidate {
   iban_masked: string | null;
   application_id: string | null;
   change_request_id: string | null;
+  /** 0.7.4: Rundschreiben (Text, Anhänge, Empfänger) 3 Jahre nach dem Versandjahr */
+  circular_id?: string | null;
   reference: string | null;
   due_on: string;
   basis: string;
@@ -34,6 +36,8 @@ export interface DeletionRequest {
   iban_masked: string | null;
   application_id: string | null;
   change_request_id: string | null;
+  /** 0.7.4: Rundschreiben (Text, Anhänge, Empfänger) 3 Jahre nach dem Versandjahr */
+  circular_id?: string | null;
   reference: string | null;
   due_on: string;
   proposed_at: string;
@@ -74,6 +78,11 @@ const RESULT_LABELS: Record<string, [string, string]> = {
   applications: ["Aufnahmeantrag gelöscht", "Aufnahmeanträge gelöscht"],
   proof_files: ["Nachweis gelöscht", "Nachweise gelöscht"],
   change_requests: ["Antrag auf Beitragsänderung gelöscht", "Anträge auf Beitragsänderung gelöscht"],
+  recipients: ["Empfänger gelöscht", "Empfänger gelöscht"],
+  emails: ["E-Mail gelöscht", "E-Mails gelöscht"],
+  attachments: ["Anhang gelöscht", "Anhänge gelöscht"],
+  history: ["Historieneintrag gelöscht", "Historieneinträge gelöscht"],
+  circular_recipients: ["Rundschreiben-Empfänger geleert", "Rundschreiben-Empfänger geleert"],
 };
 
 /** Umfang einer Ausführung als lesbarer Text, z. B. „1 Person anonymisiert, 7 Angaben geleert“. */
@@ -98,6 +107,7 @@ export function caseLabel(c: {
   const base = c.contact_number ? `${c.contact_name} (Nr. ${c.contact_number})` : c.contact_name;
   if (c.kind === "application" || c.kind === "change_request")
     return `Antrag ${c.reference ?? ""}${base ? ` – ${base}` : ""}`;
+  if (c.kind === "circular") return `${c.reference ?? ""} – ${base}`;
   if (c.kind !== "bank_account") return base;
   return `${base} – ${c.iban_masked ?? "Bankdaten gelöscht"}`;
 }
@@ -110,11 +120,12 @@ export function caseTarget(c: DeletionCandidate) {
     bank_account_id: c.bank_account_id,
     application_id: c.application_id,
     change_request_id: c.change_request_id,
+    circular_id: c.circular_id ?? null,
   };
 }
 
 export function caseKey(c: DeletionCandidate): string {
-  return `${c.kind}-${c.application_id ?? c.change_request_id ?? c.bank_account_id ?? c.contact_id}`;
+  return `${c.kind}-${c.application_id ?? c.change_request_id ?? c.circular_id ?? c.bank_account_id ?? c.contact_id}`;
 }
 
 /** Vorgabe für „Zurückstellen bis“: ein Jahr nach dem Stichtag. */

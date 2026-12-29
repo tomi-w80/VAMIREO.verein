@@ -23,7 +23,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.models._types import check_in, created_at, uuid_pk
 
-DELETION_KINDS = ("contact", "bank_account", "application", "change_request")
+DELETION_KINDS = ("contact", "bank_account", "application", "change_request", "circular")
 DELETION_STATUSES = ("proposed", "executed", "deferred")
 
 
@@ -34,7 +34,10 @@ class DeletionRequest(Base):
         CheckConstraint(check_in("status", DELETION_STATUSES), name="status"),
         CheckConstraint("(kind = 'bank_account') = (bank_account_id IS NOT NULL)", name="bank_account_kind"),
         # Aufnahmeanträge haben (noch) keinen Kontakt; alle anderen Vorgänge betreffen einen Kontakt
-        CheckConstraint("(kind = 'application') = (contact_id IS NULL)", name="contact_kind"),
+        # Rundschreiben (ab 0.7.4) betreffen viele Kontakte und haben deshalb ebenfalls keinen
+        CheckConstraint("(kind IN ('application', 'circular')) = (contact_id IS NULL)", name="contact_kind"),
+        CheckConstraint("circular_id IS NULL OR kind = 'circular'", name="circular_kind"),
+        CheckConstraint("status <> 'proposed' OR kind <> 'circular' OR circular_id IS NOT NULL", name="circular_open"),
         CheckConstraint("application_id IS NULL OR kind = 'application'", name="application_kind"),
         CheckConstraint("change_request_id IS NULL OR kind = 'change_request'", name="change_request_kind"),
         # Offene Vorschläge zu Anträgen zeigen auf den Antrag; nach Ausführung oder Löschen mit der Person ist er leer
@@ -78,6 +81,12 @@ class DeletionRequest(Base):
             unique=True,
             postgresql_where=text("status = 'proposed' AND kind = 'change_request'"),
         ),  # fmt: skip
+        Index(
+            "uq_deletion_requests_open_circular",
+            "circular_id",
+            unique=True,
+            postgresql_where=text("status = 'proposed' AND kind = 'circular'"),
+        ),  # fmt: skip
         Index("ix_deletion_requests_contact", "contact_id"),
     )
 
@@ -95,6 +104,7 @@ class DeletionRequest(Base):
     change_request_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("contribution_change_requests.id", ondelete="SET NULL")
     )
+    circular_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("circulars.id", ondelete="SET NULL"))
     #: Referenz des Antrags (bleibt nach dem Löschen des Antrags erhalten, ohne Personenbezug)
     object_reference: Mapped[str | None] = mapped_column(String(20))
     #: Fälligkeit beim Vorschlag bzw. Zurückstellen (zur Nachvollziehbarkeit)

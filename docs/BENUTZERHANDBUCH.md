@@ -269,6 +269,76 @@ Mit **„Mit dem Vorjahr vergleichen“** erscheinen die Werte desselben Zeitrau
 Die Statistik lässt sich als **PDF**, **CSV** und **Excel** herunterladen; dafür ist das Recht „Mitglieder- und
 Kontaktlisten exportieren“ (`members.export`) nötig, zum Ansehen genügt `members.read`.
 
+### 6.10 Listen: Adressen, Geburtstage, Etiketten, Unterschriften (ab 0.7.4)
+
+In der Mitgliederliste öffnet **„Listen“** (Recht `members.export`) einen Dialog. Die Liste entsteht aus dem aktuellen
+Filter der Mitgliederliste bzw. aus den ausgewählten Einträgen; anonymisierte Kontakte erscheinen nie.
+
+- **Adressliste** (PDF, CSV, Excel): Nummer, Name, Anschrift, auf Wunsch Telefon und E-Mail; sortiert nach Name, PLZ,
+  Ortsteil oder Nummer.
+- **Geburtstagsliste** (PDF, CSV, Excel) für einen Zeitraum (vorbelegt: nächster Monat, höchstens 366 Tage) mit
+  Geburtstag, Wochentag und Alter. Runde Geburtstage (alle 10 Jahre, ab 75 alle 5 Jahre) sind markiert. Wer am 29.02.
+  geboren ist, erscheint in Nicht-Schaltjahren am 28.02. Mit **„ohne Geburtsjahr“** entfallen Alter und Markierung.
+- **Unterschriftenliste** (PDF, CSV, Excel) für die Mitgliederversammlung mit Feld für die Unterschrift; Titel und
+  Untertitel sind frei wählbar.
+- **Adressetiketten** (PDF) auf DIN-A4-Bögen mit 3 × 8 Etiketten (70 × 37 mm oder 70 × 36 mm). Bereits benutzte
+  Etiketten eines angebrochenen Bogens lassen sich überspringen. Kontakte ohne vollständige Anschrift entfallen.
+
+Eine Liste umfasst höchstens 5.000 Einträge. Jeder Download steht im Audit-Protokoll.
+
+### 6.11 Rundschreiben und Verteiler (ab 0.7.4)
+
+Unter Mitglieder → **Rundschreiben** (Recht `members.communicate`) schreiben Sie Vereinsmitteilungen und Newsletter.
+
+**Art des Rundschreibens:**
+
+- **Vereinsmitteilung** (z. B. Einladung zur Mitgliederversammlung): geht nur an Mitglieder, die nicht ausgetreten
+  sind. Kontakte ohne Mitgliedschaft in der Auswahl werden übersprungen.
+- **Newsletter/Werbung:** geht nur an Kontakte mit eingetragener, nicht widerrufener **Einwilligung** – auch an
+  Mitglieder. Unter jeder Newsletter-E-Mail steht ein Hinweis, wie die Einwilligung widerrufen wird.
+
+**Weg je Empfänger:** per E-Mail an eine gültige Adresse, sonst per **Brief** an die vollständige Anschrift. Wer am
+Kontakt „immer per Brief“ eingestellt hat, erhält einen Brief; wer widersprochen hat („keine Rundschreiben“), erhält
+nichts. Archivierte Kontakte und Kontakte ohne Adresse und Anschrift werden übersprungen; die Vorschau nennt den Grund.
+
+**Ablauf:**
+
+1. **Neues Rundschreiben** anlegen: auf der Seite Rundschreiben (alle Mitglieder), in der Mitgliederliste über
+   **„Rundschreiben“** (übernimmt den aktuellen Filter) oder bei einem **Verteiler**.
+2. Art, Anrede (förmlich „Sehr geehrte Frau …“ oder persönlich „Liebe Frau …“), **Betreff** und **Text** eingeben.
+   Platzhalter: `{briefanrede}`, `{vorname}`, `{nachname}`, `{mitgliedsnummer}`, `{eintritt}`, `{vereinsname}`,
+   `{beitrag}` und `{beitragsbetrag}` (heute gültige Beiträge, ohne Spenden). Unbekannte Platzhalter verhindern den
+   Versand. Bankdaten stehen nie in Rundschreiben.
+3. **Empfänger:** Filter der Mitgliederliste oder ein Verteiler. Einzelne Kontakte lassen sich über die Suche
+   hinzufügen und in der Empfängerliste entfernen.
+4. **Anhänge:** bis zu 5 PDF-Dateien, zusammen höchstens 10 MB; jede Datei wird auf Viren geprüft.
+5. **Speichern**, dann die **Vorschau** prüfen: Anzahl per E-Mail und per Brief, nicht erreichte Kontakte mit Grund,
+   Text für den ersten Empfänger. **Testmail an mich** schickt das Rundschreiben an die E-Mail-Adresse Ihres
+   Benutzerkontos.
+6. **Versenden …**: Sie bestätigen die Empfängerzahl. Hat sich die Auswahl seit der Vorschau geändert, wird der
+   Versand abgelehnt. Das Rundschreiben erhält eine Nummer (`RS-Jahr-0001`), die E-Mails gehen in den Versand, die
+   Empfängerliste wird festgehalten.
+7. Für Briefempfänger: **Serienbrief (PDF) herunterladen** – je Empfänger ein Brief auf dem Briefpapier mit den
+   Anhängen dahinter, jeder Brief beginnt auf einem neuen Blatt (Duplexdruck). Danach **„Briefe gedruckt“**.
+
+Ein Entwurf lässt sich mit Grund **verwerfen**; ein versendetes Rundschreiben lässt sich nicht zurücknehmen. Die Seite
+eines versendeten Rundschreibens zeigt je Empfänger den Weg und den Stand (versendet, fehlgeschlagen, Brief zu drucken
+bzw. gedruckt).
+
+**Verteiler:** In der Mitgliederliste speichert **„Als Verteiler speichern“** den aktuellen Filter unter einem Namen
+(z. B. „Vorstand“ über die Funktion). Ein Verteiler wird bei jedem Rundschreiben neu ausgewertet. Auf der Seite
+Rundschreiben lassen sich Verteiler umbenennen und löschen; versendete Rundschreiben behalten den Namen.
+
+**Am Kontakt** zeigt der Reiter **Kommunikation** den Weg für Rundschreiben („E-Mail, sonst Brief“, „immer per
+Brief“, „keine Rundschreiben“) und die **Einwilligung in Newsletter** mit Datum, Herkunft (z. B. „Anmeldebogen“) und
+Widerruf. Ändern mit `members.write`; jede Änderung steht in der Historie. Darunter stehen die erhaltenen
+Rundschreiben; jedes versendete Rundschreiben erscheint auch in der Historie des Kontakts.
+
+**Aufbewahrung:** Drei Jahre nach Ende des Versandjahres erscheint ein Rundschreiben in der **Löschliste**. Nach der
+Freigabe werden Text, Anhänge, Empfängerliste, E-Mails und die Einträge in der Historie gelöscht; Nummer, Betreff,
+Versanddatum und Anzahlen bleiben. Beim Anonymisieren eines Kontakts werden seine Empfängerangaben und seine
+Einwilligung geleert. Die Auskunft nach Art. 15 DSGVO nennt Weg, Einwilligung und erhaltene Rundschreiben.
+
 ## 7. Import
 
 **verein → Mitglieder → Import** (Recht `members.import`). Unter **Importformat** wählen Sie:

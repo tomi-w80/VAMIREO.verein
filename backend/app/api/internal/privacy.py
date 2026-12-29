@@ -19,7 +19,7 @@ from app.authn.deps import require_object_permission
 from app.authz.principal import Principal
 from app.core.time import berlin_today
 from app.db.session import get_db
-from app.models import Contact, DeletionRequest, MemberBankAccount, MembershipApplication, User
+from app.models import Circular, Contact, DeletionRequest, MemberBankAccount, MembershipApplication, User
 from app.services import applications, audit, disclosure, organization
 from app.services import privacy as svc
 
@@ -40,6 +40,7 @@ class CandidateOut(BaseModel):
     bank_account_id: uuid.UUID | None
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
+    circular_id: uuid.UUID | None = None
     #: Referenz des Antrags (bei Anträgen aus dem Portal)
     reference: str | None = None
     iban_masked: str | None
@@ -62,6 +63,7 @@ class RequestOut(BaseModel):
     iban_masked: str | None
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
+    circular_id: uuid.UUID | None = None
     reference: str | None = None
     due_on: date
     proposed_at: datetime
@@ -113,11 +115,14 @@ def _candidate_out(c: svc.Candidate) -> CandidateOut:
         if c.contact
         else _application_name(c.application)
         if c.application
+        else f"Rundschreiben: {c.circular.subject}"
+        if c.circular
         else "",
         is_member=c.contact.is_member if c.contact else False,
         bank_account_id=c.account.id if c.account else None,
         application_id=c.application.id if c.application else None,
         change_request_id=c.change_request.id if c.change_request else None,
+        circular_id=c.circular.id if c.circular else None,
         reference=c.reference,
         iban_masked=c.account.iban_masked if c.account else None,
         due_on=c.due_on,
@@ -134,7 +139,16 @@ def _request_out(
     contact = db.get(Contact, r.contact_id) if r.contact_id else None
     acc = db.get(MemberBankAccount, r.bank_account_id) if r.bank_account_id else None
     app = db.get(MembershipApplication, r.application_id) if r.application_id else None
-    name = _contact_name(contact) if contact else _application_name(app) if app else ""
+    circ = db.get(Circular, r.circular_id) if r.circular_id else None
+    name = (
+        _contact_name(contact)
+        if contact
+        else _application_name(app)
+        if app
+        else f"Rundschreiben: {circ.subject}"
+        if circ
+        else ""
+    )
     return RequestOut(
         id=r.id,
         kind=r.kind,
@@ -147,6 +161,7 @@ def _request_out(
         iban_masked=acc.iban_masked if acc else None,
         application_id=r.application_id,
         change_request_id=r.change_request_id,
+        circular_id=r.circular_id,
         reference=r.object_reference,
         due_on=r.due_on,
         proposed_at=r.proposed_at,

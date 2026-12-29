@@ -2112,3 +2112,59 @@ test("Zwei-Faktor je Konto: Administration verlangt sie, nächste Anmeldung verl
   await expect(other.getByRole("button", { name: "Deaktivieren" })).toHaveCount(0);
   await context.close();
 });
+
+test("Rundschreiben: Verteiler aus der Mitgliederliste, Platzhalterprüfung, Vorschau, Versand, Kommunikation am Kontakt (0.7.4, V-M-05, G-1 bis G-8)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Mitglieder" }).click();
+  await work.getByRole("link", { name: "Mitglieder und Kontakte" }).click();
+  await page.getByRole("button", { name: "Als Verteiler speichern" }).click();
+  const dlg = page.getByRole("dialog", { name: "Als Verteiler speichern" });
+  await dlg.getByLabel("Name").fill("E2E Alle Mitglieder");
+  await dlg.getByRole("button", { name: "Speichern" }).click();
+  await expect(dlg.getByText(/Verteiler „E2E Alle Mitglieder“ gespeichert/)).toBeVisible();
+  await dlg.getByRole("button", { name: "Schließen" }).click();
+
+  await work.getByRole("link", { name: "Rundschreiben" }).click();
+  await expect(page.getByRole("heading", { name: "Rundschreiben", level: 1 })).toBeVisible();
+  await expect(page.getByRole("row", { name: /E2E Alle Mitglieder/ })).toBeVisible();
+  await axe(page, "Rundschreiben");
+  await page.getByRole("row", { name: /E2E Alle Mitglieder/ }).getByRole("button", { name: "Rundschreiben" }).click();
+  await expect(page.getByRole("heading", { name: /Rundschreiben \(Entwurf\)/ })).toBeVisible();
+  await page.getByLabel("Betreff").fill("Einladung zur Mitgliederversammlung");
+  await page.getByLabel("Text", { exact: true }).fill("{briefanrede},\nIhre IBAN: {iban}");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Text: Unbekannter Platzhalter {iban}")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Versenden …" })).toBeDisabled();
+  await page.getByLabel("Text", { exact: true }).fill("{briefanrede},\nwir laden Sie herzlich ein.\n\n{vereinsname}");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText(/Text für .* \(E-Mail\)/)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /Empfänger: \d+ per E-Mail, \d+ per Brief/ })).toBeVisible();
+  await axe(page, "Rundschreiben-Entwurf");
+  await page.getByRole("button", { name: "Versenden …" }).click();
+  const send = page.getByRole("dialog", { name: "Rundschreiben versenden" });
+  const go = send.getByRole("button", { name: /An \d+ Empfänger versenden/ });
+  await expect(go).toBeDisabled();
+  await send.getByLabel("Ich habe Text, Anhänge und Empfänger geprüft.").check();
+  await go.click();
+  await expect(page.getByText(/Versendet als RS-\d{4}-0001/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Rundschreiben RS-\d{4}-0001/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Empfänger \(\d+\)/ })).toBeVisible();
+
+  // Kommunikation am Kontakt: erhaltenes Rundschreiben, Einwilligung mit Pflicht zur Herkunft
+  await page.getByRole("table").last().getByRole("link").first().click();
+  await page.getByRole("button", { name: "Kommunikation", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Einladung zur Mitgliederversammlung/ })).toBeVisible();
+  await page.getByLabel("Erteilt am").fill("2026-12-01");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Bitte angeben, wie die Einwilligung erteilt wurde")).toBeVisible();
+  await page.getByLabel("Herkunft der Einwilligung").fill("Anmeldebogen (Test)");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Einwilligung gültig.")).toBeVisible();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await axe(page, "Kommunikation am Kontakt");
+  expect(problems).toEqual([]);
+});

@@ -167,7 +167,9 @@ gefilterten Liste. Keine neuen Rechte.
 | E-7 | **Nur Geldzuwendungen:** im Muster „Verzicht auf Erstattung von Aufwendungen: Nein“. Sach- und Aufwandsspenden später bei Bedarf. |
 | E-8 | **Zwei neue Rechte:** `donations.manage` (Zuwendungen ansehen, Spenden erfassen und stornieren, Entwürfe erstellen und verwerfen) und `donations.confirm` (freigeben, versenden, stornieren, Einstellungen). Bei Neuinstallation in der Rolle „Finanzen“; bestehende Rollen erhalten sie beim Update nicht. |
 
-### 8.1 Festlegungen der Entwicklung zu 0.7.3 (OE-39, offen – bitte bestätigen)
+### 8.1 Festlegungen der Entwicklung zu 0.7.3 (OE-39, vom Verein am 29.12.2026 wie umgesetzt bestätigt)
+
+Offen bleibt allein die Prüfung des Wortlauts durch die Steuerberatung vor dem Produktivbetrieb (FF-3).
 
 | Nr. | Festlegung |
 |---|---|
@@ -181,3 +183,34 @@ gefilterten Liste. Keine neuen Rechte.
 | FF-8 | **Versand:** Mit Unterschrift immer über die Druckliste, auch bei hinterlegter E-Mail-Adresse; maschinell per E-Mail mit dem archivierten PDF, ohne gültige Adresse über die Druckliste. Keine Bankdaten in der E-Mail. |
 | FF-9 | **Kein Vier-Augen-Prinzip** für Bestätigungen (wer `donations.confirm` hat, gibt allein frei). |
 | FF-10 | **Nicht enthalten:** Vorbelegung der Buchhaltung aus Spenden von Hand, Sach- und Aufwandsspenden, Spenden im Auskunfts-PDF nach Art. 15 DSGVO, Zuwendungsempfängerregister, elektronische Übermittlung an das Finanzamt. |
+
+## 9. Version 0.7.4 – Rundschreiben und Listen (V-M-05): Entscheidungen G-1 bis G-8 (entschieden 29.12.2026)
+
+| Nr. | Entscheidung des Vereins |
+|---|---|
+| G-1 | **Vereinsmitteilung oder Newsletter:** Bei jedem Rundschreiben wird die Art gewählt. Vereinsmitteilungen (Angelegenheiten der Mitgliedschaft, z. B. Einladung zur Mitgliederversammlung) gehen an Mitglieder ohne Einwilligung. Ein **Newsletter/Werbung** geht nur an Kontakte mit eingetragener Einwilligung (Datum, Herkunft, Widerruf); dafür erhält der Kontakt ein neues Feld. |
+| G-2 | **E-Mail, sonst Brief:** Ein Rundschreiben geht per E-Mail an alle mit Adresse und als Serienbrief-PDF auf dem Briefpapier an alle anderen. Je Kontakt einstellbar: „Rundschreiben per Post“ oder „keine Rundschreiben“ (Widerspruch). |
+| G-3 | **Anhänge:** bis zu 5 PDF-Dateien, zusammen höchstens 10 MB, mit Virenprüfung; beim Serienbrief hinter jeden Brief gedruckt. |
+| G-4 | **Ein neues Recht, eine Person:** `members.communicate`, bei Neuinstallation in der Rolle „Mitgliederverwaltung“; bestehende Rollen erhalten es beim Update nicht. Vor dem Versand Empfängerliste und Vorschau, Testmail an sich selbst, Bestätigung der Empfängerzahl. |
+| G-5 | **Filter und gespeicherte Verteiler:** Empfänger aus den Filtern der Mitgliederliste mit Ab- und Zuwahl Einzelner; dazu benannte Verteiler, die ihren Filter speichern und bei jedem Versand neu auswerten. Die Empfängerliste wird beim Versand festgehalten. Gruppen folgen als Filter mit dem Paket F. |
+| G-6 | **Platzhalter mit Beitragsdaten:** `{briefanrede}`, `{vorname}`, `{nachname}`, `{mitgliedsnummer}`, `{eintritt}`, `{vereinsname}`, dazu `{beitrag}` und `{beitragsbetrag}` aus der aktuellen Beitragszuordnung. Keine Bankdaten. |
+| G-7 | **Listen als PDF und CSV:** Adressliste, Geburtstagsliste, Adressetiketten (DIN A4) und Unterschriftenliste für die Mitgliederversammlung, jeweils aus dem aktuellen Filter. |
+| G-8 | **Aufbewahrung:** Betreff, Text, Anhänge, Empfängerliste und Zustellstand je Empfänger; Eintrag in der Historie des Kontakts. Empfängerangaben werden mit dem Kontakt nach dem Löschkonzept gelöscht, das Rundschreiben selbst nach 3 Jahren über die Löschliste. |
+
+Umsetzung in Teilschritten: Listen (G-7); Kommunikationseinstellungen am Kontakt und Verteiler (G-1, G-2, G-5);
+Rundschreiben mit Versand, Serienbrief und Archiv (G-2 bis G-4, G-6, G-8); Oberfläche und Abschluss.
+
+### 9.1 Festlegungen der Entwicklung zu 0.7.4 (OE-40, offen – bitte bestätigen)
+
+| Nr. | Festlegung |
+|---|---|
+| HH-1 | **Listen:** höchstens 5.000 Einträge je Liste, anonymisierte Kontakte nie. Geburtstagsliste für höchstens 366 Tage, vorbelegt mit dem nächsten Monat; wer am 29.02. geboren ist, erscheint in Nicht-Schaltjahren am 28.02.; runde Geburtstage sind alle 10 Jahre, ab 75 alle 5 Jahre. Etiketten 3 × 8 auf DIN A4 (70 × 37 oder 70 × 36 mm), angebrochene Bögen durch Überspringen. Recht `members.export`. |
+| HH-2 | **Wer erreicht wird:** Eine Vereinsmitteilung geht nur an Mitglieder, die nicht ausgetreten sind; ein Newsletter nur an Kontakte mit gültiger, nicht widerrufener Einwilligung, auch an Kontakte ohne Mitgliedschaft. Archivierte Kontakte nie. Der Widerspruch „keine Rundschreiben“ gilt für beide Arten. Weg: „immer per Brief“ → Brief, sonst E-Mail an eine gültige Adresse, sonst Brief an die vollständige Anschrift, sonst übersprungen (mit Grund in der Vorschau). |
+| HH-3 | **Einwilligung:** Datum und Herkunft gehören zusammen, kein Datum in der Zukunft, Widerruf nicht vor der Einwilligung. Jede Änderung steht in der Historie. Unter jeder Newsletter-E-Mail steht ein Hinweis auf den Widerruf per Antwort an den Verein. Ändern mit `members.write`. |
+| HH-4 | **Versand:** Die Testmail ist freiwillig (ohne sie erscheint ein Hinweis) und geht an die Adresse des eigenen Benutzerkontos. Versandt wird nur nach Bestätigung der Empfängerzahl; hat sich die Auswahl geändert, wird abgelehnt. Nummer `RS-Jahr-0001`, vergeben beim Versand. Höchstens 5.000 Empfänger je Rundschreiben. Ohne eingerichteten E-Mail-Versand nur, wenn alle per Brief erreicht werden. Ein versendetes Rundschreiben ist unveränderlich. |
+| HH-5 | **Text:** Unbekannte Platzhalter und einzelne geschweifte Klammern verhindern den Versand. `{briefanrede}`: förmlich „Sehr geehrte Frau …“/„Sehr geehrter Herr …“ (mit Titel), persönlich „Liebe Frau …“/„Lieber Herr …“; ohne Anrede „Guten Tag Vorname Nachname“, bei Organisationen „Sehr geehrte Damen und Herren“. `{beitrag}` und `{beitragsbetrag}` aus den heute gültigen Beiträgen ohne Spenden, mehrere mit Komma; der Betrag mit Intervall. |
+| HH-6 | **Anhänge und Serienbrief:** nur PDF (erkannt am Inhalt), bis zu 5 Dateien, zusammen 10 MB; eine Datei, die die Virenprüfung nicht besteht oder bei ausgeschaltetem Scanner, wird abgelehnt. Die E-Mails teilen sich die gespeicherten Anhänge. Im Serienbrief beginnt jeder Brief auf einem neuen Blatt (Leerseite für Duplexdruck), die Anhänge folgen jedem Brief. |
+| HH-7 | **Verteiler:** Name eindeutig ohne Rücksicht auf Groß-/Kleinschreibung; ein gelöschter Verteiler gibt seinen Filter an offene Entwürfe weiter, versendete Rundschreiben behalten den Namen. |
+| HH-8 | **Aufbewahrung:** Ein Rundschreiben wird am 1. Januar des vierten Jahres nach dem Versandjahr in der Löschliste fällig (Freigabe durch eine zweite Person). Gelöscht werden Text, Anhänge, Empfängerliste, E-Mails und Historieneinträge; Nummer, Betreff, Versanddatum und Anzahlen bleiben. Beim Anonymisieren eines Kontakts werden seine Empfängerzeilen (Name, Adresse) und seine Einwilligung geleert. Die Auskunft nennt Weg, Einwilligung und erhaltene Rundschreiben. |
+| HH-9 | **Sichtbarkeit:** Die Liste der erhaltenen Rundschreiben am Kontakt sieht nur, wer `members.communicate` hat; den Weg und die Einwilligung sieht, wer `members.read` hat. |
+| HH-10 | **Nicht enthalten:** Abmeldelink und Newsletter-Anmeldung im Portal, Öffnungs- und Klickverfolgung, HTML-Gestaltung der E-Mails, Zeitplanung des Versands, Gruppen als Filter (mit 0.7.5). |
