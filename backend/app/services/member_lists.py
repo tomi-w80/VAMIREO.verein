@@ -19,7 +19,7 @@ from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
 from app.core.errors import bad_request
-from app.models import Contact, MemberFunction, MemberGroup
+from app.models import Contact, HonorType, MemberFunction, MemberGroup
 from app.services import document_pdf, report_pdf
 from app.services import members as svc
 from app.services import reports as rp
@@ -114,6 +114,13 @@ def filter_lines(db: Session, f: svc.ListFilter) -> list[str]:
     if f.group_id:
         grp = db.get(MemberGroup, f.group_id)
         lines.append(f"Gruppe (heute, mit Untergruppen): {grp.name if grp else '–'}")
+    if f.household:
+        lines.append("Haushalt: " + ("gehört einem Haushalt an" if f.household == "any" else "ohne Haushalt"))
+    if f.minor_without_guardian:
+        lines.append("Minderjährig ohne gesetzliche Vertretung")
+    if f.honor_type_id:
+        ht = db.get(HonorType, f.honor_type_id)
+        lines.append(f"Ehrung erhalten: {ht.name if ht else '–'}")
     if f.active_on:
         lines.append(f"Aktiv von/bis (WISO) am {rp.fmt_date(f.active_on)}")
     return lines

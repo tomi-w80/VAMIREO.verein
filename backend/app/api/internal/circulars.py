@@ -209,6 +209,7 @@ class CircularOut(CircularListItem):
     version: int
     body: str
     greeting: str
+    one_letter_per_household: bool
     distribution_list_id: uuid.UUID | None
     distribution_list_name: str | None
     filter: dict[str, list[str]]
@@ -255,6 +256,7 @@ def _out(db: Session, c: Circular) -> CircularOut:
         version=c.version,
         body=c.body,
         greeting=c.greeting,
+        one_letter_per_household=c.one_letter_per_household,
         distribution_list_id=c.distribution_list_id,
         distribution_list_name=c.distribution_list_name,
         filter=dict(c.filter or {}),

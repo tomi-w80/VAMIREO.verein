@@ -103,6 +103,7 @@ CLEARED_CONTACT_FIELDS = (
     "newsletter_consent_on",
     "newsletter_consent_source",
     "newsletter_withdrawn_on",
+    "guardian_consent_on",
 )
 
 
@@ -791,9 +792,10 @@ def _rows(db: Session, stmt: Any) -> int:
 def anonymize_contact(db: Session, contact: Contact, actor: Actor, today: date) -> dict[str, int]:
     """Personenbezug eines Kontakts entfernen (Q-5).
 
-    Bleiben: Mitglieds- bzw. Kontaktnummer (nie wiederverwendet), Personenart, Mitgliedszeitraum, Funktionen mit
-    Zeitraum, Historie der Mitgliedschaftsangaben, Beitragszuordnungen ohne Notizen. Festgeschriebene Rechnungen,
-    Lastschriftpositionen und Umsätze behalten ihre eigene Kopie von Name und Anschrift bis zum Ende ihrer Frist.
+    Bleiben: Mitglieds- bzw. Kontaktnummer (nie wiederverwendet), Personenart, Mitgliedszeitraum, Funktionen, Gruppen
+    und Ehrungen mit Zeitraum bzw. Datum, Historie der Mitgliedschaftsangaben, Beitragszuordnungen ohne Notizen.
+    Festgeschriebene Rechnungen, Lastschriftpositionen und Umsätze behalten ihre eigene Kopie von Name und Anschrift
+    bis zum Ende ihrer Frist. Haushalt und eigene gesetzliche Vertretungen entfallen (0.7.5).
     """
     result: dict[str, int] = {"contacts": 1}
     accounts = list(
@@ -850,5 +852,10 @@ def anonymize_contact(db: Session, contact: Contact, actor: Actor, today: date) 
     from app.services import circulars
 
     result["circular_recipients"] = circulars.anonymize_recipients(db, contact.id)
+    # 0.7.5: Haushalt und eigene gesetzliche Vertretungen entfallen; Gruppen und Ehrungen bleiben wie die Funktionen
+    from app.services import guardians, households
+
+    result["households"] = households.remove_contact(db, contact.id)
+    result["guardians"] = guardians.erase_for(db, contact.id)
     db.flush()
     return {k: v for k, v in result.items() if v}

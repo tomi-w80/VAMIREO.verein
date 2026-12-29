@@ -32,8 +32,11 @@ from app.models import (
     Contact,
     ContactFunction,
     ContactGroup,
+    ContactHonor,
     ContactPerson,
     CustomFieldDef,
+    HouseholdMember,
+    LegalGuardian,
     MemberGroup,
     MemberStatusHistory,
     NumberHistory,
@@ -635,6 +638,12 @@ class ListFilter:
     function_id: uuid.UUID | None = None  # Funktion, die am heutigen Tag gilt
     #: Gruppe (heute), einschließlich ihrer Untergruppen (0.7.5, I-1)
     group_id: uuid.UUID | None = None
+    #: Haushalt: "any" = gehört einem Haushalt an, "none" = keinem (0.7.5, I-2)
+    household: str | None = None
+    #: Person unter 18 Jahren ohne gesetzliche Vertretung (0.7.5, I-4)
+    minor_without_guardian: bool = False
+    #: Ehrung erhalten (Art) (0.7.5, I-5)
+    honor_type_id: uuid.UUID | None = None
 
 
 def _escape_like(value: str) -> str:
@@ -697,6 +706,23 @@ def list_conditions(f: ListFilter, today: date) -> list[ColumnElement[bool]]:
                 or_(ContactFunction.valid_from.is_(None), ContactFunction.valid_from <= today),
                 or_(ContactFunction.valid_to.is_(None), ContactFunction.valid_to >= today),
             )
+            .exists()
+        )
+    if f.household in ("any", "none"):
+        in_household = select(HouseholdMember.id).where(HouseholdMember.contact_id == Contact.id).exists()
+        conds.append(in_household if f.household == "any" else ~in_household)
+    if f.minor_without_guardian:
+        try:
+            cutoff = today.replace(year=today.year - 18)
+        except ValueError:  # 29.02.
+            cutoff = today.replace(year=today.year - 18, day=28)
+        conds.append(Contact.kind == "person")
+        conds.append(Contact.birth_date > cutoff)
+        conds.append(~select(LegalGuardian.id).where(LegalGuardian.contact_id == Contact.id).exists())
+    if f.honor_type_id:
+        conds.append(
+            select(ContactHonor.id)
+            .where(ContactHonor.contact_id == Contact.id, ContactHonor.honor_type_id == f.honor_type_id)
             .exists()
         )
     if f.group_id:

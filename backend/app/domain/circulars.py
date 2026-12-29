@@ -94,6 +94,8 @@ SKIP_NO_CONSENT = "keine gültige Einwilligung in Newsletter"
 SKIP_ARCHIVED = "archiviert"
 SKIP_NO_ADDRESS = "weder gültige E-Mail-Adresse noch vollständige Anschrift"
 SKIP_NO_POSTAL = "Brief gewünscht, aber Anschrift unvollständig"
+#: 0.7.5 (I-2): ein Brief je Haushalt; die Begründung nennt, wer den Brief erhält
+SKIP_HOUSEHOLD = "ein Brief je Haushalt, Brief geht an"
 
 
 def consent_valid(consent_on: date | None, withdrawn_on: date | None) -> bool:

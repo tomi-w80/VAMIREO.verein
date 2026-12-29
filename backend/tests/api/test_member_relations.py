@@ -111,3 +111,153 @@ def test_group_filter_in_distribution_list_and_list_header(mv):  # noqa: ANN001
 
 def test_admin_sees_no_groups(admin):  # noqa: ANN001
     assert admin.client.get(GROUPS).status_code == 403
+
+
+# ---------------------------------------------------------------------------------------------- Haushalte
+
+HOUSEHOLDS = f"{API}/households"
+
+
+def test_household_roles_one_per_contact_history_and_filter(db, mv):  # noqa: ANN001
+    erika = _member(mv, first_name="Erika")
+    max_ = _member(mv, first_name="Max", last_name="Beispiel", birth_date="2015-05-05")
+    other = _member(mv, first_name="Otto", last_name="Muster")
+    r = mv.client.post(HOUSEHOLDS, json={"name": "Familie Beispiel", "member": {"contact_id": erika["id"],
+                                                                                "role": "parent"}})  # fmt: skip
+    assert r.status_code == 201, r.text
+    h = r.json()
+    r = mv.client.post(f"{HOUSEHOLDS}/{h['id']}/members", json={"contact_id": max_["id"], "role": "child",
+                                                                "version": h["version"]})  # fmt: skip
+    assert r.status_code == 201, r.text
+    h = r.json()
+    assert [(m["label"], m["role_label"]) for m in h["members"]] == [
+        ("Erika Beispiel", "Elternteil"),
+        ("Max Beispiel", "Kind"),
+    ]
+    # veraltete Version wird abgelehnt
+    stale = mv.client.post(f"{HOUSEHOLDS}/{h['id']}/members", json={"contact_id": other["id"], "role": "other",
+                                                                    "version": h["version"] - 1})  # fmt: skip
+    assert stale.status_code == 409
+    # ein Kontakt höchstens in einem Haushalt
+    second = mv.client.post(HOUSEHOLDS, json={"name": "Zweiter", "member": {"contact_id": max_["id"],
+                                                                            "role": "child"}})  # fmt: skip
+    assert second.status_code == 400 and "Familie Beispiel" in second.json()["message"]
+    assert mv.client.get(f"{MEMBERS}/{max_['id']}/household").json()["name"] == "Familie Beispiel"
+    assert mv.client.get(f"{MEMBERS}/{other['id']}/household").json() is None
+    # Filter
+    assert mv.client.get(MEMBERS, params={"household": "any"}).json()["total"] == 2
+    assert [i["id"] for i in mv.client.get(MEMBERS, params={"household": "none"}).json()["items"]] == [other["id"]]
+    assert mv.client.get(MEMBERS, params={"household": "x"}).status_code == 400
+    # Suche nach Mitglied, Rolle ändern, entfernen; der letzte Austritt löst den Haushalt auf
+    assert [x["name"] for x in mv.client.get(HOUSEHOLDS, params={"q": "max"}).json()] == ["Familie Beispiel"]
+    kid = next(m for m in h["members"] if m["contact_id"] == max_["id"])
+    h = mv.client.put(f"{HOUSEHOLDS}/{h['id']}/members/{kid['id']}", json={"role": "other",
+                      "version": h["version"]}).json()  # fmt: skip
+    assert {m["role"] for m in h["members"]} == {"parent", "other"}
+    for m in h["members"]:
+        cur = mv.client.get(f"{HOUSEHOLDS}/{h['id']}")
+        if cur.status_code != 200:
+            break
+        assert mv.client.delete(f"{HOUSEHOLDS}/{h['id']}/members/{m['id']}",
+                                params={"version": cur.json()["version"]}).status_code == 204  # fmt: skip
+    assert mv.client.get(f"{HOUSEHOLDS}/{h['id']}").status_code == 404
+    fields = db.execute(select(MemberStatusHistory.field).where(MemberStatusHistory.field == "household")).all()
+    assert len(fields) == 5  # 2 x hinzugefügt, 1 x Rolle, 2 x entfernt
+
+
+def test_one_letter_per_household_in_circular(db, client_factory):  # noqa: ANN001
+    make_user(db, "rs.rel", roles=["member_management"])
+    s = login(client_factory(), "rs.rel")
+    addr = {"street": "Am Testweg 1", "postal_code": "01234", "city": "Teststadt"}
+    erika = _member(s, first_name="Erika", **addr)
+    max_ = _member(s, first_name="Max", birth_date="2015-05-05", **addr)
+    otto = _member(s, first_name="Otto", last_name="Muster", **addr)
+    h = s.client.post(HOUSEHOLDS, json={"name": "Familie Beispiel", "member": {"contact_id": max_["id"],
+                                                                               "role": "child"}}).json()  # fmt: skip
+    s.client.post(f"{HOUSEHOLDS}/{h['id']}/members", json={"contact_id": erika["id"], "role": "parent",
+                                                           "version": h["version"]})  # fmt: skip
+    body = {"kind": "notice", "subject": "Einladung", "body": "{briefanrede}", "one_letter_per_household": True}
+    c = s.client.post(f"{API}/circulars", json=body)
+    assert c.status_code == 201 and c.json()["one_letter_per_household"] is True
+    pv = s.client.get(f"{API}/circulars/{c.json()['id']}/preview").json()
+    by_id = {p["contact_id"]: p for p in pv["recipients"]}
+    assert by_id[erika["id"]]["channel"] == "post" and by_id[otto["id"]]["channel"] == "post"
+    assert by_id[max_["id"]]["channel"] == "skipped"
+    assert "ein Brief je Haushalt, Brief geht an Beispiel, Erika" in by_id[max_["id"]]["reason"]
+
+
+# ------------------------------------------------------------------------------- Gesetzliche Vertretung
+
+
+def test_guardians_linked_or_free_consent_minor_filter_and_rights(db, client_factory, mv):  # noqa: ANN001
+    today = berlin_today()
+    kid_birth = today.replace(year=today.year - 10)
+    kid = _member(mv, first_name="Mia", birth_date=kid_birth.isoformat())
+    _member(mv, first_name="Lena", birth_date=today.replace(year=today.year - 30).isoformat())
+    parent = _member(mv, first_name="Erika")
+    url = f"{MEMBERS}/{kid['id']}/guardians"
+    g = mv.client.get(url).json()
+    assert g["minor"] is True and g["missing"] is True and g["guardians"] == []
+    found = mv.client.get(MEMBERS, params={"minor_without_guardian": True}).json()
+    assert [i["id"] for i in found["items"]] == [kid["id"]]
+    # weder Kontakt noch Name, ungültige E-Mail, sich selbst
+    assert mv.client.post(url, json={}).json()["field_errors"]["name"]
+    assert mv.client.post(url, json={"name": "X", "email": "kaputt"}).json()["field_errors"]["email"]
+    assert mv.client.post(url, json={"guardian_contact_id": kid["id"]}).status_code == 400
+    r = mv.client.post(url, json={"guardian_contact_id": parent["id"], "relation": "Mutter", "name": "wird leer"})
+    assert r.status_code == 201, r.text
+    linked = r.json()["guardians"][0]
+    assert linked["label"] == "Erika Beispiel" and linked["name"] is None and r.json()["missing"] is False
+    r = mv.client.post(url, json={"name": "Hans Beispiel", "relation": "Vater", "email": "hans@beispiel.example"})
+    assert r.status_code == 201 and len(r.json()["guardians"]) == 2
+    assert mv.client.post(url, json={"name": "Dritte Person"}).status_code == 400  # höchstens zwei
+    assert mv.client.get(MEMBERS, params={"minor_without_guardian": True}).json()["total"] == 0
+    # Gegenrichtung: Erika ist Vertretung für Mia
+    wards = mv.client.get(f"{MEMBERS}/{parent['id']}/guardians").json()["wards"]
+    assert [w["contact_id"] for w in wards] == [kid["id"]]
+    # Zustimmung: nicht in der Zukunft, Version des Kontakts
+    v = r.json()["contact_version"]
+    bad = mv.client.put(f"{MEMBERS}/{kid['id']}/guardian-consent",
+                        json={"consent_on": (today + timedelta(days=1)).isoformat(), "version": v})  # fmt: skip
+    assert bad.status_code == 400
+    ok = mv.client.put(f"{MEMBERS}/{kid['id']}/guardian-consent", json={"consent_on": today.isoformat(), "version": v})
+    assert ok.status_code == 200 and ok.json()["consent_on"] == today.isoformat()
+    # ändern und entfernen
+    free = next(x for x in ok.json()["guardians"] if x["guardian_contact_id"] is None)
+    upd = mv.client.put(f"{url}/{free['id']}", json={"name": "Hans Beispiel", "relation": "Vormund",
+                                                     "version": free["version"]})  # fmt: skip
+    assert upd.status_code == 200
+    assert mv.client.delete(f"{url}/{free['id']}", params={"version": free["version"] + 1}).status_code == 204
+    hist = {h.field for h in db.execute(select(MemberStatusHistory)).scalars()}
+    assert {"guardian", "guardian_consent_on"} <= hist
+    # nur lesen: ansehen ja, ändern nein
+    make_role(db, "lesen_vertretung", ["members.read"])
+    make_user(db, "leser.vertretung", roles=["lesen_vertretung"])
+    reader = login(client_factory(), "leser.vertretung")
+    assert reader.client.get(url).status_code == 200
+    assert reader.client.post(url, json={"name": "X"}).status_code == 403
+
+
+def test_anonymize_removes_household_and_guardians_keeps_groups(db, mv):  # noqa: ANN001
+    from datetime import date
+
+    from app.models import Contact, ContactGroup, LegalGuardian
+    from app.services import privacy
+    from app.services.audit import Actor
+
+    kid = _member(mv, first_name="Mia", birth_date="2016-01-01")
+    parent = _member(mv, first_name="Erika")
+    h = mv.client.post(HOUSEHOLDS, json={"name": "Familie Beispiel", "member": {"contact_id": kid["id"],
+                                                                                "role": "child"}}).json()  # fmt: skip
+    mv.client.post(f"{HOUSEHOLDS}/{h['id']}/members", json={"contact_id": parent["id"], "role": "parent",
+                                                            "version": h["version"]})  # fmt: skip
+    mv.client.post(f"{MEMBERS}/{kid['id']}/guardians", json={"name": "Hans Beispiel"})
+    mv.client.post(f"{MEMBERS}/{kid['id']}/guardians", json={"guardian_contact_id": parent["id"]})
+    chor = _group(mv, "Chor")
+    mv.client.post(f"{MEMBERS}/{kid['id']}/groups", json={"group_id": chor["id"]})
+    result = privacy.anonymize_contact(db, db.get(Contact, kid["id"]), Actor(None), date.today())
+    db.commit()
+    assert result["households"] == 1 and result["guardians"] == 2
+    assert db.scalar(select(LegalGuardian).where(LegalGuardian.contact_id == kid["id"])) is None
+    assert mv.client.get(f"{MEMBERS}/{parent['id']}/household").json()["members"][0]["contact_id"] == parent["id"]
+    assert db.scalar(select(ContactGroup).where(ContactGroup.contact_id == kid["id"])) is not None

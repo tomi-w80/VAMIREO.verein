@@ -235,7 +235,12 @@ def _filter(
     exit_from: date | None = None,
     exit_to: date | None = None,
     group_id: uuid.UUID | None = None,
+    household: str | None = None,
+    minor_without_guardian: bool = False,
+    honor_type_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
+    if household not in (None, "", "any", "none"):
+        raise bad_request("Unbekannter Filter", {"household": "Unzulässiger Wert"})
     if scope not in svc.SCOPES:
         raise bad_request("Unbekannte Auswahl", {"scope": "Unzulässiger Wert"})
     if bad := [s for s in status if s not in svc.STATUSES]:
@@ -260,6 +265,9 @@ def _filter(
         active_dates=active_dates or None,
         function_id=function_id,
         group_id=group_id,
+        household=household or None,
+        minor_without_guardian=minor_without_guardian,
+        honor_type_id=honor_type_id,
     )
 
 
@@ -278,6 +286,9 @@ def list_params(
     exit_from: date | None = None,
     exit_to: date | None = None,
     group_id: uuid.UUID | None = None,
+    household: str | None = Query(default=None, max_length=4),
+    minor_without_guardian: bool = False,
+    honor_type_id: uuid.UUID | None = None,
 ) -> svc.ListFilter:
     return _filter(
         q,
@@ -294,6 +305,9 @@ def list_params(
         exit_from=exit_from,
         exit_to=exit_to,
         group_id=group_id,
+        household=household,
+        minor_without_guardian=minor_without_guardian,
+        honor_type_id=honor_type_id,
     )
 
 

@@ -26,7 +26,7 @@ from app.core import crypto
 from app.core.config import get_settings as get_app_settings
 from app.core.errors import bad_request, conflict, not_found
 from app.core.ids import uuid7
-from app.core.time import berlin_today, utcnow
+from app.core.time import BERLIN, berlin_today, utcnow
 from app.domain import contributions as cdom
 from app.domain import iban as ibandom
 from app.domain import receipt_files
@@ -39,7 +39,7 @@ from app.models import (
     PaymentTerm,
 )
 from app.models.portal import APPLICATION_STATUS_LABELS, LEGAL_KIND_LABELS, LEGAL_KINDS, OPEN_APPLICATION_STATUSES
-from app.services import audit, clamav, contributions, member_bank, members, notifications, outbox, portal
+from app.services import audit, clamav, contributions, guardians, member_bank, members, notifications, outbox, portal
 from app.services.audit import Actor
 from app.services.documents import format_date
 
@@ -799,6 +799,10 @@ def accept(db: Session, app: MembershipApplication, body: AcceptIn, actor: Actor
         ),
         actor,
     )
+    if app.guardian_name:
+        # 0.7.5 (I-4): Vertretung aus dem Antrag; ihre Bestätigung des Antrags gilt als Zustimmung (W-6)
+        confirmed = app.confirmed_at.astimezone(BERLIN).date() if app.confirmed_at else None
+        guardians.from_application(db, contact, app.guardian_name, app.guardian_email, confirmed, actor)
     if app.payment_method == "direct_debit" and body.create_bank_account and app.iban_encrypted:
         iban = crypto.decrypt_secret(app.iban_encrypted, _iban_context(app.id))
         member_bank.save_account(
