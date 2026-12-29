@@ -16,6 +16,7 @@ KK-1 bis KK-8 (OE-42). Nur fiktive Daten (erfundene Kassenbuchungen, Projekte, B
 | ruff, ruff format, mypy (186 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 115 bestanden (3 neu), Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 37 bestanden, davon neu: Budget anlegen, Plan-Ist, Warnschwelle, Kontonummer mit Fehlerhinweis speichern, Exportstand |
+| CI auf GitHub ([52574126621](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52574126621)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 37 bestanden; Prüfskript „alle Prüfungen bestanden“; ZAP-Basisscan ohne Fehler (4 bekannte Hinweise) |
 
 **Nicht geprüft:** Inhalt einer heruntergeladenen Datei im Browser (nur im Backend); Hinweis beim Zuordnen im Browser
 (nur im Backend); Einlesen des Exports in die Software einer Steuerberatung; Druckbild des Plan-Ist-PDF mit dem echten
