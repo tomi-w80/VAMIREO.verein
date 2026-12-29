@@ -18,6 +18,7 @@ import {
 } from "../../api/members";
 import { formatDate } from "../../components/format";
 import { Dialog, ErrorAlert, Loading, SelectField } from "../../components/ui";
+import { ListsDialog } from "./ListsDialog";
 import { useMemberFunctions } from "./MemberDetails";
 
 const COLUMNS_KEY = "vamireo.verein.memberColumns";
@@ -81,6 +82,7 @@ export function MembersPage() {
   const [columns, setColumns] = useState<ScreenColumn[]>(loadColumns);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [wisoOpen, setWisoOpen] = useState(false);
+  const [listsOpen, setListsOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const sort = sp.get("sort") ?? "name";
   const desc = sp.get("desc") === "1";
@@ -344,6 +346,9 @@ export function MembersPage() {
                 <button className="btn" type="button" onClick={() => setWisoOpen(true)}>
                   WISO-Export
                 </button>
+                <button className="btn" type="button" onClick={() => setListsOpen(true)}>
+                  Listen
+                </button>
               </>
             )}
           </div>
@@ -461,6 +466,14 @@ export function MembersPage() {
           canRaw={meta.data?.can_import ?? false}
           onClose={() => setWisoOpen(false)}
           onExport={exportWiso}
+        />
+      )}
+      {listsOpen && (
+        <ListsDialog
+          total={total}
+          selected={selected}
+          filters={filters}
+          onClose={() => setListsOpen(false)}
         />
       )}
     </>
