@@ -268,6 +268,16 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4zd. Tests der Version 0.7.2 (Übersicht, V-UI-03, DB-1 bis DB-8)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Rechte (DB-7) | Administration ohne fachliche Rechte 403; nur `members.read` → nur Mitgliederkacheln; nur `receivables.read` → nur Forderungen, ohne Verweis auf die Zuordnung; `accounting.read` und `portal.applications` → Ergebnis, Buchhaltung, Anträge | `backend/tests/api/test_dashboard.py` |
+| Mitglieder (DB-1) | aktiv ohne Ausgetretene, künftige und Kontakte; Eintritte ab morgen bis + 30 Tage, Austritte ab heute; Verweise mit Filtern; die verlinkte Mitgliederliste liefert dieselben Personen (neuer Filter Austritt ab/bis) | `backend/tests/api/test_dashboard.py` |
+| Finanzen (DB-2 bis DB-5) | offene und überfällige Forderung mit Betrag, Zahlungseingang ohne Rechnung, Kassenstand mit letzter Buchung und Verweis auf das Konto, kein Einzugstermin ohne Stapel; Ausgaben und Ergebnis im Geschäftsjahr | `backend/tests/api/test_dashboard.py` |
+| Buchhaltung und Anträge (DB-6) | Umsatz ohne Zuordnung mit Verweis auf den Statusfilter, fehlender Beleg, keine offenen Anträge ohne Hervorhebung | `backend/tests/api/test_dashboard.py` |
+| Oberfläche | Anzeige von Anzahl, Betrag und Datum; Kacheln auf der Startseite (axe); Klick auf „aktiv“, „davon überfällig“ und „Austritte“ öffnet die Liste mit dem Filter in Adresse und Feldern | `frontend/src/api/dashboard.test.ts`, `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4zc. Tests der Version 0.7.1 (Mahnwesen und Stundung, V-B-07, C-1 bis C-8, DD-1 bis DD-8)
 
 | Bereich | Testfälle | Datei |

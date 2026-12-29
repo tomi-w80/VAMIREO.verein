@@ -66,6 +66,8 @@ function filterParams(sp: URLSearchParams): URLSearchParams {
     "birthday_month",
     "entry_from",
     "entry_to",
+    "exit_from",
+    "exit_to",
     "active_on",
     "active_dates",
     "function_id",
@@ -262,6 +264,24 @@ export function MembersPage() {
               type="date"
               value={sp.get("entry_to") ?? ""}
               onChange={(e) => update({ entry_to: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="m-exit-from">Austritt ab</label>
+            <input
+              id="m-exit-from"
+              type="date"
+              value={sp.get("exit_from") ?? ""}
+              onChange={(e) => update({ exit_from: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="m-exit-to">Austritt bis</label>
+            <input
+              id="m-exit-to"
+              type="date"
+              value={sp.get("exit_to") ?? ""}
+              onChange={(e) => update({ exit_to: e.target.value })}
             />
           </div>
           <div className="field">

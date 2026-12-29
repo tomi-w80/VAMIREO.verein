@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { euroInput, formatEuro, parseEuro } from "../../api/contributions";
 import {
@@ -38,7 +38,12 @@ const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/B
 
 /** Offene Posten (0.4.0): festgeschriebene Rechnungen mit Zahlungsstatus, Altersstruktur und Ausgleich. */
 export function ReceivablesPage() {
-  const [filter, setFilter] = useState<ReceivableState>("open");
+  const [sp] = useSearchParams();
+  // Sprung aus der Übersicht (0.7.2): Filter aus der Adresse übernehmen
+  const [filter, setFilter] = useState<ReceivableState>(() => {
+    const s = sp.get("state");
+    return RECEIVABLE_FILTERS.some(([k]) => k === s) ? (s as ReceivableState) : "open";
+  });
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);

@@ -3,6 +3,23 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.7.2 – 29.12.2026
+
+**Anlass:** Übersicht mit Kennzahlen und Sprung in die gefilterte Liste (V-UI-03); Festlegungen DB-1 bis DB-8 (OE-38).
+Nur fiktive Daten.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 649 bestanden (lokal) |
+| Davon neu (`tests/api/test_dashboard.py` 4) | Administration ohne fachliche Rechte 403; Kacheln nur mit dem Recht der Zielliste; aktive Mitglieder, Eintritte und Austritte in 30 Tagen mit Verweisen, die verlinkte Mitgliederliste (neuer Filter Austritt ab/bis) liefert dieselben Personen; offene und überfällige Forderung, Zahlungseingang ohne Rechnung, Kassenstand, Verweis auf die Zuordnung nur mit `receivables.manage`; Ausgaben und Ergebnis im Geschäftsjahr, Umsatz ohne Zuordnung, fehlender Beleg, offene Anträge |
+| Datenbank | keine Migration |
+| ruff, ruff format, mypy (167 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 97 bestanden, Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 33 bestanden, davon neu: Übersicht mit Kacheln (axe), Klick auf „aktiv“, „davon überfällig“ und „Austritte“ öffnet die Liste mit dem Filter in Adresse und Feldern |
+
+**Nicht geprüft:** Ladezeit der Übersicht mit großem Datenbestand (die Zahlen werden bei jedem Aufruf neu berechnet);
+Kacheln Lastschriften und Kontostände mit Bankkonto und Kontoauszug im Browser (im Backend abgedeckt).
+
 ## Version 0.7.1 – 29.12.2026
 
 **Anlass:** Mahnwesen und Stundung (V-B-07, Entscheidungen C-1 bis C-8); Festlegungen DD-1 bis DD-8 (OE-37). Nur

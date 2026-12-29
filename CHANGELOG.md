@@ -5,7 +5,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.7.2] – 2026-12-29
+
+### Neu
+- **Übersicht** auf der Startseite (V-UI-03): Kacheln mit aktiven Mitgliedern, anstehenden Ein- und Austritten (30 Tage), offenen und überfälligen Forderungen, Zahlungseingängen ohne Rechnung, geplanten Lastschriften, Kontoständen mit Aktualisierungsdatum, Einnahmen und Ausgaben im Geschäftsjahr, Umsätzen ohne Zuordnung, fehlenden Belegen und offenen Anträgen. Jede Kennzahl führt zur gefilterten Liste; Kennzahlen mit Handlungsbedarf sind hervorgehoben.
+- Mitgliederliste: Filter **Austritt ab/bis**.
+
 ### Geändert
+- Offene Posten und Buchungen übernehmen den Filter aus der Adresse (Sprung aus der Übersicht).
+- Rechte: keine neuen Rechte. Jede Kachel erscheint nur mit dem Recht der Zielliste; die Administration ohne fachliche Rechte sieht keine Kennzahlen. **Bestehende Rollen erhalten beim Update keine neuen Rechte.**
+- Keine Datenbankänderung.
+- Festlegungen DB-1 bis DB-8 zur Bestätigung vorgelegt (OE-38).
 - Festlegungen DD-1 bis DD-8 zum Mahnwesen vom Verein wie umgesetzt bestätigt (OE-37).
 
 ## [0.7.1] – 2026-12-29

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   BOOKING_STATUS,
   centsToApi,
@@ -52,13 +53,22 @@ const STATUS_FILTERS: { value: "" | BookingStatus; label: string }[] = [
  */
 export function BookingsPage() {
   const { can } = useAuth();
-  const [status, setStatus] = useState<"" | BookingStatus>("open");
+  const [sp] = useSearchParams();
+  // Sprung aus der Übersicht (0.7.2): Status- und Belegfilter aus der Adresse übernehmen
+  const [status, setStatus] = useState<"" | BookingStatus>(() => {
+    const s = sp.get("status");
+    if (s && s in BOOKING_STATUS) return s as BookingStatus;
+    return sp.has("receipt") ? "" : "open";
+  });
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [account, setAccount] = useState("");
   const [direction, setDirection] = useState("");
   const [q, setQ] = useState("");
-  const [receipt, setReceipt] = useState<"" | ReceiptStatus>("");
+  const [receipt, setReceipt] = useState<"" | ReceiptStatus>(() => {
+    const r = sp.get("receipt");
+    return r && r in RECEIPT_STATUS ? (r as ReceiptStatus) : "";
+  });
   const [open, setOpen] = useState<string | null>(null);
   const params = new URLSearchParams();
   if (status) params.set("status", status);

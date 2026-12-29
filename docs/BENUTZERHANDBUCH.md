@@ -24,6 +24,20 @@ Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch*
 - **Administrationskonten** sind immer lokale Konten und melden sich immer mit Zwei-Faktor-Anmeldung an.
 - Was Sie sehen, hängt von Ihren Rollen ab. Ein neues Konto hat zunächst keine Rechte; die Rollen vergibt die Administration.
 - Die **Übersicht** zeigt Ihre Rollen und – wenn Sie Verwaltungsrechte haben – Verknüpfungen zu den Verwaltungsseiten. Wer ausschließlich Verwaltungsrechte hat, landet direkt im Bereich sys.
+- **Kennzahlen (ab 0.7.2):** Oben auf der Übersicht stehen Kacheln, je nach Ihren Rechten:
+
+  | Kachel | Inhalt | Klick führt zu | Recht |
+  |---|---|---|---|
+  | Aktive Mitglieder | Mitglieder mit Status „aktiv“ heute | Mitgliederliste, Status aktiv | `members.read` |
+  | Anstehende Ein- und Austritte | Eintritte ab morgen, Austritte ab heute, jeweils bis heute + 30 Tage | Mitgliederliste mit Eintritt bzw. Austritt ab/bis | `members.read` |
+  | Offene Forderungen | offene und überfällige festgeschriebene Rechnungen mit Summe; Zahlungseingänge ohne Rechnung | Offene Posten (Reiter Offen bzw. Überfällig); Zuordnung | `receivables.read` oder `receivables.manage` (Zuordnung nur mit `receivables.manage`) |
+  | Geplante Lastschriften | Stapel mit offenen Einzügen nach Stand und Summe, nächster Einzugstermin | Lastschriften | `finance.read` |
+  | Kontostände | Stand je aktivem Konto, letzte Buchung, bei Bankkonten letzte Übernahme von Umsätzen; Hinweis, wenn die Bankumsätze älter als 7 Tage sind | das jeweilige Konto | `finance.read` |
+  | Einnahmen und Ausgaben | Summen und Ergebnis im laufenden Geschäftsjahr, ohne Umbuchungen und Stornos | Auswertungen | ein Recht der Buchhaltung |
+  | Buchhaltung | Umsätze ohne Zuordnung, teilweise zugeordnet, fehlende Belege | Buchungen mit Status- bzw. Belegfilter | ein Recht der Buchhaltung |
+  | Offene Anträge | Aufnahmeanträge und Beitragsänderungen (eingegangen, in Prüfung, Rückfrage) | Aufnahmeanträge bzw. Beitragsänderungen | `portal.applications` |
+
+  Gelb hinterlegte Kennzahlen zeigen Handlungsbedarf. Die Zahlen werden bei jedem Aufruf neu berechnet.
 - Nach 30 Minuten ohne Aktivität werden Sie automatisch abgemeldet (Standardwert).
 
 ### 1.1 Aufbau der Oberfläche
@@ -104,7 +118,7 @@ VAMIREO.verein führt **Mitglieder** und **Kontakte ohne Mitgliedschaft** (z. B.
 
 - Oben wählen Sie **Mitglieder**, **Kontakte** oder **Alle**.
 - **Suche** findet Name, Vorname, „Vorname Nachname“, Nummer, Debitorennummer, Ort, Ortsteil und E-Mail-Adresse; Groß- und Kleinschreibung spielen keine Rolle.
-- **Filter:** Status (mehrfach wählbar; ohne Auswahl „Alle außer archiviert“), **Fehlende Angaben** (E-Mail-Adresse, Anschrift, Geburtsdatum, Eintrittsdatum, Nummer), **Geburtstag im Monat**, **Eintritt ab/bis**, **Funktion (heute)** (Einträge mit dieser Funktion am heutigen Tag, siehe 6.5). Die Filter stehen in der Adresszeile; ein Lesezeichen merkt sich also die Auswahl.
+- **Filter:** Status (mehrfach wählbar; ohne Auswahl „Alle außer archiviert“), **Fehlende Angaben** (E-Mail-Adresse, Anschrift, Geburtsdatum, Eintrittsdatum, Nummer), **Geburtstag im Monat**, **Eintritt ab/bis**, **Austritt ab/bis** (ab 0.7.2), **Funktion (heute)** (Einträge mit dieser Funktion am heutigen Tag, siehe 6.5). Die Filter stehen in der Adresszeile; ein Lesezeichen merkt sich also die Auswahl.
 - Ein Klick auf eine Spaltenüberschrift sortiert, ein zweiter Klick kehrt die Reihenfolge um. Je Seite erscheinen 50 Einträge.
 - **Spalten** legt fest, welche Spalten Liste und CSV-Export zeigen (gespeichert in diesem Browser).
 - Über die Kästchen links wählen Sie einzelne Einträge oder alle Einträge der Seite aus.

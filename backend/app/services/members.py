@@ -623,6 +623,9 @@ class ListFilter:
     birthday_month: int | None = None
     entry_from: date | None = None
     entry_to: date | None = None
+    #: Austrittsdatum von/bis (ab 0.7.2, Sprung aus der Übersicht)
+    exit_from: date | None = None
+    exit_to: date | None = None
     include_archived: bool = False
     ids: Sequence[uuid.UUID] = ()
     active_on: date | None = None  # AKTIVVON ≤ Stichtag ≤ AKTIVBIS (offene Grenzen gelten als erfüllt)
@@ -667,6 +670,10 @@ def list_conditions(f: ListFilter, today: date) -> list[ColumnElement[bool]]:
         conds.append(Contact.entry_date >= f.entry_from)
     if f.entry_to:
         conds.append(Contact.entry_date <= f.entry_to)
+    if f.exit_from:
+        conds.append(Contact.exit_date >= f.exit_from)
+    if f.exit_to:
+        conds.append(Contact.exit_date <= f.exit_to)
     if f.ids:
         conds.append(Contact.id.in_(list(f.ids)))
     if f.active_on:

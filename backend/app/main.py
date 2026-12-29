@@ -12,6 +12,7 @@ from app.api.internal import (
     billing,
     contribution_changes,
     contributions,
+    dashboard,
     direct_debits,
     dunning,
     finance,
@@ -70,6 +71,7 @@ def create_app() -> FastAPI:
     for module in (
         auth,
         notifications,
+        dashboard,
         members,
         member_details,
         member_imports,

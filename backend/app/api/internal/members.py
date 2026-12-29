@@ -227,6 +227,8 @@ def _filter(
     active_on: date | None = None,
     active_dates: str | None = None,
     function_id: uuid.UUID | None = None,
+    exit_from: date | None = None,
+    exit_to: date | None = None,
 ) -> svc.ListFilter:
     if scope not in svc.SCOPES:
         raise bad_request("Unbekannte Auswahl", {"scope": "Unzulässiger Wert"})
@@ -244,6 +246,8 @@ def _filter(
         birthday_month=birthday_month,
         entry_from=entry_from,
         entry_to=entry_to,
+        exit_from=exit_from,
+        exit_to=exit_to,
         include_archived=include_archived,
         ids=ids or [],
         active_on=active_on,
@@ -264,6 +268,8 @@ def list_params(
     active_on: date | None = None,
     active_dates: str | None = Query(default=None, max_length=4),
     function_id: uuid.UUID | None = None,
+    exit_from: date | None = None,
+    exit_to: date | None = None,
 ) -> svc.ListFilter:
     return _filter(
         q,
@@ -277,6 +283,8 @@ def list_params(
         active_on=active_on,
         active_dates=active_dates,
         function_id=function_id,
+        exit_from=exit_from,
+        exit_to=exit_to,
     )
 
 

@@ -1830,3 +1830,26 @@ table.compact th {
   padding: 0.75rem 1rem;
   margin: 0.5rem 0 1rem;
 }
+/* Übersicht (0.7.2, V-UI-03) */
+.dash-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  margin-bottom: var(--space-4);
+}
+.dash-grid .card {
+  margin: 0;
+}
+.dash-grid .stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin-bottom: var(--space-2);
+}
+.dash-grid .stat {
+  padding: var(--space-3);
+}
+.dash-grid .stat-value {
+  font-size: 1.4rem;
+}
+.stat-extra {
+  font-weight: 600;
+}
