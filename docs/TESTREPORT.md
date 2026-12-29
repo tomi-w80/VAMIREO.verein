@@ -15,8 +15,10 @@ Nur fiktive Daten (erfundene Personen, Beträge, Finanzamt und Steuernummer).
 | Datenbank | Migration 0029 (neue Tabellen, Schutz-Trigger, Nummernkreis ZB); `alembic check` ohne Abweichung |
 | ruff, ruff format, mypy (172 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 100 bestanden, Build erfolgreich |
-| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 34 bestanden, davon neu: Zuwendungsbestätigungen mit Sperrhinweis ohne Bescheid, Dialog Spende erfassen, Sammelbestätigungen, Einstellungen mit Fehlermeldung (axe), Felder unter sys → Organisation, Nummernkreis ZB |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 34 bestanden (vor und nach der Korrektur), davon neu: Zuwendungsbestätigungen mit Sperrhinweis ohne Bescheid, Dialog Spende erfassen, Sammelbestätigungen, Einstellungen mit Fehlermeldung (axe), Felder unter sys → Organisation, Nummernkreis ZB |
 | Druckbild | Einzel- und Sammelbestätigung mit erfundenen Angaben gerendert und angesehen: Einzelbestätigung eine Seite, Sammelbestätigung mit Anlage auf Seite 2 |
+| CI auf GitHub, erster Lauf ([52518250947](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52518250947)) | backend, frontend, images bestanden; e2e 1 fehlgeschlagen: Mahnungen → Einstellungen, Meldung „Gespeichert.“ verschwand nach dem Neuaufbau des Formulars (Fehler seit 0.7.1, lokal nicht aufgetreten). Behoben, die Zuwendungsbestätigungen hatten denselben Aufbau |
+| CI auf GitHub ([52522003093](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52522003093)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 34 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5) |
 
 **Nicht geprüft:** Wortlaut gegen das aktuelle BMF-Muster durch eine Steuerberatung (OE-39, vor dem Produktivbetrieb);
 Druckbild mit dem echten Briefpapier des Vereins; vollständiger Ablauf mit Freigabe und Versand im Browser (im Backend
