@@ -1427,6 +1427,52 @@ test("Mitgliederstatistik und Beitrags-Soll/Ist: Vorjahresvergleich, Excel-Expor
   expect(problems).toEqual([]);
 });
 
+test("Mahnwesen: Vorschläge, Einstellungen mit Platzhalterprüfung, Nummernkreis MA (0.7.1, V-B-07, C-1 bis C-8)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Beiträge" }).click();
+  await work.getByRole("link", { name: "Mahnungen" }).click();
+  await expect(page.getByRole("heading", { name: "Mahnungen", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vorschläge" })).toBeVisible();
+  await expect(page.getByText("Gemahnt wird erst ab einem offenen Betrag von 1,00", { exact: false })).toBeVisible();
+  await axe(page, "Mahnungen Vorschläge");
+  const tabs = page.getByRole("navigation", { name: "Bereiche" });
+  await tabs.getByRole("button", { name: /^Entwürfe/ }).click();
+  await expect(page.getByText("Keine Entwürfe.")).toBeVisible();
+  await axe(page, "Mahnungen Entwürfe");
+
+  await tabs.getByRole("button", { name: "Einstellungen", exact: true }).click();
+  const form = page.getByRole("form", { name: "Einstellungen Mahnwesen" });
+  await expect(form.getByLabel("Zahlungserinnerung: Tage nach Fälligkeit")).toHaveValue("14");
+  const body = form.getByLabel("Text Zahlungserinnerung");
+  const original = await body.inputValue();
+  await body.fill(`${original}\nIBAN: {iban}`);
+  await expect(form.getByText("Unbekannt: {iban}")).toBeVisible();
+  await form.getByRole("button", { name: "Speichern" }).click();
+  await expect(form.getByText("Unbekannter Platzhalter {iban}", { exact: false })).toBeVisible();
+  await body.fill(original);
+  await form.getByLabel("Zahlungserinnerung: Tage nach Fälligkeit").fill("21");
+  await form.getByRole("button", { name: "Vorschau mit Beispielwerten" }).first().click();
+  await expect(form.getByText("Erika Beispiel", { exact: false }).first()).toBeVisible();
+  await form.getByRole("button", { name: "Speichern" }).click();
+  await expect(form.getByText("Gespeichert.")).toBeVisible();
+  await axe(page, "Mahnungen Einstellungen");
+  await page.reload();
+  await tabs.getByRole("button", { name: "Einstellungen", exact: true }).click();
+  await expect(page.getByLabel("Zahlungserinnerung: Tage nach Fälligkeit")).toHaveValue("21");
+  await page.context().clearCookies();
+
+  // Eigener Nummernkreis für Mahnungen unter Vereinseinstellungen
+  const year = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }).slice(0, 4);
+  await loginWithCode(page);
+  await page.goto("/app/admin/verein");
+  await expect(page.getByText(`MA-${year}-00001`)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("Förderprojekte: Förderangaben, Teilbetrag aus aufgeteilter Buchung, Nachweispaket (0.5.4, V-D-03, V-D-04, AT-10)", async ({
   page,
 }) => {

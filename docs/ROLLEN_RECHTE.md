@@ -56,12 +56,12 @@
 | `members.bank.write` | Mitglieder | Bankverbindungen anlegen, ändern, löschen (ab 0.3.7) | nein |
 | `contributions.read` | Beiträge | Pool, Zahlungsarten, Textbausteine und Beiträge eines Mitglieds ansehen (ab 0.3.0) | nein |
 | `contributions.write` | Beiträge | Pool mit Beträgen, Zahlungsarten und Textbausteine pflegen; Beiträge zuordnen, ändern, beenden (ab 0.3.0) | nein |
-| `billing.prepare` | Abrechnung | Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen (ab 0.3.1); Rechnungen über Erlöse anlegen und als Entwurf bearbeiten (ab 0.3.5) | nein |
-| `billing.approve` | Abrechnung | Rechnungsentwürfe ansehen, freigeben, Freigaben zurücknehmen (ab 0.3.1); freigegebene Rechnungen festschreiben (ab 0.3.3) | nein |
+| `billing.prepare` | Abrechnung | Rechnungsentwürfe ansehen, fällige Rechnungen erzeugen, Entwürfe neu berechnen und verwerfen (ab 0.3.1); Rechnungen über Erlöse anlegen und als Entwurf bearbeiten (ab 0.3.5); Mahnvorschläge ansehen, Mahnentwürfe erstellen und verwerfen (ab 0.7.1) | nein |
+| `billing.approve` | Abrechnung | Rechnungsentwürfe ansehen, freigeben, Freigaben zurücknehmen (ab 0.3.1); freigegebene Rechnungen festschreiben (ab 0.3.3); Mahnentwürfe freigeben – Nummer, PDF (ab 0.7.1) | nein |
 | `invoices.cancel` | Abrechnung | Rechnungen ansehen, festgeschriebene Rechnungen stornieren – Storno mit eigener Nummer (ab 0.3.3) | nein |
-| `invoices.send` | Abrechnung | Rechnungen ansehen, festgeschriebene Rechnungen und Stornos versenden (E-Mail mit PDF, sonst Druckliste), erneut versenden, Druckliste bearbeiten (ab 0.3.4, B-13) | nein |
+| `invoices.send` | Abrechnung | Rechnungen ansehen, festgeschriebene Rechnungen und Stornos versenden (E-Mail mit PDF, sonst Druckliste), erneut versenden, Druckliste bearbeiten (ab 0.3.4, B-13); freigegebene Zahlungserinnerungen und Mahnungen versenden und deren Druckliste bearbeiten (ab 0.7.1) | nein |
 | `revenues.write` | Abrechnung | Erlöse (z. B. Vermietung, Kurse, Sponsoring) mit Einzelpreis netto und steuerlicher Behandlung pflegen (ab 0.3.5, S-2); ansehen auch mit `billing.prepare` oder `billing.approve` | nein |
-| `billing.settings` | Abrechnung | Abrechnungseinstellungen ändern, z. B. das Vier-Augen-Prinzip bei der Freigabe ein- und ausschalten (ab 0.3.2, B-11); in keiner Standardrolle | nein |
+| `billing.settings` | Abrechnung | Abrechnungseinstellungen ändern, z. B. das Vier-Augen-Prinzip bei der Freigabe ein- und ausschalten (ab 0.3.2, B-11); Einstellungen des Mahnwesens ändern – Fristen, Mindestbetrag, Gebühren, Texte (ab 0.7.1); in keiner Standardrolle | nein |
 | `finance.read` | Finanzen | Konten und Kassen mit Kontostand und Buchungen ansehen (ab 0.4.0) | nein |
 | `finance.accounts.manage` | Finanzen | Konten und Kassen anlegen, ändern, deaktivieren (ab 0.4.0) | nein |
 | `finance.cash.write` | Finanzen | Kassenbuch: Einnahmen und Ausgaben erfassen, Buchungen stornieren (ab 0.4.0, K-1, K-2) | nein |
@@ -79,7 +79,7 @@
 | `accounting.settings` | – (eigene Rolle) | Einstellungen der Buchhaltung, Vier-Augen-Prinzip beim Festschreiben (ab 0.5.1) | nein |
 | `documents.write` | Buchhaltung | Belege hochladen, pflegen, verknüpfen und lösen, Kontoauszüge als PDF ablegen, „Beleg nicht nötig“, nie verknüpfte Belege verwerfen (ab 0.5.2), geschwärzte Kopien und Projektunterlagen ablegen (ab 0.5.4) | nein |
 | `receivables.read` | Finanzen | offene Posten, Zahlungsstand und Verlauf ansehen (ab 0.4.0) | nein |
-| `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Zuordnungsvorschläge übernehmen (ab 0.4.3, F-7), Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); schließt das Ansehen ein | nein |
+| `receivables.manage` | Finanzen | Zahlungen zuordnen und lösen, Zuordnungsvorschläge übernehmen (ab 0.4.3, F-7), Ausgleich ohne Umsatz (Zahlung ohne erfassten Umsatz, Erlass, Ausbuchung) und Rücknahme (ab 0.4.0, K-3, K-4); Rechnungen stunden, Stundung ändern und aufheben (ab 0.7.1, C-5); schließt das Ansehen ein | nein |
 
 **Standardrollen:**
 
@@ -88,6 +88,7 @@
 - „Beitragsverwaltung“ (ab 0.3.0) = alle `contributions.*`-Rechte + `members.read`. Sie entspricht der Zeile „Tarife und Zuordnungen“ der Rollenmatrix (Schatzmeister); weitere Rechte des Schatzmeisters folgen mit 0.3.1 ff.
 - „Abrechnung“ (ab 0.3.1) = `billing.prepare` + `billing.approve` + `invoices.cancel` (ab 0.3.3) + `invoices.send` (ab 0.3.4) + `revenues.write` (ab 0.3.5) – die drei letzten nur bei Neuinstallation; bestehende Rollen bleiben beim Update unverändert – + `contributions.read` + `members.read`. `billing.settings` ist bewusst nicht enthalten: Das Vier-Augen-Prinzip (B-11) soll nicht von denen abgeschaltet werden können, die es betrifft. Für den Vorstand wird eine eigene Rolle mit `billing.settings` angelegt. Zusätzlich lassen sich Vorbereiten und Freigeben auf zwei Rollen verteilen.
 
+- Mahnwesen ab 0.7.1 ohne neues Recht (C-7): Vorschläge und Entwürfe mit `billing.prepare`, Freigabe mit `billing.approve`, Versand mit `invoices.send`, Einstellungen mit `billing.settings`, Stundung mit `receivables.manage`. Die Rolle „Abrechnung“ kann damit mahnen, die Rolle „Finanzen“ stunden; bestehende Rollen bleiben beim Update unverändert.
 - Auswertungen ab 0.7.0 ohne neues Recht (AA-6): Mitgliederstatistik ansehen mit `members.read`, herunterladen mit `members.export`; Beitrags-Soll/Ist ansehen mit `receivables.read`, `receivables.manage`, `accounting.read` oder `accounting.export`, herunterladen mit `accounting.export`. Die Rolle „Finanzen“ sieht das Soll/Ist, lädt es aber nicht herunter.
 - „Kassenprüfung“ (ab 0.5.3) = `accounting.read` + `accounting.export`: nur lesend, Auswertungen und Export für die Kassenprüfung herunterladen, ab 0.5.4 auch Nachweispakete der Förderprojekte. Wird bei Neuinstallation und Update angelegt, aber niemandem zugewiesen. „Buchhaltung“ enthält `accounting.export` bei Neuinstallation; bestehende Rollen erhalten es beim Update nicht.
 - Datenschutz (ab 0.5.5): `privacy.deletions` (Löschliste ansehen, vorschlagen, freigeben, zurückstellen) und `privacy.disclosure` (Auskunft nach Art. 15 DSGVO als PDF) gehören zu **keiner** Standardrolle, auch nicht bei Neuinstallation, und nie zur Administration. Die Löschliste braucht zwei Personen mit `privacy.deletions`: Die Freigabe des eigenen Vorschlags ist ausgeschlossen (Vier-Augen-Prinzip, nicht abschaltbar, Q-7, Q-8).
@@ -115,7 +116,7 @@ Die Mitgliederrechte (Phase 0.2) stehen jetzt im Katalog (§2). Anonymisierung u
 | `invoices.send` | umgesetzt in 0.3.4 (§2): Rechnungen und Stornos versenden, Druckliste | 0.3.4 |
 | `invoices.cancel` | umgesetzt in 0.3.3 (§2): festgeschriebene Rechnungen stornieren | 0.3.3 |
 | `revenues.write` | umgesetzt in 0.3.5 (§2): Erlöse mit Preis und steuerlicher Behandlung pflegen | 0.3.5 |
-| `receivables.read` / `receivables.manage` | umgesetzt in 0.4.0 (§2): offene Posten, Zuordnung, Ausgleich ohne Umsatz, Erlass; Stundung offen | 0.4.0 |
+| `receivables.read` / `receivables.manage` | umgesetzt in 0.4.0 (§2): offene Posten, Zuordnung, Ausgleich ohne Umsatz, Erlass; Stundung ab 0.7.1 | 0.4.0 |
 | `finance.read` / `finance.accounts.manage` / `finance.cash.write` | umgesetzt in 0.4.0 (§2): Konten, Kassen, Kassenbuch | 0.4.0 |
 | `finance.statements.import` | umgesetzt in 0.4.1 (§2): Kontoauszug-Import | 0.4.1 |
 | `finance.debits.prepare` / `finance.debits.approve` | umgesetzt in 0.4.2 (§2): SEPA-Lastschrift; Mandate über `members.bank.write` | 0.4.2 |

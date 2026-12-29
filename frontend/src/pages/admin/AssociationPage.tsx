@@ -47,8 +47,8 @@ function parseNumber(r: Pick<NumberRange, "prefix" | "grouping">, s: string): nu
   const ok = r.grouping ? /^\d{1,3}(\.\d{3})*$/.test(rest) : /^\d+$/.test(rest);
   return ok ? Number(rest.replace(/\./g, "")) : null;
 }
-type DocumentType = "contribution_invoice" | "invoice" | "cancellation";
-const DOCUMENT_TYPES: DocumentType[] = ["contribution_invoice", "invoice", "cancellation"];
+type DocumentType = "contribution_invoice" | "invoice" | "cancellation" | "dunning";
+const DOCUMENT_TYPES: DocumentType[] = ["contribution_invoice", "invoice", "cancellation", "dunning"];
 interface DocumentFormat {
   title: string;
   prefix: string;
@@ -278,6 +278,7 @@ function DocumentNumbersCard({
     contribution_invoice: docs.contribution_invoice,
     invoice: docs.invoice,
     cancellation: docs.cancellation,
+    dunning: docs.dunning,
   });
   const save = useAction(
     () => api.put<DocumentNumbers>("/admin/association/document-numbers", { version: docs.version, ...form }),

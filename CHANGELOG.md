@@ -5,7 +5,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.7.1] – 2026-12-29
+
+### Neu
+- **Mahnwesen** unter Beiträge → Mahnungen (V-B-07, Entscheidungen C-1 bis C-8): Zahlungserinnerung, 1. und 2. Mahnung für überfällige Rechnungen – ein Schreiben je Zahler mit allen mahnfähigen Rechnungen. Vorschlagsliste mit Gründen, warum eine Rechnung (noch) nicht gemahnt wird; Entwurf mit Vorschau, Freigabe (Vier-Augen-Schalter wie bei Rechnungen), eigener Nummernkreis `MA`, PDF auf dem Briefpapier mit GiroCode; Versand per E-Mail mit PDF, sonst eigene Druckliste. Nie gemahnt werden gestundete Rechnungen, Lastschriften ohne Rückbuchung, Rechnungen in einem offenen Lastschriftstapel und Rechnungen mit möglichem Zahlungseingang; bei veralteten Kontoumsätzen nur nach Bestätigung.
+- **Einstellungen des Mahnwesens:** Wartezeit je Stufe, Zahlungsfrist, Mindestbetrag, Mahngebühr je Stufe (Voreinstellung keine; mit Gebühr entsteht ein Rechnungsentwurf über einen Erlös), Betreff und Text je Stufe mit Platzhaltern und Vorschau. Ändern mit `billing.settings`.
+- **Stundung** unter Finanzen → Offene Posten: Rechnung bis zu einem Datum mit Grund stunden, Stundung ändern oder aufheben; die offenen Posten zeigen Mahnstufe und Stundung.
+- Neue E-Mail-Vorlage „Zahlungserinnerung und Mahnung per E-Mail“ (`mahnung_versand`).
+
 ### Geändert
+- Rechte: keine neuen Rechte. Das Mahnwesen nutzt `billing.prepare`, `billing.approve`, `invoices.send` und `billing.settings`, die Stundung `receivables.manage`. **Bestehende Rollen erhalten beim Update keine neuen Rechte.**
+- Datenbank: Migration 0028 (Mahnschreiben, Stundungen, Nummernkreis `dunning`), nur Ergänzungen.
+- Festlegungen DD-1 bis DD-8 zur Bestätigung vorgelegt (OE-37).
 - Festlegungen AA-1 bis AA-8 zu den Auswertungen vom Verein wie umgesetzt bestätigt (OE-36).
 
 ## [0.7.0] – 2026-12-28

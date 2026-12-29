@@ -155,6 +155,28 @@ export interface Receivable {
   overdue: boolean;
   days_overdue: number;
   aging: string;
+  /** Mahnwesen (0.7.1): wirksame Stundung und erreichte Mahnstufe */
+  deferred_until: string | null;
+  dunning_level: number;
+  dunning_label: string | null;
+}
+
+export interface Deferral {
+  id: string;
+  until: string;
+  reason: string;
+  created_at: string;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+}
+
+export interface DunningRef {
+  letter_id: string;
+  number: string | null;
+  status: "draft" | "released" | "discarded";
+  level_label: string;
+  letter_date: string | null;
+  deadline: string | null;
 }
 
 export interface ReceivablePage {
@@ -203,6 +225,8 @@ export interface SettlementEntry {
 export interface ReceivableDetail extends Receivable {
   allocations: AllocationEntry[];
   settlements: SettlementEntry[];
+  deferrals: Deferral[];
+  dunning_letters: DunningRef[];
 }
 
 /** Kassenbuch: Betrag aus Richtung und positivem Betrag, z. B. ("out", "12,50") → "-12.50". */

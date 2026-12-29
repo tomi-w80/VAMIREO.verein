@@ -1822,3 +1822,11 @@ table.compact th {
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
+
+/* Mahnwesen (0.7.1): Textvorschau mit Beispielwerten */
+.sample-preview {
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0 1rem;
+}

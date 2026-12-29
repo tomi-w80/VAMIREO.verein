@@ -268,6 +268,19 @@ scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
 | Bankzugänge und Vorgänge (API) | ohne Einstellung kein Adapter, auch kein FinTS; Synchronisieren mit TAN, Wiederanlauf nach falscher TAN; automatische Verknüpfung über die IBAN; Umsatzabruf als Kontoauszug-Import im Probelauf mit Herkunft „simulation“, Übernahme, erneuter Abruf nur Dubletten; Freigabe für ältere Zeiträume; PIN, TAN und Anmeldename weder im Zwischenstand noch im Audit-Protokoll noch im Klartext in der Datenbank; Sperre nach 3 falschen PINs und Zurücksetzen; nur ein offener Vorgang, Ablauf, Abbruch, Verbindungsabbruch, App-Freigabe, Versionskonflikt; fremde Zugänge 404; Abruf ohne Recht für Kontoauszüge 403 | `backend/tests/api/test_banking.py` |
 | Oberfläche | Bankzugang einrichten, Synchronisieren mit PIN und TAN (PIN wird für die Freigabe erneut abgefragt), Verknüpfung, Umsatzabruf führt zum gekennzeichneten Kontoauszug im Probelauf; axe auf allen Dialogen; Zustandskennzeichen | `e2e/tests/grundausstattung.spec.ts`, `frontend/src/api/banking.test.ts` |
 
+## 4zc. Tests der Version 0.7.1 (Mahnwesen und Stundung, V-B-07, C-1 bis C-8, DD-1 bis DD-8)
+
+| Bereich | Testfälle | Datei |
+|---|---|---|
+| Regeln (C-1, C-5, C-6, DD-2, DD-3) | Erinnerung 14 Tage nach Fälligkeit; Folgestufe nach Wartezeit und Fristablauf; alle Stufen ausgeschöpft; Stundung sperrt bis einschließlich Stundungsende; Lastschrift ohne Rückbuchung gesperrt, Frist ab Rückbuchung; offener Stapel, Zuordnungsvorschlag und Entwurf sperren | `backend/tests/api/test_dunning.py` |
+| Vorschläge (C-3, C-8) | ein Vorschlag je Zahler, Stufe nach der weitesten Rechnung, gestundete Rechnung als „nicht vorgeschlagen“ beim Zahler, Mindestbetrag; Platzhalterprüfung und Textvorschau | `backend/tests/api/test_dunning.py`, `frontend/src/api/dunning.test.ts` |
+| Ablauf (DD-4, DD-5) | Entwurf, Vorschau-PDF, Freigabe mit Nummer MA-Jahr-00001, Briefdatum und Frist, PDF archiviert und gleichbleibend, Mahnstufe in den offenen Posten, Schreiben in der Datenbank unveränderlich; Teilzahlung nach dem Entwurf → Freigabe abgelehnt, Verwerfen mit Grund, neuer Vorschlag mit Restbetrag; Vier-Augen-Prinzip | `backend/tests/api/test_dunning.py` |
+| Kontoumsätze (C-4) | Bankkonto ohne Kontoauszug → Warnung, Entwurf nur mit Bestätigung, Bestätigung am Schreiben gespeichert | `backend/tests/api/test_dunning.py` |
+| Stundung (C-5, DD-1) | ohne `receivables.manage` 403; Datum in der Vergangenheit abgelehnt; neue Stundung ersetzt die bisherige; Mahnung erst nach Stundungsende plus Wartezeit; Aufheben nur mit Grund; Audit | `backend/tests/api/test_dunning.py` |
+| Versand (DD-6) | ohne Adresse Druckliste, zweiter Versand ohne „erneut“ abgelehnt, Sammel-PDF, als gedruckt markiert; mit Adresse E-Mail über die Warteschlange, Anhang byte-gleich mit dem archivierten PDF; „alle noch nicht versendeten“ | `backend/tests/api/test_dunning.py` |
+| Einstellungen und Gebühr (C-2, C-7, DD-7, DD-8) | Finanzen ohne Abrechnungsrechte 403; Einstellungen nur mit `billing.settings`; unbekannter Platzhalter und Gebühr ohne Erlös abgelehnt; Mindestbetrag; Gebühr erzeugt Rechnungsentwurf über den Erlös; Audit | `backend/tests/api/test_dunning.py` |
+| Oberfläche | Menüpunkt Mahnungen, Vorschläge, Entwürfe, Einstellungen mit Hinweis auf unbekannten Platzhalter, Ablehnung durch den Server, Vorschau, Speichern und erneutes Laden; Nummernkreis MA unter sys; axe | `e2e/tests/grundausstattung.spec.ts` |
+
 ## 4zb. Tests der Version 0.7.0 (Auswertungen, V-A-02, AA-1 bis AA-8)
 
 | Bereich | Testfälle | Datei |
