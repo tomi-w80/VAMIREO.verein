@@ -183,3 +183,20 @@ Offen bleibt allein die Prüfung des Wortlauts durch die Steuerberatung vor dem 
 | FF-8 | **Versand:** Mit Unterschrift immer über die Druckliste, auch bei hinterlegter E-Mail-Adresse; maschinell per E-Mail mit dem archivierten PDF, ohne gültige Adresse über die Druckliste. Keine Bankdaten in der E-Mail. |
 | FF-9 | **Kein Vier-Augen-Prinzip** für Bestätigungen (wer `donations.confirm` hat, gibt allein frei). |
 | FF-10 | **Nicht enthalten:** Vorbelegung der Buchhaltung aus Spenden von Hand, Sach- und Aufwandsspenden, Spenden im Auskunfts-PDF nach Art. 15 DSGVO, Zuwendungsempfängerregister, elektronische Übermittlung an das Finanzamt. |
+
+## 9. Version 0.7.4 – Rundschreiben und Listen (V-M-05): Entscheidungen G-1 bis G-8 (entschieden 29.12.2026)
+
+| Nr. | Entscheidung des Vereins |
+|---|---|
+| G-1 | **Vereinsmitteilung oder Newsletter:** Bei jedem Rundschreiben wird die Art gewählt. Vereinsmitteilungen (Angelegenheiten der Mitgliedschaft, z. B. Einladung zur Mitgliederversammlung) gehen an Mitglieder ohne Einwilligung. Ein **Newsletter/Werbung** geht nur an Kontakte mit eingetragener Einwilligung (Datum, Herkunft, Widerruf); dafür erhält der Kontakt ein neues Feld. |
+| G-2 | **E-Mail, sonst Brief:** Ein Rundschreiben geht per E-Mail an alle mit Adresse und als Serienbrief-PDF auf dem Briefpapier an alle anderen. Je Kontakt einstellbar: „Rundschreiben per Post“ oder „keine Rundschreiben“ (Widerspruch). |
+| G-3 | **Anhänge:** bis zu 5 PDF-Dateien, zusammen höchstens 10 MB, mit Virenprüfung; beim Serienbrief hinter jeden Brief gedruckt. |
+| G-4 | **Ein neues Recht, eine Person:** `members.communicate`, bei Neuinstallation in der Rolle „Mitgliederverwaltung“; bestehende Rollen erhalten es beim Update nicht. Vor dem Versand Empfängerliste und Vorschau, Testmail an sich selbst, Bestätigung der Empfängerzahl. |
+| G-5 | **Filter und gespeicherte Verteiler:** Empfänger aus den Filtern der Mitgliederliste mit Ab- und Zuwahl Einzelner; dazu benannte Verteiler, die ihren Filter speichern und bei jedem Versand neu auswerten. Die Empfängerliste wird beim Versand festgehalten. Gruppen folgen als Filter mit dem Paket F. |
+| G-6 | **Platzhalter mit Beitragsdaten:** `{briefanrede}`, `{vorname}`, `{nachname}`, `{mitgliedsnummer}`, `{eintritt}`, `{vereinsname}`, dazu `{beitrag}` und `{beitragsbetrag}` aus der aktuellen Beitragszuordnung. Keine Bankdaten. |
+| G-7 | **Listen als PDF und CSV:** Adressliste, Geburtstagsliste, Adressetiketten (DIN A4) und Unterschriftenliste für die Mitgliederversammlung, jeweils aus dem aktuellen Filter. |
+| G-8 | **Aufbewahrung:** Betreff, Text, Anhänge, Empfängerliste und Zustellstand je Empfänger; Eintrag in der Historie des Kontakts. Empfängerangaben werden mit dem Kontakt nach dem Löschkonzept gelöscht, das Rundschreiben selbst nach 3 Jahren über die Löschliste. |
+
+Umsetzung in Teilschritten: Listen (G-7); Kommunikationseinstellungen am Kontakt und Verteiler (G-1, G-2, G-5);
+Rundschreiben mit Versand, Serienbrief und Archiv (G-2 bis G-4, G-6, G-8); Oberfläche und Abschluss.
+Festlegungen der Entwicklung folgen mit der Version als OE-40.
