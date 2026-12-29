@@ -16,6 +16,7 @@ Nur fiktive Daten.
 | ruff, ruff format, mypy (167 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 97 bestanden, Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 33 bestanden, davon neu: Übersicht mit Kacheln (axe), Klick auf „aktiv“, „davon überfällig“ und „Austritte“ öffnet die Liste mit dem Filter in Adresse und Feldern |
+| CI auf GitHub ([52499887973](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/52499887973)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Browser 33 bestanden; Prüfskript ohne Fehler; ZAP-Basisscan je 64 bestanden, 0 Fehler, nur die akzeptierten Hinweise (X-5) |
 
 **Nicht geprüft:** Ladezeit der Übersicht mit großem Datenbestand (die Zahlen werden bei jedem Aufruf neu berechnet);
 Kacheln Lastschriften und Kontostände mit Bankkonto und Kontoauszug im Browser (im Backend abgedeckt).
