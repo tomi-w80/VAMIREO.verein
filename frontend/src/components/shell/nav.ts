@@ -175,6 +175,13 @@ export const WORK_NAV: NavEntry[] = [
         label: "Periodenabschluss",
         perm: "accounting.read|accounting.finalize|accounting.close|accounting.reopen|accounting.settings",
       },
+      // 0.9.0: Datenübernahme mit Abstimmungsprotokoll (V-I-06, AT-15)
+      {
+        to: "/datenuebernahme",
+        label: "Datenübernahme",
+        perm: "migration.reconcile",
+        match: (p) => p.startsWith("/datenuebernahme/"),
+      },
     ],
   },
 ];

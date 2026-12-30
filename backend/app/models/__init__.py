@@ -71,6 +71,7 @@ from app.models.members import (
     MemberStatusHistory,
     NumberHistory,
 )
+from app.models.migration import Reconciliation
 from app.models.notifications import Notification
 from app.models.portal import (
     ApplicationEvent,
@@ -120,6 +121,7 @@ __all__ = [
     "Booking",
     "BookingSplit",
     "Budget",
+    "Reconciliation",
     "ClassCategory",
     "ClassDefault",
     "ClassNameHistory",

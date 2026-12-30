@@ -3,6 +3,27 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.9.0 – 30.12.2026
+
+**Anlass:** Datenübernahme mit Abstimmungsprotokoll (V-I-06, AT-15), Ablauf des Umstiegs (V-G-05), Restore-Test AT-14
+(V-X-02); Entscheidungen M-1 bis M-8 (OE-44). Nur fiktive Daten (erfundene Mitglieder, Beiträge, Mandate, Konten und
+Vergleichswerte).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 701 bestanden (lokal, volle Suite, 9 min) |
+| Davon neu (`tests/api/test_migration.py` 8) | Rechte (ohne `migration.reconcile` alles verboten, Rolle „Finanzen“ erlaubt); Stichtag nur am Geschäftsjahresbeginn, Hinweise zu fehlendem und abweichendem Abrechnungsbeginn; Protokoll nur mit Stichtag; Werte der Anwendung zum Stichtag (Kontakte, Mitglieder aktiv/ausgetreten, Jahressumme je Beitrag mit zzgl. Betrag und Intervall, Bankverbindungen, gültige Mandate, Bestand je Konto vor dem Stichtag); Eingabeprüfung (Anzahl ganzzahlig, Betrag auf den Cent, unbekannte Zeile); Begründungspflicht beim Vorlegen, zwei verschiedene Personen, PDF erst nach der zweiten Bestätigung; Datenbanksperre für bestätigte Protokolle; Zurückweisen mit Grund und Löschen nur im Entwurf |
+| Geändert (`tests/api/test_billing.py::test_amount_follows_rate_at_invoice_date`) | schlug am 30.12. fehl, weil der Test ein Änderungsdatum am Monatsende (31.12.) wählte und der Vormonat auf den 30.11. gekürzt wurde; der Test wählt jetzt am 29. bis 31. den Monatsersten danach. Kein Fehler der Anwendung |
+| Datenbank | Migration 0033 (Tabelle `reconciliations` mit Trigger); `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (189 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 119 bestanden (4 neu), Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 38 bestanden, davon neu: Stichtag mit Prüfung auf Geschäftsjahresbeginn, Hinweis zum Abrechnungsbeginn, Protokoll anlegen, WISO-Wert mit Abweichung, Begründungspflicht beim Vorlegen, Entwurf löschen |
+| Restore-Test AT-14 (`scripts/check-restore.sh`) | lokal nicht ausgeführt (braucht den Compose-Stack); läuft in der CI nach den Browser-Tests, Ergebnis siehe CI-Zeile |
+
+**Nicht geprüft:** Bestätigung durch zwei Personen und PDF im Browser (nur im Backend); Druckbild des PDF mit dem
+echten Vereinslogo; Abgleich mit echten WISO-Werten (AT-15, nur beim Verein); große Datenmengen (nur im Rahmen der
+Tests).
+
 ## Version 0.7.6 – 29.12.2026
 
 **Anlass:** Budgets, Plan-Ist und Export für die Steuerberatung (V-A-03); Entscheidungen BU-1 bis BU-8, Festlegungen

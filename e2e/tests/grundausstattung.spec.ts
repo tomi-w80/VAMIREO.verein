@@ -2274,3 +2274,69 @@ test("Budgets und Steuerberatung: Budget anlegen, Plan-Ist, Kontonummer pflegen,
   await axe(page, "Steuerberatung");
   expect(problems).toEqual([]);
 });
+
+test("Datenübernahme: Stichtag, Abstimmungsprotokoll mit WISO-Werten, Begründungspflicht, Entwurf löschen (0.9.0, V-I-06, AT-15, M-1 bis M-8)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  const work = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await work.getByRole("button", { name: "Finanzen" }).click();
+  await work.getByRole("link", { name: "Datenübernahme" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Datenübernahme", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Neues Protokoll" }),
+  ).toBeDisabled();
+  const cutoff = page.getByLabel("Stichtag", { exact: true });
+  await cutoff.fill("2027-07-01");
+  await expect(
+    page.getByText("Der Stichtag muss ein Geschäftsjahresbeginn sein."),
+  ).toBeVisible();
+  await cutoff.fill("2027-01-01");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(
+    page.getByText(/Abrechnungsbeginn .*(nicht gesetzt|weicht)/).first(),
+  ).toBeVisible();
+  await axe(page, "Datenübernahme");
+
+  await page.getByRole("button", { name: "Neues Protokoll" }).click();
+  const dlg = page.getByRole("dialog", { name: "Neues Abstimmungsprotokoll" });
+  await dlg.getByLabel("Bezeichnung").fill("Testmigration");
+  await dlg.getByRole("button", { name: "Anlegen" }).click();
+  await expect(
+    page.getByRole("heading", { name: /Testmigration/, level: 1 }),
+  ).toBeVisible();
+  const contacts = page.getByRole("row", { name: /Kontakte insgesamt/ });
+  await page
+    .getByLabel("WISO-Wert: Kontakte insgesamt (ohne archivierte)")
+    .fill("99999");
+  await expect(contacts).toContainText("weicht ab");
+  await page
+    .getByLabel("Begründung: Kontakte insgesamt (ohne archivierte)")
+    .fill("Fiktiver Vergleichswert");
+  await axe(page, "Abstimmungsprotokoll");
+  await page.getByRole("button", { name: "Vorlegen" }).click();
+  await page
+    .getByRole("dialog", { name: "Bitte bestätigen" })
+    .getByRole("button", { name: "Bestätigen" })
+    .click();
+  await expect(page.getByText(/fehlt eine Begründung/)).toBeVisible();
+  await expect(
+    page.getByLabel("WISO-Wert: Kontakte insgesamt (ohne archivierte)"),
+  ).toHaveValue("99999");
+
+  await page.getByRole("button", { name: "Entwurf löschen" }).click();
+  await page
+    .getByRole("dialog", { name: "Bitte bestätigen" })
+    .getByRole("button", { name: "Bestätigen" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Datenübernahme", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Noch keine Abstimmungsprotokolle."),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
+});

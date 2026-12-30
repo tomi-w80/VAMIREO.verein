@@ -28,6 +28,7 @@ _FINANCE = "Finanzen"
 _ACCOUNTING = "Buchhaltung"
 _PRIVACY = "Datenschutz"
 _DONATIONS = "Spenden"
+_MIGRATION = "Datenübernahme"
 # Fachliche Rechte kommen mit der jeweiligen Phase hinzu, damit keine Rechte für nicht umgesetzte Funktionen
 # sichtbar sind (TA-G09). 0.2: Mitglieder und Import. 0.3.0: Beiträge und Spenden. 0.3.1: Rechnungsentwürfe.
 # 0.3.3: Festschreibung und Storno.
@@ -225,6 +226,13 @@ CATALOG: tuple[PermissionDef, ...] = (
         "Zuwendungsbestätigungen freigeben, versenden und mit Grund stornieren; Einstellungen für Bestätigungen "
         "ändern (ab 0.7.3)",
     ),
+    # Datenübernahme (0.9.0, M-5): bei Neuinstallation in der Rolle „Finanzen“
+    _p(
+        "migration.reconcile",
+        _MIGRATION,
+        "Datenübernahme: Stichtag festlegen, Abstimmungsprotokolle mit Vergleichswerten aus WISO anlegen, vorlegen, "
+        "bestätigen oder zurückweisen und als PDF herunterladen (ab 0.9.0)",
+    ),
     _p("system.roles.read", "System", "Rollen und Einzelrechte ansehen", _SYS),
     _p(
         "system.roles.manage",
@@ -314,6 +322,7 @@ PERSONAL_DATA_PERMISSIONS: frozenset[str] = frozenset(
             "documents.",
             "portal.",
             "donations.",
+            "migration.",
         )
     )
 )
@@ -392,9 +401,13 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Vereinskonten und Kassen pflegen, Kassenbuch führen, Kontoauszüge importieren, Lastschriften vorbereiten und "
         "freigeben, offene Posten ansehen, "
         "Zahlungen zuordnen und Forderungen mit Begründung ausgleichen; Mitglieder ansehen (Schatzmeister, ab 0.4.0); "
-        "Spenden erfassen und Zuwendungsbestätigungen ausstellen (ab 0.7.3).",
+        "Spenden erfassen und Zuwendungsbestätigungen ausstellen (ab 0.7.3); Abstimmungsprotokolle der "
+        "Datenübernahme (ab 0.9.0).",
         frozenset(
-            _with_prefix("finance.") | _with_prefix("receivables.") | _with_prefix("donations.") | {"members.read"}
+            _with_prefix("finance.")
+            | _with_prefix("receivables.")
+            | _with_prefix("donations.")
+            | {"members.read", "migration.reconcile"}
         ),
     ),
     RoleDef(

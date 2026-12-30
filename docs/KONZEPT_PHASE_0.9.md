@@ -40,6 +40,8 @@ OpenID Connect (TA-SSO01–SSO10, wartet auf den VAMIREO-Anmeldedienst, OE-14), 
 - Restore-Test AT-14 automatisch in der CI: Sicherung nach Kontoauszug-Import und Beitragslauf, Wiederherstellung,
   Prüfung von Summen, Originalen, Verknüpfungen und Status; keine doppelte Rechnung oder Lastschrift.
 - `MIGRATION.md`: Ablauf Testmigration → Abnahme → Stichtag → Parallelbetrieb → Ablösung von WISO (V-G-05).
+- **Umgesetzt in 0.9.0** nach den Entscheidungen M-1 bis M-8 (§4): Die Seite liegt unter Finanzen → Datenübernahme
+  (fachliches Recht `migration.reconcile`, nicht unter sys); der Monatsvergleich läuft außerhalb der Anwendung (M-6).
 
 **0.9.1 – FinTS-Abruf, nur lesend (B; Q-A).**
 - Adapter nach ADR 0001 mit python-fints (Version fest), nur Saldo und Umsätze (CAMT bzw. MT940), keine Zahlungen;

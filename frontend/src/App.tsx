@@ -28,6 +28,7 @@ import { PeriodsPage } from "./pages/accounting/PeriodsPage";
 import { ReceiptsPage } from "./pages/accounting/ReceiptsPage";
 import { FundingPage } from "./pages/accounting/FundingPage";
 import { BudgetsPage } from "./pages/accounting/BudgetsPage";
+import { MigrationPage, ReconciliationPage } from "./pages/migration/MigrationPage";
 import { TaxExportPage } from "./pages/accounting/TaxExportPage";
 import { DeletionListPage } from "./pages/privacy/DeletionListPage";
 import { ReportsPage } from "./pages/accounting/ReportsPage";
@@ -381,6 +382,22 @@ export function App() {
           element={
             <Guard perm="accounting.read|accounting.write|accounting.master_data|accounting.finalize|accounting.close|accounting.export">
               <TaxExportPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="datenuebernahme"
+          element={
+            <Guard perm="migration.reconcile">
+              <MigrationPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="datenuebernahme/:id"
+          element={
+            <Guard perm="migration.reconcile">
+              <ReconciliationPage />
             </Guard>
           }
         />

@@ -356,6 +356,16 @@ Die Migration ändert keine bestehenden Daten; bestehende Pooleinträge sind im 
 
 Die Migration ändert keine bestehenden Daten.
 
+## 3s. Datenübernahme (0.9.0, Migration 0033)
+
+| Tabelle | Inhalt |
+|---|---|
+| `reconciliations` | Abstimmungsprotokoll: `title`, `cutoff_date` (Stichtag beim Anlegen), `status` (`draft` \| `submitted` \| `confirmed`), `entries` (WISO-Wert und Begründung je Zeile, JSONB), `free_rows` (freie Zeilen, JSONB), `snapshot` (beim Vorlegen festgehaltene Zeilen mit Werten der Anwendung und Hinweisen), Vorlage, erste und zweite Bestätigung (Zeit, Person; zweite ≠ erste, Prüfregel), `confirmed_names`, Zurückweisung mit Grund, `pdf` mit `pdf_sha256`, `version` (optimistische Sperre). Trigger `reconciliations_protect`: Bestätigte Protokolle unveränderlich (nur Personenverweise dürfen beim Löschen eines Kontos leer werden) und nicht löschbar; vorgelegte nur in Status und Bestätigung änderbar; Löschen nur im Entwurf |
+| `settings` | Schlüssel `migration`: Stichtag der Übernahme (`cutoff_date`) |
+
+Werte werden als Zeichenkette mit Dezimalpunkt gespeichert (Anzahl ganzzahlig, Beträge auf den Cent), nie als
+Gleitkommazahl. Die Migration ändert keine bestehenden Daten.
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener
