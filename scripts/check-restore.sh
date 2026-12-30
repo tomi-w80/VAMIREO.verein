@@ -30,6 +30,23 @@ q() { "${C[@]}" exec -T db psql -U verein_owner -d verein -v ON_ERROR_STOP=1 -tA
 # 1. Voraussetzungen
 imports=$(q "SELECT count(*) FROM statement_imports WHERE status = 'applied'")
 invoices=$(q "SELECT count(*) FROM invoices WHERE number IS NOT NULL")
+# Nur Testumgebung (CI): Die Browser-Tests legen keinen Lastschriftstapel an. VEREIN_RESTORE_CHECK_SEED=ja legt dann
+# einen fiktiven, als "Testfall AT-14" gekennzeichneten Stapel mit einer Position an, damit die Prüfung auf doppelte
+# Lastschriften einen Bestand hat. Beim Verein nie setzen.
+if [ "${VEREIN_RESTORE_CHECK_SEED:-}" = "ja" ] && [ "$(q "SELECT count(*) FROM direct_debit_batches")" -eq 0 ]; then
+  q "WITH acc AS (SELECT id FROM finance_accounts WHERE kind = 'bank' ORDER BY created_at LIMIT 1),
+     man AS (SELECT id, contact_id FROM sepa_mandates WHERE revoked_on IS NULL ORDER BY created_at LIMIT 1),
+     inv AS (SELECT id, number FROM invoices WHERE number IS NOT NULL ORDER BY number LIMIT 1),
+     b AS (INSERT INTO direct_debit_batches (id, creditor_account_id, collection_date, status, note, created_at, updated_at, version)
+           SELECT gen_random_uuid(), acc.id, CURRENT_DATE + 7, 'prepared', 'Testfall AT-14 (fiktiv, nur Test)', now(), now(), 1
+           FROM acc RETURNING id)
+INSERT INTO direct_debit_items (id, batch_id, invoice_id, mandate_id, amount, end_to_end_id, remittance, debtor_name,
+                                iban_masked, status, created_at)
+SELECT gen_random_uuid(), b.id, inv.id, man.id, 1.00, 'AT14-TESTFALL-1', 'Testfall AT-14 ' || inv.number,
+       'Testfall AT-14', 'DE** **** **** **** **00 00', 'pending', now()
+FROM b, man, inv;" >/dev/null
+  ok "fiktiver Lastschriftstapel „Testfall AT-14“ angelegt (nur Testumgebung)"
+fi
 batches=$(q "SELECT count(*) FROM direct_debit_batches")
 [ "$imports" -gt 0 ] || fail "kein übernommener Kontoauszug-Import im Bestand"
 [ "$invoices" -gt 0 ] || fail "keine festgeschriebene Rechnung im Bestand"

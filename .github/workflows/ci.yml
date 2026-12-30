@@ -162,6 +162,7 @@ jobs:
         env:
           VEREIN_COMPOSE_FILES: -f compose.yaml -f compose.test.yaml
           VEREIN_RESTORE_CHECK_CONFIRM: "ja"  # Wegwerf-Stack der CI mit fiktiven Daten aus den Browser-Tests
+          VEREIN_RESTORE_CHECK_SEED: "ja"  # legt einen fiktiven Lastschriftstapel an, falls keiner da ist
         run: scripts/check-restore.sh
       - name: Parallelbetrieb (TA-G04)
         run: scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml

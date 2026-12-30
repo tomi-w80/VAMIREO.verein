@@ -260,7 +260,9 @@ Abnahmetest AT-14 (ab 0.9.0): `scripts/check-restore.sh` prüft in der CI, dass 
 einem Beitragslauf eine Sicherung alles wiederherstellt (Prüfsummen über Rechnungen, Umsätze, Importe mit
 Originaldateien, Zuordnungen, Buchungen, Lastschriften, Belege, Audit-Protokoll und Dokumentablage; keine doppelte
 Rechnung, Lastschrift oder Umsatz). Das Skript **löscht dabei Daten** und läuft nur mit
-`VEREIN_RESTORE_CHECK_CONFIRM=ja`: nur in einer Test- oder Übungsinstallation, **nie beim Verein**.
+`VEREIN_RESTORE_CHECK_CONFIRM=ja`: nur in einer Test- oder Übungsinstallation, **nie beim Verein**. Fehlt ein
+Lastschriftstapel, legt es mit `VEREIN_RESTORE_CHECK_SEED=ja` einen fiktiven Stapel „Testfall AT-14“ an (so in der CI,
+deren Browser-Tests keinen Stapel erzeugen).
 
 ### 5.3 Update
 
