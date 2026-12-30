@@ -86,3 +86,16 @@ Parallelbetrieb, Ablösung von WISO, Freigabe 1.0. Echte Daten verlassen das Ver
 | OE-39 | Prüfung des Wortlauts der Zuwendungsbestätigung durch die Steuerberatung |
 | OE-04 | Bankdaten und Produktregistrierung (Voraussetzung für 0.9.1 und AT-05) |
 | Portal | Freigabe und Einschalten des Mitgliederportals (bleibt aus, bis der Verein entscheidet) |
+
+## 4. Version 0.9.0 – Datenübernahme: Entscheidungen M-1 bis M-8 (entschieden 30.12.2026)
+
+| Nr. | Frage | Entscheidung des Vereins |
+|---|---|---|
+| M-1 | Stichtag und Abrechnungsbeginn (B-15) | **Eigener Stichtag** auf der Seite Datenübernahme; weicht er vom Abrechnungsbeginn ab, erscheint ein Hinweis |
+| M-2 | Zeilen des Abstimmungsprotokolls | **Feste Zeilen plus freie:** Kontakte (ohne archivierte), Mitglieder aktiv am Stichtag, ausgetreten vor dem Stichtag; je Beitrag Anzahl Zuordnungen und Jahressumme am Stichtag; Kontakte mit Bankverbindung; gültige Mandate; je Vereinskonto/Kasse Anfangsbestand am Stichtag (= Stand Ende Vortag). Dazu freie Zeilen mit beiden Werten von Hand |
+| M-3 | Abweichungen | **Genau:** Anzahlen genau, Beträge auf den Cent; jede Abweichung und jede Zeile ohne WISO-Wert braucht eine Begründung (mindestens 10 Zeichen), sonst kein Vorlegen |
+| M-4 | Bestätigung | **Vorlegen, zwei Bestätigungen:** Beim Vorlegen werden die Werte der Anwendung festgehalten; zwei verschiedene Personen mit dem Recht bestätigen (die vorlegende darf eine sein); mit der zweiten entsteht das PDF und alles ist unveränderlich, auch in der Datenbank; Zurückweisen mit Grund macht wieder einen Entwurf daraus |
+| M-5 | Rechte | **Neues Recht `migration.reconcile`**, bei Neuinstallation in der Rolle „Finanzen“; bestehende Rollen erhalten es beim Update nicht |
+| M-6 | Monatsvergleich nach dem Umstieg | **Nur Übernahme:** keine eigene Protokollart; der monatliche Vergleich in den drei Monaten nach dem Umstieg (Q-C) läuft außerhalb der Anwendung (Ablauf in `MIGRATION.md`) |
+| M-7 | Mehrere Protokolle | **Beliebig viele:** bestätigte bleiben unveränderlich und lassen sich nicht löschen, Entwürfe schon |
+| M-8 | Regeln für den Stichtag | **Geschäftsjahresbeginn mit Hinweis:** Einstellung „Stichtag der Übernahme“ muss ein Geschäftsjahresbeginn sein; fehlt der Abrechnungsbeginn oder weicht er ab, gelber Hinweis auf der Seite und im PDF; jedes Protokoll hält seinen Stichtag fest |
