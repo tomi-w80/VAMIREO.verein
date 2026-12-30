@@ -167,6 +167,9 @@ def test_generate_creates_drafts_for_due_periods_and_advances(db, staff, fixed_t
 def test_amount_follows_rate_at_invoice_date(db, staff, fixed_today):  # noqa: ANN001
     """AT-02: Ein ab einem Datum gültiger neuer Betrag wirkt nur auf Rechnungen ab diesem Datum."""
     change = berlin_today() + timedelta(days=1)
+    if change.day > 28:
+        # Ein Monat vor dem 29. bis 31. endet am Monatsende davor; der Folgetermin läge dann vor der Änderung.
+        change = add_months(change.replace(day=1), 1)
     c = _contact(staff)
     t = _type(staff, "Grundbetrag", "30.00")
     r = staff.client.post(

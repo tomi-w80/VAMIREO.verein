@@ -102,15 +102,58 @@ Anschriften, IBAN oder Beträge bitte nicht senden.
 | E-09 | INDIVIDUELL1–20 | Beschriftung und Bedeutung jedes genutzten Zusatzfeldes |
 | E-10 | Historische Reichweite | Ab welchem Jahr sollen Daten übernommen werden? |
 
-## 4. Ablauf der Stichtagsmigration (Phase 0.9, Entwurf)
+## 4. Ablauf des Umstiegs (ab 0.9.0, Entscheidungen Q-B bis Q-D und M-1 bis M-8)
 
-1. Sicherung der neuen Installation.
-2. Exporte aus WISO zum Stichtag ziehen (beim Auftraggeber, im Vereinsnetz).
-3. Probelauf je Format; Fehlerbericht klären.
-4. Import in Reihenfolge: Kontakte/Mitglieder → Bankverbindungen/Mandate → Tarife/Zuordnungen → offene Posten → Konten/Startsalden.
-5. Abstimmung: Anzahl aktiver/inaktiver Mitglieder, Stichprobe aller Felder, gültige Mandate, offene Beiträge, Salden gegen WISO und Kontoauszug.
-6. Protokoll der Übernahmelücken; Bestätigung durch den Auftraggeber (AT-15).
-7. Parallelbetrieb; Sperre gegen Doppelabrechnung (keine Abrechnung in beiden Systemen für dieselbe Periode).
-   Umgesetzt nach B-15 (Neubeginn ab Stichtag, ab 0.3.2): Unter verein → Beiträge → Abrechnungseinstellungen wird
-   der Abrechnungsbeginn gesetzt. Zeiträume, die davor beginnen, rechnet VAMIREO nicht ab; offene Posten bleiben
-   in WISO und werden dort zu Ende geführt. Den Stichtag vor dem ersten echten Lauf setzen.
+Echte Vereinsdaten werden ausschließlich in der Installation des Vereins verarbeitet (V-X-04): Exporte aus WISO,
+Testmigration und Abgleich laufen dort, nie in der Entwicklungsumgebung, in Tickets oder in der CI.
+
+### 4.1 Testmigration (beliebig oft)
+
+1. Sicherung der Installation (`scripts/backup.sh`, Betriebshandbuch).
+2. Exporte aus WISO zum gewünschten Stichtag ziehen (Mitgliederstammdaten, ggf. Mitgliederliste CSV, §2).
+3. Unter Mitglieder → Import je Datei einen **Probelauf**; Fehlerbericht klären, erst dann übernehmen.
+   Reihenfolge: Kontakte/Mitglieder → Bankverbindungen und Beiträge (Mitgliederliste) → Mandate von Hand →
+   Konten und Kassen mit Anfangsbestand (Finanzen → Konten).
+4. Unter Finanzen → **Datenübernahme** den Stichtag festlegen (erster Tag eines Geschäftsjahres, M-8) und ein
+   Abstimmungsprotokoll anlegen (z. B. „Testmigration 1“).
+5. Die Werte aus WISO zum Stichtag eintragen. Die Anwendung stellt ihre Werte daneben:
+   - Kontakte und Mitglieder: Kontakte insgesamt, Mitglieder insgesamt, aktiv am Stichtag, ausgetreten vor dem
+     Stichtag (jeweils ohne archivierte);
+   - je Beitrag (ohne Spenden aus dem Pool): Anzahl der am Stichtag gültigen Zuordnungen und Jahressumme
+     (Betrag am Stichtag zuzüglich zzgl. Betrag, auf zwölf Monate gerechnet; einmalige Beiträge mit ihrem Betrag);
+   - Kontakte mit gültiger Bankverbindung, gültige SEPA-Mandate am Stichtag;
+   - je Vereinskonto und Kasse der Bestand zu Beginn des Stichtags (Anfangsbestand plus Umsätze vor dem Stichtag);
+   - beliebige **freie Zeilen** für Werte, die die Anwendung nicht kennt (beide Werte von Hand).
+6. Jede Abweichung und jede Zeile ohne WISO-Wert braucht eine Begründung (mindestens 10 Zeichen, M-3).
+   Anzahlen müssen genau, Beträge auf den Cent übereinstimmen.
+7. Ergebnis klären, ggf. Daten korrigieren und erneut importieren; das Protokoll bleibt Entwurf, bis es stimmt.
+   Entwürfe lassen sich löschen.
+
+### 4.2 Abnahme der Übernahme (AT-15)
+
+1. Protokoll **vorlegen**: Die Werte der Anwendung werden dabei festgehalten.
+2. Zwei verschiedene Personen mit dem Recht `migration.reconcile` **bestätigen** (die vorlegende Person darf eine
+   davon sein, M-4). Mit der zweiten Bestätigung entsteht das PDF; das Protokoll ist danach unveränderlich, auch in
+   der Datenbank, und lässt sich nicht löschen (M-7).
+3. Wer einen Fehler findet, **weist zurück** (Grund Pflicht); das Protokoll wird wieder ein Entwurf, vorhandene
+   Bestätigungen entfallen.
+4. Das PDF zu den Vereinsunterlagen nehmen.
+
+### 4.3 Stichtag und Parallelbetrieb (Q-C, Q-D, B-15)
+
+1. Stichtag ist der **nächste Geschäftsjahresbeginn** nach bestandener Testmigration und Abnahme.
+2. Unter Beiträge → Abrechnungseinstellungen den **Abrechnungsbeginn** auf denselben Tag setzen. Zeiträume, die davor
+   beginnen, rechnet VAMIREO.verein nicht ab; die Seite Datenübernahme und das PDF weisen auf einen fehlenden oder
+   abweichenden Abrechnungsbeginn hin (M-8).
+3. Ab dem Stichtag rechnet nur VAMIREO.verein ab. WISO führt nur die alten offenen Posten zu Ende und bleibt lesbar;
+   in WISO keine Beitragsläufe für Zeiträume ab dem Stichtag.
+4. Drei Monate lang an jedem Monatsende Mitgliederzahlen und Kontostände beider Programme vergleichen. Dieser
+   Monatsvergleich läuft **außerhalb der Anwendung** (M-6), z. B. mit der Mitgliederstatistik (Mitglieder →
+   Statistik) und den Kontoständen (Finanzen → Konten) gegenüber den Auswertungen in WISO; Ergebnis mit Datum und
+   Namen zu den Vereinsunterlagen.
+
+### 4.4 Ablösung von WISO
+
+Nach drei Monaten ohne ungeklärte Abweichung und nach Abnahme durch den Verein wird WISO abgelöst. Eine letzte
+Datensicherung aus WISO verbleibt nach den Aufbewahrungsfristen beim Verein; eine Löschung von Altbeständen erfolgt
+nur mit Freigabe des Vereins.

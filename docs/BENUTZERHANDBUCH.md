@@ -1281,6 +1281,35 @@ herunter.
 - Ein DATEV-Format gibt es nicht. Herunterladen braucht das Recht „Auswertungen herunterladen“; jeder Download steht im
   Audit-Protokoll.
 
+### 10.11 Datenübernahme aus WISO (ab 0.9.0)
+
+Unter Finanzen → **Datenübernahme** gleichen Sie die aus WISO übernommenen Daten zum Stichtag ab und dokumentieren das
+Ergebnis (Abnahmetest AT-15). Den Ablauf des Umstiegs beschreibt `MIGRATION.md` §4. Die Seite braucht das Recht
+„Datenübernahme“ (`migration.reconcile`).
+
+- **Stichtag der Übernahme:** erster Tag eines Geschäftsjahres. Er gilt für neue Protokolle; vorhandene behalten ihren
+  Stichtag. Fehlt der Abrechnungsbeginn (Beiträge → Abrechnungseinstellungen) oder weicht er vom Stichtag ab,
+  erscheint ein gelber Hinweis, auch im PDF. Er ist kein Hindernis, sollte vor dem Umstieg aber geklärt sein.
+- **Neues Protokoll:** Bezeichnung angeben, z. B. „Testmigration 1“. Es gibt beliebig viele Protokolle.
+- **Werte eintragen:** In der Spalte **WISO** tragen Sie den Wert aus WISO zum Stichtag ein (Anzahlen als ganze Zahl,
+  Beträge wie 1.234,56). Daneben steht der Wert der Anwendung, die Abweichung (WISO minus VAMIREO.verein) und das
+  Ergebnis: „stimmt überein“, „weicht ab“ oder „nicht verglichen“. Die Zeilen: Kontakte und Mitglieder, je Beitrag
+  Anzahl und Jahressumme der gültigen Zuordnungen, Bankverbindungen und Mandate, je Vereinskonto und Kasse der Bestand
+  zu Beginn des Stichtags. Mit **Freie Zeile hinzufügen** ergänzen Sie weitere Vergleiche; dort tragen Sie beide Werte
+  selbst ein.
+- **Begründung:** Jede Abweichung und jede Zeile ohne WISO-Wert braucht eine Begründung mit mindestens 10 Zeichen.
+  Solange eine fehlt, lässt sich das Protokoll nicht vorlegen. **Speichern** sichert den Entwurf; solange er Entwurf
+  ist, rechnet die Anwendung ihre Werte bei jedem Aufruf neu.
+- **Vorlegen:** speichert und hält die Werte der Anwendung fest. Danach ändert sich nichts mehr am Inhalt.
+- **Bestätigen:** Zwei verschiedene Personen mit dem Recht bestätigen; die vorlegende Person darf eine davon sein.
+  Mit der zweiten Bestätigung ist das Protokoll unveränderlich und als **PDF** abrufbar. Bestätigte Protokolle lassen
+  sich nicht löschen. Wer vorlegt und bestätigt, erhalten alle mit dem Recht als Hinweis in der Glocke.
+- **Zurückweisen:** mit Grund (mindestens 10 Zeichen). Das Protokoll wird wieder ein Entwurf; vorhandene Bestätigungen
+  entfallen.
+- **Entwurf löschen:** nur Entwürfe.
+- Der monatliche Vergleich in den drei Monaten nach dem Umstieg läuft außerhalb der Anwendung (`MIGRATION.md` §4.3).
+  Jeder Schritt steht im Audit-Protokoll.
+
 ## 11. Mitgliederportal (ab 0.6.0, noch nicht veröffentlicht)
 
 Das Mitgliederportal ist die öffentliche Seite des Vereins unter `https://<host>/portal/`, ohne Anmeldung. Mit 0.6.0

@@ -55,14 +55,14 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 ### 3.1 Repository und Konfiguration
 
 Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
-(z. B. `v0.7.6`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+(z. B. `v0.9.0`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
 
 ```bash
 git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && git checkout v0.7.6
+cd vamireo-verein && git checkout v0.9.0
 ```
 
 ```bash
@@ -115,11 +115,11 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.7.6 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.9.0 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.7.6 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.9.0 .
 ```
 
 ```bash
@@ -255,6 +255,14 @@ Ablauf:
 4. Die zuvor laufenden Dienste starten wieder; der Dienst `migrate` bringt eine ältere Sicherung auf den aktuellen Datenbankstand. Das Skript zeigt die Dauer an.
 
 Ohne Terminal (z. B. in Skripten) ist `--yes` nötig: `scripts/restore.sh --yes DATEI`. Gemessene Dauer im automatisierten Test: siehe `TESTREPORT.md`.
+
+Abnahmetest AT-14 (ab 0.9.0): `scripts/check-restore.sh` prüft in der CI, dass nach einem Kontoauszug-Import und
+einem Beitragslauf eine Sicherung alles wiederherstellt (Prüfsummen über Rechnungen, Umsätze, Importe mit
+Originaldateien, Zuordnungen, Buchungen, Lastschriften, Belege, Audit-Protokoll und Dokumentablage; keine doppelte
+Rechnung, Lastschrift oder Umsatz). Das Skript **löscht dabei Daten** und läuft nur mit
+`VEREIN_RESTORE_CHECK_CONFIRM=ja`: nur in einer Test- oder Übungsinstallation, **nie beim Verein**. Fehlt ein
+Lastschriftstapel, legt es mit `VEREIN_RESTORE_CHECK_SEED=ja` einen fiktiven Stapel „Testfall AT-14“ an (so in der CI,
+deren Browser-Tests keinen Stapel erzeugen).
 
 ### 5.3 Update
 

@@ -1,0 +1,103 @@
+# Konzept Phase 0.9 – Testmigration, Parallelbetrieb, echter Bankabruf, Abschluss bis 1.0
+
+Stand 29.12.2026. Zuschnitt am 29.12.2026 vom Verein entschieden (Q-A bis Q-H, OE-43; `ENTSCHEIDUNGSVORLAGE_0.9.md`).
+Grundlage: Pflichtenheft 0.1 §3 (V-I-06), §14 (Zeile 0.9.x, AT-05, AT-14, AT-15, Definition of Done), Entwicklungsplan
+§2, VAMIREO-Systemvorgabe 1.3 vom 11.12.2026 (am 29.12.2026 erneut geprüft, keine neuere Fassung, Blob `e81d45b5`).
+Detailfragen zu jeder Version folgen, bevor sie gebaut wird.
+
+## 1. Ausgangslage
+
+Die Phasen 0.1 bis 0.7 haben die fachlichen Funktionen umgesetzt. Vor 1.0 fehlen nach der Anforderungsmatrix
+(Stand 29.12.2026):
+
+| Anforderung | Stufe | Stand | Paket |
+|---|---|---|---|
+| V-I-06 Stichtagsmigration und Abstimmung, AT-15 | MUSS | Formelschutz und Rohdatenexport vorhanden; Stichtagsverfahren und Abstimmung fehlen | A |
+| V-G-05 Ablösung der Altsoftware erst nach Übernahme, Abstimmung, Testläufen, Bankabnahme | MUSS | offen | A |
+| V-X-02 getestete Wiederherstellung, AT-14 (Restore nach Bankimport und Beitragslauf) | MUSS | Backup/Restore im CI-Stack geprüft; AT-14 fehlt | A |
+| V-F-02 FinTS für beide Banken, V-F-08 Echttest, AT-05 (real) | MUSS | nur Adapter-Schnittstelle und Simulation; Bankdaten offen (OE-04) | B |
+| TA-M08 E-Mail je Benachrichtigungsart abschaltbar, TA-K04 | MUSS | offen | C |
+| V-M-01 Mitgliederliste als PDF | MUSS | CSV, WISO und Listen vorhanden, PDF fehlt | C |
+| TA-H07 Hilfe-Verweise „?“ | SOLL | offen | C |
+| TA-X06 / OE-15 Löschliste für Belege, Rechnungen (8 Jahre) und Jahresabschlüsse (10 Jahre) | MUSS | Personen, Bankdaten, Anträge, Rundschreiben vorhanden; Belege fehlen (frühestens fällig 01.01.2035) | D |
+| TA-W04 Gerätetests | MUSS | offen | E |
+| Schulung (Pflichtenheft §14, 0.9.x) | – | Benutzerhandbuch vorhanden | E |
+| Anforderungsmatrix bereinigen (Stand, veraltete „teilweise“-Einträge) | – | Kopf noch „Version 0.5.4“ | E |
+
+**Nicht vor 1.0 (freigegebene Abweichungen bzw. Abhängigkeiten, Q-G):** freies Spaltenmapping beim Import (V-I-03;
+es gibt die festen Profile „WISO – Mitgliederstammdaten“ und „Mitgliederliste (CSV)“), gemeinsame Anmeldung über
+OpenID Connect (TA-SSO01–SSO10, wartet auf den VAMIREO-Anmeldedienst, OE-14), KANN-Punkte V-K-06, V-P-05, V-S-03.
+
+## 2. Pakete und Versionen
+
+**0.9.0 – Datenübernahme zum Stichtag (A; Q-B, Q-C, Q-D).**
+- Neue Seite „Datenübernahme“ (sys → Vereinseinstellungen, eigenes Recht): Stichtag festlegen (ein
+  Geschäftsjahresbeginn, Q-D) und mit dem Abrechnungsbeginn (B-15) abgleichen.
+- Abstimmungsprotokoll: Vergleichswerte aus WISO zum Stichtag von Hand eintragen (Mitglieder aktiv/ausgetreten,
+  je Beitrag, Bankverbindungen, Mandate, Kontostände); die Anwendung stellt ihre Werte daneben, Abweichungen brauchen
+  eine Begründung, zwei Personen bestätigen, Ergebnis als PDF (unveränderlich gespeichert).
+- Monatlicher Vergleich während der drei Monate nach dem Umstieg (Q-C) mit demselben Protokoll.
+- Restore-Test AT-14 automatisch in der CI: Sicherung nach Kontoauszug-Import und Beitragslauf, Wiederherstellung,
+  Prüfung von Summen, Originalen, Verknüpfungen und Status; keine doppelte Rechnung oder Lastschrift.
+- `MIGRATION.md`: Ablauf Testmigration → Abnahme → Stichtag → Parallelbetrieb → Ablösung von WISO (V-G-05).
+- **Umgesetzt in 0.9.0** nach den Entscheidungen M-1 bis M-8 (§4): Die Seite liegt unter Finanzen → Datenübernahme
+  (fachliches Recht `migration.reconcile`, nicht unter sys); der Monatsvergleich läuft außerhalb der Anwendung (M-6).
+
+**0.9.1 – FinTS-Abruf, nur lesend (B; Q-A).**
+- Adapter nach ADR 0001 mit python-fints (Version fest), nur Saldo und Umsätze (CAMT bzw. MT940), keine Zahlungen;
+  Lastschriften weiter als Datei (V-F-06).
+- Bankdaten je Bankzugang (BLZ, FinTS-Adresse) aus der Positivliste; Zertifikatsprüfung nicht abschaltbar; PIN und TAN
+  nie gespeichert oder protokolliert (V-F-04).
+- Der Adapter ist ausgeschaltet, bis OE-04 beantwortet und die Produktregistrierung erteilt ist; die Oberfläche zeigt
+  ihn bis dahin nicht als verfügbar (V-G-03). Tests nur mit erfundenen FinTS-Antworten; **Echttest (AT-05) erst nach
+  ausdrücklicher Freigabe**, mit Ihrem Vereinskonto und ohne Zahlungen.
+- Voraussetzungen beim Verein: Antworten zu OE-04 (ADR 0001 „Offene Punkte“) und Registrierung bei der Deutschen
+  Kreditwirtschaft.
+
+**0.9.2 – Benachrichtigungen, Mitgliederliste als PDF, Hilfe-Verweise (C; Q-E, Q-G).**
+- Benutzereinstellungen: je Benachrichtigungsart „auch per E-Mail“, Voreinstellung aus (Q-E); E-Mail nur mit Hinweistext
+  und Link, ohne Mitglieds- oder Bankdaten.
+- Mitgliederliste mit Filter und gewählten Spalten als PDF (V-M-01).
+- „?“-Verweise auf den passenden Abschnitt des Benutzerhandbuchs (TA-H07).
+
+**0.9.3 – Löschliste für Belege und Rechnungen (D; Q-G, OE-15).**
+- Belege, Rechnungs-PDFs und E-Rechnungen nach 8 Jahren, Jahresabschlüsse nach 10 Jahren (je ab Ende des
+  Kalenderjahres) in der Löschliste mit Vier-Augen-Freigabe; Förderprojekt-Frist „Aufbewahren bis“ geht vor.
+  Gelöscht werden Dateien und Personenbezug, Beträge, Daten, Belegnummern und Klassifikation bleiben.
+
+**0.9.4 – Schulung, Gerätetests, Abnahmeunterlagen (E; Q-F, Q-H).**
+- Kurzanleitung je Rolle (Mitgliederverwaltung, Beiträge, Finanzen/Buchhaltung, Kassenprüfung, Administration).
+- Skript für eine **Übungsinstallation** mit erfundenen Daten, deutlich als „Übung“ gekennzeichnet; es verweigert den
+  Lauf in einer Installation mit vorhandenen Daten.
+- Checkliste für Gerätetests (PC mit Edge/Firefox/Chrome, Tablet, Smartphone, Drucker für Briefe und Etiketten); der
+  Verein testet und meldet das Ergebnis (TA-W04).
+- Anforderungsmatrix bereinigt; Vorlage für das Abnahmeprotokoll 1.0.
+
+**Danach (Verein, mit Unterstützung):** Testmigration mit echten Daten **nur in der Installation des Vereins**,
+Abstimmung, Abnahme, Echttest FinTS nach Freigabe, Umstieg zum nächsten Geschäftsjahresbeginn, drei Monate
+Parallelbetrieb, Ablösung von WISO, Freigabe 1.0. Echte Daten verlassen das Vereinsnetz nicht (V-X-04).
+
+## 3. Vor 1.0 noch zu bestätigen
+
+| Punkt | Inhalt |
+|---|---|
+| OE-01 | Übernahme der Grundausstattung aus VAMIREO.recruiting (ADR 0002) – umgesetzt, Bestätigung erbeten |
+| OE-16 | Standardport 8490 der Testinstallation – umgesetzt, Bestätigung erbeten |
+| OE-20 | Umsetzungsregeln des Imports „Mitgliederliste (CSV)“ – bitte bei Bedarf widersprechen |
+| OE-21 | Festlegungen zur E-Rechnung (1)–(5) – umgesetzt, Bestätigung erbeten |
+| OE-39 | Prüfung des Wortlauts der Zuwendungsbestätigung durch die Steuerberatung |
+| OE-04 | Bankdaten und Produktregistrierung (Voraussetzung für 0.9.1 und AT-05) |
+| Portal | Freigabe und Einschalten des Mitgliederportals (bleibt aus, bis der Verein entscheidet) |
+
+## 4. Version 0.9.0 – Datenübernahme: Entscheidungen M-1 bis M-8 (entschieden 30.12.2026)
+
+| Nr. | Frage | Entscheidung des Vereins |
+|---|---|---|
+| M-1 | Stichtag und Abrechnungsbeginn (B-15) | **Eigener Stichtag** auf der Seite Datenübernahme; weicht er vom Abrechnungsbeginn ab, erscheint ein Hinweis |
+| M-2 | Zeilen des Abstimmungsprotokolls | **Feste Zeilen plus freie:** Kontakte (ohne archivierte), Mitglieder aktiv am Stichtag, ausgetreten vor dem Stichtag; je Beitrag Anzahl Zuordnungen und Jahressumme am Stichtag; Kontakte mit Bankverbindung; gültige Mandate; je Vereinskonto/Kasse Anfangsbestand am Stichtag (= Stand Ende Vortag). Dazu freie Zeilen mit beiden Werten von Hand |
+| M-3 | Abweichungen | **Genau:** Anzahlen genau, Beträge auf den Cent; jede Abweichung und jede Zeile ohne WISO-Wert braucht eine Begründung (mindestens 10 Zeichen), sonst kein Vorlegen |
+| M-4 | Bestätigung | **Vorlegen, zwei Bestätigungen:** Beim Vorlegen werden die Werte der Anwendung festgehalten; zwei verschiedene Personen mit dem Recht bestätigen (die vorlegende darf eine sein); mit der zweiten entsteht das PDF und alles ist unveränderlich, auch in der Datenbank; Zurückweisen mit Grund macht wieder einen Entwurf daraus |
+| M-5 | Rechte | **Neues Recht `migration.reconcile`**, bei Neuinstallation in der Rolle „Finanzen“; bestehende Rollen erhalten es beim Update nicht |
+| M-6 | Monatsvergleich nach dem Umstieg | **Nur Übernahme:** keine eigene Protokollart; der monatliche Vergleich in den drei Monaten nach dem Umstieg (Q-C) läuft außerhalb der Anwendung (Ablauf in `MIGRATION.md`) |
+| M-7 | Mehrere Protokolle | **Beliebig viele:** bestätigte bleiben unveränderlich und lassen sich nicht löschen, Entwürfe schon |
+| M-8 | Regeln für den Stichtag | **Geschäftsjahresbeginn mit Hinweis:** Einstellung „Stichtag der Übernahme“ muss ein Geschäftsjahresbeginn sein; fehlt der Abrechnungsbeginn oder weicht er ab, gelber Hinweis auf der Seite und im PDF; jedes Protokoll hält seinen Stichtag fest |

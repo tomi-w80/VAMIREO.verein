@@ -3,6 +3,23 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
+## [Unveröffentlicht]
+
+## [0.9.0] – 2026-12-30
+
+### Neu
+- **Datenübernahme** (V-I-06, AT-15, M-1 bis M-8) unter Finanzen → Datenübernahme: eigener **Stichtag der Übernahme** (erster Tag eines Geschäftsjahres) mit Hinweis, wenn der Abrechnungsbeginn fehlt oder abweicht; **Abstimmungsprotokolle** mit den Werten der Anwendung zum Stichtag (Kontakte, Mitglieder aktiv und ausgetreten, je Beitrag Anzahl und Jahressumme, Bankverbindungen, gültige Mandate, Bestand je Vereinskonto und Kasse) neben den eingetragenen **Werten aus WISO**, dazu freie Zeilen. Anzahlen müssen genau, Beträge auf den Cent stimmen; jede Abweichung und jeder fehlende Wert braucht eine Begründung.
+- **Vorlegen, zwei Bestätigungen, PDF:** Beim Vorlegen werden die Werte festgehalten; zwei verschiedene Personen bestätigen (die vorlegende darf eine davon sein), danach ist das Protokoll unveränderlich, auch in der Datenbank, und als PDF abrufbar. Zurückweisen mit Grund macht es wieder zum Entwurf; Entwürfe lassen sich löschen, bestätigte nicht. Hinweise in der Glocke, jeder Schritt im Audit-Protokoll.
+- **Ablauf des Umstiegs** in `MIGRATION.md` §4: Testmigration, Abnahme, Stichtag am nächsten Geschäftsjahresbeginn, drei Monate Monatsvergleich außerhalb der Anwendung, Ablösung von WISO.
+- **Restore-Test AT-14** (`scripts/check-restore.sh`) in der CI: Sicherung nach Kontoauszug-Import und Beitragslauf, nachgestellter Datenverlust, Wiederherstellung, Prüfsummen und Dublettenprüfung. Nur für Test- und Übungsinstallationen.
+
+### Hinweise zum Update
+- Neues Recht **`migration.reconcile`** (Datenübernahme). Bei Neuinstallation in der Rolle „Finanzen“; **bestehende Rollen erhalten es beim Update nicht** – bitte unter sys → Rollen ergänzen oder eine eigene Rolle für mindestens zwei Personen anlegen.
+
+### Geändert
+- Festlegungen KK-1 bis KK-8 zu Budgets, Plan-Ist und Export für die Steuerberatung vom Verein wie umgesetzt bestätigt (OE-42).
+- Phase 0.9 vorbereitet: Konzept und Entscheidungen Q-A bis Q-H zu Testmigration, Parallelbetrieb, FinTS-Abruf, Benachrichtigungen, Schulung und Restpunkten bis 1.0 (OE-43); Entscheidungen M-1 bis M-8 zur Datenübernahme (OE-44).
+
 ## [0.7.6] – 2026-12-29
 
 ### Neu

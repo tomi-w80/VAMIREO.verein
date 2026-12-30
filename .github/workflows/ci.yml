@@ -158,6 +158,12 @@ jobs:
           test "$(q "$SUM")" = "$before"
           $C exec -T backend sh -c 'test "$(cat /data/documents/ci-probe.txt)" = fiktiv && test ! -e /data/documents/verschoben.txt'
           curl -fsS http://127.0.0.1:8490/api/health/ready >/dev/null
+      - name: Wiederherstellung nach Kontoauszug-Import und Beitragslauf (AT-14, V-X-02)
+        env:
+          VEREIN_COMPOSE_FILES: -f compose.yaml -f compose.test.yaml
+          VEREIN_RESTORE_CHECK_CONFIRM: "ja"  # Wegwerf-Stack der CI mit fiktiven Daten aus den Browser-Tests
+          VEREIN_RESTORE_CHECK_SEED: "ja"  # legt einen fiktiven Lastschriftstapel an, falls keiner da ist
+        run: scripts/check-restore.sh
       - name: Parallelbetrieb (TA-G04)
         run: scripts/check-parallel.sh -f compose.yaml -f compose.test.yaml
       - name: Protokolle bei Fehler
