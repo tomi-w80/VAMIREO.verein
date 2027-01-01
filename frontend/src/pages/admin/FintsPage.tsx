@@ -12,6 +12,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 /** Sys → Bankanbindung (0.9.1, FT-1, FT-2, FT-6, FT-8): Banken für den FinTS-Abruf und Produkt-ID. */
 
@@ -58,7 +59,10 @@ export function FintsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Bankanbindung</h1>
+          <div className="page-title">
+            <h1>Bankanbindung</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Banken und Produkt-ID für den Abruf von Kontostand und Umsätzen über FinTS (nur lesend, keine
             Zahlungen). Bankzugänge richtet jede Person selbst unter Finanzen → Bankzugänge ein.

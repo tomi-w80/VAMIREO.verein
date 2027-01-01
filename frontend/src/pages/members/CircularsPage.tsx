@@ -37,6 +37,7 @@ import {
 } from "../../components/ui";
 import { useMemberFunctions } from "./MemberDetails";
 import { useHonorTypes, useMemberGroups } from "./Relations";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const LIST_FILTERS = [
   { value: "", label: "Alle" },
@@ -103,7 +104,10 @@ export function CircularsPage() {
   const fromList = sp.get("neu") === "1";
   return (
     <div className="page">
-      <h1>Rundschreiben</h1>
+      <div className="page-title">
+        <h1>Rundschreiben</h1>
+        <HelpLink />
+      </div>
       <p className="muted">
         Ein Rundschreiben geht per E-Mail an alle Empfänger mit gültiger Adresse; wer keine hat oder Post
         wünscht, erhält einen Brief auf Ihrem Briefpapier (Serienbrief). Eine Vereinsmitteilung geht nur an
@@ -382,10 +386,13 @@ function CircularView({ c }: { c: Circular }) {
       <p>
         <Link to="/mitglieder/rundschreiben">← Alle Rundschreiben</Link>
       </p>
-      <h1>
-        {c.number ? `Rundschreiben ${c.number}` : "Rundschreiben (Entwurf)"}{" "}
-        <span className={statusBadge(c.status)}>{STATUS_LABELS[c.status]}</span>
-      </h1>
+      <div className="page-title">
+        <h1>
+          {c.number ? `Rundschreiben ${c.number}` : "Rundschreiben (Entwurf)"}{" "}
+          <span className={statusBadge(c.status)}>{STATUS_LABELS[c.status]}</span>
+        </h1>
+        <HelpLink />
+      </div>
       {notice && <Alert kind="ok">{notice}</Alert>}
       {c.status === "draft" ? <DraftView key={c.version} c={c} onNotice={setNotice} /> : <SentView c={c} />}
     </div>

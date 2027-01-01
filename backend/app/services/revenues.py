@@ -27,7 +27,7 @@ from app.domain import placeholders
 from app.domain import revenue as dom
 from app.models import Contact, Invoice, InvoiceLine, PaymentTerm, RevenueItem
 from app.models.invoices import REVENUE_DOCUMENT
-from app.services import audit
+from app.services import audit, notifications
 from app.services.audit import Actor
 
 #: Platzhalter, die auf Rechnungen über Erlöse keinen Wert haben
@@ -344,6 +344,13 @@ def create_draft(db: Session, body: RevenueInvoiceIn, actor: Actor) -> Invoice:
         object_id=inv.id,
         details={"document_type": REVENUE_DOCUMENT, "total": f"{inv.total:.2f}", "lines": len(lines)},
     )
+    notifications.notify_approval(
+        db,
+        creator=actor.user_id,
+        text="Ein Rechnungsentwurf über Erlöse wartet auf Ihre Freigabe.",
+        dedup_key=f"approval.invoice:{inv.id}",
+        link="/abrechnung",
+    )
     return inv
 
 
@@ -420,6 +427,13 @@ def copy_as_draft(db: Session, inv: Invoice, actor: Actor) -> Invoice:
         object_type="invoice",
         object_id=copy.id,
         details={"document_type": REVENUE_DOCUMENT, "copy_of": inv.number, "total": f"{copy.total:.2f}"},
+    )
+    notifications.notify_approval(
+        db,
+        creator=actor.user_id,
+        text="Ein Rechnungsentwurf über Erlöse wartet auf Ihre Freigabe.",
+        dedup_key=f"approval.invoice:{copy.id}",
+        link="/abrechnung",
     )
     return copy
 

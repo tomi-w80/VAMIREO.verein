@@ -15,6 +15,7 @@ import {
   ReadOnlyScope,
 } from "../../components/ui";
 import { WindowsLoginSection } from "./WindowsLoginSection";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export function LdapPage() {
   const { can } = useAuth();
@@ -25,7 +26,10 @@ export function LdapPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>LDAP / Active Directory</h1>
+          <div className="page-title">
+            <h1>LDAP / Active Directory</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Anmeldung mit Unternehmenskonten. Zugelassen ist genau eine Zugangsgruppe; fachliche Rechte werden
             nicht aus dem Verzeichnis übernommen. Änderungen wirken sofort, ohne Neustart.

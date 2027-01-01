@@ -23,6 +23,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export const useMemberFunctions = (includeInactive = true) =>
   useQuery({
@@ -827,7 +828,10 @@ export function MemberFunctionsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Funktionen</h1>
+          <div className="page-title">
+            <h1>Funktionen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Funktionen im Verein, z. B. Vorstand, Kassenwart, Ehrenmitglied oder Mitglied. Sie ordnen sie in
             der Mitgliedsmaske mit Zeitraum zu und können die Mitgliederliste danach filtern. Zugeordnete

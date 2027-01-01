@@ -275,6 +275,7 @@ def table_pdf(
     widths: Sequence[str] = (),
     notes: Sequence[str] = (),
     tall_rows: bool = False,
+    landscape: bool = False,
 ) -> bytes:
     table = report_pdf.Table(headers, rows, strong=strong or set(), widths=widths)
     html_text = report_pdf.build_html(
@@ -283,6 +284,7 @@ def table_pdf(
         subtitle_lines=[*lines, f"{len(rows)} Einträge"],
         created=rp.created_label(),
         sections=[report_pdf.Section(table=table, notes=notes)],
+        landscape=landscape,
     )
     if tall_rows:
         # Unterschriftenliste: Platz zum Unterschreiben

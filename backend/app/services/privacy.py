@@ -54,7 +54,7 @@ from app.models import (
     PaymentAllocation,
     SepaMandate,
 )
-from app.services import audit
+from app.services import audit, notifications
 from app.services import finance as fin
 from app.services import mandates as mandsvc
 from app.services.audit import Actor
@@ -467,6 +467,23 @@ def overview(db: Session, today: date | None = None) -> Overview:
     )
     proposals = [(r, by_key.get(request_key(r))) for r in requests]
     return Overview(candidates, deferred, proposals, history)
+
+
+def notify_due(db: Session, today: date | None = None) -> int:
+    """Hinweis „Löschliste: fällige Einträge“ an alle mit ``privacy.deletions``, höchstens einmal je Monat (NB-1)."""
+    today = today or berlin_today()
+    count = len(overview(db, today).candidates)
+    if count:
+        users = [u.id for u in notifications.users_with_permission(db, "privacy.deletions")]
+        notifications.notify(
+            db,
+            users,
+            type="privacy.due",
+            text=f"{count} Einträge in der Löschliste sind fällig und warten auf einen Löschvorschlag.",
+            dedup_key=f"privacy.due:{today:%Y-%m}",
+            link="/datenschutz/loeschliste",
+        )
+    return count
 
 
 def _candidate(

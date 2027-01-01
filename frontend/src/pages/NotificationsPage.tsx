@@ -5,6 +5,7 @@ import { useAction } from "../api/hooks";
 import type { AppNotification } from "../api/types";
 import { formatDateTime } from "../components/format";
 import { ErrorAlert, Loading } from "../components/ui";
+import { HelpLink } from "../components/help/HelpLink";
 
 /** Alle eigenen Benachrichtigungen (TA-K03, TA-BN01). Gelesene werden nach der eingestellten Frist gelöscht. */
 export function NotificationsPage() {
@@ -17,7 +18,10 @@ export function NotificationsPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Benachrichtigungen</h1>
+        <div className="page-title">
+          <h1>Benachrichtigungen</h1>
+          <HelpLink />
+        </div>
         {unread.length > 0 && (
           <button className="btn" onClick={() => void mark.mutateAsync([]).catch(() => null)}>
             Alle als gelesen markieren

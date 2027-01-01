@@ -14,6 +14,7 @@ import {
   fieldError,
   ReadOnlyScope,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 interface CustomField {
   slot: number;
@@ -91,7 +92,10 @@ export function AssociationPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Vereinseinstellungen</h1>
+          <div className="page-title">
+            <h1>Vereinseinstellungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Einstellungen für Mitgliederverwaltung und Rechnungen. Mitgliederdaten selbst sind hier nicht
             sichtbar.

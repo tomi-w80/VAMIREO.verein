@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { SystemInfo } from "../../api/types";
 import { ErrorAlert, Loading } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const ENV: Record<string, string> = { production: "Produktion", development: "Entwicklung", test: "Test" };
 
@@ -13,7 +14,10 @@ export function SystemPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Systeminformationen</h1>
+        <div className="page-title">
+          <h1>Systeminformationen</h1>
+          <HelpLink />
+        </div>
       </div>
       <section className="card">
         <dl className="facts">

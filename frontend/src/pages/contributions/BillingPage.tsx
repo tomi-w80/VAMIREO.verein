@@ -37,6 +37,7 @@ import {
   type SendTarget,
 } from "./Delivery";
 import { RevenueInvoiceDialog } from "./RevenueInvoice";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const FILTERS = [
   ["draft", "Entwürfe"],
@@ -104,7 +105,10 @@ export function BillingPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Rechnungen</h1>
+          <div className="page-title">
+            <h1>Rechnungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Die nächste Rechnung jeder Beitragszuordnung entsteht am Datum „Nächste Rechnung“ automatisch als
             Entwurf (täglicher Lauf). Prüfen Sie die Entwürfe, geben Sie sie frei und schreiben Sie sie fest:

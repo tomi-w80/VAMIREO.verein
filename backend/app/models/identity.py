@@ -56,6 +56,10 @@ class User(Base):
     # Je Konto verlangte Zwei-Faktor-Anmeldung (OE-34); Administrationsrechte verlangen sie immer.
     mfa_enforced: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     mfa_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # Benachrichtigungsarten, die zusätzlich per E-Mail gehen (TA-M08, NB-1); Voreinstellung: keine.
+    notification_email: Mapped[list[str]] = mapped_column(
+        ARRAY(String(40)), nullable=False, default=list, server_default="{}"
+    )
     mfa_pending_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     mfa_recovery_hashes: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     # Zuletzt verwendeter TOTP-Zeitschritt – verhindert die Wiederverwendung eines Codes.

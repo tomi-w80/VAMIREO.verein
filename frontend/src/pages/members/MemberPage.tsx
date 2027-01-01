@@ -38,6 +38,7 @@ import {
   ContactHousehold,
   MinorGuardianHint,
 } from "./Relations";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const TEXT_FIELDS = [
   "number",
@@ -215,7 +216,10 @@ function MemberView({ id }: { id?: string }) {
           <p className="small">
             <Link to="/mitglieder">Mitglieder und Kontakte</Link>
           </p>
-          <h1>{title}</h1>
+          <div className="page-title">
+            <h1>{title}</h1>
+            <HelpLink />
+          </div>
           {m && (
             <p className="row">
               <span className={`badge ${STATUS_BADGE[m.status]}`}>

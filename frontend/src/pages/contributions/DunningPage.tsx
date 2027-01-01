@@ -37,6 +37,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 type Tab = "proposals" | "draft" | "released" | "print" | "settings";
 
@@ -62,7 +63,10 @@ export function DunningPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Mahnungen</h1>
+          <div className="page-title">
+            <h1>Mahnungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Zahlungserinnerung, 1. und 2. Mahnung für überfällige, festgeschriebene Rechnungen – ein Schreiben
             je Zahler mit allen mahnfähigen Rechnungen. Vorschläge werden bei jedem Aufruf neu berechnet; ein

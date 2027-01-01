@@ -13,6 +13,7 @@ import { useAction } from "../../api/hooks";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
 import { Alert, Dialog, ErrorAlert, Field, Loading, TextArea, fieldError } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const INVALIDATE = [["periods"], ["bookings"], ["booking"]];
 
@@ -30,7 +31,10 @@ export function PeriodsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Periodenabschluss</h1>
+          <div className="page-title">
+            <h1>Periodenabschluss</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Ein abgeschlossener Zeitraum ist gesperrt: Es lassen sich keine Kassenbuchungen, Kontoauszüge,
             Zuordnungen, Korrekturen oder Umbuchungen mit Buchungstag in diesem Zeitraum mehr erfassen. Vor

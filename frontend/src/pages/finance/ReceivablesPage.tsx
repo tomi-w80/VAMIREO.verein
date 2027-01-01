@@ -22,6 +22,7 @@ import { useAction } from "../../api/hooks";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDate, formatDateTime } from "../../components/format";
 import { Dialog, ErrorAlert, Field, Loading, SelectField, TextArea, fieldError } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const INVALIDATE = [
   ["receivables"],
@@ -58,7 +59,10 @@ export function ReceivablesPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Offene Posten</h1>
+          <div className="page-title">
+            <h1>Offene Posten</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Festgeschriebene Rechnungen und ihr Zahlungsstand. Zahlungseingänge ordnen Sie hier einer Rechnung
             zu; ohne erfassten Umsatz gleichen Sie eine Rechnung mit Begründung aus (Zahlung ohne erfassten

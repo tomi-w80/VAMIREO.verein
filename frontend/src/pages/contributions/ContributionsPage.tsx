@@ -25,6 +25,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const TABS = [
   ["pool", "Beiträge und Spenden"],
@@ -65,7 +66,10 @@ export function ContributionsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Beiträge und Spenden</h1>
+          <div className="page-title">
+            <h1>Beiträge und Spenden</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Frei erweiterbarer Pool mit Betrag je Eintrag. Den Mitgliedern ordnen Sie Einträge in der
             Mitgliedsmaske unter „Beiträge &amp; Spenden“ zu, mit zuzüglichem Betrag, Intervall und Datum der

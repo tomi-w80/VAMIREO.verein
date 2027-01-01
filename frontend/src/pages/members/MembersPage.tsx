@@ -24,6 +24,7 @@ import { ListDialog } from "./CircularsPage";
 import { ListsDialog } from "./ListsDialog";
 import { useMemberFunctions } from "./MemberDetails";
 import { useHonorTypes, useMemberGroups } from "./Relations";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const COLUMNS_KEY = "vamireo.verein.memberColumns";
 const SORTABLE: Partial<Record<ScreenColumn, string>> = {
@@ -136,14 +137,16 @@ export function MembersPage() {
   const items = list.data?.items ?? [];
   const allOnPage = items.length > 0 && items.every((i) => selected.has(i.id));
 
-  function exportCsv(onlySelected: boolean) {
+  /** CSV oder PDF (NB-3) mit den eingestellten Spalten, Filter und Sortierung der Liste. */
+  function exportList(format: "csv" | "pdf", onlySelected: boolean) {
     const p = onlySelected
       ? new URLSearchParams({ scope: "all", include_archived: "true" })
       : new URLSearchParams(filters);
     if (onlySelected) selected.forEach((id) => p.append("ids", id));
     p.set("sort", sort);
+    if (format === "pdf" && desc) p.set("desc", "true");
     columns.forEach((c) => p.append("columns", c));
-    downloadUrl("/members/export.csv", p);
+    downloadUrl(`/members/export.${format}`, p);
   }
 
   function exportWiso(opts: WisoOptions) {
@@ -167,7 +170,10 @@ export function MembersPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Mitglieder und Kontakte</h1>
+          <div className="page-title">
+            <h1>Mitglieder und Kontakte</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Mitglieder sowie Kontakte ohne Mitgliedschaft (z. B. Spender, Lieferanten). Archivieren statt
             löschen.
@@ -400,12 +406,20 @@ export function MembersPage() {
             {meta.data?.can_export && (
               <>
                 {selected.size > 0 && (
-                  <button className="btn" type="button" onClick={() => exportCsv(true)}>
-                    Auswahl als CSV
-                  </button>
+                  <>
+                    <button className="btn" type="button" onClick={() => exportList("csv", true)}>
+                      Auswahl als CSV
+                    </button>
+                    <button className="btn" type="button" onClick={() => exportList("pdf", true)}>
+                      Auswahl als PDF
+                    </button>
+                  </>
                 )}
-                <button className="btn" type="button" onClick={() => exportCsv(false)}>
+                <button className="btn" type="button" onClick={() => exportList("csv", false)}>
                   Liste als CSV
+                </button>
+                <button className="btn" type="button" onClick={() => exportList("pdf", false)}>
+                  Liste als PDF
                 </button>
                 <button className="btn" type="button" onClick={() => setWisoOpen(true)}>
                   WISO-Export

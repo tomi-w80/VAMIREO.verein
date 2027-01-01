@@ -916,6 +916,10 @@ fieldset.choice {
   gap: var(--space-5);
   margin-bottom: var(--space-3);
 }
+fieldset.choice.vertical {
+  flex-direction: column;
+  gap: var(--space-1);
+}
 fieldset.choice label {
   display: inline-flex;
   align-items: center;
@@ -1862,4 +1866,30 @@ table.compact th {
   height: auto;
   margin: 0.5rem 0;
   image-rendering: pixelated;
+}
+
+/* Hilfe im Kontext (TA-H07, NB-4): „?“ neben dem Seitentitel */
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.help-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.help-link:hover,
+.help-link:focus-visible {
+  color: var(--focus);
+  border-color: var(--focus);
 }

@@ -21,6 +21,7 @@ import {
 import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
 import { Alert, Dialog, ErrorAlert, Field, Loading, SelectField, fieldError } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export const RECEIPT_INVALIDATE = [["documents"], ["document"], ["bookings"], ["booking-receipts"]];
 
@@ -73,7 +74,10 @@ export function ReceiptsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Belege</h1>
+          <div className="page-title">
+            <h1>Belege</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Legen Sie Rechnungen, Quittungen und Kontoauszüge als Datei ab und verknüpfen Sie sie mit den
             Umsätzen. Jede Datei wird vor dem Speichern auf Viren geprüft und verschlüsselt abgelegt; sie

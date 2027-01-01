@@ -5,6 +5,22 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.9.2] – 2027-01-01
+
+### Neu
+- **Benachrichtigungen per E-Mail** (TA-M08, TA-K04, NB-1, NB-2): In den Benutzereinstellungen wählt jede Person je Benachrichtigungsart „auch per E-Mail“; zu Beginn ist keine Art gewählt. Angeboten werden die Arten, die sie mit ihren Rechten erhält. Die E-Mail enthält nur den Hinweistext und einen Link, keine Namen von Mitgliedern, keine Beträge und keine Bankdaten.
+- **Drei neue Hinweise in der Glocke:** „Mahnvorschläge liegen vor“ (höchstens einmal täglich), „Löschliste: fällige Einträge“ (höchstens einmal im Monat) und „Entwurf wartet auf Ihre Freigabe“ (bei eingeschaltetem Vier-Augen-Prinzip für Rechnungs- und Mahnungsentwürfe, nicht an die Person, die den Entwurf angelegt hat).
+- **Mitgliederliste als PDF** (V-M-01, NB-3): „Liste als PDF“ und „Auswahl als PDF“ mit den eingestellten Spalten, Filter und Sortierung, A4 quer, mit Logo, Filterbeschreibung, Stand und Seitenzahlen; höchstens 5.000 Einträge.
+- **Hilfe zur Seite** (TA-H07, NB-4): Das „?“ neben dem Seitentitel öffnet den passenden Abschnitt des Benutzer- bzw. Administrationshandbuchs in einem neuen Tab.
+
+### Hinweise zum Update
+- **Kein neues Recht**, bestehende Rollen bleiben unverändert. Die Benachrichtigungen per E-Mail sind für alle Konten ausgeschaltet; jede Person schaltet sie selbst ein.
+- Die Migration 0035 ergänzt eine leere Spalte an den Benutzerkonten; bestehende Daten bleiben unverändert.
+- Der Link in den E-Mails braucht die Adresse der Anwendung unter sys → Einstellungen; fehlt sie, steht ein Hinweis auf die Seite „Benachrichtigungen“ in der E-Mail.
+
+### Geändert
+- Mitgliederbereich im Portal (Self-Service V-P-05) als Konzept für Version 1.1 vorgemerkt: PWA statt Store-App, ohne Chat und Push-Nachrichten; Entscheidungsfragen MB-1 bis MB-8 offen (OE-48, `KONZEPT_VERSION_1.1.md`).
+
 ## [0.9.1] – 2027-01-01
 
 ### Neu

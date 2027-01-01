@@ -8,6 +8,7 @@ import { useAction } from "../../api/hooks";
 import { formatDate } from "../../components/format";
 import { Alert, ErrorAlert, Loading, useConfirm } from "../../components/ui";
 import { DELIVERY_INVALIDATE, PENDING_POLL_MS } from "./Delivery";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export function PrintListPage() {
   const list = useQuery({
@@ -41,7 +42,10 @@ export function PrintListPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Druckliste</h1>
+          <div className="page-title">
+            <h1>Druckliste</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Hier stehen Rechnungen und Stornos für den Postversand: Empfänger ohne gültige E-Mail-Adresse und
             Dokumente, für die „per Post“ gewählt wurde. Laden Sie das Sammel-PDF herunter, drucken Sie es aus

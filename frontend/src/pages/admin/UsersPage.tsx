@@ -7,6 +7,7 @@ import { useAction } from "../../api/hooks";
 import type { UserDetail, UserListItem } from "../../api/types";
 import { formatDateTime } from "../../components/format";
 import { Dialog, ErrorAlert, Field, Loading, fieldError } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export function UsersPage() {
   const { can } = useAuth();
@@ -25,7 +26,10 @@ export function UsersPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Benutzer</h1>
+          <div className="page-title">
+            <h1>Benutzer</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Unternehmenskonten entstehen bei der ersten Anmeldung – ohne Rechte. Rollen werden ausschließlich
             hier vergeben.

@@ -5,6 +5,7 @@ import type { AuditEntry } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDateTime } from "../../components/format";
 import { Alert, ErrorAlert, Loading } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const PAGE = 50;
 
@@ -37,7 +38,10 @@ export function AuditPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Audit-Protokoll</h1>
+          <div className="page-title">
+            <h1>Audit-Protokoll</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Unveränderliches Protokoll aller sicherheits- und fachlich relevanten Aktionen. Personenbezogene
             Inhalte werden nicht protokolliert, nur Referenzen.

@@ -28,6 +28,7 @@ import {
   useConfirm,
 } from "../../components/ui";
 import { moneyForApi } from "./ReceiptsPage";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/accounting/budgets";
 const INVALIDATE = [["budgets"], ["dashboard"]];
@@ -86,7 +87,10 @@ export function BudgetsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Budgets</h1>
+          <div className="page-title">
+            <h1>Budgets</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Planbeträge je Geschäftsjahr für Kosten-/Erlösarten, Verwendungen oder Projekte, auch kombiniert.
             Das Ist sind die zugeordneten Teilpositionen nach Buchungstag (ohne Umbuchungen und Stornos).

@@ -32,6 +32,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const period = (from: string | null, to: string | null) =>
   !from && !to ? "unbefristet" : `${from ? formatDate(from) : "…"} bis ${to ? formatDate(to) : "…"}`;
@@ -1290,7 +1291,10 @@ export function MemberGroupsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Gruppen</h1>
+          <div className="page-title">
+            <h1>Gruppen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Abteilungen, Gruppen, Mannschaften oder Kurse. Eine Gruppe kann einer übergeordneten Gruppe
             angehören (z. B. Abteilung Sport › Schwimmen). Sie ordnen Gruppen in der Mitgliedsmaske mit
@@ -1505,7 +1509,10 @@ export function HonorsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Ehrungen</h1>
+          <div className="page-title">
+            <h1>Ehrungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Ehrungsarten wie Ehrennadel, Urkunde oder Ehrenmitgliedschaft. Sie tragen Ehrungen in der
             Mitgliedsmaske mit Datum ein. „Ab Jahren“ ist ein Hinweis: Die Jubiläumsliste nennt die Ehrung als

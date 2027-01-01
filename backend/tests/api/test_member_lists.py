@@ -168,3 +168,50 @@ def test_labels_two_sheets() -> None:
     addresses = [[f"Person {i}", "Weg 1", "01234 Teststadt"] for i in range(30)]
     pdf = member_lists.labels_pdf(addresses, member_lists.LABEL_FORMATS["70x37"], 0)
     assert len(PdfReader(io.BytesIO(pdf)).pages) == 2
+
+
+# ------------------------------------------------------------------------- Mitgliederliste als PDF (0.9.2, NB-3)
+
+MEMBERS = "/api/internal/v1/members"
+
+
+def test_member_list_pdf_columns_order_sort_landscape_audit(db, people, exporter, client_factory):  # noqa: ANN001
+    make_role(db, "nur_lesen", ["members.read"])
+    make_user(db, "liste.lesen", roles=["nur_lesen"])
+    assert login(client_factory(), "liste.lesen").client.get(f"{MEMBERS}/export.pdf").status_code == 403
+
+    r = exporter.client.get(
+        f"{MEMBERS}/export.pdf",
+        params={"columns": ["city", "last_name", "number"], "sort": "number", "desc": True},
+    )
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "application/pdf" and r.headers["cache-control"] == "no-store"
+    reader = PdfReader(io.BytesIO(r.content))
+    box = reader.pages[0].mediabox
+    assert float(box.width) > float(box.height)  # A4 quer
+    text = _pdf_text(r.content)
+    assert "Mitgliederliste" in text and "Sortiert nach Mitgliedsnummer (absteigend)" in text
+    assert "Ort Nachname/Firma Nummer" in text  # Spalten in der gewählten Reihenfolge
+    assert text.index("10.004") < text.index("10.002") < text.index("10.001")  # absteigend
+    assert "Spender" not in text  # Filter „Mitglieder“ wie auf dem Bildschirm
+    assert "Probedorf" not in text  # nicht gewählte Spalte (Ortsteil)
+
+    ids = [str(people["max"].id)]
+    r = exporter.client.get(f"{MEMBERS}/export.pdf", params={"scope": "all", "include_archived": True, "ids": ids})
+    text = _pdf_text(r.content)
+    assert "Mustermann" in text and "Beispiel " not in text and "1 Einträge" in text
+
+    assert exporter.client.get(f"{MEMBERS}/export.pdf", params={"columns": ["iban"]}).status_code == 400
+    assert exporter.client.get(f"{MEMBERS}/export.pdf", params={"sort": "x"}).status_code == 400
+    details = [
+        a.details
+        for a in db.scalars(select(AuditEntry).where(AuditEntry.action == "members.exported"))
+        if a.details.get("format") == "pdf"
+    ]
+    assert details[0]["columns"] == ["city", "last_name", "number"] and len(details) == 2
+
+
+def test_member_list_pdf_limit(db, people, exporter, monkeypatch):  # noqa: ANN001
+    monkeypatch.setattr(member_lists, "MAX_ENTRIES", 2)
+    r = exporter.client.get(f"{MEMBERS}/export.pdf")
+    assert r.status_code == 400 and r.json()["code"] == "too_many"

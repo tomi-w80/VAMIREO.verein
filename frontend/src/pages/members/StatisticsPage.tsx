@@ -11,6 +11,7 @@ import {
 import { DownloadButtons } from "../../components/DownloadButtons";
 import { formatDate } from "../../components/format";
 import { Alert, ErrorAlert, Field, Loading } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 function yearStart(): string {
   return `${new Date().getFullYear()}-01-01`;
@@ -85,7 +86,10 @@ export function StatisticsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Mitgliederstatistik</h1>
+          <div className="page-title">
+            <h1>Mitgliederstatistik</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Stichtag ist das Ende des Zeitraums. Aktiv ist, wer am Stichtag eingetreten und noch nicht
             ausgetreten ist; archivierte Kontakte zählen nicht mit.

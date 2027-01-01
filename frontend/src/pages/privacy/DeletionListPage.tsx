@@ -15,6 +15,7 @@ import {
 } from "../../api/privacy";
 import { formatDate, formatDateTime } from "../../components/format";
 import { Alert, Dialog, ErrorAlert, Field, fieldError, Loading, TextArea } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/privacy/deletions";
 const INVALIDATE = [["privacy-deletions"], ["member"], ["members"]];
@@ -34,7 +35,10 @@ export function DeletionListPage() {
   const ov = q.data;
   return (
     <div className="page">
-      <h1>Löschliste</h1>
+      <div className="page-title">
+        <h1>Löschliste</h1>
+        <HelpLink />
+      </div>
       <p className="muted">
         Zur Löschung fällig nach dem Löschkonzept des Vereins (Stichtag {formatDate(ov.today)}): ausgetretene
         Mitglieder und Kontakte 3 Jahre nach Ende des Jahres von Austritt bzw. letztem Vorgang,

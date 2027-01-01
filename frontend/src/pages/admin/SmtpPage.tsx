@@ -12,6 +12,7 @@ import {
   fieldError,
   ReadOnlyScope,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 interface Smtp {
   enabled: boolean;
@@ -40,7 +41,10 @@ export function SmtpPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>E-Mail-Versand</h1>
+          <div className="page-title">
+            <h1>E-Mail-Versand</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Ausgehende E-Mails werden in einer Warteschlange gespeichert und mit Wiederholungen an den
             Mailserver übergeben.
