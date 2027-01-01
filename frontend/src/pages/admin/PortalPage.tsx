@@ -17,6 +17,7 @@ import {
   TextArea,
   fieldError,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 /** sys → Vereinseinstellungen → Portal (0.6.0, OE-07). */
 export function PortalPage() {
@@ -29,7 +30,10 @@ export function PortalPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Mitgliederportal</h1>
+        <div className="page-title">
+          <h1>Mitgliederportal</h1>
+          <HelpLink />
+        </div>
       </div>
       <p className="muted">
         Das Portal liegt unter <code>{q.data.public_path}</code> auf der Adresse dieser Anwendung. Es bietet

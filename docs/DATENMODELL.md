@@ -47,7 +47,7 @@ erDiagram
 | `smtp_config` | E-Mail-Versand | Passwort verschlüsselt |
 | `email_templates` | Vorlagen | Version je Änderung, Pflichtplatzhalter |
 | `email_messages` | Outbox und Versandprotokoll | `idempotency_key` eindeutig; Status ausstehend → wird gesendet → an SMTP übergeben / fehlgeschlagen / abgebrochen; `related_type`/`related_id` verweisen auf den fachlichen Vorgang |
-| `notifications` | Benachrichtigungen | je Person; `dedup_key`; gelesene werden nach Frist gelöscht |
+| `notifications` | Benachrichtigungen | je Person; `dedup_key`; gelesene werden nach Frist gelöscht; ab 0.9.2 wählt jede Person in `users.notification_email` die Arten, die zusätzlich per E-Mail kommen (Migration 0035) |
 | `audit_log` | Audit-Protokoll | nur anfügen (Datenbankrechte), Hash-Kette (`prev_hash`, `hash`), keine Geheimnisse |
 
 **Vereinsstammdaten** (`settings`, Schlüssel `organization`): Name, Kurzname, Anschrift, Land, Telefon, E-Mail,

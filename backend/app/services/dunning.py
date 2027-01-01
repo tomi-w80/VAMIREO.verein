@@ -43,7 +43,18 @@ from app.models import (
     Setting,
     StatementImport,
 )
-from app.services import audit, billing, delivery, document_pdf, finance, outbox, payment_matching, revenues, smtp
+from app.services import (
+    audit,
+    billing,
+    delivery,
+    document_pdf,
+    finance,
+    notifications,
+    outbox,
+    payment_matching,
+    revenues,
+    smtp,
+)
 from app.services.audit import Actor
 from app.services.documents import allocate_number, format_date, format_euro
 from app.services.letterhead import layout_snapshot
@@ -434,6 +445,23 @@ def overview(db: Session, today: date | None = None) -> Overview:
     return Overview(ready, small, held, contacts, freshness(db), cfg)
 
 
+def notify_proposals(db: Session, today: date | None = None) -> int:
+    """Hinweis „Mahnvorschläge liegen vor“ an alle mit ``billing.prepare``, höchstens einmal je Tag (NB-1)."""
+    today = today or berlin_today()
+    count = len(overview(db, today).ready)
+    if count:
+        users = [u.id for u in notifications.users_with_permission(db, "billing.prepare")]
+        notifications.notify(
+            db,
+            users,
+            type="dunning.proposals",
+            text=f"{count} Mahnvorschläge liegen vor und können als Entwurf angelegt werden.",
+            dedup_key=f"dunning.proposals:{today.isoformat()}",
+            link="/abrechnung/mahnungen",
+        )
+    return count
+
+
 # ------------------------------------------------------------------------------------------------ Entwürfe
 
 
@@ -508,6 +536,13 @@ def create_drafts(db: Session, body: DraftsIn, actor: Actor) -> list[DunningLett
                      "stale_confirmed": ov.freshness.stale},
         )  # fmt: skip
         letters.append(letter)
+    notifications.notify_approval(
+        db,
+        creator=actor.user_id,
+        text=f"{len(letters)} Mahnungsentwürfe warten auf Ihre Freigabe.",
+        dedup_key=f"approval.dunning:{letters[0].id}",
+        link="/abrechnung/mahnungen",
+    )
     return letters
 
 

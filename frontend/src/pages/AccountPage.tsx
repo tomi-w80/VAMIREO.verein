@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import { useAction } from "../api/hooks";
@@ -6,6 +7,7 @@ import { Avatar } from "../components/shell/Topbar";
 import { useTheme } from "../components/shell/theme";
 import { Alert, ErrorAlert, Field } from "../components/ui";
 import { MfaSetup, PasswordForm } from "./LoginPage";
+import { HelpLink } from "../components/help/HelpLink";
 
 export function AccountPage() {
   const { me, refresh } = useAuth();
@@ -32,7 +34,10 @@ export function AccountPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Benutzereinstellungen</h1>
+        <div className="page-title">
+          <h1>Benutzereinstellungen</h1>
+          <HelpLink />
+        </div>
       </div>
       <section className="card">
         <h2>Profil</h2>
@@ -57,6 +62,8 @@ export function AccountPage() {
         <AvatarCard />
         <ThemeCard />
       </div>
+
+      <NotificationMailCard />
 
       {u.account_type === "local" && (
         <section className="card">
@@ -213,6 +220,81 @@ function ThemeCard() {
         </label>
       </fieldset>
       <p className="muted">Kopfzeile und Seitennavigation bleiben im VAMIREO-Design.</p>
+    </section>
+  );
+}
+
+interface NotificationKind {
+  key: string;
+  label: string;
+  email: boolean;
+}
+
+interface NotificationSettings {
+  email_address: string | null;
+  kinds: NotificationKind[];
+}
+
+/** E-Mail je Benachrichtigungsart (TA-M08, TA-K04, NB-1, NB-2): Voreinstellung aus. */
+function NotificationMailCard() {
+  const q = useQuery({
+    queryKey: ["notification-settings"],
+    queryFn: () => api.get<NotificationSettings>("/notifications/settings"),
+  });
+  if (!q.data) return null;
+  const saved = q.data.kinds.filter((k) => k.email).map((k) => k.key);
+  return <NotificationMailForm key={saved.join(",")} settings={q.data} saved={saved} />;
+}
+
+function NotificationMailForm({ settings, saved }: { settings: NotificationSettings; saved: string[] }) {
+  const [chosen, setChosen] = useState<string[]>(saved);
+  const save = useAction(
+    (email_kinds: string[]) => api.put<NotificationSettings>("/notifications/settings", { email_kinds }),
+    [["notification-settings"]],
+  );
+  const changed = saved.length !== chosen.length || saved.some((k) => !chosen.includes(k));
+  const toggle = (key: string) =>
+    setChosen((c) => (c.includes(key) ? c.filter((x) => x !== key) : [...c, key]));
+  return (
+    <section className="card" aria-labelledby="benachrichtigungen-mail">
+      <h2 id="benachrichtigungen-mail">Benachrichtigungen per E-Mail</h2>
+      {settings.kinds.length === 0 ? (
+        <p className="muted">
+          Mit Ihren Rechten erhalten Sie derzeit keine Benachrichtigungen, die per E-Mail wählbar sind.
+        </p>
+      ) : (
+        <>
+          <p className="muted">
+            Hinweise erscheinen immer in der Glocke. Für die gewählten Arten kommt zusätzlich eine E-Mail mit
+            dem Hinweistext und einem Link – ohne Namen von Mitgliedern, Beträge oder Bankdaten.
+          </p>
+          {!settings.email_address && (
+            <Alert kind="warn">
+              Ihr Benutzerkonto hat keine E-Mail-Adresse; Hinweise erscheinen nur in der Glocke.
+            </Alert>
+          )}
+          <fieldset className="choice vertical">
+            <legend className="sr-only">Auch per E-Mail</legend>
+            {settings.kinds.map((k) => (
+              <label key={k.key}>
+                <input type="checkbox" checked={chosen.includes(k.key)} onChange={() => toggle(k.key)} />{" "}
+                {k.label}
+              </label>
+            ))}
+          </fieldset>
+          {save.error && <ErrorAlert error={save.error} />}
+          <div className="row">
+            <button
+              className="btn primary"
+              type="button"
+              disabled={!changed || save.isPending}
+              onClick={() => save.mutate(chosen)}
+            >
+              Speichern
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

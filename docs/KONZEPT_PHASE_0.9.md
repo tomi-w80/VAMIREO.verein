@@ -134,6 +134,8 @@ verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Fr
 
 ## 6. Version 0.9.2 – Benachrichtigungen per E-Mail, Mitgliederliste als PDF, Hilfe-Verweise: Entscheidungen NB-1 bis NB-4 (entschieden 01.01.2027)
 
+**Stand:** umgesetzt in 0.9.2 (Benutzerhandbuch §1.1, §1.2, §2, §6.4; Administrationshandbuch §8, §13).
+
 | Nr. | Frage | Entscheidung |
 |---|---|---|
 | NB-1 | Welche Benachrichtigungsarten stehen zur Wahl? | Die vier vorhandenen (Rechnungsentwürfe, Portal-Anträge, Datenübernahme-Protokoll, E-Mail-Versand fehlgeschlagen) und drei neue: Mahnvorschläge liegen vor (höchstens einmal je Tag), Einträge in der Löschliste sind fällig (höchstens einmal je Monat), Rechnungs- oder Mahnentwurf wartet auf Freigabe. Je Art „auch per E-Mail“, Voreinstellung aus. |

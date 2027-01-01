@@ -7,6 +7,7 @@ import { useAction } from "../../api/hooks";
 import { useAuth } from "../../auth/AuthContext";
 import { DownloadButtons } from "../../components/DownloadButtons";
 import { Alert, ErrorAlert, Field, Loading } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/accounting/tax-export";
 
@@ -40,7 +41,10 @@ export function TaxExportPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Export für die Steuerberatung</h1>
+          <div className="page-title">
+            <h1>Export für die Steuerberatung</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Enthält nur festgeschriebene Teilpositionen im Zeitraum (Buchungstag) mit der Kontonummer der
             Kosten-/Erlösart und dem Gegenkonto des Vereinskontos, dazu Umbuchungen als Geldtransit. Die

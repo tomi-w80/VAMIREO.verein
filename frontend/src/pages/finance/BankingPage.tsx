@@ -27,6 +27,7 @@ import {
   TextArea,
   fieldError,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const KEYS = [["banking"], ["finance-accounts"], ["statement-imports"]];
 
@@ -57,7 +58,10 @@ export function BankingPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Bankzugänge</h1>
+          <div className="page-title">
+            <h1>Bankzugänge</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Jede Person richtet ihre eigenen Zugänge ein; andere sehen sie nicht. Die PIN wird bei jedem
             Vorgang abgefragt und nicht gespeichert, ebenso wenig eine TAN. Abgerufene Umsätze kommen als

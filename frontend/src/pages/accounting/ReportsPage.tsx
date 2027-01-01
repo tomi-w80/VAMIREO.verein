@@ -25,6 +25,7 @@ import {
 import { formatDate } from "../../components/format";
 import { DownloadButtons, type ExportFormat } from "../../components/DownloadButtons";
 import { Alert, ErrorAlert, Field, Loading, SelectField } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/accounting/reports";
 
@@ -115,7 +116,10 @@ export function ReportsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Auswertungen</h1>
+          <div className="page-title">
+            <h1>Auswertungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Alle Summen beruhen auf den Teilpositionen der Buchungen; nicht zugeordnete Beträge stehen
             getrennt, Umbuchungen und Stornos zählen nicht mit. Maßgeblich ist der Buchungstag des Umsatzes.

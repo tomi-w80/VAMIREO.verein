@@ -2377,3 +2377,46 @@ test("Bankanbindung (sys): Stand ohne Schalter, Produkt-ID, Bank nur aus der Pos
   await expect(page.getByText("nicht hinterlegt")).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test("Benachrichtigungen per E-Mail, Mitgliederliste als PDF, Hilfe-Verweis „?“ (0.9.2, TA-M08, V-M-01, TA-H07, NB-1 bis NB-4)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginMember(page);
+  // Benutzereinstellungen: je Art „auch per E-Mail“, Voreinstellung aus
+  await page.goto("/app/konto");
+  const card = page.getByRole("region", { name: "Benachrichtigungen per E-Mail" });
+  const portal = card.getByLabel("Anträge aus dem Mitgliederportal");
+  await expect(portal).not.toBeChecked();
+  await portal.check();
+  await card.getByRole("button", { name: "Speichern" }).click();
+  await expect(card.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Benachrichtigungen per E-Mail" }).getByLabel("Anträge aus dem Mitgliederportal")).toBeChecked();
+  await axe(page, "Benutzereinstellungen");
+  // Ausgangszustand wiederherstellen, damit der Test wiederholbar ist
+  const again = page.getByRole("region", { name: "Benachrichtigungen per E-Mail" });
+  await again.getByLabel("Anträge aus dem Mitgliederportal").uncheck();
+  await again.getByRole("button", { name: "Speichern" }).click();
+  await expect(again.getByRole("button", { name: "Speichern" })).toBeDisabled();
+
+  // Mitgliederliste: „?“ öffnet den Handbuchabschnitt in einem neuen Tab
+  await page.goto("/app/mitglieder");
+  await expect(page.getByRole("heading", { name: "Mitglieder und Kontakte", level: 1 })).toBeVisible();
+  const help = page.getByRole("link", { name: /Hilfe zu dieser Seite im Benutzerhandbuch/ });
+  await expect(help).toHaveAttribute("href", "/app/admin/handbuch#6-1-liste");
+  await expect(help).toHaveAttribute("target", "_blank");
+  const [tab] = await Promise.all([page.context().waitForEvent("page"), help.click()]);
+  await tab.waitForLoadState();
+  await expect(tab.locator('[id="6-1-liste"]')).toBeVisible();
+  await tab.close();
+
+  // Liste als PDF mit den eingestellten Spalten
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Liste als PDF" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^mitglieder-\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect(readFileSync((await download.path())!).subarray(0, 4).toString()).toBe("%PDF");
+  expect(problems).toEqual([]);
+});

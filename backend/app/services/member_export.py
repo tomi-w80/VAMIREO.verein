@@ -209,7 +209,7 @@ DEFAULT_LIST_COLUMNS = (
 KIND_LABELS = {"person": "Person", "organization": "Organisation"}
 
 
-def _cell(c: Contact, col: str) -> str:
+def cell(c: Contact, col: str) -> str:
     if col == "status":
         return svc.STATUS_LABELS[svc.status_of(c)]
     if col == "kind":
@@ -228,5 +228,5 @@ def list_csv(contacts: Iterable[Contact], columns: Sequence[str]) -> bytes:
     writer = csv.writer(buf, delimiter=";", quotechar='"', quoting=csv.QUOTE_ALL, lineterminator="\r\n")
     writer.writerow([LIST_COLUMNS[c] for c in columns])
     for contact in contacts:
-        writer.writerow([wiso_csv.guard_formula(_cell(contact, c)) for c in columns])
+        writer.writerow([wiso_csv.guard_formula(cell(contact, c)) for c in columns])
     return ("\ufeff" + buf.getvalue()).encode("utf-8")

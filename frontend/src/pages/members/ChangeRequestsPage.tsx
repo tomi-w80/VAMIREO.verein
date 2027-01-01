@@ -16,6 +16,7 @@ import {
   SelectField,
   TextArea,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/change-requests";
 const INVALIDATE = [["change-requests"], ["change-request"], ["assignments"], ["members"]];
@@ -37,7 +38,10 @@ export function ChangeRequestsPage() {
   });
   return (
     <div className="page">
-      <h1>Beitragsänderungen</h1>
+      <div className="page-title">
+        <h1>Beitragsänderungen</h1>
+        <HelpLink />
+      </div>
       <p className="muted">
         Mitglieder beantragen im Mitgliederportal einen anderen Beitrag oder einen anderen zusätzlichen
         Betrag, nachdem sie sich über einen Link an ihre hinterlegte E-Mail-Adresse ausgewiesen haben. Nichts
@@ -123,9 +127,12 @@ export function ChangeRequestPage() {
       <p>
         <Link to="/mitglieder/beitragsaenderungen">← Alle Beitragsänderungen</Link>
       </p>
-      <h1>
-        Beitragsänderung {r.reference} <span className={changeBadge(r.status)}>{r.status_label}</span>
-      </h1>
+      <div className="page-title">
+        <h1>
+          Beitragsänderung {r.reference} <span className={changeBadge(r.status)}>{r.status_label}</span>
+        </h1>
+        <HelpLink />
+      </div>
       {r.status === "approved" && (
         <Alert kind="ok">
           Genehmigt{r.decided_by ? ` von ${r.decided_by}` : ""} am {formatDateTime(r.decided_at)}, gültig ab{" "}

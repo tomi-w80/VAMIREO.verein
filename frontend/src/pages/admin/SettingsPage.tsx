@@ -6,6 +6,7 @@ import type { AppLinkSetting, SystemSettings } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDateTime } from "../../components/format";
 import { Alert, ErrorAlert, Field, Loading, fieldError, ReadOnlyScope } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export function SettingsPage() {
   const { can } = useAuth();
@@ -18,7 +19,10 @@ export function SettingsPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Einstellungen</h1>
+        <div className="page-title">
+          <h1>Einstellungen</h1>
+          <HelpLink />
+        </div>
       </div>
       <ReadOnlyScope editable={can("system.settings.manage")}>
         <SettingsForm key={s.data.version} s={s.data} saved={saved} setSaved={setSaved} />

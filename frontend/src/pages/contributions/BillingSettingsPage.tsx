@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
 import { formatDate } from "../../components/format";
 import { Alert, ErrorAlert, Field, Loading, SelectField, fieldError } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 /**
  * verein → Beiträge → Abrechnungseinstellungen (B-11).
@@ -59,7 +60,10 @@ function SettingsForm({
     <>
       <div className="page-head">
         <div>
-          <h1>Abrechnungseinstellungen</h1>
+          <div className="page-title">
+            <h1>Abrechnungseinstellungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Abrechnungsbeginn, Regeln für die Freigabe von Rechnungsentwürfen und Lastschriften,
             Standardformat der E-Rechnung.

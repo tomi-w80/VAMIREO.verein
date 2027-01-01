@@ -6,6 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../components/format";
 import { ADMIN_NAV } from "../components/shell/nav";
 import { Alert, ErrorAlert, Loading } from "../components/ui";
+import { HelpLink } from "../components/help/HelpLink";
 
 function Metric({ m }: { m: DashboardMetric }) {
   const { value, extra } = metricText(m);
@@ -67,7 +68,10 @@ export function HomePage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Willkommen, {me.user.first_name}</h1>
+          <div className="page-title">
+            <h1>Willkommen, {me.user.first_name}</h1>
+            <HelpLink />
+          </div>
           <p className="muted">Vereinsverwaltung</p>
         </div>
       </div>

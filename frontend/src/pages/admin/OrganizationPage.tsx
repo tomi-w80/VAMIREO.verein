@@ -17,6 +17,7 @@ import {
   useConfirm,
   ReadOnlyScope,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const MONTHS = [
   "Januar",
@@ -46,7 +47,10 @@ export function OrganizationPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Organisation</h1>
+        <div className="page-title">
+          <h1>Organisation</h1>
+          <HelpLink />
+        </div>
       </div>
       <ReadOnlyScope editable={can("system.org.manage")}>
         <OrganizationForm key={org.data.version} org={org.data} saved={saved} setSaved={setSaved} />

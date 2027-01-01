@@ -3,6 +3,25 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.9.2 – 01.01.2027
+
+**Anlass:** Benachrichtigungen per E-Mail je Art (TA-M08, TA-K04), drei neue Hinweise, Mitgliederliste als PDF
+(V-M-01), Hilfe-Verweise „?“ (TA-H07); Entscheidungen NB-1 bis NB-4 (OE-49). Nur fiktive Daten; E-Mails nur an die
+Simulation Mailpit bzw. die Test-Ausgangswarteschlange.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 720 bestanden (lokal, volle Suite, 12 min) |
+| Davon neu (`tests/api/test_notification_email.py` 5, `tests/api/test_member_lists.py` 2) | Angebotene Arten nach Rechten, Speichern mit Audit nur bei Änderung, unbekannte Art abgelehnt; Mahnvorschläge höchstens einmal täglich, E-Mail nur bei gewählter Art, ohne Namen und Beträge; Hinweis „Entwurf wartet auf Freigabe“ nur mit Vier-Augen-Prinzip und nicht an die anlegende Person; fällige Löschliste höchstens einmal im Monat; fehlgeschlagene Benachrichtigungsmail löst keine weitere E-Mail aus. Mitgliederliste als PDF: Spalten und Reihenfolge, Sortierung, Querformat, Audit; Grenze von 5.000 Einträgen |
+| Datenbank | Migration 0035 (Spalte `users.notification_email`); `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (192 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Prettier, Vitest, Build | 123 bestanden (3 neu: jeder Hilfe-Verweis zeigt auf einen vorhandenen Handbuchabschnitt, jede Route hat einen Verweis, feste Pfade vor Platzhaltern), Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 40 bestanden, davon neu: E-Mail je Art wählen, speichern und nach Neuladen erhalten (barrierefrei), „?“ öffnet den Handbuchabschnitt im neuen Tab, „Liste als PDF“ liefert ein PDF. Vorläufe: Der neue Test suchte die Sprungmarke zuerst mit einem ungültigen CSS-Selektor (Test korrigiert) und war nicht wiederholbar (stellt jetzt den Ausgangszustand wieder her); ein Lauf ohne frisches Test-Postfach schlug im Portal-Test fehl, weil noch eine Bestätigungsmail des Vorlaufs darin lag; mit frischem Postfach bestanden. Kein Fehler der Anwendung |
+
+**Nicht geprüft:** Zustellung der Benachrichtigungsmails über den echten Mailserver des Vereins; Druckbild der
+Mitgliederliste als PDF mit dem echten Vereinslogo und vielen Spalten; Hilfe-Verweise aller Seiten im Browser (im
+Browser nur die Mitgliederliste; alle übrigen Verweise prüft der Vitest-Test gegen die Handbücher).
+
 ## Version 0.9.1 – 01.01.2027
 
 **Anlass:** FinTS-Abruf nur lesend (V-F-02, ADR 0001), sys → Bankanbindung, Kontostand laut Bank; Entscheidungen FT-1

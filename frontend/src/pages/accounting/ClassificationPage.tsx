@@ -25,6 +25,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 type Kind = "category" | "type" | "purpose" | "project";
 const ENDPOINT: Record<Kind, string> = {
@@ -79,7 +80,10 @@ export function ClassificationPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Klassifikation</h1>
+          <div className="page-title">
+            <h1>Klassifikation</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Jede Teilposition einer Buchung erhält Kategorie, Kosten- bzw. Erlösart und Verwendung, optional
             ein Projekt. Werte, die bereits verwendet sind oder untergeordnete Werte haben, lassen sich nur

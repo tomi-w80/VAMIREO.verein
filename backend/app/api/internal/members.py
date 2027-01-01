@@ -385,6 +385,65 @@ def export_list(
     return _download(data, f"mitglieder-{berlin_today().isoformat()}.csv")
 
 
+#: Sortierungen der Mitgliederliste in Worten (Kopf der PDF-Liste)
+_SORT_LABELS = {
+    "name": "Name",
+    "number": "Mitgliedsnummer",
+    "entry_date": "Eintrittsdatum",
+    "birth_date": "Geburtsdatum",
+    "city": "Ort",
+    "postal_code": "Postleitzahl",
+}
+
+
+@router.get("/export.pdf")
+def export_list_pdf(
+    f: svc.ListFilter = Depends(list_params),
+    ids: list[uuid.UUID] = Query(default=[]),
+    columns: list[str] = Query(default=[]),
+    sort: str = Query(default="name"),
+    desc: bool = False,
+    principal: Principal = Depends(_export),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Mitgliederliste als PDF (V-M-01, NB-3): eingestellte Spalten in derselben Reihenfolge, A4 quer, Filter und
+    Sortierung wie auf dem Bildschirm; höchstens 5.000 Einträge. Jeder Abruf steht im Audit-Protokoll."""
+    if sort not in svc.SORTS:
+        raise bad_request("Unbekannte Sortierung", {"sort": "Unzulässiger Wert"})
+    if bad := [c for c in columns if c not in member_export.LIST_COLUMNS]:
+        raise bad_request("Unbekannte Spalten: " + ", ".join(bad), {"columns": "Unzulässiger Wert"})
+    cols = list(dict.fromkeys(columns)) or list(member_export.DEFAULT_LIST_COLUMNS)
+    f.ids = ids
+    contacts, total = svc.list_contacts(db, f, sort=sort, desc=desc, limit=member_lists.MAX_ENTRIES + 1)
+    if total > member_lists.MAX_ENTRIES:
+        raise bad_request(
+            f"Die Auswahl enthält {total} Einträge; eine Liste umfasst höchstens {member_lists.MAX_ENTRIES}. "
+            "Bitte den Filter eingrenzen.",
+            code="too_many",
+        )
+    lines = member_lists.filter_lines(db, f)
+    lines.append(f"Sortiert nach {_SORT_LABELS.get(sort, sort)}" + (" (absteigend)" if desc else ""))
+    headers = [member_export.LIST_COLUMNS[c] for c in cols]
+    rows = [[member_export.cell(c, col) for col in cols] for c in contacts]
+    data = member_lists.table_pdf(report_pdf.org_header(db), "Mitgliederliste", lines, headers, rows, landscape=True)
+    audit.record(
+        db,
+        "members.exported",
+        principal.actor,
+        object_type="contact",
+        details={"format": "pdf", "count": total, "columns": cols},
+    )
+    db.commit()
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="mitglieder-{berlin_today().isoformat()}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
 @router.get("/lists/{kind}")
 def download_list(
     kind: str,

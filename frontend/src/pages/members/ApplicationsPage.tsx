@@ -18,6 +18,7 @@ import {
   SelectField,
   TextArea,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/applications";
 const INVALIDATE = [["applications"], ["application"], ["members"]];
@@ -39,7 +40,10 @@ export function ApplicationsPage() {
   });
   return (
     <div className="page">
-      <h1>Aufnahmeanträge</h1>
+      <div className="page-title">
+        <h1>Aufnahmeanträge</h1>
+        <HelpLink />
+      </div>
       <p className="muted">
         Anträge aus dem Mitgliederportal erscheinen hier, sobald die antragstellende Person (bei
         Minderjährigen die gesetzliche Vertretung) sie per E-Mail bestätigt hat. Nichts wird automatisch
@@ -121,9 +125,12 @@ export function ApplicationPage() {
       <p>
         <Link to="/mitglieder/antraege">← Alle Anträge</Link>
       </p>
-      <h1>
-        Antrag {a.reference} <span className={statusBadge(a.status)}>{a.status_label}</span>
-      </h1>
+      <div className="page-title">
+        <h1>
+          Antrag {a.reference} <span className={statusBadge(a.status)}>{a.status_label}</span>
+        </h1>
+        <HelpLink />
+      </div>
       {a.status === "accepted" && a.contact_id && (
         <Alert kind="ok">
           Angenommen{a.decided_by ? ` von ${a.decided_by}` : ""} am {formatDateTime(a.decided_at)}. Mitglied{" "}

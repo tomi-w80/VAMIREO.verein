@@ -18,6 +18,7 @@ import { useAction } from "../../api/hooks";
 import { downloadUrl } from "../../api/members";
 import { formatDate, formatDateTime } from "../../components/format";
 import { Alert, Dialog, ErrorAlert, Field, Loading, SelectField, useConfirm } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const INVALIDATE = [["finance-accounts"], ["finance-transactions"], ["statement-imports"], ["open-incoming"]];
 const PAGE_SIZE = 100;
@@ -229,10 +230,13 @@ export function StatementImportPage() {
       </p>
       <div className="page-head">
         <div>
-          <h1>
-            Kontoauszug: {imp.file_name}
-            {imp.origin === "simulation" && <span className="badge warn"> Simulation</span>}
-          </h1>
+          <div className="page-title">
+            <h1>
+              Kontoauszug: {imp.file_name}
+              {imp.origin === "simulation" && <span className="badge warn"> Simulation</span>}
+            </h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             {imp.format_label} · {IMPORT_STATUS_LABELS[imp.status] ?? imp.status} ·{" "}
             {imp.origin === "file" ? "hochgeladen" : "von der Bank abgerufen"}{" "}

@@ -17,6 +17,7 @@ import {
   useConfirm,
   ReadOnlyScope,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export function UserDetailPage() {
   const { id } = useParams();
@@ -57,9 +58,12 @@ export function UserDetailPage() {
       </p>
       <div className="page-head">
         <div>
-          <h1>
-            {u.first_name} {u.last_name}
-          </h1>
+          <div className="page-title">
+            <h1>
+              {u.first_name} {u.last_name}
+            </h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             {u.username} · {u.account_type === "ldap" ? "AD-Konto" : "Lokales Konto"} ·{" "}
             {u.is_active ? (

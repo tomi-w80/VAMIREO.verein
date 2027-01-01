@@ -23,6 +23,7 @@ import { useContributionTypes } from "../contributions/ContributionsPage";
 import { formatBytes, formatDate, formatDateTime } from "../../components/format";
 import { Alert, ErrorAlert, Field, Loading, SelectField, useConfirm } from "../../components/ui";
 import { useMemberFunctions } from "./MemberDetails";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const PROFILES = [
   { value: PROFILE_WISO, label: "WISO MeinVerein Desktop – Mitgliederstammdaten" },
@@ -94,7 +95,10 @@ export function ImportListPage() {
           <p className="small">
             <Link to="/mitglieder">Mitglieder und Kontakte</Link>
           </p>
-          <h1>Import</h1>
+          <div className="page-title">
+            <h1>Import</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Mitglieder aus WISO MeinVerein oder aus einer Mitgliederliste (CSV) übernehmen. Nach dem Hochladen
             erstellt die Anwendung einen rein lesenden Probelauf; übernommen wird erst nach Ihrer Bestätigung.
@@ -334,7 +338,10 @@ export function ImportBatchPage() {
           <p className="small">
             <Link to="/mitglieder/import">Import</Link>
           </p>
-          <h1>{b.file_name}</h1>
+          <div className="page-title">
+            <h1>{b.file_name}</h1>
+            <HelpLink />
+          </div>
           <p className="muted small">
             {b.profile_name} · {formatBytes(b.file_size)} ·{" "}
             {ENCODINGS.find((e) => e.value === b.encoding)?.label}

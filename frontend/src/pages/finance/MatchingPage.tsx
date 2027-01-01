@@ -15,6 +15,7 @@ import { useAction } from "../../api/hooks";
 import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
 import { Alert, ErrorAlert, Loading, SelectField, useConfirm } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const INVALIDATE = [
   ["payment-suggestions"],
@@ -36,7 +37,10 @@ export function MatchingPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Zuordnung</h1>
+          <div className="page-title">
+            <h1>Zuordnung</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Vorschläge aus Rechnungsnummer, Mitglieds- oder Debitorennummer, IBAN des Zahlers und
             Mandatsreferenz. Der Betrag allein ergibt nie einen Vorschlag. Übernommen wird nur, was Sie

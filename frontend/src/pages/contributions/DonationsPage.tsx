@@ -40,6 +40,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 type Tab = "zuwendungen" | "collective" | "draft" | "issued" | "print" | "settings";
 
@@ -64,7 +65,10 @@ export function DonationsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Zuwendungsbestätigungen</h1>
+          <div className="page-title">
+            <h1>Zuwendungsbestätigungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Bestätigungen über Geldzuwendungen nach amtlichem Muster: als Einzelbestätigung für eine Zuwendung
             oder als Sammelbestätigung je Spender und abgeschlossenem Kalenderjahr. Zuwendungen entstehen aus

@@ -11,6 +11,7 @@ import {
 } from "../../api/statistics";
 import { DownloadButtons } from "../../components/DownloadButtons";
 import { Alert, ErrorAlert, Field, Loading, SelectField } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/statistics";
 
@@ -94,7 +95,10 @@ export function ContributionStatusPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Beitrags-Soll/Ist</h1>
+          <div className="page-title">
+            <h1>Beitrags-Soll/Ist</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Festgeschriebene Beitragsrechnungen, deren Abrechnungszeitraum im gewählten Zeitraum beginnt.
             Bezahlt, erlassen und ausgebucht nach heutigem Stand der offenen Posten; stornierte Rechnungen und

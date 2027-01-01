@@ -36,6 +36,7 @@ import {
   TextArea,
   fieldError,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const STATUS_FILTERS: { value: "" | BookingStatus; label: string }[] = [
   { value: "", label: "alle" },
@@ -124,7 +125,10 @@ export function BookingsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Buchungen</h1>
+          <div className="page-title">
+            <h1>Buchungen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Ordnen Sie jeden Umsatz und jede Kassenbuchung einer oder mehreren Teilpositionen zu. Erst wenn
             die Teilbeträge den Umsatz auf den Cent genau ergeben, ist die Buchung vollständig zugeordnet.

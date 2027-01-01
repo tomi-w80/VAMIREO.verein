@@ -51,6 +51,9 @@ Beide Handbücher finden Sie in der Anwendung unter **sys → Info → Handbuch*
 
 Menüs der Kopfzeile schließen mit der Escape-Taste oder einem Klick daneben.
 
+**Hilfe zur Seite (ab 0.9.2):** Das **„?“** neben dem Seitentitel öffnet den passenden Abschnitt dieses Handbuchs (auf
+Seiten unter sys: des Administrationshandbuchs) in einem neuen Tab. Ihre Arbeit auf der Seite bleibt dabei erhalten.
+
 **Seitennavigation (links, violett)**
 
 - Oben der Umschalter: **verein** ist die Vereinsarbeit, **sys** die Verwaltung. In sys sehen alle die Gruppe **Info**; Verwaltungsseiten nur mit dem jeweiligen Recht. Den Reiter sys sehen Sie nur, wenn Sie mindestens eine Verwaltungsseite öffnen dürfen; Info und Handbuch erreichen Sie immer auch über das Profilmenü.
@@ -66,6 +69,9 @@ Menüs der Kopfzeile schließen mit der Escape-Taste oder einem Klick daneben.
 - **Profil:** Name, Benutzername, E-Mail-Adresse, Kontoart. Bei AD-Konten kommen Name und E-Mail aus dem Verzeichnisdienst.
 - **Profilbild:** freiwillig, PNG, JPEG oder WebP bis 1 MB; für andere angemeldete Personen sichtbar. Ohne Bild erscheinen Ihre Initialen. „Bild entfernen“ löscht es.
 - **Darstellung:** hell, dunkel oder wie das Gerät. Die Einstellung gilt für diesen Browser.
+- **Benachrichtigungen per E-Mail (ab 0.9.2):** je Benachrichtigungsart ein Kästchen „auch per E-Mail“; zu Beginn ist
+  keines gewählt. Angeboten werden die Arten, die Sie mit Ihren Rechten erhalten können (siehe 2). Die E-Mail geht an
+  die Adresse Ihres Benutzerkontos; ohne Adresse erscheinen Hinweise nur in der Glocke.
 - **Passwort ändern** (nur lokale Konten) und **Zwei-Faktor-Anmeldung** einrichten (freiwillig; Pflicht mit Verwaltungsrechten oder wenn die Administration sie für Ihr Konto verlangt – dann fordert die Anwendung bei der Anmeldung zur Einrichtung auf, und unter Mein Konto lässt sie sich nicht abschalten).
 
 ## 2. Benachrichtigungen
@@ -73,7 +79,22 @@ Menüs der Kopfzeile schließen mit der Escape-Taste oder einem Klick daneben.
 - Die **Glocke** zeigt die neuesten Benachrichtigungen mit Sprung zum Vorgang. **„Alle als gelesen markieren“** setzt den Zähler zurück; **„Alle Benachrichtigungen“** öffnet die vollständige Liste.
 - Auf der Seite **Benachrichtigungen** markieren Sie einzelne Einträge als gelesen. Gelesene Einträge werden nach einer von der Administration eingestellten Frist gelöscht (Standard 90 Tage).
 - Benachrichtigungen enthalten so wenige personenbezogene Angaben wie möglich; Einzelheiten sehen Sie im verlinkten Vorgang, wenn Sie dazu berechtigt sind.
-- In 0.1.0 entstehen Benachrichtigungen nur für die Administration (z. B. „E-Mail-Versand fehlgeschlagen“). Fachliche Benachrichtigungen (z. B. neuer Mitgliedsantrag) folgen mit den jeweiligen Funktionen.
+- **Arten** (ab 0.9.2 alle auch per E-Mail wählbar, siehe 1.2):
+
+  | Art | erhält, wer … | wann |
+  |---|---|---|
+  | Neue Rechnungsentwürfe | Rechnungen vorbereiten oder freigeben darf | nach dem täglichen Lauf, wenn Entwürfe entstanden sind |
+  | Entwurf wartet auf Ihre Freigabe | Rechnungen und Mahnungen freigeben darf | nur bei eingeschaltetem Vier-Augen-Prinzip, wenn eine andere Person einen Rechnungs- oder Mahnungsentwurf angelegt hat |
+  | Mahnvorschläge liegen vor | Mahnungen vorbereiten darf | höchstens einmal täglich (morgens), solange Vorschläge vorliegen |
+  | Anträge aus dem Mitgliederportal | Portal-Anträge bearbeiten darf | bei jedem neuen Antrag und jeder Antwort auf eine Rückfrage |
+  | Datenübernahme: Abstimmungsprotokolle | Protokolle bearbeiten darf | bei Vorlage und Bestätigung eines Protokolls |
+  | Löschliste: fällige Einträge | die Löschliste bearbeiten darf | höchstens einmal im Monat, solange Einträge fällig sind |
+  | E-Mail-Versand fehlgeschlagen | den E-Mail-Versand verwalten darf (sys) | wenn eine E-Mail nach mehreren Versuchen nicht versendet werden konnte |
+
+- **E-Mail zu einem Hinweis:** Betreff „‹Verein›: Neuer Hinweis: ‹Art›“, darin nur der Hinweistext und ein Link zur
+  Seite – keine Namen von Mitgliedern, keine Beträge, keine Bankdaten. Die Vorlage „Benachrichtigung per E-Mail
+  (intern)“ ist unter sys → E-Mail-Vorlagen änderbar. Schlägt eine solche E-Mail fehl, erscheint der Hinweis darüber nur
+  in der Glocke.
 
 ## 3. Software-Info und Handbuch
 
@@ -164,12 +185,13 @@ Einträge werden nicht gelöscht, sondern **archiviert** (Recht `members.archive
 
 Recht `members.export`; jeder Export wird im Audit-Protokoll vermerkt (ohne Inhalte).
 
+- **Liste als PDF** bzw. **Auswahl als PDF (ab 0.9.2):** die eingestellten Spalten in derselben Reihenfolge, A4 quer,
+  mit Filter und Sortierung wie auf dem Bildschirm. Im Kopf stehen Logo, Titel, die Filter in Worten, Sortierung, Stand
+  und Anzahl; unten Seitenzahlen. Höchstens 5.000 Einträge – bei mehr bitte den Filter eingrenzen.
 - **Liste als CSV** bzw. **Auswahl als CSV:** die gewählten Spalten, UTF-8, Semikolon getrennt, für Excel und LibreOffice. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, erhalten ein vorangestelltes Hochkomma, damit ein Tabellenprogramm sie nicht als Formel ausführt.
 - **WISO-Export:** Datei im Spaltenaufbau des WISO-Mitgliederexports, wahlweise für die gefilterte Liste oder die Auswahl, mit Zeichenkodierung und Datumsformat nach Wahl. Werte, die seit dem Import nicht geändert wurden, werden genau so ausgegeben, wie sie importiert wurden.
   - **Mit Formelschutz:** zum Weiterbearbeiten in Tabellenprogrammen.
   - **Rohdaten, verlustfrei:** ohne Formelschutz zum Einlesen in WISO; nur mit dem zusätzlichen Recht `members.import`. Voreinstellung Windows-1252; Reihenfolge und Schreibweise der Anführungszeichen wie in der importierten Datei. Diese Datei nicht in einem Tabellenprogramm öffnen.
-
-Ein PDF-Export der Liste ist noch nicht enthalten.
 
 ### 6.5 Funktionen im Verein (ab 0.3.7)
 

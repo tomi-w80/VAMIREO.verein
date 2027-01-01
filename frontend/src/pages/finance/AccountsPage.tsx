@@ -27,6 +27,7 @@ import {
   TextArea,
   fieldError,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const INVALIDATE = [
   ["finance-accounts"],
@@ -51,7 +52,10 @@ export function AccountsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Konten und Kassen</h1>
+          <div className="page-title">
+            <h1>Konten und Kassen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Die Konten des Vereins mit Kontostand. Bei Kassen erfassen Sie Einnahmen und Ausgaben im
             Kassenbuch. Bankumsätze kommen per Import von Kontoauszügen (CAMT, MT940, CSV) aus Ihrem
@@ -341,9 +345,12 @@ export function AccountTransactionsPage() {
         <>
           <div className="page-head">
             <div>
-              <h1>
-                {account.kind === "cash" ? `Kassenbuch: ${account.name}` : `Buchungen: ${account.name}`}
-              </h1>
+              <div className="page-title">
+                <h1>
+                  {account.kind === "cash" ? `Kassenbuch: ${account.name}` : `Buchungen: ${account.name}`}
+                </h1>
+                <HelpLink />
+              </div>
               <p className="muted">
                 Anfangssaldo {formatEuro(account.opening_balance)} am {formatDate(account.opening_date)} ·
                 Kontostand <strong>{formatEuro(account.balance)}</strong>

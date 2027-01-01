@@ -20,6 +20,7 @@ import {
   fieldError,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const INVALIDATE = [["revenue-items"]];
 
@@ -44,7 +45,10 @@ export function RevenuesPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Erlöse</h1>
+          <div className="page-title">
+            <h1>Erlöse</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Hinterlegen Sie hier, wofür der Verein Rechnungen stellt, z. B. Vermietung, Kurse oder Sponsoring:
             Bezeichnung, Einzelpreis netto und die steuerliche Behandlung. Die Anwendung entscheidet nichts

@@ -6,6 +6,7 @@ import { useAction } from "../../api/hooks";
 import type { MailLogPage as MailLogData } from "../../api/types";
 import { MAIL_STATUS, formatDateTime } from "../../components/format";
 import { ErrorAlert, Loading, SelectField } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const PAGE = 50;
 
@@ -29,7 +30,10 @@ export function MailLogPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Versandprotokoll</h1>
+          <div className="page-title">
+            <h1>Versandprotokoll</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Alle von der Anwendung versendeten E-Mails mit Status. Der Nachrichtentext wird hier nicht
             angezeigt. Fehlgeschlagene Nachrichten können erneut in die Warteschlange gestellt werden.

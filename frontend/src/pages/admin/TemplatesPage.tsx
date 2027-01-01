@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
 import { formatDateTime } from "../../components/format";
 import { Alert, ErrorAlert, Field, Loading, fieldError, ReadOnlyScope } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 interface Template {
   id: string;
@@ -31,7 +32,10 @@ export function TemplatesPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>E-Mail-Vorlagen</h1>
+          <div className="page-title">
+            <h1>E-Mail-Vorlagen</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Platzhalter werden beim Versand ersetzt. Nur die unten aufgeführten Platzhalter sind zulässig.
           </p>

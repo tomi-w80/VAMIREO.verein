@@ -153,6 +153,8 @@ def _failed(db: Session, msg: EmailMessage, error: str, now: datetime) -> None:
             text="Eine E-Mail konnte nach mehreren Versuchen nicht versendet werden. Bitte Versandprotokoll prüfen.",
             dedup_key=f"email_failed:{msg.id}",
             link="/admin/smtp",
+            # keine E-Mail über eine fehlgeschlagene Benachrichtigungs-E-Mail (sonst Kette)
+            email=msg.template_key != notifications.MAIL_TEMPLATE,
         )
         audit.record(
             db,

@@ -25,6 +25,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { formatDate } from "../../components/format";
 import { Alert, ErrorAlert, Field, fieldError, Loading } from "../../components/ui";
 import { moneyForApi } from "./ReceiptsPage";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/accounting/funding";
 const INVALIDATE = [["funding-projects"], ["funding-project"], ["funding-overview"], ["documents"]];
@@ -48,7 +49,10 @@ export function FundingPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Förderprojekte</h1>
+          <div className="page-title">
+            <h1>Förderprojekte</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Ein Projekt wird unter Finanzen → Klassifikation angelegt und dort als Förderprojekt
             gekennzeichnet. Hier pflegen Sie Fördergeber, Budget und förderfähige Kosten, sehen die

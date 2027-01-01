@@ -20,6 +20,7 @@ import { downloadUrl } from "../../api/members";
 import { formatDate, formatDateTime } from "../../components/format";
 import { Alert, Dialog, ErrorAlert, Field, Loading, SelectField, useConfirm } from "../../components/ui";
 import { useFinanceAccounts } from "./AccountsPage";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/finance/direct-debits";
 const INVALIDATE = [
@@ -51,7 +52,10 @@ export function DirectDebitsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Lastschriften</h1>
+          <div className="page-title">
+            <h1>Lastschriften</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             SEPA-Basislastschrift für Rechnungen mit Zahlungsart Lastschrift: Stapel je Einzugstag
             vorbereiten, freigeben und als Datei (pain.008.001.08) exportieren. Die Datei laden Sie selbst im
@@ -307,7 +311,10 @@ export function DirectDebitBatchPage() {
           <p className="small">
             <Link to="/finanzen/lastschriften">← Lastschriften</Link>
           </p>
-          <h1>Lastschrift zum {formatDate(b.collection_date)}</h1>
+          <div className="page-title">
+            <h1>Lastschrift zum {formatDate(b.collection_date)}</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             {b.account_name} · {b.count} Positionen · {formatEuro(b.total)} ·{" "}
             <span className={BATCH_BADGE[b.status]}>{m.batch_statuses[b.status]}</span>

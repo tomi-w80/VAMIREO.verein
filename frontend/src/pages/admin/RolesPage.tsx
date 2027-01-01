@@ -12,6 +12,7 @@ import {
   useConfirm,
   ReadOnlyScope,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 export function RolesPage() {
   const roles = useRoles();
@@ -26,7 +27,10 @@ export function RolesPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Rollen und Rechte</h1>
+          <div className="page-title">
+            <h1>Rollen und Rechte</h1>
+            <HelpLink />
+          </div>
           <p className="muted">
             Rechte werden ausschließlich intern vergeben. Die Administratorrolle enthält keine fachlichen
             Rechte (Mitglieder, Beiträge, Finanzen).

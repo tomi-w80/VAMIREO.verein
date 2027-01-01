@@ -143,6 +143,18 @@ def invoice_drafts_generate() -> dict[str, int]:
     return counts
 
 
+@celery_app.task(name="verein.reminders_notify")
+def reminders_notify() -> dict[str, int]:
+    """Tägliche Hinweise (NB-1): Mahnvorschläge (höchstens einmal je Tag) und fällige Einträge der Löschliste
+    (höchstens einmal je Monat)."""
+    from app.services import dunning, privacy
+
+    with get_sessionmaker()() as db:
+        result = {"dunning": dunning.notify_proposals(db), "privacy": privacy.notify_due(db)}
+        db.commit()
+    return result
+
+
 @celery_app.task(name="verein.portal_cleanup")
 def portal_cleanup() -> dict[str, int]:
     """Abgelaufene E-Mail-Bestätigungen, alte Zählereignisse (0.6.0) und unbestätigte Aufnahmeanträge nach 7 Tagen

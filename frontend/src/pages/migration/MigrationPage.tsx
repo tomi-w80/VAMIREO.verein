@@ -33,6 +33,7 @@ import {
   TextArea,
   useConfirm,
 } from "../../components/ui";
+import { HelpLink } from "../../components/help/HelpLink";
 
 const BASE = "/migration";
 const INVALIDATE = [["migration"], ["reconciliation"]];
@@ -50,7 +51,10 @@ export function MigrationPage() {
   const ov = q.data;
   return (
     <div className="page">
-      <h1>Datenübernahme</h1>
+      <div className="page-title">
+        <h1>Datenübernahme</h1>
+        <HelpLink />
+      </div>
       <p className="muted">
         Abgleich der aus WISO übernommenen Daten zum Stichtag: Die Anwendung berechnet ihre Werte, Sie tragen
         die Werte aus WISO ein. Jede Abweichung und jeder nicht verglichene Wert braucht eine Begründung. Ein
@@ -389,9 +393,12 @@ function ReconciliationView({ d }: { d: ReconciliationDetail }) {
       <p>
         <Link to="/datenuebernahme">← Datenübernahme</Link>
       </p>
-      <h1>
-        {d.title} <StatusBadge status={d.status} />
-      </h1>
+      <div className="page-title">
+        <h1>
+          {d.title} <StatusBadge status={d.status} />
+        </h1>
+        <HelpLink />
+      </div>
       <p className="muted">
         Stichtag {formatDate(d.cutoff_date)}
         {d.submitted_at && ` · vorgelegt ${formatDateTime(d.submitted_at)} von ${d.submitted_by ?? "–"}`}

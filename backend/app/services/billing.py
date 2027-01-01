@@ -291,6 +291,13 @@ def generate(db: Session, actor: Actor, *, origin: str, today: date | None = Non
         )
     if result.created:
         _notify(db, result.created, today)
+        notifications.notify_approval(
+            db,
+            creator=actor.user_id,
+            text=f"{result.created} neue Rechnungsentwürfe warten auf Ihre Freigabe.",
+            dedup_key=f"approval.billing:{utcnow().isoformat()}",
+            link="/abrechnung",
+        )
     return result
 
 
