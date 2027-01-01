@@ -25,6 +25,10 @@ Vergleichswerte).
 echten Vereinslogo; Abgleich mit echten WISO-Werten (AT-15, nur beim Verein); große Datenmengen (nur im Rahmen der
 Tests).
 
+**Rückmeldung des Vereins zu 0.9.0 (Angabe des Auftraggebers, kein eigener Test):** Das Update auf `v0.9.0` ist auf
+der Installation des Vereins durchgelaufen (Migration 0033). Zur Seite Datenübernahme und zur Testmigration liegt noch
+keine Rückmeldung vor.
+
 ## Version 0.7.6 – 29.12.2026
 
 **Anlass:** Budgets, Plan-Ist und Export für die Steuerberatung (V-A-03); Entscheidungen BU-1 bis BU-8, Festlegungen
