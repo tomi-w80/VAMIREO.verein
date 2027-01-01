@@ -118,3 +118,16 @@ verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Fr
 | FT-6 | Vor dem Echttest | **Hinweis bis zur Abnahme:** je Bank „Abnahme AT-05 bestanden am“; bis dahin gelber Hinweis am Bankzugang („Mit dieser Bank noch nicht abgenommen – Ergebnis prüfen, im Zweifel Kontoauszug-Datei nutzen“); Abrufe bleiben möglich |
 | FT-7 | Fehlerprotokoll | **Nur Rückmeldecodes:** Code und Text der Bankrückmeldungen am Vorgang, nie Nachrichteninhalte, PIN, TAN oder Kontodaten; sichtbar für die Person, der der Bankzugang gehört |
 | FT-8 | Rechte | **Bestehendes Sys-Recht:** Pflege mit `system.settings.manage`, Ansehen mit `system.settings.read`; Bankzugänge bleiben beim fachlichen Recht `finance.banking.use`; Administratoren erhalten keinen Zugriff auf Konten oder Umsätze |
+
+### 5.1 Festlegungen bei der Umsetzung von 0.9.1 (LL-1 bis LL-8, offen – bitte bestätigen, OE-47)
+
+| Nr. | Festlegung |
+|---|---|
+| LL-1 | **Angeboten wird FinTS** nur, wenn Schalter, Produkt-ID und mindestens eine aktive Bank mit erlaubtem Server vorliegen. Fällt eine Voraussetzung weg (Bank deaktiviert, Server aus der Positivliste entfernt), zeigt der Bankzugang „nicht mehr verfügbar“ und lässt keinen Vorgang zu; er bleibt aber erhalten. |
+| LL-2 | **Banken:** Name eindeutig, Bankleitzahl 8 Ziffern, Adresse nur `https://` ohne Zugangsdaten in der Adresse. Eine genutzte Bank lässt sich nicht löschen und ihre Bankleitzahl nicht ändern, nur deaktivieren. „Abnahme AT-05 bestanden am“ nicht in der Zukunft. Produkt-ID 1 bis 30 Buchstaben und Ziffern, angezeigt nur die ersten drei und letzten zwei Zeichen. |
+| LL-3 | **Zeitraum:** Umsätze höchstens 730 Tage zurück (die Banken liefern meist weniger; ältere Umsätze über die Kontoauszug-Datei). Mehrere CAMT-Auszüge einer Antwort werden als ZIP an den Kontoauszug-Import übergeben. |
+| LL-4 | **TAN-Verfahren:** Ist noch keines gewählt, nimmt die Anwendung beim Synchronisieren das erste Verfahren der Bank außer dem Einschritt-Verfahren 999. TAN-Medien: bei genau einem automatisch, sonst Auswahl durch die Person; ein gewähltes Medium, das die Bank nicht mehr meldet, wird beim nächsten Synchronisieren geleert. |
+| LL-5 | **Dialog mit der Bank:** Zwischen zwei Schritten (PIN, TAN) speichert die Anwendung nur Dialognummer, Nachrichtenzähler und den Freigabestand der Bank, verschlüsselt und ohne PIN; die PIN wird für die Freigabe erneut abgefragt. Der Stand der Bankverbindung (Parameter der Bank, TAN-Verfahren, Konten) liegt verschlüsselt am Bankzugang. |
+| LL-6 | **Rückmeldungen:** höchstens 30 je Vorgang, Text auf 200 Zeichen gekürzt, Ziffernfolgen ab fünf Stellen durch „…“ ersetzt (damit keine Kontonummern oder Referenzen gespeichert werden). |
+| LL-7 | **photoTAN-Grafik:** nur PNG, JPEG oder GIF bis 512 KB, nur für die Person des Bankzugangs und nur solange der Vorgang offen ist; danach gelöscht. |
+| LL-8 | **Kontostand laut Bank:** wird auch gespeichert, wenn der anschließende Import scheitert; die Abweichung wird beim Anzeigen gegen den Stand in VAMIREO.verein am Datum des Banksaldos gerechnet (Probelauf nicht übernommen = Abweichung). Verbindung: HTTPS mit Zertifikatsprüfung, keine Weiterleitungen, Zeitlimit 10 s Aufbau und 60 s Antwort. |

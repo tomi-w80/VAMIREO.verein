@@ -368,7 +368,7 @@ def test_credited_entry_jubilee_settings_and_lists(db, mv):  # noqa: ANN001
     assert "Probe, Lena" in text
     # verliehene Ehrung erscheint, mögliche entfällt
     mv.client.post(
-        f"{MEMBERS}/{erika['id']}/honors", json={"honor_type_id": silver["id"], "awarded_on": f"{year}-01-02"}
+        f"{MEMBERS}/{erika['id']}/honors", json={"honor_type_id": silver["id"], "awarded_on": f"{year}-01-01"}
     )
     pdf = mv.client.get(f"{MEMBERS}/lists/jubilees", params={"format": "pdf"})
     assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
@@ -377,7 +377,7 @@ def test_credited_entry_jubilee_settings_and_lists(db, mv):  # noqa: ANN001
     r = mv.client.get(f"{MEMBERS}/lists/honors", params={"format": "csv", "list_honor_type_id": silver["id"]})
     assert r.status_code == 200
     text = r.content.decode("utf-8-sig").replace('"', "")
-    assert "Ehrung: Ehrennadel Silber" in text and f"02.01.{year};Ehrennadel Silber;Beispiel, Erika" in text
+    assert "Ehrung: Ehrennadel Silber" in text and f"01.01.{year};Ehrennadel Silber;Beispiel, Erika" in text
     assert mv.client.get(f"{MEMBERS}/lists/honors", params={"format": "xlsx"}).status_code == 200
     # Haushaltsliste
     first = {"contact_id": erika["id"], "role": "parent"}

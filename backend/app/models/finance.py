@@ -77,6 +77,10 @@ class FinanceAccount(Base):
     note: Mapped[str | None] = mapped_column(String(500))
     #: zuletzt verwendete CSV-Spaltenzuordnung (Profil je Konto, 0.4.1)
     csv_profile: Mapped[dict | None] = mapped_column(JSONB)
+    #: Saldo laut Bank aus dem letzten Abruf (0.9.1, FT-4): Betrag, Tag des Saldos, Zeitpunkt des Abrufs
+    bank_balance: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    bank_balance_date: Mapped[date | None] = mapped_column(Date)
+    bank_balance_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at()
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = updated_at()

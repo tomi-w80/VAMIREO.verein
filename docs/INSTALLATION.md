@@ -12,7 +12,7 @@
 |---|---|
 | Betriebssystem | Linux-Server (x86_64) mit Docker Engine ≥ 24 und Docker Compose v2 |
 | Ressourcen | 2 vCPU, 7 GB RAM (davon bis 2 GB für ClamAV und bis 768 MB für das Prüfwerkzeug der E-Rechnung), 20 GB freier Speicher zuzüglich Platz für Belege (ab Phase 0.5) |
-| Netzwerk | Ein externer Reverse-Proxy (z. B. vorhandener Nginx, Traefik, HAProxy) übernimmt TLS und leitet auf den veröffentlichten Port weiter. Ausgehend: LDAPS/STARTTLS zum Domänencontroller, SMTP zum Mailserver, HTTPS zu den ClamAV-Signaturservern (`database.clamav.net`) oder einem internen Spiegel. Ab Phase 0.4 zusätzlich HTTPS zu den FinTS-Adressen der freigegebenen Banken (ADR 0001, noch nicht enthalten). |
+| Netzwerk | Ein externer Reverse-Proxy (z. B. vorhandener Nginx, Traefik, HAProxy) übernimmt TLS und leitet auf den veröffentlichten Port weiter. Ausgehend: LDAPS/STARTTLS zum Domänencontroller, SMTP zum Mailserver, HTTPS zu den ClamAV-Signaturservern (`database.clamav.net`) oder einem internen Spiegel. Ab 0.9.1, sobald der FinTS-Abruf eingeschaltet ist, zusätzlich HTTPS (Port 443) zu den FinTS-Servern der Banken in `VEREIN_FINTS_ALLOWED_HOSTS` (ADR 0001; ADMINISTRATION.md 9). |
 | Build | Zugriff auf Docker Hub, PyPI und npm beim Erstellen der Images, ab 0.3.8 zusätzlich auf `github.com` (Release-Dateien des KoSIT-Prüfwerkzeugs, Prüfsumme wird beim Bau geprüft) – oder vorab gebaute Images aus einer internen Registry |
 
 Die Anwendung benötigt **keine** anderen VAMIREO-Anwendungen, keine gemeinsame Datenbank und keine externen Cloud-Dienste.
@@ -55,14 +55,14 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 ### 3.1 Repository und Konfiguration
 
 Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
-(z. B. `v0.9.0`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+(z. B. `v0.9.1`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
 
 ```bash
 git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && git checkout v0.9.0
+cd vamireo-verein && git checkout v0.9.1
 ```
 
 ```bash
@@ -115,11 +115,11 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.9.0 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.9.1 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.9.0 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.9.1 .
 ```
 
 ```bash

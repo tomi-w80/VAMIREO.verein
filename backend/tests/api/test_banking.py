@@ -70,11 +70,11 @@ def _overview(s):  # noqa: ANN001, ANN202
 def test_without_setting_no_adapter_is_offered(treasurer, monkeypatch):  # noqa: ANN001, F811
     monkeypatch.delenv("VEREIN_BANKING_SIMULATION", raising=False)
     get_settings.cache_clear()
-    assert _overview(treasurer) == {"adapters": [], "connections": []}
+    assert _overview(treasurer) == {"adapters": [], "banks": [], "connections": []}
     r = treasurer.client.post(f"{BANK}/connections", json={"label": "x", "adapter": "simulation", "login": "y"})
     assert r.status_code == 400 and r.json()["code"] == "adapter_unavailable"
     r = treasurer.client.post(f"{BANK}/connections", json={"label": "x", "adapter": "fints", "login": "y"})
-    assert r.status_code == 400  # ein echter Bankadapter ist noch nicht enthalten (OE-04)
+    assert r.status_code == 400  # FinTS nur mit Schalter, Produkt-ID und Bank (0.9.1, FT-1, FT-2)
 
 
 def test_sync_statement_and_duplicates_without_storing_pin_or_tan(treasurer, sim, db):  # noqa: ANN001, F811

@@ -6,6 +6,8 @@
 - ``BankSyncRun``: ein Abruf (Synchronisierung oder Umsätze) als Zustandsmaschine; während einer offenen Freigabe hält
   er den Zustand des Adapters verschlüsselt und ohne PIN/TAN, höchstens bis ``expires_at``. Ein Umsatzabruf erzeugt
   einen Kontoauszug-Import (Vorschau), der wie ein hochgeladener Auszug geprüft und übernommen wird.
+- ``FintsBank`` (0.9.1, FT-1): von der Administration gepflegte Bank mit BLZ und FinTS-Adresse; der Server muss in der
+  Positivliste der Installation stehen. ``accepted_on`` vermerkt die bestandene Abnahme AT-05 (FT-6).
 """
 
 import uuid
@@ -36,12 +38,34 @@ RUN_KINDS = ("sync", "statement")
 RUN_STATES = ("tan_required", "completed", "failed", "cancelled", "expired")
 
 
+class FintsBank(Base):
+    __tablename__ = "fints_banks"
+    __table_args__ = (
+        CheckConstraint("bank_code ~ '^[0-9]{8}$'", name="bank_code"),
+        CheckConstraint("url ~ '^https://'", name="url_https"),
+        Index("uq_fints_banks_name", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    bank_code: Mapped[str] = mapped_column(String(8), nullable=False)
+    url: Mapped[str] = mapped_column(String(255), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    #: Tag, an dem der Abnahmetest AT-05 mit dieser Bank bestanden wurde; bis dahin Hinweis am Bankzugang
+    accepted_on: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = created_at()
+    updated_at: Mapped[datetime] = updated_at()
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
 class BankConnection(Base):
     __tablename__ = "bank_connections"
     __table_args__ = (
         CheckConstraint(check_in("adapter", BANK_ADAPTERS), name="adapter"),
         CheckConstraint(check_in("status", CONNECTION_STATUSES), name="status"),
         CheckConstraint("failed_pin_count >= 0", name="failed_pin_count"),
+        CheckConstraint("(adapter = 'fints') = (fints_bank_id IS NOT NULL)", name="fints_bank"),
         Index("ix_bank_connections_user", "user_id"),
     )
 
@@ -54,6 +78,12 @@ class BankConnection(Base):
     login_hint: Mapped[str] = mapped_column(String(20), nullable=False)
     tan_method: Mapped[str | None] = mapped_column(String(40))
     tan_methods: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    #: FinTS (0.9.1): Bank, gewähltes TAN-Medium (FT-5) und Zustand des Bankdialogs (Systemkennung, Bank- und
+    #: Benutzerparameter) verschlüsselt, ohne PIN und TAN
+    fints_bank_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("fints_banks.id", ondelete="RESTRICT"))
+    tan_medium: Mapped[str | None] = mapped_column(String(100))
+    tan_media: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    client_state: Mapped[bytes | None] = mapped_column(LargeBinary)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="created")
     failed_pin_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -86,6 +116,7 @@ class BankSyncRun(Base):
             "OR (state <> 'tan_required' AND resume_state IS NULL)",
             name="resume_only_while_open",
         ),
+        CheckConstraint("state = 'tan_required' OR tan_image IS NULL", name="image_only_while_open"),
         CheckConstraint(
             "kind = 'sync' OR (finance_account_id IS NOT NULL AND date_from IS NOT NULL AND date_to IS NOT NULL "
             "AND date_from <= date_to)",
@@ -113,6 +144,11 @@ class BankSyncRun(Base):
     state: Mapped[str] = mapped_column(String(20), nullable=False)
     simulation: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     tan_challenge: Mapped[str | None] = mapped_column(String(500))
+    #: Grafik der Freigabe (z. B. photoTAN), nur solange der Vorgang offen ist
+    tan_image: Mapped[bytes | None] = mapped_column(LargeBinary)
+    tan_image_type: Mapped[str | None] = mapped_column(String(30))
+    #: Rückmeldungen der Bank als Code und Text, ohne Nachrichteninhalte (FT-7)
+    bank_messages: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     decoupled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     resume_state: Mapped[bytes | None] = mapped_column(LargeBinary)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

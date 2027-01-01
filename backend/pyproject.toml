@@ -1,6 +1,6 @@
 [project]
 name = "vamireo-verein"
-version = "0.9.0"
+version = "0.9.1"
 description = "VAMIREO.verein – Vereinsverwaltung (Backend)"
 requires-python = ">=3.12"
 dependencies = [
@@ -33,6 +33,8 @@ dependencies = [
   "lxml==6.2.1",
   # Excel-Export der Auswertungen (0.7.0, V-A-02), lokal, MIT-Lizenz
   "openpyxl==3.1.5",
+  # FinTS-Abruf nur lesend (0.9.1, ADR 0001), LGPL-3.0-or-later; Version fest, private Teile werden genutzt
+  "fints==5.0.1",
 ]
 
 [project.optional-dependencies]
@@ -89,5 +91,5 @@ no_implicit_optional = true
 check_untyped_defs = true
 
 [[tool.mypy.overrides]]
-module = ["ldap3.*", "celery.*", "kombu.*", "gssapi.*", "weasyprint.*", "drafthorse.*", "openpyxl.*"]
+module = ["ldap3.*", "celery.*", "kombu.*", "gssapi.*", "weasyprint.*", "drafthorse.*", "openpyxl.*", "fints.*"]
 ignore_missing_imports = true

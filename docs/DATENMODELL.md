@@ -253,7 +253,7 @@ Bankverbindungen (Abgleich über `iban_hmac`) und Mandaten berechnet; übernomme
 
 | Tabelle | Inhalt | Regeln |
 |---|---|---|
-| `bank_connections` | Person (`user_id`), Bezeichnung, Adapter (`simulation`, später `fints`), Bankleitzahl, Anmeldename verschlüsselt (`login_encrypted`) und gekürzt (`login_hint`), gewähltes und gemeldete TAN-Verfahren, Status (`created`, `synchronized`, `locked`), Zähler falscher PINs, letzte Synchronisierung | gehört genau einer Person (wird mit ihr gelöscht); keine PIN, keine TAN |
+| `bank_connections` | Person (`user_id`), Bezeichnung, Adapter (`simulation`, ab 0.9.1 `fints` mit `fints_bank_id`, gewähltes und gemeldete TAN-Medien `tan_medium`/`tan_media`, Dialogstand ohne PIN verschlüsselt `client_state`), Bankleitzahl, Anmeldename verschlüsselt (`login_encrypted`) und gekürzt (`login_hint`), gewähltes und gemeldete TAN-Verfahren, Status (`created`, `synchronized`, `locked`), Zähler falscher PINs, letzte Synchronisierung | gehört genau einer Person (wird mit ihr gelöscht); keine PIN, keine TAN |
 | `bank_connection_accounts` | Konten der Bank je Zugang: IBAN, Name, Währung, verknüpftes Vereinskonto (`finance_account_id`) | je Zugang jede IBAN einmal (`uq_bank_connection_accounts_iban`) |
 | `bank_sync_runs` | Vorgang: Art (`sync`, `statement`), Zustand (`tan_required`, `completed`, `failed`, `cancelled`, `expired`), Simulation ja/nein, Vereinskonto und Zeitraum, Hinweistext der Freigabe, entkoppelt ja/nein, verschlüsselter Zwischenstand, Ablaufzeit, Zahl der Prüfungen, erzeugter Kontoauszug-Import, Fehlertext | Zwischenstand nur solange offen (Check `resume_only_while_open`); Umsatzabruf mit Konto und gültigem Zeitraum (Check `statement_period`); je Zugang höchstens ein offener Vorgang (Teilindex `uq_bank_sync_runs_open`) |
 
@@ -365,6 +365,19 @@ Die Migration ändert keine bestehenden Daten.
 
 Werte werden als Zeichenkette mit Dezimalpunkt gespeichert (Anzahl ganzzahlig, Beträge auf den Cent), nie als
 Gleitkommazahl. Die Migration ändert keine bestehenden Daten.
+
+## 3t. FinTS-Abruf (0.9.1, Migration 0034)
+
+| Tabelle | Inhalt | Regeln |
+|---|---|---|
+| `fints_banks` | Bank für FinTS: Name, Bankleitzahl, FinTS-Adresse, aktiv, Abnahme AT-05 bestanden am (`accepted_on`), Notiz | Name eindeutig (ohne Groß-/Kleinschreibung); Bankleitzahl 8 Ziffern, Adresse nur `https://` (Checks); löschen nur ohne Bankzugänge (Fremdschlüssel `RESTRICT`) |
+| `bank_connections` | neu: `fints_bank_id`, `tan_medium`, `tan_media` (JSONB), `client_state` (verschlüsselt, ohne PIN) | `adapter = 'fints'` genau dann mit Bank (Check) |
+| `bank_sync_runs` | neu: `tan_image`, `tan_image_type` (photoTAN-Grafik), `bank_messages` (JSONB, Rückmeldecodes mit gekürztem Text) | Grafik nur solange offen (Check `image_only_while_open`) |
+| `finance_accounts` | neu: `bank_balance`, `bank_balance_date`, `bank_balance_fetched_at` (Kontostand laut Bank beim letzten Abruf, `numeric(12,2)`) | Abweichung wird beim Anzeigen berechnet, nicht gespeichert |
+| `settings` | Schlüssel `fints`: Produkt-ID | nur gekürzt angezeigt |
+
+Schalter und Positivliste der Bankserver stehen nicht in der Datenbank, sondern in `.env`
+(`VEREIN_BANKING_FINTS`, `VEREIN_FINTS_ALLOWED_HOSTS`). Die Migration ändert keine bestehenden Daten.
 
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 

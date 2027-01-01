@@ -7,10 +7,15 @@ nach Prüfung wie bei einer hochgeladenen Datei (Dubletten, Saldenvergleich, K-9
 Sicherheitsregeln (V-F-04): PIN und TAN gehen nur als Argument an den Adapter und werden weder gespeichert noch
 protokolliert oder in Audit-Einträge geschrieben. Keine automatische Wiederholung; je Bankzugang höchstens ein offener
 Vorgang; die Freigabe läuft nach ``TAN_TIMEOUT`` ab; nach ``MAX_PIN_FAILURES`` falschen PINs ist der Zugang gesperrt.
+
+FinTS (0.9.1, ADR 0001, FT-1 bis FT-8): nur lesend, nur mit einer Bank aus sys → Bankanbindung. Der Zustand des
+Bankdialogs (Systemkennung, Bank- und Benutzerparameter) liegt verschlüsselt am Bankzugang; Rückmeldungen der Bank
+werden als Code und Text am Abruf gespeichert, nie Nachrichteninhalte. Der Saldo laut Bank kommt ans Vereinskonto.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import uuid
 from dataclasses import dataclass
@@ -26,15 +31,21 @@ from app.core.errors import AppError, bad_request, conflict, not_found
 from app.core.ids import uuid7
 from app.core.time import berlin_today, utcnow
 from app.domain import banking as bk
-from app.models import BankConnection, BankConnectionAccount, BankSyncRun, FinanceAccount
-from app.services import audit, statement_import
+from app.domain.fints_adapter import FintsAdapter
+from app.models import BankConnection, BankConnectionAccount, BankSyncRun, FinanceAccount, FintsBank
+from app.services import audit, fints_config, statement_import
 from app.services.audit import Actor
+from app.version import __version__
 
 TAN_TIMEOUT = timedelta(minutes=5)
 MAX_PIN_FAILURES = 3
 MAX_APPROVAL_CHECKS = 60
 _LOGIN_CONTEXT = "bank_connection_login"
 _STATE_CONTEXT = "bank_sync_run_state"
+_CLIENT_CONTEXT = "bank_connection_client_state"
+FINTS_LABEL = "Onlinebanking (FinTS)"
+#: Ersetzbar in Tests (nachgebildete Bank); im Betrieb baut der Adapter den Client der Bibliothek.
+fints_client_factory = None
 
 
 @dataclass(frozen=True)
@@ -44,30 +55,66 @@ class AdapterInfo:
     simulation: bool
 
 
-def adapters() -> dict[str, bk.BankingAdapter]:
-    """Verfügbare Adapter. Ein echter Bankadapter (FinTS) ist noch nicht enthalten (OE-04)."""
-    found: dict[str, bk.BankingAdapter] = {}
+def adapter_infos(db: Session) -> list[AdapterInfo]:
+    """Verfügbare Adapter: Simulation nur mit ``VEREIN_BANKING_SIMULATION``, FinTS nur mit Schalter, Produkt-ID und
+    nutzbarer Bank (FT-1, FT-2)."""
+    found: list[AdapterInfo] = []
     if get_settings().banking_simulation:
         sim = bk.SimulationAdapter()
-        found[sim.code] = sim
+        found.append(AdapterInfo(sim.code, sim.label, True))
+    if fints_config.usable_banks(db):
+        found.append(AdapterInfo("fints", FINTS_LABEL, False))
     return found
 
 
-def adapter_infos() -> list[AdapterInfo]:
-    return [AdapterInfo(a.code, a.label, a.simulation) for a in adapters().values()]
+def _unavailable() -> AppError:
+    return bad_request("Dieser Bankzugang ist auf dieser Installation nicht verfügbar.", code="adapter_unavailable")
 
 
-def _adapter(code: str) -> bk.BankingAdapter:
-    found = adapters().get(code)
-    if found is None:
-        raise bad_request("Dieser Bankzugang ist auf dieser Installation nicht verfügbar.", code="adapter_unavailable")
-    return found
+def available(db: Session, conn: BankConnection) -> bool:
+    if conn.adapter == "simulation":
+        return get_settings().banking_simulation
+    bank = db.get(FintsBank, conn.fints_bank_id) if conn.fints_bank_id else None
+    return bank is not None and bank in fints_config.usable_banks(db)
+
+
+def _client_state(conn: BankConnection) -> bytes | None:
+    if conn.client_state is None:
+        return None
+    return base64.b64decode(decrypt_secret(conn.client_state, f"{_CLIENT_CONTEXT}:{conn.id}"))
+
+
+def _store_client_state(conn: BankConnection, state: bytes | None) -> None:
+    if state is not None:
+        conn.client_state = encrypt_secret(base64.b64encode(state).decode("ascii"), f"{_CLIENT_CONTEXT}:{conn.id}")
+
+
+def _adapter(db: Session, conn: BankConnection) -> bk.BankingAdapter:
+    if not available(db, conn):
+        raise _unavailable()
+    if conn.adapter == "simulation":
+        return bk.SimulationAdapter()
+    bank = db.get(FintsBank, conn.fints_bank_id)
+    assert bank is not None
+    return FintsAdapter(
+        label=bank.name,
+        bank_code=bank.bank_code,
+        url=bank.url,
+        product_id=fints_config.product_id(db),
+        product_version=__version__,
+        allowed_hosts=get_settings().fints_hosts,
+        tan_medium=conn.tan_medium,
+        client_state=_client_state(conn),
+        client_factory=fints_client_factory,
+    )
 
 
 class ConnectionIn(BaseModel):
     label: str = Field(min_length=1, max_length=100)
     adapter: str = Field(min_length=1, max_length=20)
     login: str = Field(min_length=1, max_length=100)
+    #: nur bei FinTS: Bank aus sys → Bankanbindung
+    fints_bank_id: uuid.UUID | None = None
 
     @field_validator("label", "login")
     @classmethod
@@ -82,6 +129,7 @@ class ConnectionUpdate(BaseModel):
     version: int
     label: str | None = Field(default=None, min_length=1, max_length=100)
     tan_method: str | None = Field(default=None, max_length=40)
+    tan_medium: str | None = Field(default=None, max_length=100)
 
 
 def login_hint(login: str) -> str:
@@ -137,15 +185,24 @@ def runs_of(db: Session, connection_id: uuid.UUID, limit: int = 20) -> list[Bank
 def create_connection(db: Session, body: ConnectionIn, actor: Actor) -> BankConnection:
     if actor.user_id is None:
         raise bad_request("Nur angemeldete Personen können einen Bankzugang einrichten.")
-    _adapter(body.adapter)
+    if body.adapter not in {a.code for a in adapter_infos(db)}:
+        raise _unavailable()
+    bank: FintsBank | None = None
+    if body.adapter == "fints":
+        bank = db.get(FintsBank, body.fints_bank_id) if body.fints_bank_id else None
+        if bank is None or bank not in fints_config.usable_banks(db):
+            raise bad_request("Bitte eine Bank wählen.", {"fints_bank_id": "Bitte eine Bank wählen"})
     conn = BankConnection(
         id=uuid7(),
         user_id=actor.user_id,
         label=body.label,
         adapter=body.adapter,
+        fints_bank_id=bank.id if bank else None,
+        bank_code=bank.bank_code if bank else None,
         login_encrypted=encrypt_secret(body.login, _LOGIN_CONTEXT),
         login_hint=login_hint(body.login),
         tan_methods=[],
+        tan_media=[],
         status="created",
         failed_pin_count=0,
     )
@@ -157,7 +214,7 @@ def create_connection(db: Session, body: ConnectionIn, actor: Actor) -> BankConn
         actor,
         object_type="bank_connection",
         object_id=conn.id,
-        details={"adapter": conn.adapter, "label": conn.label},
+        details={"adapter": conn.adapter, "label": conn.label, "bank": bank.name if bank else None},
     )
     return conn
 
@@ -180,6 +237,13 @@ def update_connection(db: Session, conn: BankConnection, body: ConnectionUpdate,
             )
         conn.tan_method = body.tan_method
         changes["tan_method"] = conn.tan_method
+    if body.tan_medium is not None and body.tan_medium != (conn.tan_medium or ""):
+        if body.tan_medium and body.tan_medium not in conn.tan_media:
+            raise bad_request(
+                "Dieses TAN-Medium meldet die Bank nicht.", {"tan_medium": "Bitte ein gemeldetes Medium wählen"}
+            )
+        conn.tan_medium = body.tan_medium or None
+        changes["tan_medium"] = conn.tan_medium
     if changes:
         conn.version += 1
         audit.record(
@@ -265,7 +329,7 @@ def set_account_link(
 
 
 def _ready(db: Session, conn: BankConnection) -> bk.BankingAdapter:
-    adapter = _adapter(conn.adapter)
+    adapter = _adapter(db, conn)
     if conn.status == "locked":
         raise bad_request(
             "Der Bankzugang ist nach mehreren falschen PINs gesperrt. Heben Sie die Sperre bei der Bank auf und setzen "
@@ -294,6 +358,8 @@ def _finish(run: BankSyncRun, state: str, error: str | None = None) -> None:
     run.state = state
     run.error = error[:500] if error else None
     run.resume_state = None
+    run.tan_image = None
+    run.tan_image_type = None
     run.finished_at = utcnow()
     run.version = (run.version or 0) + 1
 
@@ -302,7 +368,19 @@ def _login(conn: BankConnection) -> str:
     return decrypt_secret(conn.login_encrypted, _LOGIN_CONTEXT)
 
 
+def _messages(run: BankSyncRun, messages: list[bk.BankMessage]) -> None:
+    """Rückmeldungen der Bank am Abruf sammeln (FT-7): Code und Text, höchstens 30."""
+    if messages:
+        known = list(run.bank_messages or [])
+        for code, text in messages:
+            entry = {"code": code, "text": text}
+            if entry not in known:
+                known.append(entry)
+        run.bank_messages = known[-30:]
+
+
 def _on_error(db: Session, conn: BankConnection, run: BankSyncRun, err: bk.BankError) -> None:
+    _messages(run, err.messages)
     message = err.message
     if err.kind == "pin":
         conn.failed_pin_count += 1
@@ -320,6 +398,8 @@ def _apply_result(
     db: Session, conn: BankConnection, run: BankSyncRun, result: bk.SyncResult | bk.StatementResult, actor: Actor
 ) -> None:
     conn.failed_pin_count = 0
+    _store_client_state(conn, result.client_state)
+    _messages(run, result.messages)
     if isinstance(result, bk.SyncResult):
         _apply_sync(db, conn, result)
         _finish(run, "completed")
@@ -328,6 +408,10 @@ def _apply_result(
     if acc is None:
         _finish(run, "failed", "Das Vereinskonto ist nicht mehr vorhanden.")
         return
+    if result.balance is not None:  # FT-4: Saldo laut Bank am Vereinskonto, auch wenn der Auszug scheitert
+        acc.bank_balance = result.balance
+        acc.bank_balance_date = result.balance_date or run.date_to
+        acc.bank_balance_fetched_at = utcnow()
     try:
         with db.begin_nested():  # misslingt die Prüfung des Auszugs, bleibt kein halber Import zurück
             imp = statement_import.create_import(db, acc, result.data, result.file_name, actor)
@@ -357,17 +441,25 @@ def _apply_sync(db: Session, conn: BankConnection, result: bk.SyncResult) -> Non
     conn.tan_methods = [{"code": m.code, "name": m.name, "decoupled": m.decoupled} for m in result.tan_methods]
     if conn.tan_method not in {m.code for m in result.tan_methods}:
         conn.tan_method = result.tan_methods[0].code if result.tan_methods else None
+    # FT-5: TAN-Medien beim Synchronisieren; gibt es nur eines, wird es genommen
+    conn.tan_media = list(dict.fromkeys(result.tan_media))
+    if conn.tan_medium not in conn.tan_media:
+        conn.tan_medium = conn.tan_media[0] if len(conn.tan_media) == 1 else None
     conn.status = "synchronized"
     conn.last_synced_at = utcnow()
     conn.version += 1
 
 
-def _set_challenge(run: BankSyncRun, ch: bk.TanChallenge) -> None:
+def _set_challenge(conn: BankConnection, run: BankSyncRun, ch: bk.TanChallenge) -> None:
     run.state = "tan_required"
     run.tan_challenge = ch.text[:500]
     run.decoupled = ch.decoupled
+    run.tan_image = ch.image if ch.image and len(ch.image) <= 512_000 else None
+    run.tan_image_type = ch.image_type if run.tan_image else None
     run.resume_state = encrypt_secret(json.dumps(ch.state), f"{_STATE_CONTEXT}:{run.id}")
     run.expires_at = utcnow() + TAN_TIMEOUT
+    _store_client_state(conn, ch.client_state)
+    _messages(run, ch.messages)
 
 
 def _audit_run(db: Session, run: BankSyncRun, action: str, actor: Actor) -> None:
@@ -396,7 +488,7 @@ def start_sync(db: Session, conn: BankConnection, pin: str, actor: Actor) -> Ban
         _on_error(db, conn, run, err)
     else:
         if isinstance(result, bk.TanChallenge):
-            _set_challenge(run, result)
+            _set_challenge(conn, run, result)
         else:
             _apply_result(db, conn, run, result, actor)
     db.flush()
@@ -423,7 +515,7 @@ def start_statement(
         )
     today = berlin_today()
     errors: dict[str, str] = {}
-    adapter = _adapter(conn.adapter)
+    adapter = _adapter(db, conn)
     if date_to > today:
         errors["date_to"] = "Liegt in der Zukunft"
     if date_from > date_to:
@@ -444,7 +536,7 @@ def start_statement(
         _on_error(db, conn, run, err)
     else:
         if isinstance(result, bk.TanChallenge):
-            _set_challenge(run, result)
+            _set_challenge(conn, run, result)
         else:
             db.flush()
             _apply_result(db, conn, run, result, actor)
@@ -458,7 +550,7 @@ def submit(db: Session, run: BankSyncRun, conn: BankConnection, pin: str, tan: s
     expire_runs(db, conn)
     if run.state != "tan_required" or run.resume_state is None:
         raise bad_request("Der Vorgang ist nicht mehr offen.")
-    adapter = _adapter(conn.adapter)
+    adapter = _adapter(db, conn)
     if run.decoupled:
         tan = None
     elif not tan:
@@ -468,6 +560,10 @@ def submit(db: Session, run: BankSyncRun, conn: BankConnection, pin: str, tan: s
         result = adapter.resume(state, _login(conn), pin, tan)
     except bk.ApprovalPending as pending:
         run.checks += 1
+        _messages(run, pending.messages)
+        if pending.state is not None:  # FinTS: der Dialog ist eine Nachricht weiter
+            run.resume_state = encrypt_secret(json.dumps(pending.state), f"{_STATE_CONTEXT}:{run.id}")
+        _store_client_state(conn, pending.client_state)
         if run.checks >= MAX_APPROVAL_CHECKS:
             _finish(run, "expired", "Die Freigabe wurde zu oft geprüft, ohne dass sie erteilt wurde.")
         else:
@@ -477,7 +573,12 @@ def submit(db: Session, run: BankSyncRun, conn: BankConnection, pin: str, tan: s
         _on_error(db, conn, run, err)
     else:
         run.error = None
-        _apply_result(db, conn, run, result, actor)
+        if isinstance(result, bk.TanChallenge):  # die Bank verlangt eine weitere Freigabe
+            run.checks = 0
+            _set_challenge(conn, run, result)
+            run.version += 1
+        else:
+            _apply_result(db, conn, run, result, actor)
     db.flush()
     if run.state != "tan_required":
         _audit_run(db, run, "banking.run_finished", actor)

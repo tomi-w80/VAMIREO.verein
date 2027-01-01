@@ -97,6 +97,11 @@ class AccountOut(BaseModel):
     balance: Decimal
     last_booking_date: date | None
     has_transactions: bool
+    #: Saldo laut Bank aus dem letzten FinTS-Abruf (0.9.1, FT-4) und Differenz zum Stand am selben Tag
+    bank_balance: Decimal | None = None
+    bank_balance_date: date | None = None
+    bank_balance_fetched_at: datetime | None = None
+    bank_balance_difference: Decimal | None = None
     updated_at: datetime
     version: int
 
@@ -105,8 +110,12 @@ class AccountSave(svc.AccountIn):
     version: int
 
 
-def _account_out(acc: FinanceAccount, balance: tuple[Decimal, date | None]) -> AccountOut:
+def _account_out(acc: FinanceAccount, balance: tuple[Decimal, date | None], db: Session | None = None) -> AccountOut:
     return AccountOut(
+        bank_balance=acc.bank_balance,
+        bank_balance_date=acc.bank_balance_date,
+        bank_balance_fetched_at=acc.bank_balance_fetched_at,
+        bank_balance_difference=svc.bank_balance_difference(db, acc) if db is not None else None,
         id=acc.id,
         kind=acc.kind,
         name=acc.name,
@@ -139,7 +148,7 @@ def list_accounts(principal: Principal = Depends(_read), db: Session = Depends(g
         select(FinanceAccount).order_by(FinanceAccount.active.desc(), FinanceAccount.kind, FinanceAccount.name)
     ).all()
     bal = svc.balances(db)
-    return [_account_out(a, bal.get(a.id, (a.opening_balance, None))) for a in accounts]
+    return [_account_out(a, bal.get(a.id, (a.opening_balance, None)), db) for a in accounts]
 
 
 @router.post("/accounts", response_model=AccountOut, status_code=201)
@@ -152,7 +161,7 @@ def create_account(
         _integrity(db, exc)
     _commit(db)
     db.refresh(acc)
-    return _account_out(acc, svc.balances(db, [acc.id])[acc.id])
+    return _account_out(acc, svc.balances(db, [acc.id])[acc.id], db)
 
 
 @router.put("/accounts/{account_id}", response_model=AccountOut)
@@ -167,7 +176,7 @@ def update_account(
         _integrity(db, exc)
     _commit(db)
     db.refresh(acc)
-    return _account_out(acc, svc.balances(db, [acc.id])[acc.id])
+    return _account_out(acc, svc.balances(db, [acc.id])[acc.id], db)
 
 
 # ------------------------------------------------------------------------------------------------ Buchungen
@@ -322,7 +331,7 @@ def list_transactions(
             sum_out += tx.amount
     balance = svc.balances(db, [acc.id])[acc.id]
     return TransactionPage(
-        account=_account_out(acc, balance),
+        account=_account_out(acc, balance, db),
         items=items,
         sum_in=sum_in,
         sum_out=sum_out,

@@ -3,6 +3,30 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.9.1 – 01.01.2027
+
+**Anlass:** FinTS-Abruf nur lesend (V-F-02, ADR 0001), sys → Bankanbindung, Kontostand laut Bank; Entscheidungen FT-1
+bis FT-8 (OE-45), Festlegungen LL-1 bis LL-8 (OE-47). **Simulation:** Alle FinTS-Tests laufen gegen eine
+nachgebildete Bank (`tests/fints_fake.py`) mit erfundenen Werten (fiktive PIN, TAN, Beispiel-IBANs, erfundene
+Umsätze); es gab **keine Verbindung zu einer echten Bank**.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 712 bestanden, 1 fehlgeschlagen (volle Suite, lokal, 6 min); der fehlgeschlagene Test wurde korrigiert und besteht einzeln (siehe unten) |
+| Davon neu (`tests/unit/test_fints_adapter.py` 9, `tests/api/test_banking_fints.py` 3) | Adressprüfung (nur https, keine Zugangsdaten in der Adresse, nur Positivliste), TLS-Sitzung mit Zertifikatsprüfung und ohne Weiterleitungen; Kürzen der Rückmeldungen; Synchronisieren mit TAN über zwei Schritte ohne gespeicherte PIN; CAMT ohne Vormerkposten mit Saldo und ZIP bei mehreren Auszügen; MT940 mit TAN beim Abruf; App-Freigabe (ausstehend, dann bestätigt); Fehlerzuordnung ohne Bibliothekstext; gewähltes TAN-Medium; Dialogstand der echten Bibliothek enthält keine PIN. API: sys-Pflege mit Positivliste und Rechten (Lesen ohne Ändern, fachliche Rollen ohne Zugriff), Synchronisieren und Umsatzabruf bis zum Probelauf mit Kontostand laut Bank und Abweichung, falsche PIN mit Rückmeldung 9931 ohne Ziffernfolge, Auswahl des TAN-Mediums, Deaktivieren der Bank |
+| Geändert (`tests/api/test_member_relations.py::test_credited_entry_jubilee_settings_and_lists`) | schlug am 01.01.2027 fehl: Der Test verlieh eine Ehrung am 02.01. des laufenden Jahres, das lag heute noch in der Zukunft und wurde zu Recht abgelehnt. Test auf den 01.01. umgestellt; kein Fehler der Anwendung |
+| Geändert (`tests/api/test_banking.py`) | Übersicht enthält zusätzlich die Liste `banks` |
+| Datenbank | Migration 0034 (Tabelle `fints_banks`, Spalten an Bankzugängen, Vorgängen und Vereinskonten); `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (192 Dateien) | ohne Befund |
+| Schwachstellenprüfung (`pip-audit`) | neue Abhängigkeit bleach 6.4.0 mit GHSA-g75f-g53v-794x (keine behobene Version); Ausnahme wie OE-19, Begründung OE-46 |
+| Oberfläche: ESLint, TypeScript, Vitest, Build | 120 bestanden (1 neu), Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 39 bestanden, davon neu: sys → Bankanbindung ohne Schalter („nicht verfügbar“), Produkt-ID nur gekürzt angezeigt, Bank mit Server außerhalb der Positivliste abgelehnt, barrierefrei (axe) |
+
+**Nicht geprüft:** Verbindung zu einer echten Bank (AT-05, nur beim Verein nach Freigabe, OE-04 und Produkt-ID
+offen); die Bankzugangsseite mit FinTS im Browser (in der Testumgebung ist FinTS ausgeschaltet; geprüft über die API
+mit nachgebildeter Bank); photoTAN-Grafik mit einer echten Bank-App; Verhalten der Bankserver bei Zeitüberschreitung
+und Teilantworten.
+
 ## Version 0.9.0 – 30.12.2026
 
 **Anlass:** Datenübernahme mit Abstimmungsprotokoll (V-I-06, AT-15), Ablauf des Umstiegs (V-G-05), Restore-Test AT-14

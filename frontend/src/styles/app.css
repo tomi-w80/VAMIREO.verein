@@ -1853,3 +1853,13 @@ table.compact th {
 .stat-extra {
   font-weight: 600;
 }
+
+/* photoTAN-Grafik im Freigabedialog (0.9.1) */
+.tan-image {
+  display: block;
+  max-width: 100%;
+  width: 240px;
+  height: auto;
+  margin: 0.5rem 0;
+  image-rendering: pixelated;
+}

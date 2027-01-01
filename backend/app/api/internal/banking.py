@@ -3,6 +3,9 @@
 Recht ``finance.banking.use``; jede Person sieht und nutzt nur ihre eigenen Bankzugänge. Ein Umsatzabruf erzeugt einen
 Kontoauszug-Import und braucht deshalb zusätzlich ``finance.statements.import``. PIN und TAN kommen nur im Rumpf einer
 Anfrage, werden nicht gespeichert und in keiner Antwort wiederholt.
+
+FinTS (0.9.1): Bankwahl aus sys → Bankanbindung, TAN-Medium (FT-5), Hinweis bis zur Abnahme AT-05 (FT-6),
+Rückmeldungen der Bank als Code und Text (FT-7) und die Grafik einer offenen Freigabe (photoTAN).
 """
 
 import uuid
@@ -15,10 +18,11 @@ from sqlalchemy.orm import Session
 
 from app.authn.deps import require_object_permission
 from app.authz.principal import Principal
-from app.core.errors import bad_request, conflict, forbidden
+from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.db.session import get_db
-from app.models import BankConnection, BankSyncRun, FinanceAccount
+from app.models import BankConnection, BankSyncRun, FinanceAccount, FintsBank
 from app.services import banking as svc
+from app.services import fints_config
 
 router = APIRouter(prefix="/finance/banking", tags=["Finanzen"])
 _USE = "finance.banking.use"
@@ -39,6 +43,18 @@ class AdapterOut(BaseModel):
     code: str
     label: str
     simulation: bool
+
+
+class BankOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    bank_code: str
+    accepted_on: date | None
+
+
+class BankMessageOut(BaseModel):
+    code: str
+    text: str
 
 
 class TanMethodOut(BaseModel):
@@ -66,8 +82,10 @@ class RunOut(BaseModel):
     date_from: date | None
     date_to: date | None
     tan_challenge: str | None
+    tan_image: bool
     decoupled: bool
     expires_at: datetime | None
+    bank_messages: list[BankMessageOut]
     statement_import_id: uuid.UUID | None
     error: str | None
     created_at: datetime
@@ -80,11 +98,14 @@ class ConnectionOut(BaseModel):
     adapter: str
     simulation: bool
     available: bool
+    bank: BankOut | None
     login_hint: str
     status: str
     failed_pin_count: int
     tan_method: str | None
     tan_methods: list[TanMethodOut]
+    tan_medium: str | None
+    tan_media: list[str]
     last_synced_at: datetime | None
     accounts: list[LinkedAccountOut]
     runs: list[RunOut]
@@ -93,7 +114,13 @@ class ConnectionOut(BaseModel):
 
 class OverviewOut(BaseModel):
     adapters: list[AdapterOut]
+    #: Banken für neue FinTS-Bankzugänge
+    banks: list[BankOut]
     connections: list[ConnectionOut]
+
+
+def _bank_out(b: FintsBank) -> BankOut:
+    return BankOut(id=b.id, name=b.name, bank_code=b.bank_code, accepted_on=b.accepted_on)
 
 
 def _run_out(r: BankSyncRun) -> RunOut:
@@ -107,8 +134,10 @@ def _run_out(r: BankSyncRun) -> RunOut:
         date_from=r.date_from,
         date_to=r.date_to,
         tan_challenge=r.tan_challenge if r.state == "tan_required" else None,
+        tan_image=r.state == "tan_required" and r.tan_image is not None,
         decoupled=r.decoupled,
         expires_at=r.expires_at if r.state == "tan_required" else None,
+        bank_messages=[BankMessageOut(**m) for m in (r.bank_messages or [])],
         statement_import_id=r.statement_import_id,
         error=r.error,
         created_at=r.created_at,
@@ -117,7 +146,7 @@ def _run_out(r: BankSyncRun) -> RunOut:
 
 
 def _connection_out(db: Session, c: BankConnection) -> ConnectionOut:
-    available = svc.adapters()
+    bank = db.get(FintsBank, c.fints_bank_id) if c.fints_bank_id else None
     accounts = []
     for a in svc.accounts_of(db, c.id):
         fa = db.get(FinanceAccount, a.finance_account_id) if a.finance_account_id else None
@@ -136,12 +165,15 @@ def _connection_out(db: Session, c: BankConnection) -> ConnectionOut:
         label=c.label,
         adapter=c.adapter,
         simulation=c.adapter == "simulation",
-        available=c.adapter in available,
+        available=svc.available(db, c),
+        bank=_bank_out(bank) if bank else None,
         login_hint=c.login_hint,
         status=c.status,
         failed_pin_count=c.failed_pin_count,
         tan_method=c.tan_method,
         tan_methods=[TanMethodOut(**m) for m in c.tan_methods],
+        tan_medium=c.tan_medium,
+        tan_media=list(c.tan_media or []),
         last_synced_at=c.last_synced_at,
         accounts=accounts,
         runs=[_run_out(r) for r in svc.runs_of(db, c.id)],
@@ -156,7 +188,8 @@ def overview(principal: Principal = Depends(_use), db: Session = Depends(get_db)
         svc.expire_runs(db, c)
     db.commit()
     return OverviewOut(
-        adapters=[AdapterOut(code=a.code, label=a.label, simulation=a.simulation) for a in svc.adapter_infos()],
+        adapters=[AdapterOut(code=a.code, label=a.label, simulation=a.simulation) for a in svc.adapter_infos(db)],
+        banks=[_bank_out(b) for b in fints_config.usable_banks(db)],
         connections=[_connection_out(db, c) for c in conns],
     )
 
@@ -282,6 +315,24 @@ def approve(
     svc.submit(db, run, conn, body.pin, (body.tan or "").strip() or None, principal.actor)
     _commit(db)
     return _run_out(run)
+
+
+_IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif"}
+
+
+@router.get("/runs/{run_id}/tan-image")
+def tan_image(run_id: uuid.UUID, principal: Principal = Depends(_use), db: Session = Depends(get_db)) -> Response:
+    """Grafik der offenen Freigabe (z. B. photoTAN); nur für die eigene Person und nur solange der Vorgang offen ist."""
+    run, conn = svc.own_run(db, run_id, principal.actor.user_id)
+    svc.expire_runs(db, conn)
+    db.commit()
+    if run.state != "tan_required" or run.tan_image is None or run.tan_image_type not in _IMAGE_TYPES:
+        raise not_found()
+    return Response(
+        content=run.tan_image,
+        media_type=run.tan_image_type,
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.post("/runs/{run_id}/cancel", response_model=RunOut)

@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api } from "../../api/client";
+import { API, api } from "../../api/client";
 import {
   CONNECTION_STATUS,
   RUN_KIND,
   RUN_STATE,
+  notAccepted,
   openRun,
   type BankConnection,
   type BankingOverview,
+  type BankMessage,
   type BankRun,
 } from "../../api/banking";
 import type { FinanceAccount } from "../../api/finance";
@@ -36,8 +38,8 @@ function isoDaysAgo(days: number): string {
 
 /**
  * Finanzen → Bankzugänge (0.4.4, V-F-02, V-F-04, V-F-08): eigene Bankzugänge synchronisieren und Umsätze abrufen.
- * Ein Abruf endet immer als Kontoauszug im Probelauf; übernommen wird erst nach Prüfung. In dieser Version gibt es
- * nur den Simulationsadapter; eine echte Bankanbindung (FinTS) folgt erst nach OE-04 und Freigabe.
+ * Ein Abruf endet immer als Kontoauszug im Probelauf; übernommen wird erst nach Prüfung. Ab 0.9.1 auch über FinTS
+ * (nur lesend), sobald sys → Bankanbindung eingerichtet ist; bis zur Abnahme AT-05 mit Hinweis (FT-6).
  */
 export function BankingPage() {
   const { can } = useAuth();
@@ -48,7 +50,7 @@ export function BankingPage() {
   const [creating, setCreating] = useState(false);
   if (data.isLoading) return <Loading />;
   if (data.error || !data.data) return <ErrorAlert error={data.error} />;
-  const { adapters, connections } = data.data;
+  const { adapters, banks, connections } = data.data;
   const simulation = adapters.some((a) => a.simulation) || connections.some((c) => c.simulation);
 
   return (
@@ -77,9 +79,9 @@ export function BankingPage() {
       )}
       {adapters.length === 0 && (
         <Alert kind="info">
-          Auf dieser Installation ist noch kein Bankabruf verfügbar. Die Anbindung echter Banken (FinTS) folgt
-          in einer späteren Version. Bis dahin importieren Sie Kontoauszüge als Datei unter Finanzen → Konten
-          und Kassen.
+          Auf dieser Installation ist noch kein Bankabruf eingerichtet. Den Abruf über FinTS richtet die
+          Administration unter sys → Bankanbindung ein. Bis dahin importieren Sie Kontoauszüge als Datei unter
+          Finanzen → Konten und Kassen.
         </Alert>
       )}
       {!can("finance.statements.import") && (
@@ -94,23 +96,36 @@ export function BankingPage() {
       {connections.map((c) => (
         <ConnectionCard key={c.id} connection={c} canFetch={can("finance.statements.import")} />
       ))}
-      {creating && <CreateDialog adapters={adapters} onClose={() => setCreating(false)} />}
+      {creating && <CreateDialog adapters={adapters} banks={banks} onClose={() => setCreating(false)} />}
     </>
   );
 }
 
-function CreateDialog({ adapters, onClose }: { adapters: BankingOverview["adapters"]; onClose: () => void }) {
+function CreateDialog({
+  adapters,
+  banks,
+  onClose,
+}: {
+  adapters: BankingOverview["adapters"];
+  banks: BankingOverview["banks"];
+  onClose: () => void;
+}) {
   const [label, setLabel] = useState("");
   const [adapter, setAdapter] = useState(adapters[0]?.code ?? "");
+  const [bankId, setBankId] = useState(banks[0]?.id ?? "");
   const [login, setLogin] = useState("");
+  const fints = adapter === "fints";
+  const bank = banks.find((b) => b.id === bankId);
   const create = useAction(
-    (body: { label: string; adapter: string; login: string }) =>
+    (body: { label: string; adapter: string; login: string; fints_bank_id: string | null }) =>
       api.post("/finance/banking/connections", body),
     KEYS,
   );
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const ok = await create.mutateAsync({ label, adapter, login }).catch(() => null);
+    const ok = await create
+      .mutateAsync({ label, adapter, login, fints_bank_id: fints ? bankId : null })
+      .catch(() => null);
     if (ok) onClose();
   }
   return (
@@ -140,11 +155,21 @@ function CreateDialog({ adapters, onClose }: { adapters: BankingOverview["adapte
           error={fieldError(create.error, "label")}
         />
         <SelectField
-          label="Bank"
+          label="Art"
           value={adapter}
           onChange={setAdapter}
           options={adapters.map((a) => ({ value: a.code, label: a.label }))}
         />
+        {fints && (
+          <SelectField
+            label="Bank"
+            value={bankId}
+            onChange={setBankId}
+            options={banks.map((b) => ({ value: b.id, label: `${b.name} (BLZ ${b.bank_code})` }))}
+            error={fieldError(create.error, "fints_bank_id")}
+          />
+        )}
+        {fints && notAccepted(bank) && <NotAcceptedHint />}
         <Field
           label="Anmeldename bei der Bank"
           value={login}
@@ -160,6 +185,28 @@ function CreateDialog({ adapters, onClose }: { adapters: BankingOverview["adapte
   );
 }
 
+/** FT-6: bis zur Abnahme AT-05 mit dieser Bank ein Hinweis; Abrufe bleiben möglich (für den Test selbst). */
+function NotAcceptedHint() {
+  return (
+    <Alert kind="warn">
+      Mit dieser Bank noch nicht abgenommen – Ergebnis prüfen, im Zweifel Kontoauszug-Datei nutzen.
+    </Alert>
+  );
+}
+
+function Messages({ messages }: { messages: BankMessage[] }) {
+  if (messages.length === 0) return null;
+  return (
+    <ul className="small muted">
+      {messages.map((m) => (
+        <li key={`${m.code}-${m.text}`}>
+          {m.code} {m.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 type Flow = { kind: "sync" } | { kind: "statement" } | { kind: "approve"; run: BankRun };
 
 function ConnectionCard({ connection: c, canFetch }: { connection: BankConnection; canFetch: boolean }) {
@@ -168,8 +215,8 @@ function ConnectionCard({ connection: c, canFetch }: { connection: BankConnectio
   const pending = openRun(c);
   const [statusLabel, statusClass] = CONNECTION_STATUS[c.status];
   const update = useAction(
-    (tan_method: string) =>
-      api.patch(`/finance/banking/connections/${c.id}`, { version: c.version, tan_method }),
+    (patch: { tan_method?: string; tan_medium?: string }) =>
+      api.patch(`/finance/banking/connections/${c.id}`, { version: c.version, ...patch }),
     KEYS,
   );
   const remove = useAction(
@@ -188,6 +235,11 @@ function ConnectionCard({ connection: c, canFetch }: { connection: BankConnectio
             {c.label} {c.simulation && <span className="badge warn">Simulation</span>}
           </h2>
           <p className="muted small">
+            {c.bank && (
+              <>
+                {c.bank.name} (BLZ {c.bank.bank_code}) ·{" "}
+              </>
+            )}
             Anmeldename {c.login_hint} · <span className={statusClass}>{statusLabel}</span>
             {c.last_synced_at && <> · zuletzt synchronisiert {formatDateTime(c.last_synced_at)}</>}
           </p>
@@ -211,6 +263,7 @@ function ConnectionCard({ connection: c, canFetch }: { connection: BankConnectio
       {!c.available && (
         <Alert kind="warn">Dieser Zugang ist auf dieser Installation nicht mehr verfügbar.</Alert>
       )}
+      {c.available && notAccepted(c.bank) && <NotAcceptedHint />}
       {c.status === "locked" && (
         <Alert kind="error">
           Nach {c.failed_pin_count} falschen PINs gesperrt. Heben Sie die Sperre zuerst bei der Bank auf.{" "}
@@ -235,8 +288,21 @@ function ConnectionCard({ connection: c, canFetch }: { connection: BankConnectio
         <SelectField
           label="TAN-Verfahren"
           value={c.tan_method ?? ""}
-          onChange={(v) => update.mutate(v)}
+          onChange={(v) => update.mutate({ tan_method: v })}
           options={c.tan_methods.map((m) => ({ value: m.code, label: m.name }))}
+          disabled={!!pending}
+        />
+      )}
+      {c.tan_media.length > 0 && (
+        <SelectField
+          label="TAN-Medium"
+          value={c.tan_medium ?? ""}
+          onChange={(v) => update.mutate({ tan_medium: v })}
+          options={[
+            ...(c.tan_medium ? [] : [{ value: "", label: "– bitte wählen –" }]),
+            ...c.tan_media.map((m) => ({ value: m, label: m })),
+          ]}
+          hint="Das Gerät, auf dem Sie Freigaben erhalten (z. B. Smartphone oder TAN-Generator)."
           disabled={!!pending}
         />
       )}
@@ -363,6 +429,7 @@ function RunsTable({ runs }: { runs: BankRun[] }) {
                     ) : (
                       <span className="small">{r.error ?? ""}</span>
                     )}
+                    <Messages messages={r.bank_messages} />
                   </td>
                 </tr>
               );
@@ -496,6 +563,14 @@ function FlowDialog({
         )}
         {waiting && run.error && <Alert kind="info">{run.error}</Alert>}
         {waiting && <p>{run.tan_challenge}</p>}
+        {waiting && run.tan_image && (
+          <img
+            className="tan-image"
+            src={`${API}/finance/banking/runs/${run.id}/tan-image`}
+            alt="Grafik zur Freigabe – mit der App oder dem Lesegerät der Bank scannen"
+          />
+        )}
+        {run && <Messages messages={run.bank_messages} />}
         {!done && !waiting && flow.kind === "statement" && (
           <>
             <SelectField

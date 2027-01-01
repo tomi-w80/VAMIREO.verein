@@ -6,6 +6,7 @@
 | Datum | 21.12.2026 |
 | Anforderungen | V-F-02, V-F-03, V-F-04, V-F-06, V-F-08, V-G-04, TA-G11, TA-G02 |
 | Umsetzung | frühestens 0.4.x; vorher **keine** Verbindung zu Banken und keine Bankbibliothek im Code. Die Freigabe gilt der Architektur; Bankadressen, TAN-Verfahren und Produktregistrierung klärt OE-04, echte Abrufe brauchen eine gesonderte Freigabe (V-F-08) |
+| Stand | 0.4.4: Schnittstelle `BankingAdapter` und Simulation. **0.9.1:** FinTS-Adapter mit python-fints 5.0.1 (`app/domain/fints_adapter.py`), nur lesend (Synchronisieren, Saldo, Umsätze CAMT/MT940), Banken unter sys → Bankanbindung mit Positivliste `VEREIN_FINTS_ALLOWED_HOSTS` (FT-1 bis FT-8, OE-45). Getestet nur mit nachgebildeten Bankantworten; **mit keiner echten Bank abgenommen** (AT-05 offen, OE-04) |
 
 ## Kontext
 

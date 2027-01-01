@@ -24,6 +24,12 @@ export interface FinanceAccount {
   /** Anfangssaldo + erfasste Buchungen */
   balance: string;
   last_booking_date: string | null;
+  /** Kontostand laut Bank beim letzten Abruf (0.9.1, FT-4), sonst null */
+  bank_balance: string | null;
+  bank_balance_date: string | null;
+  bank_balance_fetched_at: string | null;
+  /** Stand in VAMIREO.verein am Tag des Banksaldos minus Banksaldo; 0.00 = übereinstimmend */
+  bank_balance_difference: string | null;
   has_transactions: boolean;
   updated_at: string;
   version: number;
