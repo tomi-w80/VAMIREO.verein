@@ -131,3 +131,12 @@ verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Fr
 | LL-6 | **Rückmeldungen:** höchstens 30 je Vorgang, Text auf 200 Zeichen gekürzt, Ziffernfolgen ab fünf Stellen durch „…“ ersetzt (damit keine Kontonummern oder Referenzen gespeichert werden). |
 | LL-7 | **photoTAN-Grafik:** nur PNG, JPEG oder GIF bis 512 KB, nur für die Person des Bankzugangs und nur solange der Vorgang offen ist; danach gelöscht. |
 | LL-8 | **Kontostand laut Bank:** wird auch gespeichert, wenn der anschließende Import scheitert; die Abweichung wird beim Anzeigen gegen den Stand in VAMIREO.verein am Datum des Banksaldos gerechnet (Probelauf nicht übernommen = Abweichung). Verbindung: HTTPS mit Zertifikatsprüfung, keine Weiterleitungen, Zeitlimit 10 s Aufbau und 60 s Antwort. |
+
+## 6. Version 0.9.2 – Benachrichtigungen per E-Mail, Mitgliederliste als PDF, Hilfe-Verweise: Entscheidungen NB-1 bis NB-4 (entschieden 01.01.2027)
+
+| Nr. | Frage | Entscheidung |
+|---|---|---|
+| NB-1 | Welche Benachrichtigungsarten stehen zur Wahl? | Die vier vorhandenen (Rechnungsentwürfe, Portal-Anträge, Datenübernahme-Protokoll, E-Mail-Versand fehlgeschlagen) und drei neue: Mahnvorschläge liegen vor (höchstens einmal je Tag), Einträge in der Löschliste sind fällig (höchstens einmal je Monat), Rechnungs- oder Mahnentwurf wartet auf Freigabe. Je Art „auch per E-Mail“, Voreinstellung aus. |
+| NB-2 | Inhalt und Zeitpunkt der E-Mail | Sofort über die Ausgangswarteschlange, an die E-Mail-Adresse des Benutzerkontos (ohne Adresse nur die Glocke); Betreff „[Verein] Neuer Hinweis: Art“, Text wie in der Glocke und Link zur Seite; keine Namen von Mitgliedern, keine Beträge, keine Bankdaten; Vorlage unter sys → E-Mail-Vorlagen änderbar. |
+| NB-3 | Aufbau der Mitgliederliste als PDF | Eingestellte Spalten in derselben Reihenfolge, A4 quer, Filter und Sortierung wie auf dem Bildschirm, Kopf mit Logo, Titel, Filterbeschreibung, Stand und Anzahl, Seitenzahlen; „Auswahl“ oder „gefilterte Liste“ wie beim CSV-Export; bis 5.000 Einträge; Recht `members.export`; jeder Abruf im Audit-Protokoll. |
+| NB-4 | Hilfe-Verweise „?“ | „?“ neben dem Titel jeder Hauptseite, öffnet den passenden Abschnitt des Benutzerhandbuchs (sys-Seiten: Administrationshandbuch) in einem neuen Tab; ein Test prüft, dass jeder Verweis auf einen vorhandenen Abschnitt zeigt. |
