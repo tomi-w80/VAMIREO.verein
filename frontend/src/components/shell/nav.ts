@@ -218,6 +218,12 @@ export const SYS_NAV: NavGroup[] = [
     items: [
       { to: "/admin/ldap", label: "Verzeichnisdienst (LDAP)", perm: "system.ldap.read|system.ldap.manage" },
       { to: "/admin/e-mail", label: "E-Mail-Versand", perm: "system.smtp.read|system.smtp.manage" },
+      // 0.9.1: Banken und Produkt-ID für den FinTS-Abruf (FT-1, FT-2, FT-8: Recht der Systemeinstellungen)
+      {
+        to: "/admin/bankanbindung",
+        label: "Bankanbindung",
+        perm: "system.settings.read|system.settings.manage",
+      },
       {
         to: "/admin/e-mail/protokoll",
         label: "Versandprotokoll",

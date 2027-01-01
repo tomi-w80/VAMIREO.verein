@@ -14,7 +14,7 @@ from app.models.accounting import (
     ReceiptCounter,
 )
 from app.models.audit import AuditEntry
-from app.models.banking import BankConnection, BankConnectionAccount, BankSyncRun
+from app.models.banking import BankConnection, BankConnectionAccount, BankSyncRun, FintsBank
 from app.models.circulars import Circular, CircularAttachment, CircularRecipient, DistributionList
 from app.models.config import BrandingAsset, LdapConfig, Setting
 from app.models.contributions import (
@@ -134,6 +134,7 @@ __all__ = [
     "ReceiptCounter",
     "AuditEntry",
     "BankConnection",
+    "FintsBank",
     "BankConnectionAccount",
     "BankSyncRun",
     "BrandingAsset",

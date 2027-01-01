@@ -97,7 +97,10 @@ export function AccountsPage() {
                       {a.iban_formatted ?? "–"}
                       {a.bank_name && <div className="small muted">{a.bank_name}</div>}
                     </td>
-                    <td>{formatEuro(a.balance)}</td>
+                    <td>
+                      {formatEuro(a.balance)}
+                      <BankBalance account={a} />
+                    </td>
                     <td>{formatDate(a.last_booking_date)}</td>
                     <td>
                       <span className={`badge ${a.active ? "ok" : ""}`}>
@@ -346,6 +349,7 @@ export function AccountTransactionsPage() {
                 Kontostand <strong>{formatEuro(account.balance)}</strong>
                 {account.iban_formatted && <> · IBAN {account.iban_formatted}</>}
               </p>
+              <BankBalance account={account} />
             </div>
             {cashWritable && (
               <button className="btn primary" type="button" onClick={() => setEntering(true)}>
@@ -821,5 +825,22 @@ function ReverseDialog({ tx, onClose }: { tx: AccountTransaction; onClose: () =>
         />
       </form>
     </Dialog>
+  );
+}
+
+/** Kontostand laut Bank beim letzten Abruf mit Abweichung zum Stand in VAMIREO.verein (0.9.1, FT-4). */
+function BankBalance({ account: a }: { account: FinanceAccount }) {
+  if (a.bank_balance === null) return null;
+  const diff = a.bank_balance_difference;
+  return (
+    <div className="small muted">
+      laut Bank {formatEuro(a.bank_balance)} am {formatDate(a.bank_balance_date)}
+      {diff !== null && Number(diff) !== 0 && (
+        <>
+          {" "}
+          · <span className="badge warn">Abweichung {formatEuro(diff)}</span>
+        </>
+      )}
+    </div>
   );
 }

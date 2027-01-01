@@ -211,6 +211,11 @@ def _updated(db: Session) -> dict[uuid.UUID, datetime]:
     return out
 
 
+def _eur(value: Decimal) -> str:
+    text = f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"{text} €"
+
+
 def _accounts(db: Session) -> Tile:
     accs = list(
         db.scalars(
@@ -227,6 +232,11 @@ def _accounts(db: Session) -> Tile:
         if a.kind == "bank":
             at = updated.get(a.id)
             parts.append(f"Umsätze übernommen {format_berlin(at)}" if at else "noch kein Kontoauszug übernommen")
+            if a.bank_balance is not None and a.bank_balance_date is not None:  # FT-4
+                parts.append(f"laut Bank {_eur(a.bank_balance)} am {_de(a.bank_balance_date)}")
+                diff = finance.bank_balance_difference(db, a)
+                if diff:
+                    parts.append(f"Abweichung {_eur(diff)}")
         metrics.append(Metric(a.name, amount=amount, day=last, link=f"/finanzen/konten/{a.id}", note="; ".join(parts)))
     note = None if accs else "Noch keine aktiven Konten angelegt."
     if fresh.stale:

@@ -2340,3 +2340,40 @@ test("Datenübernahme: Stichtag, Abstimmungsprotokoll mit WISO-Werten, Begründu
   ).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test("Bankanbindung (sys): Stand ohne Schalter, Produkt-ID, Bank nur aus der Positivliste (0.9.1, FT-1, FT-2, FT-6)", async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await loginWithCode(page);
+  await page.goto("/app/admin/bankanbindung");
+  await expect(
+    page.getByRole("heading", { name: "Bankanbindung", level: 1 }),
+  ).toBeVisible();
+  // In der Testumgebung ist FinTS ausgeschaltet und die Positivliste leer: kein Abruf möglich
+  await expect(page.getByText(/FinTS ist nicht verfügbar/)).toBeVisible();
+  await expect(
+    page.getByText("ausgeschaltet (Installationsdatei .env)"),
+  ).toBeVisible();
+  await axe(page, "Bankanbindung");
+
+  // Erfundene Produkt-ID; angezeigt wird nur eine Kürzung
+  await page.getByLabel("Produkt-ID", { exact: true }).fill("FIKTIV0000000000000001");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText(/hinterlegt \(FIK…/)).toBeVisible();
+  await expect(page.getByText("FIKTIV0000000000000001")).toHaveCount(0);
+
+  // Eine Bank, deren Server nicht in der Positivliste steht, wird abgelehnt
+  await page.getByRole("button", { name: "Bank hinzufügen" }).click();
+  await page.getByLabel("Name").fill("Beispielbank (fiktiv)");
+  await page.getByLabel("Bankleitzahl").fill("12030000");
+  await page.getByLabel("FinTS-Adresse").fill("https://fints.beispiel.example/");
+  await page.getByRole("button", { name: "Speichern" }).last().click();
+  await expect(page.getByText(/Positivliste/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByText("Noch keine Bank eingetragen.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Produkt-ID entfernen" }).click();
+  await expect(page.getByText("nicht hinterlegt")).toBeVisible();
+  expect(problems).toEqual([]);
+});

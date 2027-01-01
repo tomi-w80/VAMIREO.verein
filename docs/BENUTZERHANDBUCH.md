@@ -779,7 +779,7 @@ Unter **Finanzen → Konten und Kassen** legen Sie mit „Neues Konto“ die Kon
 - **Kasse:** z. B. „Barkasse Vereinsheim“, ohne Bankverbindung.
 - Bei beiden: **Anfangssaldo** und **Anfangsdatum**, also der Stand, mit dem die Anwendung beginnt (z. B. der Kontostand am 01.01.).
 
-Die Liste zeigt den **Kontostand** aus Anfangssaldo und erfassten Buchungen. Bei Bankkonten stimmt er erst mit dem Stand bei der Bank überein, wenn alle Kontoauszüge seit dem Anfangsdatum importiert sind (§9.4). Ein Konto mit Buchungen lässt sich nicht mehr zwischen Bank und Kasse umstellen, und sein Anfangsdatum darf nicht nach der ersten Buchung liegen. Nicht mehr genutzte Konten deaktivieren Sie über „Bearbeiten“.
+Die Liste zeigt den **Kontostand** aus Anfangssaldo und erfassten Buchungen. Bei Bankkonten stimmt er erst mit dem Stand bei der Bank überein, wenn alle Kontoauszüge seit dem Anfangsdatum importiert sind (§9.4). Ab 0.9.1 steht nach einem Umsatzabruf über FinTS (§9.7) darunter der **Kontostand laut Bank** mit Datum; weicht der Stand in VAMIREO.verein an diesem Tag davon ab, erscheint gelb „Abweichung“ mit dem Unterschied (z. B. weil Umsätze noch im Probelauf liegen oder ältere Auszüge fehlen). Dieselbe Angabe zeigt die Kachel „Kontostände“ der Übersicht. Ein Konto mit Buchungen lässt sich nicht mehr zwischen Bank und Kasse umstellen, und sein Anfangsdatum darf nicht nach der ersten Buchung liegen. Nicht mehr genutzte Konten deaktivieren Sie über „Bearbeiten“.
 
 ### 9.2 Kassenbuch
 
@@ -964,16 +964,24 @@ den Summen der Einnahmen und Ausgaben (die Umbuchungen stehen in einer eigenen Z
 Rechnung zuordnen und nicht stornieren (K-29). **„Umbuchung lösen“** (mit Grund) hebt die Verknüpfung auf; beide
 Buchungen bleiben bestehen. Eine erzeugte Kassenbuchung stornieren Sie danach bei Bedarf im Kassenbuch.
 
-### 9.7 Bankzugänge und Umsatzabruf (ab 0.4.4, zunächst nur Simulation)
+### 9.7 Bankzugänge und Umsatzabruf (ab 0.4.4; FinTS ab 0.9.1)
 
-**Finanzen → Bankzugänge** (Recht `finance.banking.use`) ruft Kontoumsätze direkt ab, statt eine Datei
-hochzuladen. **In dieser Version gibt es nur eine Simulation**: Sie verbindet sich mit keiner Bank, liefert erfundene
-Konten und Umsätze und ist überall gelb als **„Simulation“** gekennzeichnet. Sie erscheint nur auf Installationen, auf
-denen die Administration sie für Test oder Schulung eingeschaltet hat. Die Anbindung echter Banken (FinTS) folgt
-später; bis dahin importieren Sie Kontoauszüge als Datei (§9.4).
+**Finanzen → Bankzugänge** (Recht `finance.banking.use`) ruft Kontostand und Umsätze direkt ab, statt eine Datei
+hochzuladen. Es gibt zwei Arten:
 
-**Bankzugang einrichten:** „Bankzugang einrichten“, Bezeichnung, Bank und Ihren **Anmeldenamen** bei der Bank
-eintragen. Der Anmeldename wird verschlüsselt gespeichert und nur gekürzt angezeigt. **Bankzugänge gehören Ihnen
+- **Onlinebanking (FinTS)** (ab 0.9.1): verbindet sich mit Ihrer Bank, **nur lesend** – Überweisungen oder
+  Lastschriften sind darüber nicht möglich. Erscheint erst, wenn die Administration die Bankanbindung unter
+  sys → Bankanbindung eingerichtet hat. **Solange eine Bank noch nicht abgenommen ist**, steht auf der Karte gelb „Mit
+  dieser Bank noch nicht abgenommen“: Prüfen Sie das Ergebnis mit dem Kontoauszug der Bank und nutzen Sie im Zweifel
+  den Datei-Import (§9.4). Den ersten Abruf mit einem echten Vereinskonto nur nach Freigabe durch den Vorstand.
+- **Simulation**: verbindet sich mit keiner Bank, liefert erfundene Konten und Umsätze und ist überall gelb als
+  **„Simulation“** gekennzeichnet. Sie erscheint nur auf Installationen, auf denen die Administration sie für Test oder
+  Schulung eingeschaltet hat.
+
+Ist keines von beiden eingerichtet, importieren Sie Kontoauszüge als Datei (§9.4).
+
+**Bankzugang einrichten:** „Bankzugang einrichten“, Bezeichnung, Art, bei FinTS die **Bank**, und Ihren
+**Anmeldenamen** bei der Bank (Anmeldename oder VR-NetKey bzw. Legitimations-ID laut Bank) eintragen. Der Anmeldename wird verschlüsselt gespeichert und nur gekürzt angezeigt. **Bankzugänge gehören Ihnen
 persönlich**; andere sehen sie nicht, auch nicht mit denselben Rechten.
 
 **PIN und TAN:** Die PIN geben Sie bei **jedem** Vorgang ein; sie wird **nicht gespeichert**. Verlangt die Bank eine
@@ -982,20 +990,26 @@ Senden Sie PIN oder TAN nie per E-Mail oder in Tickets.
 
 **Synchronisieren:** holt die Konten und TAN-Verfahren Ihres Zugangs. Konten mit derselben IBAN wie ein aktives
 Vereinskonto werden automatisch verknüpft; sonst steht in der Kontentabelle ein Hinweis (Vereinskonto unter Konten und
-Kassen anlegen, dann „verknüpfen“). Das TAN-Verfahren wählen Sie danach in der Auswahl der Karte.
+Kassen anlegen, dann „verknüpfen“). Das TAN-Verfahren wählen Sie danach in der Auswahl der Karte. Meldet die Bank
+mehrere **TAN-Medien** (z. B. zwei Smartphones oder einen TAN-Generator), wählen Sie unter „TAN-Medium“, wo Sie
+Freigaben erhalten; gibt es nur eines, wird es automatisch genommen.
 
 **Umsätze abrufen** (zusätzlich Recht „Kontoauszüge importieren“): Vereinskonto, Zeitraum (höchstens bis heute) und
 PIN eingeben. Das Ergebnis ist ein **Kontoauszug im Probelauf** wie bei einer hochgeladenen Datei (§9.4): Sie prüfen
 Dubletten und Salden und übernehmen erst dann. Ein erneuter Abruf desselben Zeitraums ergibt nur Dubletten.
+Bei FinTS holt die Anwendung das Format CAMT, wenn die Bank es anbietet, sonst MT940; **Vormerkposten** (noch nicht
+gebuchte Umsätze) werden nie übernommen. Mit jedem Abruf kommt auch der **Kontostand laut Bank** (§9.1).
 **Simulierte Umsätze nicht auf einem echten Vereinskonto übernehmen.**
 
 **Freigabe (TAN):** Verlangt die Bank eine TAN, erscheint ihr Hinweistext; TAN und PIN eingeben, „TAN senden“. Bei
-einer **Freigabe in der App** bestätigen Sie in der App und klicken dann „Freigabe prüfen“. Die Freigabe muss innerhalb
+einer **Freigabe in der App** bestätigen Sie in der App und klicken dann „Freigabe prüfen“. Bei **photoTAN** erscheint
+die Grafik im Dialog; scannen Sie sie mit der App oder dem Lesegerät der Bank. Die Freigabe muss innerhalb
 von **5 Minuten** erfolgen; sonst ist der Vorgang abgelaufen und Sie starten neu. Je Zugang läuft höchstens ein
 Vorgang; ein offener Vorgang lässt sich auf der Karte freigeben oder abbrechen.
 
 **Fehler und Sperre:** Nach einem Fehler (z. B. falsche TAN, Verbindungsabbruch) wird nichts automatisch wiederholt;
-starten Sie den Vorgang neu. Nach **3 falschen PINs** ist der Zugang gesperrt. Lassen Sie die Sperre zuerst bei der
+starten Sie den Vorgang neu. Rückmeldungen der Bank stehen mit Code und Text beim Vorgang (unter „Letzte Vorgänge“);
+sie helfen bei Rückfragen an die Bank. Nach **3 falschen PINs** ist der Zugang gesperrt. Lassen Sie die Sperre zuerst bei der
 Bank aufheben und klicken Sie dann „Sperre zurücksetzen“ (mit Begründung).
 
 **Simulation zum Üben:** Jede PIN außer `0000` gilt; `0000` simuliert eine falsche PIN. Die TAN lautet `123456`;

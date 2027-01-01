@@ -1,9 +1,23 @@
-/** Bankzugänge und Abruf (0.4.4, V-F-02, V-F-04, V-F-08). PIN und TAN werden nur gesendet, nie gespeichert. */
+/** Bankzugänge und Abruf (0.4.4, 0.9.1, V-F-02, V-F-04, V-F-08). PIN und TAN werden nur gesendet, nie gespeichert. */
 
 export interface BankAdapter {
   code: string;
   label: string;
   simulation: boolean;
+}
+
+/** Bank aus sys → Bankanbindung (0.9.1); accepted_on = Abnahme AT-05 bestanden am (FT-6). */
+export interface FintsBankOption {
+  id: string;
+  name: string;
+  bank_code: string;
+  accepted_on: string | null;
+}
+
+/** Rückmeldung der Bank (FT-7): nur Code und gekürzter Text, nie Nachrichteninhalte. */
+export interface BankMessage {
+  code: string;
+  text: string;
 }
 
 export interface TanMethod {
@@ -33,8 +47,11 @@ export interface BankRun {
   date_from: string | null;
   date_to: string | null;
   tan_challenge: string | null;
+  /** photoTAN-Grafik abrufbar unter /finance/banking/runs/{id}/tan-image, nur solange der Vorgang offen ist */
+  tan_image: boolean;
   decoupled: boolean;
   expires_at: string | null;
+  bank_messages: BankMessage[];
   statement_import_id: string | null;
   error: string | null;
   created_at: string;
@@ -49,11 +66,14 @@ export interface BankConnection {
   adapter: string;
   simulation: boolean;
   available: boolean;
+  bank: FintsBankOption | null;
   login_hint: string;
   status: ConnectionStatus;
   failed_pin_count: number;
   tan_method: string | null;
   tan_methods: TanMethod[];
+  tan_medium: string | null;
+  tan_media: string[];
   last_synced_at: string | null;
   accounts: BankLinkedAccount[];
   runs: BankRun[];
@@ -62,6 +82,7 @@ export interface BankConnection {
 
 export interface BankingOverview {
   adapters: BankAdapter[];
+  banks: FintsBankOption[];
   connections: BankConnection[];
 }
 
@@ -87,4 +108,9 @@ export const RUN_KIND: Record<BankRun["kind"], string> = {
 /** Ein offener Vorgang (höchstens einer je Bankzugang). */
 export function openRun(c: BankConnection): BankRun | undefined {
   return c.runs.find((r) => r.state === "tan_required");
+}
+
+/** FT-6: Hinweis, solange die Bank eines FinTS-Zugangs die Abnahme AT-05 noch nicht bestanden hat. */
+export function notAccepted(bank: FintsBankOption | null | undefined): boolean {
+  return !!bank && !bank.accepted_on;
 }

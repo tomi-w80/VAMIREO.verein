@@ -23,22 +23,36 @@ from typing import Any, Literal, Protocol
 from xml.etree import ElementTree as ET
 
 ErrorKind = Literal["pin", "tan", "connection", "pending", "period", "other"]
+#: Rückmeldung der Bank als (Code, Text), ohne Nachrichteninhalte (FT-7)
+BankMessage = tuple[str, str]
 
 
 class BankError(Exception):
     """Fehler der Bank bzw. des Adapters; `message` ist für die Oberfläche bestimmt und enthält nie PIN oder TAN."""
 
-    def __init__(self, kind: ErrorKind, message: str) -> None:
+    def __init__(self, kind: ErrorKind, message: str, messages: list[BankMessage] | None = None) -> None:
         super().__init__(message)
         self.kind = kind
         self.message = message
+        self.messages = list(messages or [])
 
 
 class ApprovalPending(BankError):
-    """Entkoppelte Freigabe ist noch nicht erteilt; der Vorgang bleibt offen."""
+    """Entkoppelte Freigabe ist noch nicht erteilt; der Vorgang bleibt offen.
 
-    def __init__(self, message: str = "Die Freigabe ist noch nicht erteilt.") -> None:
-        super().__init__("pending", message)
+    Ein Adapter, dessen Zwischenstand sich bei jeder Prüfung ändert (FinTS: Nachrichtenzähler), gibt den neuen Stand in
+    `state` bzw. `client_state` zurück."""
+
+    def __init__(
+        self,
+        message: str = "Die Freigabe ist noch nicht erteilt.",
+        state: dict[str, Any] | None = None,
+        client_state: bytes | None = None,
+        messages: list[BankMessage] | None = None,
+    ) -> None:
+        super().__init__("pending", message, messages)
+        self.state = state
+        self.client_state = client_state
 
 
 @dataclass(frozen=True)
@@ -57,23 +71,37 @@ class TanMethod:
 
 @dataclass(frozen=True)
 class TanChallenge:
-    """Die Bank verlangt eine Freigabe. `state` enthält weder PIN noch TAN."""
+    """Die Bank verlangt eine Freigabe. `state` und `client_state` enthalten weder PIN noch TAN."""
 
     text: str
     decoupled: bool
     state: dict[str, Any] = field(default_factory=dict)
+    #: Grafik der Freigabe (z. B. photoTAN) mit MIME-Typ
+    image: bytes | None = None
+    image_type: str | None = None
+    client_state: bytes | None = None
+    messages: list[BankMessage] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class SyncResult:
     accounts: list[BankAccountInfo]
     tan_methods: list[TanMethod]
+    #: Bezeichnungen der TAN-Medien (FT-5), leer, wenn die Bank keine Auswahl verlangt
+    tan_media: list[str] = field(default_factory=list)
+    client_state: bytes | None = None
+    messages: list[BankMessage] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class StatementResult:
     data: bytes
     file_name: str
+    #: Saldo laut Bank (FT-4) mit Tag des Saldos
+    balance: Decimal | None = None
+    balance_date: date | None = None
+    client_state: bytes | None = None
+    messages: list[BankMessage] = field(default_factory=list)
 
 
 class BankingAdapter(Protocol):
@@ -88,7 +116,9 @@ class BankingAdapter(Protocol):
         self, login: str, pin: str, tan_method: str | None, iban: str, date_from: date, date_to: date, today: date
     ) -> StatementResult | TanChallenge: ...
 
-    def resume(self, state: dict[str, Any], login: str, pin: str, tan: str | None) -> SyncResult | StatementResult: ...
+    def resume(
+        self, state: dict[str, Any], login: str, pin: str, tan: str | None
+    ) -> SyncResult | StatementResult | TanChallenge: ...
 
 
 # --- Simulation --------------------------------------------------------------------------------------------------
@@ -249,7 +279,9 @@ class SimulationAdapter:
             return _challenge(_tan_method(tan_method), state)
         return self._statement(state)
 
-    def resume(self, state: dict[str, Any], login: str, pin: str, tan: str | None) -> SyncResult | StatementResult:
+    def resume(
+        self, state: dict[str, Any], login: str, pin: str, tan: str | None
+    ) -> SyncResult | StatementResult | TanChallenge:
         self._check_pin(pin)
         method = _tan_method(state.get("method"))
         if not method.decoupled:
@@ -275,4 +307,6 @@ class SimulationAdapter:
         return StatementResult(
             data=simulated_camt(account, date_from, date_to),
             file_name=f"Simulation_{account.iban[-4:]}_{date_from:%Y%m%d}-{date_to:%Y%m%d}.xml",
+            balance=simulated_balance_before(account.iban, date_to + timedelta(days=1)),
+            balance_date=date_to,
         )

@@ -5,6 +5,24 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.9.1] – 2027-01-01
+
+### Neu
+- **Kontoabruf über FinTS, nur lesend** (V-F-02, ADR 0001, FT-1 bis FT-8) unter Finanzen → Bankzugänge: Bankzugang der Art „Onlinebanking (FinTS)“ mit Bank aus sys → Bankanbindung; Synchronisieren holt Konten, TAN-Verfahren und **TAN-Medien** (bei nur einem automatisch gewählt); **Umsätze abrufen** im Format CAMT, sonst MT940, **ohne Vormerkposten**, immer als Kontoauszug im Probelauf. Freigabe per TAN, **photoTAN-Grafik** oder Bestätigung in der App. Keine Zahlungen, keine Überweisungen, keine Lastschriften.
+- **Kontostand laut Bank** (FT-4): mit jedem Umsatzabruf am Vereinskonto gespeichert und unter Konten und Kassen sowie in der Kachel „Kontostände“ angezeigt, mit Hinweis „Abweichung“, wenn der Stand in VAMIREO.verein an diesem Tag anders ist.
+- **sys → Bankanbindung** (FT-1, FT-2, FT-6): Produkt-ID (nur gekürzt angezeigt) und Banken mit Bankleitzahl und FinTS-Adresse; Adressen nur von Servern der **Positivliste** `VEREIN_FINTS_ALLOWED_HOSTS`. Feld „Abnahme AT-05 bestanden am“; bis dahin zeigen die Bankzugänge den Hinweis „Mit dieser Bank noch nicht abgenommen“.
+- **Rückmeldungen der Bank** (FT-7) mit Code und gekürztem Text am Vorgang, nie Nachrichteninhalte, PIN, TAN oder Kontodaten.
+
+### Hinweise zum Update
+- **Kein neues Recht.** sys → Bankanbindung mit `system.settings.manage` (ansehen mit `system.settings.read`); Bankzugänge wie bisher mit `finance.banking.use`, Umsatzabruf zusätzlich mit `finance.statements.import`. Bestehende Rollen bleiben unverändert.
+- **FinTS bleibt ausgeschaltet**, bis in `.env` `VEREIN_BANKING_FINTS=true` und die Positivliste `VEREIN_FINTS_ALLOWED_HOSTS` gesetzt sind und unter sys → Bankanbindung Produkt-ID und eine Bank eingetragen sind (ADMINISTRATION.md 9). Die Bankdaten (OE-04) und die Produkt-ID liegen noch nicht vor.
+- **Mit keiner echten Bank getestet:** Getestet wurde nur gegen eine nachgebildete Bank. Den ersten Abruf mit einem echten Vereinskonto (Abnahme AT-05) nur nach ausdrücklicher Freigabe durchführen.
+- Datenbank: Migration 0034 (Tabelle `fints_banks`, leere Spalten an Bankzugängen, Vorgängen und Vereinskonten). Keine Änderung bestehender Daten.
+
+### Geändert
+- Neue Bibliothek **python-fints** 5.0.1 (LGPL-3.0-or-later) mit ihren Abhängigkeiten (ARCHITEKTUR.md). Ausnahme in der Schwachstellenprüfung für bleach (GHSA-g75f-g53v-794x), weil die betroffene Funktion nicht genutzt wird (OE-46).
+- Festlegungen LL-1 bis LL-8 zum FinTS-Abruf zur Bestätigung vorgelegt (OE-47); Entscheidungen FT-1 bis FT-8 (OE-45).
+
 ## [0.9.0] – 2026-12-30
 
 ### Neu

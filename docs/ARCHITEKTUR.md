@@ -33,7 +33,7 @@ Was dort steht, wird hier nicht wiederholt.
 | Kontoauszug-Import (0.4.1) | eigene Parser für CAMT (XML über `defusedxml` 0.7.1, PSF-Lizenz, GPL-verträglich), MT940 und CSV; keine Verbindung zu einer Bank |
 | SEPA-Lastschrift (0.4.2) | Datei pain.008.001.08 aus eigenem Baustein (`app/domain/pain008.py`), Schemaprüfung mit `lxml` 6.2.1 (BSD-3-Lizenz, GPL-verträglich) gegen das ISO-20022-Schema (aus `sepaxml` 2.7.0, MIT) ohne Netzzugriff; Datei verschlüsselt in der Datenbank; keine Verbindung zu einer Bank |
 | Excel-Export (0.7.0) | `openpyxl` 3.1.5 (MIT-Lizenz, GPL-verträglich), lokal; Texte nie als Formel |
-| Bankanbindung (geplant) | nach ADR 0001: `BankingAdapter`-Schnittstelle, Simulation für Tests, python-fints für FinTS 3.0; freigegeben 21.12.2026 (OE-03) |
+| Bankanbindung (0.4.4, 0.9.1) | nach ADR 0001: `BankingAdapter`-Schnittstelle, Simulation für Tests; ab 0.9.1 FinTS 3.0 nur lesend mit `fints` (python-fints) 5.0.1 (LGPL-3.0-or-later, GPL-verträglich, unverändert als Bibliothek eingebunden). Mitgebracht: `mt-940` 5.1.3 (BSD-3), `sepaxml` 2.7.0 (MIT) mit `xmlschema`/`elementpath` (MIT) und `text-unidecode` (Artistic/GPL), `enum-tools` 0.12.0 (LGPL-3.0-or-later), `bleach` 6.4.0 (Apache-2.0, Ausnahme GHSA-g75f-g53v-794x: OE-46), `requests` (Apache-2.0). Verbindung nur zu Servern der Positivliste |
 
 ## 3. Container und Netze
 

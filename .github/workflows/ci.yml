@@ -81,7 +81,10 @@ jobs:
         # Ausnahme GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, Pillow ImageMath): keine behobene Version verfügbar,
         # ImageMath wird weder von der Anwendung noch von WeasyPrint aufgerufen. Begründung und Wiedervorlage:
         # docs/OFFENE_ENTSCHEIDUNGEN.md OE-19. Entfernen, sobald eine behobene Pillow-Version erscheint.
-        run: pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9
+        # Ausnahme GHSA-g75f-g53v-794x (bleach, Rechenlast bei linkify(parse_email=True)): keine behobene Version;
+        # bleach kommt nur über python-fints, das ausschließlich bleach.clean für den Freigabetext nutzt, den die
+        # Anwendung nicht verwendet. Begründung und Wiedervorlage: OE-46.
+        run: pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln GHSA-g75f-g53v-794x
 
   frontend:
     runs-on: ubuntu-24.04

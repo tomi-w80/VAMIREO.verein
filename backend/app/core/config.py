@@ -69,6 +69,14 @@ class Settings(BaseSettings):
     # Bankabruf (0.4.4, ADR 0001): Simulationsadapter ohne Bankverbindung, nur für Test- und Schulungsinstallationen.
     # Standard aus; ein echter Bankadapter (FinTS) folgt nach Klärung von OE-04.
     banking_simulation: bool = False
+    # FinTS-Abruf nur lesend (0.9.1, ADR 0001, FT-1/FT-2): nur mit Schalter; Banken und Produkt-ID pflegt die
+    # Administration unter sys, der Server der FinTS-Adresse muss in dieser Positivliste stehen (kommagetrennt).
+    banking_fints: bool = False
+    fints_allowed_hosts: str = ""
+
+    @property
+    def fints_hosts(self) -> frozenset[str]:
+        return frozenset(h.strip().lower().rstrip(".") for h in self.fints_allowed_hosts.split(",") if h.strip())
 
     @model_validator(mode="after")
     def _check(self) -> "Settings":

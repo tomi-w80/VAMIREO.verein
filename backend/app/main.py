@@ -37,6 +37,7 @@ from app.api.internal import (
 from app.api.internal.admin import (
     association,
     audit,
+    fints,
     kerberos,
     ldap,
     letterhead,
@@ -112,6 +113,7 @@ def create_app() -> FastAPI:
         kerberos,
         settings,
         smtp,
+        fints,
         templates,
         audit,
         system,

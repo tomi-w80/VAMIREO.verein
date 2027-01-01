@@ -221,6 +221,23 @@ def balances(db: Session, account_ids: list[uuid.UUID] | None = None) -> dict[uu
     return {row[0]: (Decimal(row[1]).quantize(Decimal("0.01")), row[2]) for row in db.execute(q)}
 
 
+def balance_on(db: Session, acc: FinanceAccount, day: date) -> Decimal:
+    """Kontostand in VAMIREO.verein am Ende eines Tages (für den Vergleich mit dem Saldo laut Bank, FT-4)."""
+    total = db.scalar(
+        select(func.coalesce(func.sum(AccountTransaction.amount), 0)).where(
+            AccountTransaction.account_id == acc.id, AccountTransaction.booking_date <= day
+        )
+    )
+    return (acc.opening_balance + Decimal(total or 0)).quantize(Decimal("0.01"))
+
+
+def bank_balance_difference(db: Session, acc: FinanceAccount) -> Decimal | None:
+    """Stand in VAMIREO.verein minus Saldo laut Bank am Tag des Bank-Saldos; ``None`` ohne Bank-Saldo."""
+    if acc.bank_balance is None or acc.bank_balance_date is None:
+        return None
+    return balance_on(db, acc, acc.bank_balance_date) - acc.bank_balance
+
+
 # ------------------------------------------------------------------------------------------------- Kassenbuch
 
 

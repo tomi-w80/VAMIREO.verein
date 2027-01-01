@@ -52,6 +52,7 @@ import { SystemPage } from "./pages/admin/SystemPage";
 import { UserDetailPage } from "./pages/admin/UserDetailPage";
 import { UsersPage } from "./pages/admin/UsersPage";
 import { SmtpPage } from "./pages/admin/SmtpPage";
+import { FintsPage } from "./pages/admin/FintsPage";
 import { TemplatesPage } from "./pages/admin/TemplatesPage";
 
 // Software-Info und Handbuch enthalten umfangreiche Texte und werden erst bei Bedarf geladen.
@@ -518,6 +519,14 @@ export function App() {
           element={
             <Guard perm="system.smtp.read|system.smtp.manage">
               <SmtpPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="admin/bankanbindung"
+          element={
+            <Guard perm="system.settings.read|system.settings.manage">
+              <FintsPage />
             </Guard>
           }
         />
