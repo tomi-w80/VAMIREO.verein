@@ -101,3 +101,20 @@ Parallelbetrieb, Ablösung von WISO, Freigabe 1.0. Echte Daten verlassen das Ver
 | M-6 | Monatsvergleich nach dem Umstieg | **Nur Übernahme:** keine eigene Protokollart; der monatliche Vergleich in den drei Monaten nach dem Umstieg (Q-C) läuft außerhalb der Anwendung (Ablauf in `MIGRATION.md`) |
 | M-7 | Mehrere Protokolle | **Beliebig viele:** bestätigte bleiben unveränderlich und lassen sich nicht löschen, Entwürfe schon |
 | M-8 | Regeln für den Stichtag | **Geschäftsjahresbeginn mit Hinweis:** Einstellung „Stichtag der Übernahme“ muss ein Geschäftsjahresbeginn sein; fehlt der Abrechnungsbeginn oder weicht er ab, gelber Hinweis auf der Seite und im PDF; jedes Protokoll hält seinen Stichtag fest |
+
+## 5. Version 0.9.1 – FinTS-Abruf, nur lesend: Entscheidungen FT-1 bis FT-8 (entschieden 01.01.2027)
+
+Unverändert gelten K-31 bis K-37 (KONZEPT_PHASE_0.4 §8): PIN bei jedem Vorgang, nie gespeichert; Zwischenstand
+verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Freigabe 5 Minuten, App-Freigabe höchstens
+60-mal geprüft; Sperre nach 3 falschen PINs; Umsätze enden im Probelauf des Kontoauszug-Imports.
+
+| Nr. | Frage | Entscheidung |
+|---|---|---|
+| FT-1 | Bankdaten | **sys → Bankanbindung mit Positivliste:** Die Administration pflegt je Bank Name, BLZ und FinTS-Adresse (nur https). Der Server der Adresse muss zusätzlich in `VEREIN_FINTS_ALLOWED_HOSTS` (Installationsdatei `.env`) stehen; über die Oberfläche lässt sich keine andere Adresse eintragen. Nichts vorbelegt (Angaben aus OE-04 noch unbestätigt) |
+| FT-2 | Produkt-ID und Einschalten | **Schalter in `.env`, Produkt-ID unter sys:** FinTS ist nur mit `VEREIN_BANKING_FINTS=true` vorhanden; die Produkt-ID der Registrierung pflegt die Administration unter sys → Bankanbindung. Angeboten wird FinTS erst, wenn Schalter, Produkt-ID und mindestens eine aktive Bank vorhanden sind; bis dahin zeigt die Oberfläche es nicht |
+| FT-3 | Umsatzformat | **CAMT, sonst MT940:** CAMT.052, wenn die Bank es anbietet, sonst MT940; Vormerkposten werden nicht übernommen (V-F-05); Ende im Probelauf |
+| FT-4 | Saldo | **Mit jedem Abruf, Hinweis:** Der Saldo der Bank wird mit jedem Umsatzabruf geholt und am Vereinskonto mit Abrufzeitpunkt gezeigt (auch in der Kachel Kontostände); weicht er vom Stand in VAMIREO.verein ab, erscheint ein Hinweis mit der Differenz |
+| FT-5 | TAN-Medien | **Beim Synchronisieren wählen:** Die Medien der Bank werden beim Synchronisieren abgefragt und am Bankzugang zur Auswahl gestellt, bei nur einem automatisch gewählt; änderbar wie das TAN-Verfahren |
+| FT-6 | Vor dem Echttest | **Hinweis bis zur Abnahme:** je Bank „Abnahme AT-05 bestanden am“; bis dahin gelber Hinweis am Bankzugang („Mit dieser Bank noch nicht abgenommen – Ergebnis prüfen, im Zweifel Kontoauszug-Datei nutzen“); Abrufe bleiben möglich |
+| FT-7 | Fehlerprotokoll | **Nur Rückmeldecodes:** Code und Text der Bankrückmeldungen am Vorgang, nie Nachrichteninhalte, PIN, TAN oder Kontodaten; sichtbar für die Person, der der Bankzugang gehört |
+| FT-8 | Rechte | **Bestehendes Sys-Recht:** Pflege mit `system.settings.manage`, Ansehen mit `system.settings.read`; Bankzugänge bleiben beim fachlichen Recht `finance.banking.use`; Administratoren erhalten keinen Zugriff auf Konten oder Umsätze |
