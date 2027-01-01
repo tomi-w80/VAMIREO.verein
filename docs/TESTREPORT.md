@@ -21,6 +21,7 @@ Umsätze); es gab **keine Verbindung zu einer echten Bank**.
 | Schwachstellenprüfung (`pip-audit`) | neue Abhängigkeit bleach 6.4.0 mit GHSA-g75f-g53v-794x (keine behobene Version); Ausnahme wie OE-19, Begründung OE-46 |
 | Oberfläche: ESLint, TypeScript, Vitest, Build | 120 bestanden (1 neu), Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 39 bestanden, davon neu: sys → Bankanbindung ohne Schalter („nicht verfügbar“), Produkt-ID nur gekürzt angezeigt, Bank mit Server außerhalb der Positivliste abgelehnt, barrierefrei (axe) |
+| CI auf GitHub ([53174290061](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/53174290061)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Backend 713 bestanden (mit korrigiertem Test), Browser 39 bestanden, Sicherheitsprüfung und ZAP-Basisscan ohne neuen Fehler (4 bekannte Hinweise), Restore-Test AT-14 bestanden (22 Tabellen mit gleicher Prüfsumme, keine Dubletten), Schwachstellenprüfung mit Ausnahme OE-46 ohne weiteren Befund, Trivy ohne Befund |
 
 **Nicht geprüft:** Verbindung zu einer echten Bank (AT-05, nur beim Verein nach Freigabe, OE-04 und Produkt-ID
 offen); die Bankzugangsseite mit FinTS im Browser (in der Testumgebung ist FinTS ausgeschaltet; geprüft über die API
