@@ -5,6 +5,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Mitgliederbereich im Portal (Self-Service V-P-05) als Konzept für Version 1.1 vorgemerkt: PWA statt Store-App, ohne Chat und Push-Nachrichten; Entscheidungsfragen MB-1 bis MB-8 offen (OE-48, `KONZEPT_VERSION_1.1.md`).
+
 ## [0.9.1] – 2027-01-01
 
 ### Neu

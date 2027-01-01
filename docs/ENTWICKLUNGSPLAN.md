@@ -43,6 +43,7 @@ flowchart LR
 | **0.7.x** | Auswertungen (Mitgliederstatistik, Soll/Ist, XLSX), Mahnwesen, Übersicht, Spenden und Zuwendungsbestätigungen, Serienbriefe und Rundmails, Gruppen/Familien/Ehrungen, Budgets und Steuerberatungsexport (`KONZEPT_PHASE_0.7.md`) | OE-11 entschieden 28.12.2026 | – |
 | **0.9.x** | Testmigration zum Stichtag, Parallelbetrieb, echte Banktests mit Freigabe, Restore-Test, ZAP-Scan, Gerätetests, Schulung. Zuschnitt (`KONZEPT_PHASE_0.9.md`): 0.9.0 Datenübernahme mit Abstimmungsprotokoll und Restore-Test AT-14, 0.9.1 FinTS nur lesend, 0.9.2 E-Mail-Benachrichtigungen je Art, Mitgliederliste als PDF, Hilfe-Verweise, 0.9.3 Löschliste für Belege und Rechnungen, 0.9.4 Kurzanleitungen, Übungsdaten, Gerätetest-Checkliste, Abnahmeunterlagen | OE-43 (entschieden 29.12.2026); OE-04 und Produktregistrierung (für 0.9.1); Freigabe Echtbanktest | AT-05 (real), AT-14, AT-15 |
 | **1.0.0** | Freigabe nach vollständiger MUSS-Matrix und Abnahme | Abnahme durch den Auftraggeber | Definition of Done (§14) |
+| **1.1.x** (vorgemerkt) | Mitgliederbereich im Portal als PWA (Self-Service V-P-05: eigene Daten, Beiträge und Rechnungen, Bescheinigungen, Austrittsantrag, Dokumente, ggf. digitaler Mitgliedsausweis); keine Store-App, kein Chat, keine Push-Nachrichten (`KONZEPT_VERSION_1.1.md`) | OE-48, Entscheidungen MB-1 bis MB-8 | Sicherheitsprüfung wie AT-12 |
 
 ## 3. Phase 0.1 – Ergebnis
 
