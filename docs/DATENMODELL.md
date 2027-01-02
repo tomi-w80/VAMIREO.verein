@@ -379,6 +379,13 @@ Gleitkommazahl. Die Migration ändert keine bestehenden Daten.
 Schalter und Positivliste der Bankserver stehen nicht in der Datenbank, sondern in `.env`
 (`VEREIN_BANKING_FINTS`, `VEREIN_FINTS_ALLOWED_HOSTS`). Die Migration ändert keine bestehenden Daten.
 
+## 3u. Löschung von Buchhaltungsunterlagen (0.9.3, Migration 0036)
+
+| Tabelle | Inhalt |
+|---|---|
+| `invoices`, `account_transactions`, `documents`, `statement_imports`, `direct_debit_batches`, `dunning_letters`, `donations`, `donation_receipts` | neu `purged_at`: Zeitpunkt der Bereinigung nach dem Löschkonzept. Danach sind Dateien, Personenbezug (Namen, Anschriften, IBAN, Verwendungszweck, Buchungstexte, Bemerkungen) und verknüpfte E-Mails gelöscht; Beträge, Daten, Nummern und Klassifikation bleiben. Kontaktverweise (`invoices.contact_id`, `recipient_contact_id`, `dunning_letters.contact_id`, `donations.contact_id`, `donation_receipts.contact_id`) dürfen nur bei bereinigten Zeilen leer sein (Prüfbedingung `contact_or_purged`); die Pflichtdatei von Kontoauszug-Importen, exportierten Lastschriftstapeln, Mahnschreiben und Bestätigungen darf nach der Bereinigung fehlen. Die Schutz-Trigger für festgeschriebene Unterlagen lassen Änderungen nur zu, wenn die Transaktion `verein.retention_purge` setzt (nur die Freigabe in der Löschliste) |
+| `deletion_requests` | `kind` zusätzlich `records`; neu `records_year` (Kalenderjahr), Pflicht genau bei `records`, ohne Kontakt; höchstens ein offener Vorgang je Jahr (Teilindex `uq_deletion_requests_open_records`) |
+
 ## 4. Fachliches Modell (Entwurf, umgesetzt ab 0.3)
 
 Der Entwurf setzt Pflichtenheft §12 um. Tabellennamen sind vorläufig; jede Phase legt ihre Tabellen mit eigener

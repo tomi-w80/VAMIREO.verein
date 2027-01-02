@@ -66,9 +66,10 @@ class DunningLetter(Base):
         CheckConstraint("fee >= 0", name="fee"),
         CheckConstraint(
             "status <> 'released' OR (number IS NOT NULL AND letter_date IS NOT NULL AND deadline IS NOT NULL "
-            "AND released_at IS NOT NULL AND pdf IS NOT NULL)",
+            "AND released_at IS NOT NULL AND (pdf IS NOT NULL OR purged_at IS NOT NULL))",
             name="released_complete",
         ),
+        CheckConstraint("contact_id IS NOT NULL OR purged_at IS NOT NULL", name="contact_or_purged"),
         CheckConstraint(
             "status <> 'discarded' OR (discarded_at IS NOT NULL AND discard_reason IS NOT NULL)",
             name="discarded_complete",
@@ -79,7 +80,8 @@ class DunningLetter(Base):
 
     id: Mapped[uuid.UUID] = uuid_pk()
     #: Zahler (Rechnungsempfänger) – an ihn geht das Schreiben
-    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False)
+    #: Leer nur nach der Bereinigung nach dem Löschkonzept (0.9.3, LB-2)
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"))
     level: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
     number: Mapped[str | None] = mapped_column(String(40), unique=True)
@@ -101,6 +103,8 @@ class DunningLetter(Base):
     pdf: Mapped[bytes | None] = mapped_column(LargeBinary)
     pdf_sha256: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
+    #: Bereinigt nach dem Löschkonzept (0.9.3): Dateien und Personenbezug gelöscht, Beträge bleiben
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     released_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

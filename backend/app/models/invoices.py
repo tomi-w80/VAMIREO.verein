@@ -110,6 +110,10 @@ class Invoice(Base):
             "status <> 'discarded' OR (discarded_at IS NOT NULL AND discard_reason IS NOT NULL)",
             name="discarded_has_reason",
         ),
+        CheckConstraint(
+            "(contact_id IS NOT NULL AND recipient_contact_id IS NOT NULL) OR purged_at IS NOT NULL",
+            name="contact_or_purged",
+        ),
         Index(
             "uq_invoices_assignment_period",
             "member_contribution_id",
@@ -128,11 +132,10 @@ class Invoice(Base):
         ForeignKey("member_contributions.id", ondelete="RESTRICT")
     )
     #: Mitglied, für das der Beitrag anfällt; bei Rechnungen über Erlöse der Empfänger
-    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False)
+    #: Leer nur nach der Bereinigung nach dem Löschkonzept (0.9.3, LB-2)
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"))
     #: Rechnungsempfänger: der abweichende Zahler der Zuordnung, sonst das Mitglied
-    recipient_contact_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False
-    )
+    recipient_contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"))
     contribution_type_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("contribution_types.id", ondelete="RESTRICT")
     )
@@ -162,6 +165,8 @@ class Invoice(Base):
     #: automatic = täglicher Lauf, manual = „Fällige jetzt erzeugen“
     origin: Mapped[str] = mapped_column(String(20), nullable=False)
     created_at: Mapped[datetime] = created_at()
+    #: Bereinigt nach dem Löschkonzept (0.9.3): Dateien und Personenbezug gelöscht, Beträge bleiben
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     #: None beim automatischen Lauf
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

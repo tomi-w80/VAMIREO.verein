@@ -1,6 +1,14 @@
 /** Löschliste und Auskunft nach Art. 15 DSGVO (0.5.5, OE-15). */
 
-export type DeletionKind = "contact" | "bank_account" | "application" | "change_request" | "circular";
+export type DeletionKind =
+  "contact" | "bank_account" | "application" | "change_request" | "circular" | "records";
+
+/** Anzahl der Unterlagen einer Art in einem Jahreseintrag (0.9.3, LB-1). */
+export interface RecordCount {
+  key: string;
+  label: string;
+  count: number;
+}
 
 export interface DeletionCandidate {
   kind: DeletionKind;
@@ -16,6 +24,9 @@ export interface DeletionCandidate {
   change_request_id: string | null;
   /** 0.7.4: Rundschreiben (Text, Anhänge, Empfänger) 3 Jahre nach dem Versandjahr */
   circular_id?: string | null;
+  /** 0.9.3: Buchhaltungsunterlagen eines Kalenderjahres mit Anzahlen je Art */
+  records_year?: number | null;
+  record_counts?: RecordCount[];
   reference: string | null;
   due_on: string;
   basis: string;
@@ -38,6 +49,9 @@ export interface DeletionRequest {
   change_request_id: string | null;
   /** 0.7.4: Rundschreiben (Text, Anhänge, Empfänger) 3 Jahre nach dem Versandjahr */
   circular_id?: string | null;
+  records_year?: number | null;
+  /** Offene Vorschläge: aktuell fällige Anzahlen; ausgeführt: bereinigte Anzahlen */
+  record_counts?: RecordCount[];
   reference: string | null;
   due_on: string;
   proposed_at: string;
@@ -83,6 +97,15 @@ const RESULT_LABELS: Record<string, [string, string]> = {
   attachments: ["Anhang gelöscht", "Anhänge gelöscht"],
   history: ["Historieneintrag gelöscht", "Historieneinträge gelöscht"],
   circular_recipients: ["Rundschreiben-Empfänger geleert", "Rundschreiben-Empfänger geleert"],
+  invoices: ["Rechnung bereinigt", "Rechnungen bereinigt"],
+  files: ["Rechnungsdatei gelöscht", "Rechnungsdateien gelöscht"],
+  transactions: ["Kontoumsatz bereinigt", "Kontoumsätze bereinigt"],
+  imports: ["Kontoauszug-Import bereinigt", "Kontoauszug-Importe bereinigt"],
+  documents: ["Beleg bereinigt (Datei gelöscht)", "Belege bereinigt (Dateien gelöscht)"],
+  batches: ["Lastschriftstapel bereinigt", "Lastschriftstapel bereinigt"],
+  letters: ["Mahnschreiben bereinigt", "Mahnschreiben bereinigt"],
+  donations: ["Zuwendung bereinigt", "Zuwendungen bereinigt"],
+  receipts: ["Zuwendungsbestätigung bereinigt", "Zuwendungsbestätigungen bereinigt"],
 };
 
 /** Umfang einer Ausführung als lesbarer Text, z. B. „1 Person anonymisiert, 7 Angaben geleert“. */
@@ -108,6 +131,7 @@ export function caseLabel(c: {
   if (c.kind === "application" || c.kind === "change_request")
     return `Antrag ${c.reference ?? ""}${base ? ` – ${base}` : ""}`;
   if (c.kind === "circular") return `${c.reference ?? ""} – ${base}`;
+  if (c.kind === "records") return base;
   if (c.kind !== "bank_account") return base;
   return `${base} – ${c.iban_masked ?? "Bankdaten gelöscht"}`;
 }
@@ -121,11 +145,47 @@ export function caseTarget(c: DeletionCandidate) {
     application_id: c.application_id,
     change_request_id: c.change_request_id,
     circular_id: c.circular_id ?? null,
+    records_year: c.records_year ?? null,
   };
 }
 
 export function caseKey(c: DeletionCandidate): string {
+  if (c.kind === "records") return `records-${c.records_year}`;
   return `${c.kind}-${c.application_id ?? c.change_request_id ?? c.circular_id ?? c.bank_account_id ?? c.contact_id}`;
+}
+
+/** Anzahlen eines Jahreseintrags, z. B. „12 Rechnungen, 30 Kontoumsätze“. */
+export function recordCountsText(counts: RecordCount[] | undefined): string {
+  return (counts ?? [])
+    .filter((c) => c.count > 0)
+    .map((c) => `${c.count} ${c.label}`)
+    .join(", ");
+}
+
+/** Warnhinweis vor der endgültigen Freigabe je Art. */
+export function approveWarning(kind: DeletionKind): string {
+  switch (kind) {
+    case "contact":
+      return (
+        "Name, Anschrift, Geburtsdatum, Kontaktdaten, Notizen, Zusatzfelder, Ansprechpartner und alle Bankdaten " +
+        "dieser Person werden endgültig entfernt. Mitgliedsnummer, Mitgliedszeitraum und Funktionen bleiben ohne " +
+        "Personenbezug. Das lässt sich nicht rückgängig machen."
+      );
+    case "bank_account":
+      return (
+        "IBAN, BIC, Kontoinhaber und Bank dieser Verbindung werden endgültig gelöscht, ihre Mandate widerrufen " +
+        "und geleert; die Mandatsreferenz bleibt. Das lässt sich nicht rückgängig machen."
+      );
+    case "records":
+      return (
+        "Dateien (Rechnungs-PDF, E-Rechnung, Belegdateien, Lastschrift- und Auszugsdateien) und der Personenbezug " +
+        "(Namen, Anschriften, IBAN, Verwendungszwecke, E-Mails, Bemerkungen) dieses Jahres werden endgültig " +
+        "gelöscht, die Verknüpfung zu den Kontakten entfernt. Beträge, Daten, Nummern, Beitragsarten und " +
+        "Klassifikation bleiben für Auswertungen. Das lässt sich nicht rückgängig machen."
+      );
+    default:
+      return "Der Fall wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.";
+  }
 }
 
 /** Vorgabe für „Zurückstellen bis“: ein Jahr nach dem Stichtag. */

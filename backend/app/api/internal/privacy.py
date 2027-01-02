@@ -22,11 +22,22 @@ from app.db.session import get_db
 from app.models import Circular, Contact, DeletionRequest, MemberBankAccount, MembershipApplication, User
 from app.services import applications, audit, disclosure, organization
 from app.services import privacy as svc
+from app.services import records_retention as rec_svc
 
 router = APIRouter(prefix="/privacy", tags=["Datenschutz"])
 
 _deletions = require_object_permission("privacy.deletions")
 _disclosure = require_object_permission("privacy.disclosure")
+
+
+class RecordCountOut(BaseModel):
+    key: str
+    label: str
+    count: int
+
+
+def _counts(counts: dict[str, int] | None) -> list[RecordCountOut]:
+    return [RecordCountOut(key=k, label=rec_svc.LABELS[k], count=n) for k, n in (counts or {}).items() if n]
 
 
 class CandidateOut(BaseModel):
@@ -41,6 +52,9 @@ class CandidateOut(BaseModel):
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
     circular_id: uuid.UUID | None = None
+    #: Kalenderjahr der Buchhaltungsunterlagen (ab 0.9.3) und Anzahlen je Art
+    records_year: int | None = None
+    record_counts: list[RecordCountOut] = []
     #: Referenz des Antrags (bei Anträgen aus dem Portal)
     reference: str | None = None
     iban_masked: str | None
@@ -64,6 +78,9 @@ class RequestOut(BaseModel):
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
     circular_id: uuid.UUID | None = None
+    records_year: int | None = None
+    #: Anzahlen je Art: aktuell fällig (offene Vorschläge) bzw. bereinigt (ausgeführt)
+    record_counts: list[RecordCountOut] = []
     reference: str | None = None
     due_on: date
     proposed_at: datetime
@@ -117,12 +134,16 @@ def _candidate_out(c: svc.Candidate) -> CandidateOut:
         if c.application
         else f"Rundschreiben: {c.circular.subject}"
         if c.circular
+        else f"Buchhaltungsunterlagen {c.records.year}"
+        if c.records
         else "",
         is_member=c.contact.is_member if c.contact else False,
         bank_account_id=c.account.id if c.account else None,
         application_id=c.application.id if c.application else None,
         change_request_id=c.change_request.id if c.change_request else None,
         circular_id=c.circular.id if c.circular else None,
+        records_year=c.records.year if c.records else None,
+        record_counts=_counts(c.records.counts if c.records else None),
         reference=c.reference,
         iban_masked=c.account.iban_masked if c.account else None,
         due_on=c.due_on,
@@ -147,8 +168,16 @@ def _request_out(
         if app
         else f"Rundschreiben: {circ.subject}"
         if circ
+        else f"Buchhaltungsunterlagen {r.records_year}"
+        if r.records_year is not None
         else ""
     )
+    if r.records_year is None:
+        counts: dict[str, int] | None = None
+    elif r.status == "executed":
+        counts = {k: v for k, v in (r.result or {}).items() if k in rec_svc.LABELS}
+    else:
+        counts = cand.records.counts if cand and cand.records else None
     return RequestOut(
         id=r.id,
         kind=r.kind,
@@ -162,6 +191,8 @@ def _request_out(
         application_id=r.application_id,
         change_request_id=r.change_request_id,
         circular_id=r.circular_id,
+        records_year=r.records_year,
+        record_counts=_counts(counts),
         reference=r.object_reference,
         due_on=r.due_on,
         proposed_at=r.proposed_at,
@@ -224,8 +255,14 @@ def approve(
     request_id: uuid.UUID, body: VersionIn, db: Session = Depends(get_db), principal: Principal = Depends(_deletions)
 ) -> RequestOut:
     req = svc.get_request(db, request_id, for_update=True)
-    svc.approve(db, req, body.version, principal.actor)
-    db.commit()
+    try:
+        svc.approve(db, req, body.version, principal.actor)
+        db.commit()
+    except Exception:
+        rec_svc.discard_pending_files(db)
+        raise
+    # Originaldateien bereinigter Belege erst nach dem Commit entfernen (0.9.3)
+    rec_svc.remove_pending_files(db)
     return _request_out(db, req, principal)
 
 

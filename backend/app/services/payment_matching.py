@@ -90,7 +90,9 @@ def compute(db: Session, transaction_ids: list[uuid.UUID] | None = None) -> Cont
         wanted = set(transaction_ids)
         payments = [(t, r) for t, r in payments if t.id in wanted]
     invoices, open_amounts = _open_invoices(db)
-    contact_ids = {i.contact_id for i in invoices.values()} | {i.recipient_contact_id for i in invoices.values()}
+    # Bereinigte Rechnungen (Löschkonzept, ohne Kontakt) sind nie offen; sie werden dennoch ausgelassen
+    invoices = {k: i for k, i in invoices.items() if i.contact_id is not None and i.recipient_contact_id is not None}
+    contact_ids = {c for i in invoices.values() for c in (i.contact_id, i.recipient_contact_id) if c is not None}
     contacts = {c.id: c for c in db.scalars(select(Contact).where(Contact.id.in_(contact_ids)))} if contact_ids else {}
     idx = pm.build_index(
         (
@@ -98,10 +100,11 @@ def compute(db: Session, transaction_ids: list[uuid.UUID] | None = None) -> Cont
                 id=inv.id,
                 number=inv.number or "",
                 open_amount=open_amounts[inv.id],
-                contact_ids=tuple(dict.fromkeys((inv.contact_id, inv.recipient_contact_id))),
+                contact_ids=tuple(dict.fromkeys(c for c in (inv.contact_id, inv.recipient_contact_id) if c)),
                 payer_id=inv.recipient_contact_id,
             )
             for inv in invoices.values()
+            if inv.recipient_contact_id is not None
         ),
         {c.id: [n for n in (c.number, c.debtor_number) if n] for c in contacts.values()},
     )

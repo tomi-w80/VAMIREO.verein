@@ -56,6 +56,7 @@ class Donation(Base):
     __table_args__ = (
         CheckConstraint(check_in("status", DONATION_STATUSES), name="status"),
         CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("contact_id IS NOT NULL OR purged_at IS NOT NULL", name="contact_or_purged"),
         CheckConstraint(
             "status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)",
             name="cancel_complete",
@@ -66,7 +67,8 @@ class Donation(Base):
 
     id: Mapped[uuid.UUID] = uuid_pk()
     #: Zuwendender
-    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False)
+    #: Leer nur nach der Bereinigung nach dem Löschkonzept (0.9.3, LB-2)
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"))
     #: Zahlungseingang oder Kassenbuchung, aus dem die Spende stammt (E-3)
     transaction_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("account_transactions.id", ondelete="RESTRICT"), nullable=False
@@ -79,6 +81,8 @@ class Donation(Base):
     note: Mapped[str | None] = mapped_column(String(1000))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     created_at: Mapped[datetime] = created_at()
+    #: Bereinigt nach dem Löschkonzept (0.9.3): Dateien und Personenbezug gelöscht, Beträge bleiben
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -98,9 +102,10 @@ class DonationReceipt(Base):
         CheckConstraint("total > 0", name="total"),
         CheckConstraint(
             "status NOT IN ('released', 'cancelled') OR (number IS NOT NULL AND receipt_date IS NOT NULL "
-            "AND released_at IS NOT NULL AND pdf IS NOT NULL AND pdf_sha256 IS NOT NULL)",
+            "AND released_at IS NOT NULL AND ((pdf IS NOT NULL AND pdf_sha256 IS NOT NULL) OR purged_at IS NOT NULL))",
             name="released_complete",
         ),
+        CheckConstraint("contact_id IS NOT NULL OR purged_at IS NOT NULL", name="contact_or_purged"),
         CheckConstraint(
             "status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)",
             name="cancelled_complete",
@@ -114,7 +119,8 @@ class DonationReceipt(Base):
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False)
+    #: Leer nur nach der Bereinigung nach dem Löschkonzept (0.9.3, LB-2)
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="RESTRICT"))
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     #: Kalenderjahr der Zuwendungen
     year: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -132,6 +138,8 @@ class DonationReceipt(Base):
     pdf: Mapped[bytes | None] = mapped_column(LargeBinary)
     pdf_sha256: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
+    #: Bereinigt nach dem Löschkonzept (0.9.3): Dateien und Personenbezug gelöscht, Beträge bleiben
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     released_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

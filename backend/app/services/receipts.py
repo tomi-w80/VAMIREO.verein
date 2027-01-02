@@ -96,6 +96,8 @@ def remove_file(storage_key: str) -> None:
 
 
 def read_file(doc: Document) -> bytes:
+    if doc.purged_at is not None:
+        raise bad_request("Die Originaldatei wurde nach dem Löschkonzept gelöscht.", code="file_purged")
     path = _root() / doc.storage_key
     if doc.discarded_at is not None or not path.exists():
         raise bad_request("Die Originaldatei ist nicht mehr vorhanden.", code="file_missing")

@@ -5,8 +5,21 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.9.3] – 2027-01-02
+
+### Neu
+- **Löschliste für Buchhaltungsunterlagen** (TA-X06, OE-15, LB-1 bis LB-4): Unter Mitglieder → Löschliste erscheint je Kalenderjahr ein Eintrag „Buchhaltungsunterlagen ‹Jahr›“ mit der Anzahl je Art. Rechnungen, Kontoumsätze, Kontoauszug-Importe, Belege, Lastschriftstapel und Mahnschreiben werden 8 Jahre nach Ende des Jahres fällig, Zuwendungen und Zuwendungsbestätigungen nach 10 Jahren. Vorschlag und Freigabe durch zwei verschiedene Personen, Zurückstellen wie bisher. Frühestens fällig ist der Eintrag am 01.01.2035.
+- Bei der Freigabe werden Dateien und Personenbezug gelöscht (Namen, Anschriften, IBAN, Verwendungszwecke, Bemerkungen, zugehörige E-Mails) und die Verknüpfung zum Kontakt entfernt; Beträge, Daten, Nummern, Beitragsarten und Klassifikation bleiben für Auswertungen.
+- Unterlagen von Förderprojekten, deren „Aufbewahren bis“ noch nicht erreicht ist, bleiben außen vor. Jahresabschlüsse werden nie gelöscht.
+- Sperren je Jahr mit Hinweis, was zu tun ist: Rechnungsentwürfe, Rechnungen mit offenem Betrag, nicht festgeschriebene Buchungen, nicht abgeschlossene Lastschriftstapel, Mahnungsentwürfe, Entwürfe von Zuwendungsbestätigungen.
+
+### Hinweise zum Update
+- **Kein neues Recht**, bestehende Rollen bleiben unverändert: Vorschlagen und Freigeben mit `privacy.deletions`.
+- Die Migration 0036 ergänzt leere Spalten und Prüfbedingungen für bereinigte Unterlagen und erweitert die Schutz-Trigger um eine Ausnahme, die nur die Freigabe in der Löschliste nutzt. Bestehende Daten bleiben unverändert; vor 2035 wird nichts fällig.
+
 ### Geändert
 - Ausnahme in der Schwachstellenprüfung für bleach (OE-46) und Festlegungen LL-1 bis LL-8 zum FinTS-Abruf (OE-47) vom Verein bestätigt.
+- Festlegungen RR-1 bis RR-6 zur Löschung der Buchhaltungsunterlagen zur Bestätigung (OE-51).
 
 ## [0.9.2] – 2027-01-01
 

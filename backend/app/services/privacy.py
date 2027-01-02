@@ -20,6 +20,9 @@ Ab 0.6.2 (W-13): abgelehnte und zurückgezogene Anträge aus dem Mitgliederporta
 Beitragsänderung) 6 Monate nach der Entscheidung. Ausgeführt wird der Antrag mit Verlauf (und Nachweis) gelöscht.
 Angenommene Aufnahmeanträge und alle Anträge auf Beitragsänderung eines Mitglieds werden mit der Anonymisierung der
 Person gelöscht.
+
+Ab 0.9.3 (LB-1 bis LB-4): Buchhaltungsunterlagen als ein Eintrag je Kalenderjahr, siehe
+``app.services.records_retention``.
 """
 
 from __future__ import annotations
@@ -57,6 +60,7 @@ from app.models import (
 from app.services import audit, notifications
 from app.services import finance as fin
 from app.services import mandates as mandsvc
+from app.services import records_retention as rec_svc
 from app.services.audit import Actor
 
 CONTACT_YEARS = 3
@@ -76,6 +80,7 @@ KIND_LABELS = {
     "application": "Aufnahmeantrag löschen",
     "change_request": "Antrag auf Beitragsänderung löschen",
     "circular": "Rundschreiben löschen (Text, Anhänge, Empfänger)",
+    "records": "Buchhaltungsunterlagen bereinigen (Dateien und Personenbezug)",
 }
 
 #: Felder eines Kontakts mit Personenbezug, die beim Anonymisieren geleert werden (Q-5)
@@ -133,9 +138,13 @@ class Candidate:
     application: MembershipApplication | None = None
     change_request: ContributionChangeRequest | None = None
     circular: Circular | None = None
+    #: Buchhaltungsunterlagen eines Kalenderjahres (ab 0.9.3)
+    records: rec_svc.YearRecords | None = None
 
     @property
     def object_id(self) -> uuid.UUID:
+        if self.records is not None:
+            return rec_svc.year_key(self.records.year)
         for obj in (self.application, self.change_request, self.circular, self.account, self.contact):
             if obj is not None:
                 return obj.id
@@ -147,6 +156,8 @@ class Candidate:
 
     @property
     def reference(self) -> str | None:
+        if self.records is not None:
+            return str(self.records.year)
         if self.circular is not None:
             return self.circular.number
         obj = self.application or self.change_request
@@ -154,6 +165,8 @@ class Candidate:
 
     @property
     def sort_name(self) -> str:
+        if self.records is not None:
+            return str(self.records.year)
         if self.circular is not None:
             return self.circular.subject
         if self.application is not None:
@@ -162,6 +175,8 @@ class Candidate:
 
 
 def request_key(r: DeletionRequest) -> tuple[str, uuid.UUID]:
+    if r.records_year is not None:
+        return (r.kind, rec_svc.year_key(r.records_year))
     obj = r.application_id or r.change_request_id or r.circular_id or r.bank_account_id or r.contact_id
     assert obj is not None
     return (r.kind, obj)
@@ -173,8 +188,8 @@ def _activity_years(db: Session, contact_ids: list[uuid.UUID]) -> dict[uuid.UUID
     if not contact_ids:
         return out
 
-    def bump(cid: uuid.UUID, d: date | None) -> None:
-        if d is not None and d.year > out.get(cid, 0):
+    def bump(cid: uuid.UUID | None, d: date | None) -> None:
+        if cid is not None and d is not None and d.year > out.get(cid, 0):
             out[cid] = d.year
 
     for col in (Invoice.contact_id, Invoice.recipient_contact_id):
@@ -407,6 +422,14 @@ def circular_candidates(db: Session, today: date, *, circular_id: uuid.UUID | No
     return out
 
 
+def records_candidates(db: Session, today: date, *, year: int | None = None) -> list[Candidate]:
+    """Buchhaltungsunterlagen je Kalenderjahr nach Ablauf der Aufbewahrungsfrist (0.9.3, LB-1)."""
+    return [
+        Candidate("records", None, y.due_on, y.basis, blockers=y.blockers, records=y)
+        for y in rec_svc.candidates(db, today, year=year)
+    ]
+
+
 def _deferrals(db: Session, today: date) -> dict[tuple[str, uuid.UUID], DeletionRequest]:
     """Zurückgestellte Fälle, deren Datum noch nicht erreicht ist (neuester je Fall)."""
     out: dict[tuple[str, uuid.UUID], DeletionRequest] = {}
@@ -443,6 +466,7 @@ def overview(db: Session, today: date | None = None) -> Overview:
         + application_candidates(db, today)
         + change_candidates(db, today)
         + circular_candidates(db, today)
+        + records_candidates(db, today)
     )
     deferrals = _deferrals(db, today)
     requests = _open_requests(db)
@@ -496,6 +520,7 @@ def _candidate(
     application_id: uuid.UUID | None = None,
     change_request_id: uuid.UUID | None = None,
     circular_id: uuid.UUID | None = None,
+    records_year: int | None = None,
 ) -> Candidate:
     found: list[Candidate]
     if kind == "contact" and contact_id is not None:
@@ -512,6 +537,8 @@ def _candidate(
         found = change_candidates(db, today, change_request_id=change_request_id)
     elif kind == "circular" and circular_id is not None:
         found = circular_candidates(db, today, circular_id=circular_id)
+    elif kind == "records" and records_year is not None:
+        found = records_candidates(db, today, year=records_year)
     else:
         raise bad_request("Unzulässige Art des Löschvorgangs.")
     if not found:
@@ -532,6 +559,7 @@ class ProposeIn(BaseModel):
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
     circular_id: uuid.UUID | None = None
+    records_year: int | None = None
     note: str | None = Field(default=None, max_length=500)
 
 
@@ -547,6 +575,7 @@ class DeferCandidateIn(DeferIn):
     application_id: uuid.UUID | None = None
     change_request_id: uuid.UUID | None = None
     circular_id: uuid.UUID | None = None
+    records_year: int | None = None
 
 
 def _note(v: str | None) -> str | None:
@@ -560,6 +589,8 @@ def _details(req: DeletionRequest) -> dict[str, str]:
         d["bank_account_id"] = str(req.bank_account_id)
     if req.object_reference:
         d["reference"] = req.object_reference
+    if req.records_year is not None:
+        d["year"] = str(req.records_year)
     return d
 
 
@@ -569,6 +600,8 @@ def _target(req: DeletionRequest) -> tuple[str, uuid.UUID | None]:
         return "contact", req.contact_id
     if req.kind == "circular":
         return "circular", req.circular_id
+    if req.kind == "records":
+        return "accounting_records", None
     return "membership_application", req.application_id
 
 
@@ -594,6 +627,7 @@ def _new_request(cand: Candidate, kind: str, **values: Any) -> DeletionRequest:
         application_id=cand.application.id if cand.application else None,
         change_request_id=cand.change_request.id if cand.change_request else None,
         circular_id=cand.circular.id if cand.circular else None,
+        records_year=cand.records.year if cand.records else None,
         object_reference=cand.reference,
         due_on=cand.due_on,
         **values,
@@ -610,6 +644,7 @@ def _resolve(db: Session, kind: str, body: ProposeIn | DeferCandidateIn, today: 
         application_id=body.application_id,
         change_request_id=body.change_request_id,
         circular_id=body.circular_id,
+        records_year=body.records_year,
     )
 
 
@@ -709,6 +744,7 @@ def approve(
         application_id=req.application_id,
         change_request_id=req.change_request_id,
         circular_id=req.circular_id,
+        records_year=req.records_year,
     )
     if cand.blockers:
         raise bad_request("Dieser Fall ist inzwischen gesperrt: " + "; ".join(cand.blockers) + ".")
@@ -729,6 +765,9 @@ def approve(
 
         assert cand.circular is not None
         result = circulars.purge(db, cand.circular)
+    elif req.kind == "records":
+        assert req.records_year is not None
+        result = rec_svc.purge_year(db, req.records_year, today)
     else:
         contact = db.scalar(select(Contact).where(Contact.id == req.contact_id).with_for_update())
         assert contact is not None

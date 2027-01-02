@@ -256,6 +256,14 @@ deren Frist nach dem Löschkonzept des Vereins abgelaufen ist:
   widerrufen oder verfallen).
 - **Anträge aus dem Mitgliederportal (ab 0.6.2):** abgelehnte und zurückgezogene Aufnahmeanträge und Anträge auf
   Beitragsänderung 6 Monate nach der Entscheidung (Abschnitt 11.6).
+- **Buchhaltungsunterlagen (ab 0.9.3):** ein Eintrag je Kalenderjahr, z. B. „Buchhaltungsunterlagen 2027“, mit der Anzahl
+  je Art. Rechnungen, Kontoumsätze, Kontoauszug-Importe, Belege, Lastschriftstapel und Mahnschreiben werden 8 Jahre nach
+  Ende des Jahres fällig (für 2027 am 01.01.2036), Zuwendungen und Zuwendungsbestätigungen erst nach 10 Jahren (für 2027
+  am 01.01.2038); derselbe Jahreseintrag erscheint dann ein zweites Mal. Unterlagen von Förderprojekten, deren
+  „Aufbewahren bis“ noch nicht erreicht ist, bleiben außen vor und werden später im Eintrag ihres Jahres fällig.
+  Gesperrt ist ein Jahr, solange es dort noch Rechnungsentwürfe, Rechnungen mit offenem Betrag, nicht festgeschriebene
+  Buchungen, nicht abgeschlossene Lastschriftstapel, Mahnentwürfe oder (beim 10-Jahres-Teil) Entwürfe von
+  Zuwendungsbestätigungen gibt.
 
 So gehen Sie vor:
 
@@ -272,6 +280,13 @@ Zusatzfelder, Ansprechpartner und alle Bankdaten entfernt; der Eintrag wird arch
 Funktionen bleiben ohne Personenbezug. Bei einer **Bankverbindung** werden IBAN, BIC, Kontoinhaber und Bank gelöscht
 und ihre Mandate widerrufen; die Mandatsreferenz bleibt. Festgeschriebene Rechnungen und Umsätze behalten ihre eigene
 Kopie bis zum Ende ihrer 8-jährigen Aufbewahrung. Der **Verlauf** zeigt, wer vorgeschlagen und freigegeben hat.
+
+Bei **Buchhaltungsunterlagen** (ab 0.9.3) werden die Dateien (Rechnungs-PDF, E-Rechnung, Belegdateien, Kontoauszug-
+Originale, Lastschriftdateien, PDFs von Mahnungen und Zuwendungsbestätigungen) und der Personenbezug gelöscht: Namen,
+Anschriften, IBAN, Verwendungszwecke, Buchungstexte, Bemerkungen und die zugehörigen E-Mails; Begründungen lauten danach
+„Bereinigt nach dem Löschkonzept“. Die **Verknüpfung zum Kontakt wird entfernt**: Die Unterlagen erscheinen nicht mehr
+am Kontakt und lassen sich nicht mehr öffnen. Beträge, Daten, Nummern, Beitragsarten und Klassifikation bleiben und
+zählen weiter in allen Auswertungen. Jahresabschlüsse werden nie gelöscht (sie enthalten keine Personendaten).
 
 **Auskunft (PDF):** In der Mitgliedsmaske erzeugt „Auskunft (PDF)“ (Recht `privacy.disclosure`) eine Auskunft nach
 Art. 15 DSGVO mit allen gespeicherten Angaben der Person, Bankverbindungen nur gekürzt. Das PDF wird nicht gespeichert;
@@ -1184,8 +1199,9 @@ die erst später importiert werden. Als Beleg einer Buchung zählt er nur, wenn 
 oder in einem abgeschlossenen Zeitraum hängt. Eine Verknüpfung lösen Sie im Beleg mit Grund, solange die Buchung nicht
 festgeschrieben und der Zeitraum offen ist. Einen falsch hochgeladenen Beleg, der nie verknüpft war, können Sie mit Grund
 **verwerfen**: Die Datei wird entfernt, der Eintrag bleibt sichtbar („verworfene anzeigen“). Andere Belege lassen sich
-nicht löschen; sie werden nach Ablauf der Aufbewahrungsfrist (am Beleg angezeigt, 8 Jahre) über eine Löschliste mit
-Freigabe entfernt, sobald diese Funktion verfügbar ist.
+nicht löschen; sie werden nach Ablauf der Aufbewahrungsfrist (am Beleg angezeigt, 8 Jahre) über die Löschliste mit
+Freigabe durch eine zweite Person bereinigt (ab 0.9.3, Abschnitt 6.8): Die Datei wird gelöscht, die Angaben ohne
+Personenbezug bleiben.
 
 Hochladen, Ändern, Verknüpfen, Lösen, Verwerfen und jeder Abruf einer Datei stehen im Audit-Protokoll. Belege ansehen
 darf, wer ein Recht der Buchhaltung hat; Belege ablegen und verknüpfen braucht das Recht „Belege“ (`documents.write`).

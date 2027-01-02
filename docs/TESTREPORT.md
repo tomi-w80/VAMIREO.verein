@@ -3,6 +3,24 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.9.3 – 02.01.2027
+
+**Anlass:** Löschliste für Buchhaltungsunterlagen (TA-X06, OE-15); Entscheidungen LB-1 bis LB-4 (OE-50), Festlegungen
+RR-1 bis RR-6 (OE-51). Nur fiktive Daten; die Fälligkeiten ab 2035 werden in den Tests mit einer verstellten Uhr
+geprüft.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 725 bestanden (lokal, volle Suite, 12 min) |
+| Davon neu (`tests/api/test_records_retention.py` 3, `test_records_retention_letters.py` 1, `test_records_retention_debits.py` 1) | Fälligkeiten 8 und 10 Jahre; vor Ablauf nichts fällig; Sperre bei offenem Betrag und bei nicht festgeschriebenen Buchungen, nach Erledigung frei; Vorschlag, doppelter Vorschlag abgelehnt, eigene Freigabe abgelehnt, Freigabe durch zweite Person; Rechnungen ohne Kontakt, Kopien und PDF gelöscht, danach nicht mehr abrufbar; Zuwendungen und Bestätigungen erst nach 10 Jahren; Belege: Datei gelöscht, Abruf „Datei gelöscht“; Förderprojekt mit „Aufbewahren bis“ ausgenommen und später fällig; Mahnschreiben, Kontoauszug-Import und Lastschriftstapel bereinigt; Schutz-Trigger greifen außerhalb der Freigabe weiter; Audit nur mit Anzahlen |
+| Datenbank | Migration 0036 hin, zurück zu 0035 und wieder hin; `alembic check` ohne Abweichung |
+| ruff, ruff format, mypy (193 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Prettier, Vitest, Build | 124 bestanden (1 neu: Bezeichnung, Anzahlen, Ergebnistext, Warnhinweis und Schlüssel der Jahreseinträge), Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 40 bestanden. Ein erster Lauf scheiterte am ersten Test, weil die Server noch nicht bereit waren (39 nicht ausgeführt); einzeln und im Wiederholungslauf bestanden. Kein Fehler der Anwendung. Ein eigener Browser-Test für Jahreseinträge fehlt, weil diese erst ab 2035 fällig werden |
+
+**Nicht geprüft:** Bereinigung mit großen Datenmengen (Hunderte Rechnungen je Jahr); Anzeige der Jahreseinträge im
+Browser (nur Vitest); Bereinigung mit echten Vereinsdaten (frühestens 2035).
+
 ## Version 0.9.2 – 01.01.2027
 
 **Anlass:** Benachrichtigungen per E-Mail je Art (TA-M08, TA-K04), drei neue Hinweise, Mitgliederliste als PDF

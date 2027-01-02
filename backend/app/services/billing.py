@@ -576,6 +576,7 @@ def _check_finalizable(db: Session, inv: Invoice, texts: dict[str, str]) -> Paym
                 "Für Lastschriften fehlen die Bankverbindung oder die Gläubiger-Identifikationsnummer des Vereins "
                 "(sys → Organisation)."
             )
+        assert inv.recipient_contact_id is not None  # nur bereinigte Rechnungen sind ohne Empfänger
         _mandate, problem = mandates.usable_mandate(db, inv.recipient_contact_id, berlin_today())
         if problem:
             raise FinalizeProblem(
@@ -623,6 +624,7 @@ def finalize(db: Session, inv: Invoice, version: int, actor: Actor) -> None:
     if term.method == "direct_debit":
         # Vorabinformation (F-3): Einzug frühestens nach der Frist, am Fälligkeitstag (F-4), an einem Geschäftstag
         due = pain008.next_business_day(max(due, today + timedelta(days=get_settings(db).prenotification_days)))
+        assert inv.recipient_contact_id is not None  # nur bereinigte Rechnungen sind ohne Empfänger
         mandate, _problem = mandates.usable_mandate(db, inv.recipient_contact_id, due)
         if mandate is None:
             raise bad_request(f"Zahlungsart Lastschrift: {_problem}", code="not_finalizable")

@@ -17,4 +17,8 @@ def visible_or_404[T](principal: Principal, permission: str, obj: T | None) -> T
     """Objekt nur zurückgeben, wenn es existiert und die Person das Recht hält; sonst 404."""
     if obj is None or not principal.holds(permission):
         raise not_found()
+    # Nach dem Löschkonzept bereinigte Rechnungen, Mahnungen, Zuwendungen und Bestätigungen haben keinen Kontakt
+    # mehr (0.9.3, LB-2); sie sind nur noch in Auswertungen enthalten, nicht als einzelner Vorgang abrufbar
+    if getattr(obj, "purged_at", None) is not None and getattr(obj, "contact_id", True) is None:
+        raise not_found()
     return obj

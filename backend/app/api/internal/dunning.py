@@ -250,7 +250,7 @@ class LetterBrief(BaseModel):
     level: int
     level_label: str
     number: str | None
-    contact_id: uuid.UUID
+    contact_id: uuid.UUID | None
     contact_name: str
     member_number: str | None
     total: Decimal
@@ -285,7 +285,7 @@ def _delivery_out(d: DunningDelivery, message_status: str | None, db: Session) -
 
 
 def _brief(db: Session, letter: DunningLetter, contact: Contact | None = None, count: int | None = None) -> LetterBrief:
-    contact = contact or db.get(Contact, letter.contact_id)
+    contact = contact or (db.get(Contact, letter.contact_id) if letter.contact_id else None)
     dels = svc.deliveries_of(db, [letter.id])[letter.id]
     counted = [d for d in dels if d.status != "withdrawn"]
     return LetterBrief(
@@ -463,7 +463,7 @@ def print_list(principal: Principal = Depends(_send), db: Session = Depends(get_
                 letter_id=letter.id,
                 number=letter.number,
                 level_label=dom.LEVEL_LABELS[letter.level],
-                contact_name=_name(db.get(Contact, letter.contact_id)),
+                contact_name=_name(db.get(Contact, letter.contact_id) if letter.contact_id else None),
                 total=letter.total,
                 reason=d.reason,
                 requested_at=d.requested_at,
