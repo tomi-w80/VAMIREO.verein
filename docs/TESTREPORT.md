@@ -22,6 +22,9 @@ geprüft.
 **Nicht geprüft:** Bereinigung mit großen Datenmengen (Hunderte Rechnungen je Jahr); Anzeige der Jahreseinträge im
 Browser (nur Vitest); Bereinigung mit echten Vereinsdaten (frühestens 2035).
 
+**Rückmeldung des Vereins zu 0.9.3 (Angabe des Auftraggebers, kein eigener Test):** Tag `v0.9.3` gesetzt, Update
+beim Verein am 02.01.2027 durchgelaufen (Migration 0036).
+
 ## Version 0.9.2 – 01.01.2027
 
 **Anlass:** Benachrichtigungen per E-Mail je Art (TA-M08, TA-K04), drei neue Hinweise, Mitgliederliste als PDF
