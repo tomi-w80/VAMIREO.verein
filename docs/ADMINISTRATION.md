@@ -554,12 +554,84 @@ Nicht automatisch gescannt wurde die interne Schnittstelle mit Anmeldung; ihre R
 je Endpunkt. Die Antwortzeit der Beitragsänderung kann sich je nachdem, ob ein Link verschickt wird, um Millisekunden
 unterscheiden; die Grenzwerte je Adresse und Tag begrenzen das Ausprobieren.
 
+## 14c. Übungsinstallation (ab 0.9.4)
+
+Für Schulung und zum Ausprobieren gibt es eine **getrennte Übungsinstallation** mit erfundenen Daten (Entscheidungen
+AB-2, AB-3). Sie läuft neben der echten Installation auf demselben Docker-Host, aber als eigenes Compose-Projekt
+`vamireo-verein-uebung` mit eigener Konfiguration (`.env.uebung`), eigenen Secrets (`secrets-uebung/`), eigener Datenbank
+und eigenem Port (Voreinstellung **8491**). Die echte Installation bleibt unberührt.
+Sie braucht etwa so viel Arbeitsspeicher wie die echte Installation (mit Virenprüfung rund 4 GB); bitte vorher prüfen,
+ob der Docker-Host das zusätzlich hat, und die Übung nach der Schulung mit `scripts/uebung.sh stoppen` anhalten.
+
+Im Projektverzeichnis (dieselbe Version wie die echte Installation):
+
+```bash
+scripts/uebung.sh anlegen
+```
+
+Das Skript legt `.env.uebung` an (Übungsmodus an, Bankabruf-Simulation an, FinTS aus), erzeugt eigene Secrets, startet
+die Dienste, legt den Übungsadministrator `uebung.admin` an und füllt die Datenbank mit erfundenen Daten: Verein
+„Übungsverein Musterstadt e. V.“, etwa 60 Mitglieder und Kontakte mit Familien, Minderjährigen, Ausgetretenen, Gruppen,
+Funktionen und Ehrungen, Beiträge mit Lastschrift und Überweisung, ein abgerechnetes Jahr mit Rechnungen, Zahlungen,
+einer Rücklastschrift und offenen Posten, Bankkonto und Kasse mit Umsätzen, Buchungen, Belegen, einer Spende, einem
+Förderprojekt, Budgets und Mahnvorschlägen. Für jede Standardrolle außer der Administration gibt es ein Übungskonto (`uebung.mitglieder`,
+`uebung.beitraege`, `uebung.abrechnung`, `uebung.finanzen`, `uebung.buchhaltung`, `uebung.kassenpruefung`), dazu
+`uebung.vorstand` und `uebung.vorstand2` mit der Rolle „Übung Vorstand“ (Löschliste, Auskunft, Abrechnungs- und
+Buchhaltungseinstellungen; zwei Konten, damit Vorschlag und Freigabe durch verschiedene Personen geübt werden können).
+Alle Übungskonten haben dasselbe zufällige Passwort und keinen zweiten Faktor; das Passwort steht in
+`secrets-uebung/uebung_passwort`. Ist die Virenprüfung beim Füllen noch nicht bereit, fehlen die Beispielbelege; das
+Skript meldet das. Enthält die Datenbank schon Fachdaten, verweigert die
+Anwendung das Füllen.
+
+Die Übung erreichen Sie wie die echte Installation über den Reverse-Proxy (eigener Hostname, z. B.
+`uebung.verein.example`) oder nur lokal auf dem Docker-Host. Bitte die Übung **nicht** ohne Zugangsschutz ins Internet
+stellen; die Übungskonten teilen ein Passwort.
+
+**Kennzeichnung und Sperren im Übungsmodus** (`VEREIN_TRAINING_MODE=true`):
+
+- Jede Seite zeigt oben das rote Band **„ÜBUNG – erfundene Daten“**, der Browser-Tab beginnt mit „ÜBUNG –“.
+- Jedes PDF (Rechnungen, Mahnungen, Listen, Auswertungen) trägt auf jeder Seite das Band „ÜBUNG – erfundene Daten –
+  kein gültiges Dokument“ und ein großes „ÜBUNG“.
+- **E-Mails werden nicht versendet.** Sie entstehen mit „[ÜBUNG]“ im Betreff und bleiben im Versandprotokoll als
+  „ausstehend“ stehen; der Test unter sys → E-Mail-Versand ist gesperrt.
+- **Kein Bankabruf:** FinTS ist ausgeschaltet, die Bankabruf-Simulation an.
+- Lastschriftdateien heißen `UEBUNG-NICHT-EINREICHEN-…`; bitte nie im Onlinebanking hochladen.
+- Das Portal der Übung zeigt ebenfalls das Band.
+
+Weitere Befehle: `scripts/uebung.sh stoppen` hält die Übung an, `scripts/uebung.sh starten` startet sie wieder,
+`scripts/uebung.sh entfernen` löscht sie samt Daten, Secrets und `.env.uebung` (Rückfrage „ÜBUNG“). Zum Zurücksetzen
+nach einer Schulung: entfernen und neu anlegen. Die Übung wird mit der echten Installation aktualisiert, indem Sie nach
+dem Update `scripts/uebung.sh entfernen` und `scripts/uebung.sh anlegen` ausführen; Übungsdaten werden nicht
+gesichert.
+
+**Nie** `VEREIN_TRAINING_MODE=true` in der `.env` der echten Installation setzen: Dann gehen keine E-Mails hinaus und
+alle PDFs tragen „ÜBUNG“. Umgekehrt verweigert `scripts/uebung.sh` den Start, wenn `.env.uebung` nicht auf das Projekt
+`vamireo-verein-uebung`, eigene Secrets und den Übungsmodus zeigt.
+
+## 14d. Kurzanleitung Systemadministration (ab 0.9.4)
+
+Die Kurzanleitungen der fachlichen Rollen stehen im Benutzerhandbuch, Abschnitt 12. Für die Administration (Rolle
+„Systemadministration“, nur lokale Konten mit zweitem Faktor):
+
+1. **Neue Person einrichten:** sys → Benutzer; bei AD-Anmeldung entsteht das Konto bei der ersten Anmeldung, sonst
+   **Lokales Konto anlegen** mit Startpasswort (§2). Danach auf der Seite des Benutzers die **fachliche Rolle**
+   zuweisen (§3). Die Administration weist Rollen zu, gibt sich selbst aber keine.
+2. **Person verlässt den Verein oder ein Amt:** Rolle entziehen oder Konto **deaktivieren**; laufende Sitzungen enden
+   sofort (§2). Bei Verlust des Smartphones: **Zwei-Faktor-Anmeldung zurücksetzen** (durch eine andere Person).
+3. **Nach jedem Update:** Software-Info lesen (§13); neue Rechte werden bestehenden Rollen nicht automatisch gegeben –
+   bei Bedarf unter sys → Rollen und Rechte ergänzen.
+4. **Regelmäßig prüfen:** sys → **Versandprotokoll** auf fehlgeschlagene E-Mails (§6), sys → **Systeminformationen**
+   auf Warnungen (§11), die Datensicherung (`INSTALLATION.md` §5).
+5. **Audit-Protokoll** (§10) bei Fragen „wer hat was geändert“; die Hash-Kette prüft
+   `docker compose exec backend verein-cli verify-audit`.
+6. **Schulung vorbereiten:** Übungsinstallation anlegen (§14c) und den Teilnehmenden die Übungskonten nennen.
+
 ## 15. Noch nicht enthalten
 
 - Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (OpenID Connect), sobald dieser verfügbar ist.
-- Weitere Vereinseinstellungen: Banking, Importprofile. Grundgerüst des Portals ab 0.6.0, Aufnahmeantrag ab 0.6.1, Beitragsänderung ab 0.6.2 (§14a); Abnahme und Sicherheitsprüfung mit 0.6.3. Eine Benutzereinstellung für Benachrichtigungen per E-Mail gibt es noch nicht.
+- Weitere Vereinseinstellungen: Banking, Importprofile. Grundgerüst des Portals ab 0.6.0, Aufnahmeantrag ab 0.6.1, Beitragsänderung ab 0.6.2 (§14a); Abnahme und Sicherheitsprüfung mit 0.6.3. Benachrichtigungen per E-Mail je Art sind ab 0.9.2 enthalten (Benutzerhandbuch §1.2).
 - Eingang von E-Rechnungen; PDF/A-3 für das ZUGFeRD-PDF (OE-21). Erlöse und Rechnungen mit Umsatzsteuer sind ab 0.3.5 enthalten, die E-Rechnung ab 0.3.8 (§5.3). Festschreibung mit Nummer, Storno, Briefpapier und Rechnungs-PDF mit GiroCode sind ab 0.3.3 enthalten, der Versand per E-Mail und Druckliste ab 0.3.4 (§7). Pool, Zahlungsarten und Textbausteine pflegt die Beitragsverwaltung im Bereich verein (Benutzerhandbuch §8), nicht die Administration.
-- Löschung von Belegen, Rechnungen, Kontoauszügen, Lastschriftdateien und E-Mails nach 8 Jahren sowie der Jahresabschlüsse nach 10 Jahren (vorgesehen 0.5.6; frühestens fällig 01.01.2035) und die Auswertung von „Aufbewahren bis“ der Förderprojekte. Löschliste für Personen und Bankdaten und die Auskunft als PDF sind ab 0.5.5 enthalten (§3); Vorlagen einzelner Fördergeber (P-13); Auswertungen als XLSX, Mitgliederstatistik, Beitrags-Soll/Ist und Vorjahresvergleich. Klassifikation und Buchungen mit Teilpositionen sind ab 0.5.0 enthalten, Vorbelegung, Festschreiben und Periodenabschluss ab 0.5.1, Belege ab 0.5.2, Auswertungen, interne Umsatzübersicht, Kassenbericht und Export für die Kassenprüfung (PDF, CSV) ab 0.5.3, Förderprojekte mit Nachweispaket und geschwärzten Kopien ab 0.5.4 (Benutzerhandbuch §10).
+- Vorlagen einzelner Fördergeber (P-13). Die Löschliste für Personen und Bankdaten und die Auskunft als PDF sind ab 0.5.5 enthalten (§3), die Löschung der Buchhaltungsunterlagen nach 8 bzw. 10 Jahren mit „Aufbewahren bis“ der Förderprojekte ab 0.9.3 (frühestens fällig 01.01.2035; Jahresabschlüsse werden nie gelöscht, LB-4), Auswertungen als XLSX, Mitgliederstatistik, Beitrags-Soll/Ist und Vorjahresvergleich ab 0.7.0. Klassifikation und Buchungen mit Teilpositionen sind ab 0.5.0 enthalten, Vorbelegung, Festschreiben und Periodenabschluss ab 0.5.1, Belege ab 0.5.2, Auswertungen, interne Umsatzübersicht, Kassenbericht und Export für die Kassenprüfung (PDF, CSV) ab 0.5.3, Förderprojekte mit Nachweispaket und geschwärzten Kopien ab 0.5.4 (Benutzerhandbuch §10).
 - Abruf bei echten Banken per FinTS: ab 0.9.1 enthalten (nur lesend, siehe 9), aber **noch mit keiner Bank abgenommen** (AT-05); die Bankdaten (OE-04) und die Produkt-ID fehlen noch. Getestet nur mit nachgebildeten Bankantworten. Zuordnungsvorschläge und Umbuchungen sind ab 0.4.3 enthalten; Konten, Kassenbuch und offene Posten sind ab 0.4.0 enthalten, der Kontoauszug-Import ab 0.4.1, SEPA-Mandate und Lastschrift (Datei zum Hochladen im Onlinebanking) ab 0.4.2 (Benutzerhandbuch §6.7, §9.4 bis §9.7).
 - Familienbeiträge, die je Haushalt berechnet werden (I-3: Beiträge bleiben je Person). Gruppen, Haushalte, gesetzliche Vertretung, Ehrungen und Jubiläen sind ab 0.7.5 enthalten, Funktionen ab 0.3.7, PDF-Listen ab 0.7.4 (Benutzerhandbuch §6).
 

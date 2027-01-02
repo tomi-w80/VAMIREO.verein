@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test --trace off"
+    "test": "playwright test --trace off",
+    "screenshots": "playwright test --trace off --config playwright.screenshots.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

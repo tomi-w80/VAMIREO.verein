@@ -5,10 +5,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if [ -f .env ]; then
+# Konfigurationsdatei: .env; die Übungsinstallation (scripts/uebung.sh) nutzt .env.uebung.
+ENV_FILE="${VEREIN_ENV_FILE:-.env}"
+if [ -f "$ENV_FILE" ]; then
   set -a
-  # shellcheck disable=SC1091
-  . ./.env
+  # shellcheck disable=SC1090
+  . "./$ENV_FILE"
   set +a
 fi
 SECRETS_DIR="${VEREIN_SECRETS_DIR:-$ROOT/secrets}"
@@ -23,7 +25,10 @@ read -r -a COMPOSE_FILES <<< "${VEREIN_COMPOSE_FILES:--f compose.yaml}"
 
 info() { printf '%s\n' "$*"; }
 fail() { printf 'FEHLER: %s\n' "$*" >&2; exit 1; }
-compose() { docker compose "${COMPOSE_FILES[@]}" "$@"; }
+compose() {
+  if [ -f "$ENV_FILE" ]; then docker compose --env-file "$ENV_FILE" "${COMPOSE_FILES[@]}" "$@"
+  else docker compose "${COMPOSE_FILES[@]}" "$@"; fi
+}
 
 require_tools() {
   for tool in "$@"; do

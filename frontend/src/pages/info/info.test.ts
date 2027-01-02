@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { APP_VERSION, projectStatus, releases } from "./docs";
+import { APP_VERSION, DOCS, projectStatus, releases } from "./docs";
 import { headings, slug } from "./Markdown";
+import { handbookImage, imageRefs } from "./images";
 import { highlight, search, sections } from "./search";
 
 describe("Software-Info", () => {
@@ -75,6 +76,22 @@ describe("Handbuchsuche", () => {
       { text: "a ", match: false },
       { text: "(b)", match: true },
       { text: " c", match: false },
+    ]);
+  });
+});
+
+describe("Bildschirmfotos im Handbuch (0.9.4, TA-H08)", () => {
+  it("jeder Bildverweis zeigt auf eine Datei in docs/bilder", () => {
+    const refs = [...imageRefs(DOCS.userHandbook), ...imageRefs(DOCS.adminHandbook)];
+    for (const ref of refs) expect(handbookImage(ref), ref).toBeTruthy();
+  });
+
+  it("lädt keine Bilder außerhalb von docs/bilder", () => {
+    expect(handbookImage("https://example.org/bild.png")).toBeUndefined();
+    expect(handbookImage("bilder/gibt-es-nicht.png")).toBeUndefined();
+    expect(imageRefs("Text ![Alt](bilder/a.png) und ![B](bilder/b.png)")).toEqual([
+      "bilder/a.png",
+      "bilder/b.png",
     ]);
   });
 });

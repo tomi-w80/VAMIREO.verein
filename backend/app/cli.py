@@ -3,6 +3,7 @@
 verein-cli create-admin --username admin --first-name … --last-name …   (Passwort über Eingabe/STDIN)
 verein-cli verify-audit
 verein-cli purge-audit-log   (Audit-Einträge älter als die Aufbewahrungsfrist entfernen; Eigentümerrolle)
+verein-cli training-data     (nur Übungsinstallation: erfundene Übungsdaten anlegen; Passwort der Übungsbenutzer)
 """
 
 import argparse
@@ -120,6 +121,32 @@ def purge_audit_log(args: argparse.Namespace) -> int:
     return 0
 
 
+def training_data(args: argparse.Namespace) -> int:
+    """Übungsdaten in eine leere Übungsinstallation schreiben (0.9.4, AB-2/AB-3)."""
+    from app.core.time import berlin_today
+    from app.services import training_data as td
+
+    if not get_settings().training_mode:
+        print("Übungsdaten gibt es nur in einer Übungsinstallation (VEREIN_TRAINING_MODE=true).")
+        return 1
+    password = _read_password(args.password_stdin)
+    with get_sessionmaker()() as db:
+        try:
+            counts = td.seed(db, today=berlin_today(), password=password)
+        except td.TrainingDataRefused as exc:
+            print(str(exc))
+            return 1
+    print(f"Übungsdaten für „{td.CLUB_NAME}“ angelegt (ÜBUNG – erfundene Daten):")
+    for key, label in td.LABELS.items():
+        if counts.get(key):
+            print(f"  {label}: {counts[key]}")
+    users = ", ".join(td.usernames())
+    print(f"Übungsbenutzer (alle mit dem eingegebenen Passwort, ohne Zwei-Faktor): {users}")
+    for note in td.notes_of(counts):
+        print("Hinweis: " + note)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="verein-cli", description="VAMIREO.verein – Betriebskommandos")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -135,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("purge-audit-log", help="Audit-Einträge nach Ablauf der Aufbewahrungsfrist entfernen")
     p.add_argument("--dry-run", action="store_true", help="Nur zählen, nichts löschen")
     p.set_defaults(func=purge_audit_log)
+    p = sub.add_parser("training-data", help="Nur Übungsinstallation: erfundene Übungsdaten anlegen")
+    p.add_argument("--password-stdin", action="store_true", help="Passwort der Übungsbenutzer aus STDIN lesen")
+    p.set_defaults(func=training_data)
     args = parser.parse_args(argv)
     return args.func(args)
 

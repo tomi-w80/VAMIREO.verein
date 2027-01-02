@@ -18,7 +18,9 @@ e2e/playwright-report/
 
 # Lokale Konfiguration und Geheimnisse – niemals committen
 .env
+.env.uebung
 secrets/
+secrets-uebung/
 deploy/test-ad/certs/
 backups/
 

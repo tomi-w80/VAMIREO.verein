@@ -734,7 +734,7 @@ Rechnungen über Erlöse an Unternehmen oder Behörden können zusätzlich als *
 
 **Storno:** Zu einer Rechnung mit E-Rechnung entsteht beim Stornieren eine **Gutschrift** als E-Rechnung (Art 381 mit Bezug auf die ursprüngliche Nummer), ebenfalls geprüft und archiviert; Links wie oben hinter dem Storno. Lehnt das Prüfwerkzeug die Gutschrift ab oder ist es nicht erreichbar, wird nicht storniert.
 
-**Grenzen:** Eingehende E-Rechnungen kann die Anwendung noch nicht annehmen. Das ZUGFeRD-PDF liegt auf Ihrem Briefpapier und wird **nicht als PDF/A-3 bescheinigt**; geprüft ist die eingebettete XML-Datei. Verlangt ein Empfänger ein geprüftes PDF/A-3, wählen Sie XRechnung (siehe OE-21).
+**Grenzen:** Eingehende E-Rechnungen laden Sie als Beleg hoch (ab 0.5.2, Abschnitt 10.6); die Anwendung übernimmt Nummer, Aussteller, Datum und Betrag, zeigt die XML-Datei aber nicht lesbar an (nur Herunterladen). Das ZUGFeRD-PDF liegt auf Ihrem Briefpapier und wird **nicht als PDF/A-3 bescheinigt**; geprüft ist die eingebettete XML-Datei. Verlangt ein Empfänger ein geprüftes PDF/A-3, wählen Sie XRechnung (siehe OE-21).
 
 ### 8.9 Mahnungen (ab 0.7.1)
 
@@ -1453,3 +1453,123 @@ Entscheidung** in der Löschliste (Abschnitt 6.8) und werden wie Personen und Ba
 von einer zweiten freigegeben. Gelöscht werden Antrag, Verlauf und Nachweis; im Verlauf der Löschliste bleibt nur die
 Referenz. Wird eine Person anonymisiert, werden auch ihre Anträge aus dem Portal gelöscht.
 
+
+## 12. Kurzanleitungen je Rolle (ab 0.9.4)
+
+Die Kurzanleitungen führen durch die häufigsten Aufgaben einer Rolle. Ausführlich ist jeder Schritt im genannten
+Abschnitt beschrieben. Die Bildschirmfotos stammen aus der **Übungsinstallation** mit erfundenen Daten (rotes Band
+„ÜBUNG – erfundene Daten“); Ihre Installation zeigt dasselbe ohne dieses Band. Zum Üben richtet die Administration eine
+Übungsinstallation ein (Administrationshandbuch, „Übungsinstallation“); dort können Sie alles ausprobieren, ohne dass
+eine E-Mail hinausgeht oder eine Bank angesprochen wird. Die Kurzanleitung für die Systemadministration steht im
+Administrationshandbuch.
+
+Was Sie sehen, hängt von Ihren Rechten ab. Fehlt eine Seite oder Schaltfläche, fehlt Ihnen das Recht dafür; die Rollen
+vergibt die Administration.
+
+### 12.1 Mitgliederverwaltung
+
+![Übersicht mit Kennzahlen](bilder/uebersicht.png)
+
+**Nach der Anmeldung** zeigt die Übersicht die Kennzahlen, die zu Ihren Rechten passen (Abschnitt 1). Gelb hinterlegt
+ist, was erledigt werden sollte; ein Klick führt in die passende, schon gefilterte Liste.
+
+![Liste der Mitglieder und Kontakte](bilder/mitglieder-liste.png)
+
+**Mitglied suchen:** Mitglieder → **Mitglieder und Kontakte**, Namen, Nummer oder Ort ins Suchfeld. Filter (Status,
+Funktion, Gruppe, fehlende Angaben) grenzen die Liste ein; die Auswahl bleibt in der Adresszeile und lässt sich als
+Lesezeichen speichern (6.1).
+
+![Mitgliedsmaske mit Reitern](bilder/mitglied-maske.png)
+
+**Neues Mitglied anlegen:**
+1. **Neu anlegen**, Stammdaten und Anschrift eintragen.
+2. Reiter **Mitgliedschaft**: „Mitglied“ ankreuzen, Eintritt eintragen, Nummer automatisch vergeben lassen (6.2).
+3. Reiter **Beiträge & Spenden**: Beitrag aus dem Pool zuordnen (8.4), bei Lastschrift im Reiter **Bankverbindung** die
+   IBAN und das Mandat hinterlegen (6.6, 6.7).
+4. Bei Minderjährigen im Reiter **Familie & Vertretung** die gesetzliche Vertretung eintragen (6.13).
+
+**Austritt:** Reiter Mitgliedschaft, **Austritt** mit dem letzten Tag der Mitgliedschaft. Die Beitragszuordnung endet
+nicht von selbst; im Reiter Beiträge & Spenden das Ende eintragen (8.4). Nicht löschen: Ausgetretene bleiben erhalten,
+bis sie in der Löschliste fällig sind (6.8).
+
+**Listen und Rundschreiben:** Adress-, Geburtstags- und Jubiläumslisten, Etiketten (6.10, 6.14), Rundschreiben per
+E-Mail oder Brief (6.11, Recht `members.communicate`).
+
+### 12.2 Beiträge und Abrechnung
+
+![Rechnungen mit Entwürfen zur Freigabe](bilder/beitraege-rechnungen.png)
+
+**Rechnungen freigeben und festschreiben** (8.5):
+1. Beiträge → **Rechnungen**, Reiter **Entwürfe**. Jeden Morgen entstehen Entwürfe für fällige Beiträge; die Glocke
+   meldet sie. **Fällige jetzt erzeugen** startet denselben Lauf sofort (in der Übung ist das laufende Jahr noch nicht
+   abgerechnet; so beginnen Sie dort).
+2. Entwürfe prüfen (Betrag, Zahler, Zeitraum), auswählen und **Freigeben**.
+3. Freigegebene Rechnungen auswählen und **Festschreiben**: Erst jetzt erhalten sie ihre Nummer und sind unveränderlich.
+4. **Versenden** (8.6): per E-Mail, ohne gültige E-Mail-Adresse auf die **Druckliste**. Dort das Sammel-PDF drucken,
+   zur Post geben und die Einträge als versendet markieren.
+
+![Mahnvorschläge](bilder/beitraege-mahnungen.png)
+
+**Mahnen** (8.9):
+1. Vorher die aktuellen Kontoumsätze übernehmen und zuordnen lassen (Finanzen), sonst warnt die Seite.
+2. Beiträge → **Mahnungen**, Reiter Vorschläge: Zahler auswählen, **Entwürfe erstellen**.
+3. Entwürfe ansehen (PDF-Vorschau), **Freigeben**, dann **Versenden**.
+
+**Spenden bestätigen:** Beiträge → **Zuwendungsbestätigungen**, im Januar die Sammelbestätigungen des Vorjahres
+erstellen, freigeben und unterschreiben (8.10).
+
+### 12.3 Finanzen
+
+![Offene Posten mit Altersstruktur](bilder/finanzen-offene-posten.png)
+
+**Kontoauszug übernehmen und Zahlungen zuordnen** (9.4, 9.6):
+1. Finanzen → **Konten und Kassen**, Bankkonto öffnen, **Kontoauszug importieren** (oder unter Bankzugänge abrufen,
+   9.7). Den Probelauf prüfen und **Übernehmen**.
+2. Finanzen → **Zuordnung**: Die Anwendung schlägt zu jedem Zahlungseingang die passende Rechnung vor. Vorschläge
+   prüfen und bestätigen.
+3. Finanzen → **Offene Posten** zeigt, was noch offen oder überfällig ist (9.3). Dort auch stunden oder mit Begründung
+   ohne Umsatz ausgleichen.
+
+![Lastschriftstapel](bilder/finanzen-lastschriften.png)
+
+**Lastschriften einziehen** (9.5):
+1. Finanzen → **Lastschriften**, **Stapel vorbereiten**, Einzugstag und Konto wählen.
+2. Positionen prüfen, **Freigeben** (bei eingeschaltetem Vier-Augen-Prinzip eine zweite Person).
+3. **Datei erzeugen**, herunterladen und **selbst im Onlinebanking** hochladen. Die heruntergeladene Kopie danach
+   löschen.
+4. Nach dem Einzug den Kontoauszug übernehmen und am Stapel **Sammelgutschrift zuordnen** (oder Einzelgutschriften
+   suchen). Gibt die Bank eine Lastschrift zurück, an der Position **Rücklastschrift** erfassen; die Rechnung ist dann
+   wieder offen.
+
+**Kasse:** Finanzen → Konten und Kassen, Kasse öffnen, Einnahmen und Ausgaben mit Beleg erfassen (9.2).
+
+### 12.4 Buchhaltung
+
+![Buchungen mit Status](bilder/buchhaltung-buchungen.png)
+
+**Buchungen zuordnen und festschreiben** (10.2 bis 10.4):
+1. Finanzen → **Buchungen**, Filter „offen“ oder „teilweise zugeordnet“.
+2. **Zuordnen**: Teilpositionen mit Kategorie, Kosten-/Erlösart und Verwendung anlegen, bis kein Rest bleibt. Zahlungen
+   auf Rechnungen sind schon vorbelegt.
+3. **Beleg** hochladen oder zuordnen (10.6); fehlende Belege zeigt die Übersicht.
+4. Vollständige Buchungen auswählen und **Ausgewählte festschreiben**. Korrekturen danach nur über „Korrigieren“.
+
+**Monats- oder Jahresabschluss:** Finanzen → **Periodenabschluss** (10.5): Abschluss erst, wenn alle Buchungen des
+Zeitraums festgeschrieben sind; die Seite nennt, was noch fehlt.
+
+**Budgets und Steuerberatung:** Plan-Ist unter Finanzen → **Budgets** (10.9), Export für die Steuerberatung unter
+Finanzen → **Steuerberatung** (10.10).
+
+### 12.5 Kassenprüfung
+
+![Auswertungen](bilder/kassenpruefung-auswertungen.png)
+
+Die Kassenprüfung sieht alles, was sie prüfen muss, und ändert nichts.
+
+1. Finanzen → **Auswertungen** (10.7): **Kassenbericht** je Barkasse als PDF mit Zeile für den gezählten Bestand und
+   Unterschriftszeilen, **Umsatzübersicht** je Konto für den Abgleich mit den Kontoauszügen der Bank, Auswertung nach
+   Kategorie mit den einzelnen Teilpositionen, Liste der **fehlenden Belege**.
+2. Stichproben: in der Auswertung die Teilpositionen anzeigen und den verknüpften **Beleg** öffnen (10.6).
+3. **Export für die Kassenprüfung**: alle Umsätze des Geschäftsjahres mit Teilpositionen, Belegen und Beständen. Er
+   ist erst möglich, wenn die Buchhaltung das Geschäftsjahr abgeschlossen hat (10.5).
+4. Das Ergebnis der Prüfung hält der Verein außerhalb der Anwendung fest (Prüfbericht).

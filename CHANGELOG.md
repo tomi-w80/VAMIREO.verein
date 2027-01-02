@@ -3,10 +3,23 @@
 Alle nennenswerten Änderungen an VAMIREO.verein werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [Semantic Versioning](https://semver.org/lang/de/). Vor 1.0.0 entspricht die Minor-Version der abgeschlossenen Entwicklungsphase (`0.<Phase>.<Korrektur>`).
 
-## [Unveröffentlicht]
+## [0.9.4] – 2027-01-02
+
+### Neu
+- **Übungsinstallation** (AB-2, AB-3): `scripts/uebung.sh anlegen` legt neben der echten Installation eine getrennte Installation mit erfundenen Daten an (eigenes Compose-Projekt, Port 8491, eigene Datenbank und Secrets): „Übungsverein Musterstadt e. V.“ mit etwa 60 Mitgliedern und Kontakten, einem abgerechneten Jahr, Zahlungen, einer Rücklastschrift, offenen Posten, Buchungen, Belegen, einer Spende, einem Förderprojekt und einem Budget, dazu ein Übungskonto je Standardrolle. Das Füllen wird verweigert, wenn die Datenbank schon Fachdaten enthält.
+- **Übungsmodus** (`VEREIN_TRAINING_MODE`, nur für die Übungsinstallation): rotes Band „ÜBUNG – erfundene Daten“ auf jeder Seite und im Portal, „ÜBUNG“ auf jeder Seite jedes PDF, „[ÜBUNG]“ im Betreff; E-Mails werden nicht versendet, FinTS bleibt aus, Lastschriftdateien heißen `UEBUNG-NICHT-EINREICHEN-…`.
+- **Kurzanleitungen je Rolle** mit Bildschirmfotos aus der Übungsinstallation (AB-1, TA-H08): Benutzerhandbuch Abschnitt 12 für Mitgliederverwaltung, Beiträge und Abrechnung, Finanzen, Buchhaltung und Kassenprüfung, Administrationshandbuch §14d für die Systemadministration. Das Handbuch in der Anwendung zeigt jetzt Bilder aus `docs/bilder`. Die Bildschirmfotos erzeugt `npm run screenshots` (Verzeichnis `e2e`) aus einer Übungsinstallation.
+- **Abnahmeunterlagen für 1.0** (AB-4): `docs/ABNAHME_1.0.md` mit allen Abnahmetests AT-01 bis AT-15, Nachweisen, offenen Punkten und Definition of Done zum Ausfüllen; `docs/GERAETETEST.md` mit der Checkliste für Geräte, App-Installation und Druck (TA-W04).
+
+### Hinweise zum Update
+- **Kein neues Recht**, bestehende Rollen bleiben unverändert. Keine Migration.
+- Die echte Installation ändert sich nur, wenn `VEREIN_TRAINING_MODE=true` gesetzt wird – das bitte nie in der `.env` der echten Installation tun.
+- Die Übungsinstallation braucht etwa so viel Arbeitsspeicher wie die echte (rund 4 GB).
 
 ### Geändert
 - Festlegungen RR-1 bis RR-6 zur Löschung der Buchhaltungsunterlagen vom Verein bestätigt (OE-51).
+- Festlegungen ÜB-1 bis ÜB-6 der Version 0.9.4 zur Bestätigung (OE-53). `ABNAHME_1.0.md` nennt die Lücken L1 bis L9 zu MUSS-Anforderungen, über die der Verein vor 1.0 entscheidet.
+- Anforderungsmatrix bereinigt; veraltete Hinweise in Administrations- und Installationsanleitung zu Benachrichtigungen per E-Mail, Löschung der Buchhaltungsunterlagen und Bankabruf korrigiert.
 
 ## [0.9.3] – 2027-01-02
 

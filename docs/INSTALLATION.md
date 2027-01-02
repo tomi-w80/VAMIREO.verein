@@ -55,14 +55,14 @@ Browser ──HTTPS──▶ externer Reverse-Proxy ──HTTP──▶ proxy (n
 ### 3.1 Repository und Konfiguration
 
 Installiert wird immer eine **freigegebene Version**: Jede Version steht auf `main` und trägt einen Tag `vX.Y.Z`
-(z. B. `v0.9.3`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
+(z. B. `v0.9.4`). Die Liste der Versionen zeigt `git tag --list 'v*'`, die Neuerungen `CHANGELOG.md`.
 
 ```bash
 git clone https://github.com/tomi-w80/VAMIREO.verein.git vamireo-verein
 ```
 
 ```bash
-cd vamireo-verein && git checkout v0.9.3
+cd vamireo-verein && git checkout v0.9.4
 ```
 
 ```bash
@@ -115,11 +115,11 @@ Beim Bauen werden die Systempakete der Basis-Images aktualisiert (Debian-Spiegel
 Hinter einem TLS-prüfenden Proxy kann beim Bauen eine zusätzliche CA übergeben werden. Sie wird nur während des Builds verwendet und gelangt nicht ins Image:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.9.3 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f backend/Dockerfile -t vamireo-verein-backend:0.9.4 .
 ```
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.9.3 .
+DOCKER_BUILDKIT=1 docker build --secret id=extra_ca,src=/pfad/zur/proxy-ca.pem -f frontend/Dockerfile -t vamireo-verein-proxy:0.9.4 .
 ```
 
 ```bash
@@ -306,7 +306,13 @@ Entfernt Container und Netze; Datenbank und Dokumente (Volumes) bleiben erhalten
 
 Das Test-AD ist ein Samba-Container mit fiktiven Konten und einer eigenen Test-CA. Ergebnisse dagegen gelten als **Simulation** (TA-T03).
 
+**Übungsinstallation für Schulungen (ab 0.9.4):** `scripts/uebung.sh anlegen` legt neben der echten Installation eine
+getrennte Installation mit erfundenen Daten an (eigenes Compose-Projekt `vamireo-verein-uebung`, Port 8491, eigene
+Datenbank und Secrets, E-Mails gesperrt, Bankabruf nur simuliert). Ausführlich: `ADMINISTRATION.md` §14c.
+
 ## 7. Noch nicht enthalten (folgt laut Entwicklungsplan)
 
-- Eingang von E-Rechnungen, Banken und Finanzen (ab Phase 0.4), Mitgliederportal.
-- Keine Verbindung zu Banken: Die Architektur nach ADR 0001 ist freigegeben; die Anbindung folgt in Phase 0.4, Echtbanktests nur nach gesonderter Freigabe.
+- Eingang von E-Rechnungen (OE-21).
+- Bankabruf per FinTS ist ab 0.9.1 enthalten (nur lesend, ADR 0001), aber mit keiner Bank abgenommen; der Echttest
+  (AT-05) erfolgt nur nach gesonderter Freigabe des Vereins. Das Mitgliederportal (ab 0.6.0) ist ausgeschaltet, bis der
+  Verein es freigibt (`ADMINISTRATION.md` §14b).

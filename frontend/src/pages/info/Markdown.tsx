@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { handbookImage } from "./images";
 
 /** Anker für Überschriften: „4.2 Bewerbungsliste“ → „4-2-bewerbungsliste“. */
 export function slug(text: string): string {
@@ -47,7 +48,12 @@ const components: Components = {
       );
     return <span>{children}</span>;
   },
-  img: () => null,
+  // Bildschirmfotos aus docs/bilder (0.9.4, TA-H08): beim Build übernommen, nur erfundene Daten. Andere Bilder
+  // (extern oder unbekannt) werden nicht geladen.
+  img: ({ src, alt }) => {
+    const url = typeof src === "string" ? handbookImage(src) : undefined;
+    return url ? <img className="handbook-img" src={url} alt={alt ?? ""} loading="lazy" /> : null;
+  },
 };
 
 /**

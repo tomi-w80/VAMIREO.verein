@@ -759,6 +759,16 @@ td.actions {
   height: 86px;
   margin-bottom: var(--space-5);
 }
+/* Bildschirmfotos im Handbuch (0.9.4, TA-H08) */
+.markdown .handbook-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-3) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+}
+
 /* Übungsinstallation (0.9.4, AB-2): deutlich und auch im Druck sichtbar */
 .training-banner {
   display: flex;
