@@ -17,6 +17,7 @@ geprüft.
 | ruff, ruff format, mypy (193 Dateien) | ohne Befund |
 | Oberfläche: ESLint, TypeScript, Prettier, Vitest, Build | 124 bestanden (1 neu: Bezeichnung, Anzahlen, Ergebnistext, Warnhinweis und Schlüssel der Jahreseinträge), Build erfolgreich |
 | Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 40 bestanden. Ein erster Lauf scheiterte am ersten Test, weil die Server noch nicht bereit waren (39 nicht ausgeführt); einzeln und im Wiederholungslauf bestanden. Kein Fehler der Anwendung. Ein eigener Browser-Test für Jahreseinträge fehlt, weil diese erst ab 2035 fällig werden |
+| CI auf GitHub ([53321138526](https://github.com/tomi-w80/VAMIREO.verein/actions/runs/53321138526)): backend, frontend, e2e (Compose-Stack mit nginx), images | alle vier Jobs bestanden; Backend 725 bestanden, Browser 40 bestanden, Sicherheitsprüfung und ZAP-Basisscan ohne neuen Fehler (4 bekannte Hinweise), Sicherung und Wiederherstellung sowie Restore-Test AT-14 bestanden (Migration 0036 im Compose-Stack angewendet), Schwachstellenprüfung mit den Ausnahmen OE-19 und OE-46 ohne weiteren Befund |
 
 **Nicht geprüft:** Bereinigung mit großen Datenmengen (Hunderte Rechnungen je Jahr); Anzeige der Jahreseinträge im
 Browser (nur Vitest); Bereinigung mit echten Vereinsdaten (frühestens 2035).
