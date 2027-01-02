@@ -94,7 +94,8 @@ class DirectDebitBatch(Base):
     __table_args__ = (
         CheckConstraint(check_in("status", BATCH_STATUSES), name="status"),
         CheckConstraint(
-            "status IN ('prepared', 'approved', 'cancelled') OR file_encrypted IS NOT NULL", name="file_after_export"
+            "status IN ('prepared', 'approved', 'cancelled') OR file_encrypted IS NOT NULL OR purged_at IS NOT NULL",
+            name="file_after_export",
         ),  # fmt: skip
         Index(
             "uq_direct_debit_batches_message_id",
@@ -122,6 +123,8 @@ class DirectDebitBatch(Base):
         ForeignKey("account_transactions.id", ondelete="RESTRICT")
     )
     created_at: Mapped[datetime] = created_at()
+    #: Bereinigt nach dem Löschkonzept (0.9.3): Dateien und Personenbezug gelöscht, Beträge bleiben
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

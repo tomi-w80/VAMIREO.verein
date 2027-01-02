@@ -4,10 +4,12 @@ import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { useAction } from "../../api/hooks";
 import {
+  approveWarning,
   caseKey,
   caseLabel,
   caseTarget,
   defaultDeferUntil,
+  recordCountsText,
   resultText,
   type DeletionCandidate,
   type DeletionOverview,
@@ -44,7 +46,9 @@ export function DeletionListPage() {
         Mitglieder und Kontakte 3 Jahre nach Ende des Jahres von Austritt bzw. letztem Vorgang,
         Bankverbindungen und Mandate 14 Monate nach dem letzten Einzug bzw. dem Ende der Nutzung. Die
         Anwendung löscht nichts selbst: Eine Person schlägt vor, eine <strong>zweite Person</strong> gibt
-        frei. Belege, Rechnungen und Kontoauszüge (8 Jahre) erscheinen hier noch nicht.
+        frei. Buchhaltungsunterlagen (Rechnungen, Belege, Kontoumsätze, Lastschriften, Mahnungen) erscheinen
+        je Kalenderjahr 8 Jahre nach Ende des Jahres, Zuwendungen und Zuwendungsbestätigungen nach 10 Jahren;
+        Unterlagen von Förderprojekten erst nach „Aufbewahren bis“.
       </p>
 
       <section className="card" aria-labelledby="del-proposals">
@@ -70,6 +74,9 @@ export function DeletionListPage() {
                 <tr key={r.id}>
                   <td>
                     <CaseLink c={r} />
+                    {r.kind === "records" && (
+                      <div className="muted small">{recordCountsText(r.record_counts)}</div>
+                    )}
                     {r.proposal_note && <div className="muted small">{r.proposal_note}</div>}
                   </td>
                   <td>{r.kind_label}</td>
@@ -230,11 +237,13 @@ function CandidateTable({
             <td>
               <CaseLink c={c} />
               <div className="muted small">
-                {c.kind === "application"
-                  ? "Antrag aus dem Mitgliederportal"
-                  : c.is_member
-                    ? "Mitglied"
-                    : "Kontakt (kein Mitglied)"}
+                {c.kind === "records"
+                  ? recordCountsText(c.record_counts)
+                  : c.kind === "application"
+                    ? "Antrag aus dem Mitgliederportal"
+                    : c.is_member
+                      ? "Mitglied"
+                      : "Kontakt (kein Mitglied)"}
               </div>
             </td>
             <td>{c.kind_label}</td>
@@ -406,14 +415,8 @@ function ApproveDialog({ r, onClose }: { r: DeletionRequest; onClose: () => void
       }
     >
       <ErrorAlert error={approve.error} />
-      <Alert kind="warn">
-        {r.kind === "contact"
-          ? "Name, Anschrift, Geburtsdatum, Kontaktdaten, Notizen, Zusatzfelder, Ansprechpartner und alle Bankdaten " +
-            "dieser Person werden endgültig entfernt. Mitgliedsnummer, Mitgliedszeitraum und Funktionen bleiben ohne " +
-            "Personenbezug. Das lässt sich nicht rückgängig machen."
-          : "IBAN, BIC, Kontoinhaber und Bank dieser Verbindung werden endgültig gelöscht, ihre Mandate widerrufen " +
-            "und geleert; die Mandatsreferenz bleibt. Das lässt sich nicht rückgängig machen."}
-      </Alert>
+      <Alert kind="warn">{approveWarning(r.kind)}</Alert>
+      {r.kind === "records" && <p>Fällig: {recordCountsText(r.record_counts)}.</p>}
       <p>
         <strong>{caseLabel(r)}</strong>, vorgeschlagen von {r.proposed_by_name ?? "–"}
         {r.proposal_note ? ` („${r.proposal_note}“)` : ""}.

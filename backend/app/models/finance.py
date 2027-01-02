@@ -139,6 +139,8 @@ class AccountTransaction(Base):
     mandate_reference: Mapped[str | None] = mapped_column(String(140))
     fingerprint: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
+    #: Bereinigt nach dem Löschkonzept (0.9.3): Dateien und Personenbezug gelöscht, Beträge bleiben
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
@@ -149,7 +151,7 @@ class StatementImport(Base):
     __table_args__ = (
         CheckConstraint(check_in("format", STATEMENT_FORMATS), name="format"),
         CheckConstraint(check_in("status", IMPORT_STATUSES), name="status"),
-        CheckConstraint("status = 'discarded' OR source_data IS NOT NULL", name="source_kept"),
+        CheckConstraint("status = 'discarded' OR source_data IS NOT NULL OR purged_at IS NOT NULL", name="source_kept"),
         Index("ix_statement_imports_account", "account_id", "created_at"),
     )
 
@@ -168,6 +170,8 @@ class StatementImport(Base):
     #: Auszüge mit Salden und Saldenprüfung, Hinweise, Zähler
     summary: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = created_at()
+    #: Bereinigt nach dem Löschkonzept (0.9.3): Dateien und Personenbezug gelöscht, Beträge bleiben
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     applied_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

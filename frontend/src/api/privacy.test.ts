@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { caseLabel, defaultDeferUntil, resultText } from "./privacy";
+import {
+  approveWarning,
+  caseKey,
+  caseLabel,
+  defaultDeferUntil,
+  recordCountsText,
+  resultText,
+} from "./privacy";
 
 describe("Löschliste (0.5.5)", () => {
   it("beschreibt den Umfang einer Ausführung ohne leere Angaben", () => {
@@ -41,5 +48,44 @@ describe("Löschliste (0.5.5)", () => {
   it("schlägt ein Jahr nach dem Stichtag als Wiedervorlage vor", () => {
     expect(defaultDeferUntil("2031-02-01")).toBe("2032-02-01");
     expect(defaultDeferUntil("2028-02-29")).toBe("2029-03-01");
+  });
+  it("zeigt Buchhaltungsunterlagen je Jahr mit Anzahlen (0.9.3)", () => {
+    const rec = {
+      contact_name: "Buchhaltungsunterlagen 2027",
+      contact_number: null,
+      kind: "records" as const,
+      iban_masked: null,
+      reference: "2027",
+    };
+    expect(caseLabel(rec)).toBe("Buchhaltungsunterlagen 2027");
+    expect(
+      recordCountsText([
+        { key: "invoices", label: "Rechnungen", count: 12 },
+        { key: "documents", label: "Belege", count: 0 },
+        { key: "transactions", label: "Kontoumsätze", count: 30 },
+      ]),
+    ).toBe("12 Rechnungen, 30 Kontoumsätze");
+    expect(recordCountsText(undefined)).toBe("");
+    expect(resultText({ invoices: 1, documents: 2, emails: 0 })).toBe(
+      "1 Rechnung bereinigt, 2 Belege bereinigt (Dateien gelöscht)",
+    );
+    expect(approveWarning("records")).toContain("Beträge, Daten, Nummern");
+    expect(approveWarning("circular")).toContain("nicht rückgängig");
+    const cand = {
+      ...rec,
+      kind_label: "",
+      contact_id: null,
+      is_member: false,
+      bank_account_id: null,
+      application_id: null,
+      change_request_id: null,
+      records_year: 2027,
+      due_on: "2036-01-01",
+      basis: "",
+      blockers: [],
+      deferred_until: null,
+      deferred_reason: null,
+    };
+    expect(caseKey(cand)).toBe("records-2027");
   });
 });

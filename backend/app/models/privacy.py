@@ -23,7 +23,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.models._types import check_in, created_at, uuid_pk
 
-DELETION_KINDS = ("contact", "bank_account", "application", "change_request", "circular")
+DELETION_KINDS = ("contact", "bank_account", "application", "change_request", "circular", "records")
 DELETION_STATUSES = ("proposed", "executed", "deferred")
 
 
@@ -35,7 +35,9 @@ class DeletionRequest(Base):
         CheckConstraint("(kind = 'bank_account') = (bank_account_id IS NOT NULL)", name="bank_account_kind"),
         # Aufnahmeanträge haben (noch) keinen Kontakt; alle anderen Vorgänge betreffen einen Kontakt
         # Rundschreiben (ab 0.7.4) betreffen viele Kontakte und haben deshalb ebenfalls keinen
-        CheckConstraint("(kind IN ('application', 'circular')) = (contact_id IS NULL)", name="contact_kind"),
+        # Buchhaltungsunterlagen eines Kalenderjahres (ab 0.9.3) ebenso
+        CheckConstraint("(kind IN ('application', 'circular', 'records')) = (contact_id IS NULL)", name="contact_kind"),
+        CheckConstraint("(kind = 'records') = (records_year IS NOT NULL)", name="records_kind"),
         CheckConstraint("circular_id IS NULL OR kind = 'circular'", name="circular_kind"),
         CheckConstraint("status <> 'proposed' OR kind <> 'circular' OR circular_id IS NOT NULL", name="circular_open"),
         CheckConstraint("application_id IS NULL OR kind = 'application'", name="application_kind"),
@@ -87,6 +89,12 @@ class DeletionRequest(Base):
             unique=True,
             postgresql_where=text("status = 'proposed' AND kind = 'circular'"),
         ),  # fmt: skip
+        Index(
+            "uq_deletion_requests_open_records",
+            "records_year",
+            unique=True,
+            postgresql_where=text("status = 'proposed' AND kind = 'records'"),
+        ),  # fmt: skip
         Index("ix_deletion_requests_contact", "contact_id"),
     )
 
@@ -105,6 +113,8 @@ class DeletionRequest(Base):
         ForeignKey("contribution_change_requests.id", ondelete="SET NULL")
     )
     circular_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("circulars.id", ondelete="SET NULL"))
+    #: Kalenderjahr der Buchhaltungsunterlagen (Art ``records``, 0.9.3, LB-1)
+    records_year: Mapped[int | None] = mapped_column(Integer)
     #: Referenz des Antrags (bleibt nach dem Löschen des Antrags erhalten, ohne Personenbezug)
     object_reference: Mapped[str | None] = mapped_column(String(20))
     #: Fälligkeit beim Vorschlag bzw. Zurückstellen (zur Nachvollziehbarkeit)

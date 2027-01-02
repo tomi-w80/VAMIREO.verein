@@ -320,7 +320,7 @@ class ReceiptBrief(BaseModel):
     status_label: str
     number: str | None
     receipt_date: date | None
-    contact_id: uuid.UUID
+    contact_id: uuid.UUID | None
     contact_name: str
     contact_number: str | None
     total: Decimal
@@ -371,7 +371,7 @@ class ReceiptDetail(ReceiptBrief):
 
 
 def _brief(db: Session, r: DonationReceipt) -> ReceiptBrief:
-    contact = db.get(Contact, r.contact_id)
+    contact = db.get(Contact, r.contact_id) if r.contact_id else None
     dels = [d for d in svc.deliveries_of(db, [r.id])[r.id] if d.status != "withdrawn"]
     return ReceiptBrief(
         id=r.id,
@@ -574,7 +574,7 @@ def print_list(principal: Principal = Depends(_confirm), db: Session = Depends(g
                 receipt_id=r.id,
                 number=r.number,
                 kind=r.kind,
-                contact_name=_name(db.get(Contact, r.contact_id)),
+                contact_name=_name(db.get(Contact, r.contact_id) if r.contact_id else None),
                 total=r.total,
                 reason=d.reason,
                 requested_at=d.requested_at,

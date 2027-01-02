@@ -219,6 +219,8 @@ def zuwendungen(
         dq = dq.where(Donation.contact_id == contact_id)
     out: list[Zuwendung] = []
     for alloc, inv, ctype, booked in db.execute(q).all():
+        if inv.recipient_contact_id is None:  # bereinigt nach dem Löschkonzept (0.9.3)
+            continue
         kind = "donation" if ctype.kind == "donation" else "membership_fee"
         out.append(
             Zuwendung(
@@ -235,6 +237,8 @@ def zuwendungen(
             )
         )
     for d in db.scalars(dq):
+        if d.contact_id is None:  # bereinigt nach dem Löschkonzept (0.9.3)
+            continue
         out.append(
             Zuwendung(
                 source="donation",

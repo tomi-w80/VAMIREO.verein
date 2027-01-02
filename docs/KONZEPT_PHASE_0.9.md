@@ -119,7 +119,7 @@ verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Fr
 | FT-7 | Fehlerprotokoll | **Nur Rückmeldecodes:** Code und Text der Bankrückmeldungen am Vorgang, nie Nachrichteninhalte, PIN, TAN oder Kontodaten; sichtbar für die Person, der der Bankzugang gehört |
 | FT-8 | Rechte | **Bestehendes Sys-Recht:** Pflege mit `system.settings.manage`, Ansehen mit `system.settings.read`; Bankzugänge bleiben beim fachlichen Recht `finance.banking.use`; Administratoren erhalten keinen Zugriff auf Konten oder Umsätze |
 
-### 5.1 Festlegungen bei der Umsetzung von 0.9.1 (LL-1 bis LL-8, offen – bitte bestätigen, OE-47)
+### 5.1 Festlegungen bei der Umsetzung von 0.9.1 (LL-1 bis LL-8, vom Verein am 02.01.2027 bestätigt, OE-47)
 
 | Nr. | Festlegung |
 |---|---|
@@ -142,3 +142,23 @@ verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Fr
 | NB-2 | Inhalt und Zeitpunkt der E-Mail | Sofort über die Ausgangswarteschlange, an die E-Mail-Adresse des Benutzerkontos (ohne Adresse nur die Glocke); Betreff „[Verein] Neuer Hinweis: Art“, Text wie in der Glocke und Link zur Seite; keine Namen von Mitgliedern, keine Beträge, keine Bankdaten; Vorlage unter sys → E-Mail-Vorlagen änderbar. |
 | NB-3 | Aufbau der Mitgliederliste als PDF | Eingestellte Spalten in derselben Reihenfolge, A4 quer, Filter und Sortierung wie auf dem Bildschirm, Kopf mit Logo, Titel, Filterbeschreibung, Stand und Anzahl, Seitenzahlen; „Auswahl“ oder „gefilterte Liste“ wie beim CSV-Export; bis 5.000 Einträge; Recht `members.export`; jeder Abruf im Audit-Protokoll. |
 | NB-4 | Hilfe-Verweise „?“ | „?“ neben dem Titel jeder Hauptseite, öffnet den passenden Abschnitt des Benutzerhandbuchs (sys-Seiten: Administrationshandbuch) in einem neuen Tab; ein Test prüft, dass jeder Verweis auf einen vorhandenen Abschnitt zeigt. |
+
+## 7. Version 0.9.3 – Löschliste für Buchhaltungsunterlagen: Entscheidungen LB-1 bis LB-4 (entschieden 02.01.2027)
+
+| Nr. | Frage | Entscheidung des Vereins |
+|---|---|---|
+| LB-1 | Einheit in der Löschliste | **Ein Eintrag je Kalenderjahr** („Buchhaltungsunterlagen 2027“) mit Anzahlen je Art; Vorschlag und Freigabe durch zwei Personen, Zurückstellen wie bisher. Unterlagen von Förderprojekten mit späterem „Aufbewahren bis“ werden ausgelassen und später eigens fällig. |
+| LB-2 | Verknüpfung zum Kontakt | **Wird entfernt.** Rechnungen, Umsätze und Schreiben stehen danach ohne Kontakt („anonymisiert“); Name, Anschrift, IBAN, Verwendungszweck und Dateien werden gelöscht. Betrag, Datum, Nummer, Beitragsart und Klassifikation bleiben für Auswertungen. |
+| LB-3 | Fristen für Mahnschreiben und Zuwendungsbestätigungen | **Mahnschreiben 8 Jahre**, **Doppel der Zuwendungsbestätigungen 10 Jahre**, jeweils ab Ende des Kalenderjahres des Schreibens. Keine Rechtsberatung; der Verein klärt die Fristen bei Bedarf selbst. |
+| LB-4 | Jahresabschlüsse nach 10 Jahren | **Nichts löschen:** Abschluss, Sperre und Salden enthalten keine Personendaten und bleiben dauerhaft; im Löschkonzept vermerkt. |
+
+**Umgesetzt in 0.9.3.** Festlegungen bei der Umsetzung (offen – bitte bestätigen, OE-51):
+
+| Nr. | Festlegung |
+|---|---|
+| RR-1 | **Zuordnung zum Jahr:** Rechnungen nach Rechnungsdatum, Kontoumsätze nach Buchungstag, Kontoauszug-Importe nach dem Tag des Imports, Belege nach dem Ende ihrer am Beleg angezeigten Aufbewahrungsfrist, Lastschriftstapel nach Einzugstermin, Mahnschreiben nach Briefdatum (Entwürfe nach Anlage), Zuwendungen nach dem Tag der Zuwendung, Bestätigungen nach ihrem Jahr. Erfasst werden nur abgeschlossene Unterlagen: festgeschriebene, stornierte und verworfene Rechnungen; gebuchte und stornierte Lastschriftstapel; freigegebene und verworfene Mahnschreiben; freigegebene, stornierte und verworfene Bestätigungen. |
+| RR-2 | **Sperren eines Jahres:** Rechnungsentwürfe des Jahres, festgeschriebene Rechnungen mit offenem Betrag, nicht festgeschriebene Buchungen, nicht abgeschlossene Lastschriftstapel (vorbereitet, freigegeben, an die Bank übergeben), Mahnungsentwürfe und – nur für den 10-Jahres-Teil – Entwürfe von Zuwendungsbestätigungen. Jede Sperre nennt Anzahl und was zu tun ist. |
+| RR-3 | **Zwei Fälligkeiten je Jahr:** Der Jahreseintrag erscheint nach 8 Jahren mit allen Unterlagen außer Zuwendungen und Bestätigungen und nach 10 Jahren ein zweites Mal für diese; jedes Mal mit eigener Freigabe. |
+| RR-4 | **Förderprojekte:** Umsätze mit einer Teilposition in einem Projekt, dessen „Aufbewahren bis“ noch nicht erreicht ist, ihre verknüpften Belege und Kontoauszug-Importe sowie die Projektunterlagen bleiben; sie erscheinen nach Ablauf im Eintrag ihres ursprünglichen Jahres. |
+| RR-5 | **Umfang:** Gelöscht werden Dateien (Rechnungs-PDF, E-Rechnung, Belegdateien, Kontoauszug-Originale, Lastschriftdateien, PDFs von Mahnungen und Bestätigungen), die E-Mails zu Rechnungen, Mahnungen und Bestätigungen, Empfängeradressen im Versandprotokoll, Namen, Anschriften, IBAN (auch maskiert), Verwendungszwecke, Buchungstexte, Bemerkungen und Zwecke; Begründungen (Storno, Ausgleich, Stundung, Korrektur) lauten danach „Bereinigt nach dem Löschkonzept“, Dateinamen „(gelöscht)“. Bereinigte Rechnungen, Mahnschreiben und Bestätigungen lassen sich nicht mehr öffnen, bereinigte Belege zeigen „Datei gelöscht“; alle zählen weiter in den Auswertungen. Das Audit-Protokoll enthält nur die Anzahlen. |
+| RR-6 | **Schutz in der Datenbank:** Die Trigger für festgeschriebene Unterlagen bleiben; nur die Freigabe in der Löschliste schaltet sie in ihrer eigenen Transaktion ab. Dateien werden erst nach erfolgreichem Abschluss aus der Ablage entfernt; scheitert die Freigabe, bleibt alles unverändert. |

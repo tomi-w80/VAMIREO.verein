@@ -142,6 +142,8 @@ def check_invoice(
     if sent + timedelta(days=days) > collection_date:
         earliest = pain008.next_business_day(sent + timedelta(days=days))
         return None, f"Vorabinformation läuft noch: Einzug frühestens am {earliest:%d.%m.%Y}."
+    if inv.recipient_contact_id is None:  # bereinigt nach dem Löschkonzept (0.9.3)
+        return None, "Die Rechnung ist nach dem Löschkonzept bereinigt."
     mandate, problem = mandates.usable_mandate(db, inv.recipient_contact_id, collection_date)
     if mandate is None:
         return None, problem
@@ -452,6 +454,8 @@ def export(db: Session, batch: DirectDebitBatch, version: int, actor: Actor) -> 
 
 
 def file_of(db: Session, batch: DirectDebitBatch, actor: Actor) -> bytes:
+    if batch.purged_at is not None:
+        raise bad_request("Die Datei dieses Stapels wurde nach dem Löschkonzept gelöscht.")
     if batch.file_encrypted is None:
         raise bad_request("Für diesen Stapel gibt es noch keine Datei.")
     data = crypto.decrypt_secret(batch.file_encrypted, _ctx(batch.id)).encode("utf-8")
