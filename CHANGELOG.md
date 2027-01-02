@@ -5,6 +5,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Ausnahme in der Schwachstellenprüfung für bleach (OE-46) und Festlegungen LL-1 bis LL-8 zum FinTS-Abruf (OE-47) vom Verein bestätigt.
+
 ## [0.9.2] – 2027-01-01
 
 ### Neu

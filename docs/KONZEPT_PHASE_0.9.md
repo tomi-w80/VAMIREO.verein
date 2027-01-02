@@ -119,7 +119,7 @@ verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Fr
 | FT-7 | Fehlerprotokoll | **Nur Rückmeldecodes:** Code und Text der Bankrückmeldungen am Vorgang, nie Nachrichteninhalte, PIN, TAN oder Kontodaten; sichtbar für die Person, der der Bankzugang gehört |
 | FT-8 | Rechte | **Bestehendes Sys-Recht:** Pflege mit `system.settings.manage`, Ansehen mit `system.settings.read`; Bankzugänge bleiben beim fachlichen Recht `finance.banking.use`; Administratoren erhalten keinen Zugriff auf Konten oder Umsätze |
 
-### 5.1 Festlegungen bei der Umsetzung von 0.9.1 (LL-1 bis LL-8, offen – bitte bestätigen, OE-47)
+### 5.1 Festlegungen bei der Umsetzung von 0.9.1 (LL-1 bis LL-8, vom Verein am 02.01.2027 bestätigt, OE-47)
 
 | Nr. | Festlegung |
 |---|---|
