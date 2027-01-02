@@ -23,6 +23,9 @@ Simulation Mailpit bzw. die Test-Ausgangswarteschlange.
 Mitgliederliste als PDF mit dem echten Vereinslogo und vielen Spalten; Hilfe-Verweise aller Seiten im Browser (im
 Browser nur die Mitgliederliste; alle übrigen Verweise prüft der Vitest-Test gegen die Handbücher).
 
+**Rückmeldung des Vereins zu 0.9.2 (Angabe des Auftraggebers, kein eigener Test):** Tag `v0.9.2` gesetzt, Update
+beim Verein am 02.01.2027 durchgelaufen (Migration 0035).
+
 ## Version 0.9.1 – 01.01.2027
 
 **Anlass:** FinTS-Abruf nur lesend (V-F-02, ADR 0001), sys → Bankanbindung, Kontostand laut Bank; Entscheidungen FT-1
