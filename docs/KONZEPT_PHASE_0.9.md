@@ -152,7 +152,7 @@ verschlüsselt ohne PIN und TAN; Bankzugänge je Person; ein offener Vorgang, Fr
 | LB-3 | Fristen für Mahnschreiben und Zuwendungsbestätigungen | **Mahnschreiben 8 Jahre**, **Doppel der Zuwendungsbestätigungen 10 Jahre**, jeweils ab Ende des Kalenderjahres des Schreibens. Keine Rechtsberatung; der Verein klärt die Fristen bei Bedarf selbst. |
 | LB-4 | Jahresabschlüsse nach 10 Jahren | **Nichts löschen:** Abschluss, Sperre und Salden enthalten keine Personendaten und bleiben dauerhaft; im Löschkonzept vermerkt. |
 
-**Umgesetzt in 0.9.3.** Festlegungen bei der Umsetzung (offen – bitte bestätigen, OE-51):
+**Umgesetzt in 0.9.3.** Festlegungen bei der Umsetzung (vom Verein bestätigt am 02.01.2027, OE-51):
 
 | Nr. | Festlegung |
 |---|---|

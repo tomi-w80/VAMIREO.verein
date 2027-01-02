@@ -5,6 +5,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Festlegungen RR-1 bis RR-6 zur Löschung der Buchhaltungsunterlagen vom Verein bestätigt (OE-51).
+
 ## [0.9.3] – 2027-01-02
 
 ### Neu
