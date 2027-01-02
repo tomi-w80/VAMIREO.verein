@@ -3,6 +3,27 @@
 Ergebnisse je Version. Nicht ausgeführte Tests sind als solche aufgeführt; Tests gegen Testsysteme sind als
 **Simulation** gekennzeichnet (TA-T03). Testdaten sind ausschließlich fiktiv (V-X-04).
 
+## Version 0.9.4 – 02.01.2027
+
+**Anlass:** Übungsinstallation mit Übungsmodus und erfundenen Übungsdaten, Kurzanleitungen je Rolle mit
+Bildschirmfotos, Abnahmeunterlagen für 1.0, Bereinigung der Anforderungsmatrix (AB-1 bis AB-4, OE-52; Festlegungen
+ÜB-1 bis ÜB-6, OE-53). Alle Daten sind erfunden („Übungsverein Musterstadt e. V.“).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Backend (pytest, mit Test-AD, ClamAV und KoSIT-Prüfwerkzeug als Pflicht) | 736 bestanden (lokal, volle Suite, 10,5 min) |
+| Davon neu (`tests/api/test_training.py` 6, `test_training_data.py` 5) | Kennzeichnung im Branding; jedes PDF trägt „ÜBUNG“ auf jeder Seite, Querformat bleibt; unlesbare Daten unverändert; E-Mails mit „[ÜBUNG]“ bleiben ausstehend, SMTP-Test gesperrt; FinTS im Übungsmodus aus; Übungsdaten nur im Übungsmodus und nur in eine leere Datenbank, zweiter Lauf abgelehnt, Abweisung über die Kommandozeile; vollständiger Lauf mit Anmeldung der Übungskonten; Prüfziffern der erfundenen IBAN |
+| Übungsdaten über die Kommandozeile (`verein-cli training-data`, lokale Testdatenbank im Übungsmodus) | 8 Übungskonten, 60 Kontakte, 50 Rechnungen (8 offen), 1 Lastschriftstapel mit Rücklastschrift, 47 Umsätze, 27 festgeschriebene Buchungen, 5 Belege (mit Virenprüfung), 6 Budgets, 5 Mahnvorschläge |
+| `scripts/uebung.sh` | Probelauf mit Docker-Attrappe: `.env.uebung` mit eigenem Projekt, Port 8491, eigenen Secrets, Übungsmodus und Simulation; Befehle mit `--env-file .env.uebung`; Passwort über die Standardeingabe; `entfernen` löscht nur Übungs-Secrets und `.env.uebung`; Start verweigert, wenn `.env.uebung` nicht auf das Übungsprojekt zeigt. **Nicht ausgeführt:** Lauf mit echtem Docker-Compose-Stack (nur beim Verein) |
+| Bildschirmfotos (`npm run screenshots`, lokale Server im Übungsmodus) | 9 Fotos erzeugt und gesichtet: Übungsband sichtbar, nur erfundene Daten. Datumsfelder erscheinen im Format des kopflosen Browsers (mm/dd/yyyy) |
+| ruff, ruff format, mypy (195 Dateien) | ohne Befund |
+| Oberfläche: ESLint, TypeScript, Prettier, Vitest, Build | 127 bestanden (3 neu: Übungsband und Titel; jeder Bildverweis im Handbuch zeigt auf eine Datei in `docs/bilder`, fremde Bilder werden nicht geladen), Build erfolgreich |
+| Browser (Playwright mit axe, lokal ohne nginx, E-Mail-Simulation Mailpit mit Worker) | 40 bestanden |
+
+**Nicht geprüft:** Übungsinstallation auf einem echten Docker-Host neben einer echten Installation (Speicherbedarf,
+gleichzeitiger Betrieb); Übungsmodus im Compose-Stack mit nginx (Kennzeichnung der PDFs ist im Backend getestet);
+Gerätetest (`GERAETETEST.md`, beim Verein).
+
 ## Version 0.9.3 – 02.01.2027
 
 **Anlass:** Löschliste für Buchhaltungsunterlagen (TA-X06, OE-15); Entscheidungen LB-1 bis LB-4 (OE-50), Festlegungen

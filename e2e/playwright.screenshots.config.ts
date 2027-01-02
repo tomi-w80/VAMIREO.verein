@@ -15,12 +15,9 @@ export default defineConfig({
     timezoneId: "Europe/Berlin",
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
-    // Deutsche Browsersprache, damit auch Datumsfelder TT.MM.JJJJ zeigen
-    launchOptions: {
-      args: ["--lang=de-DE"],
-      ...(process.env.E2E_CHROMIUM
-        ? { executablePath: process.env.E2E_CHROMIUM }
-        : {}),
-    },
+    // Datumsfelder zeigt der kopflose Browser im Format seines Systems (mm/dd/yyyy); in deutschen Browsern TT.MM.JJJJ
+    launchOptions: process.env.E2E_CHROMIUM
+      ? { executablePath: process.env.E2E_CHROMIUM }
+      : {},
   },
 });
