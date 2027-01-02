@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.authn.deps import require_any_system, require_system
 from app.authz.principal import Principal
+from app.core.config import get_settings
 from app.core.crypto import encrypt_secret
 from app.core.errors import conflict, not_found
 from app.db.session import get_db
@@ -157,11 +158,14 @@ def test_send(body: TestIn, actor: Principal = Depends(_smtp), db: Session = Dep
         body="Diese Nachricht bestätigt, dass der E-Mail-Versand von VAMIREO.verein funktioniert.\n",
         message_id=f"<{uuid.uuid4()}@{domain}>",
     )
-    try:
-        smtp.send(cfg, mail)
-        result = TestOut(ok=True, message="Die Testnachricht wurde an den Mailserver übergeben.")
-    except smtp.SmtpError as exc:
-        result = TestOut(ok=False, message=f"Versand fehlgeschlagen: {exc}")
+    if get_settings().training_mode:
+        result = TestOut(ok=False, message="Übungsinstallation: Es werden keine E-Mails versendet.")
+    else:
+        try:
+            smtp.send(cfg, mail)
+            result = TestOut(ok=True, message="Die Testnachricht wurde an den Mailserver übergeben.")
+        except smtp.SmtpError as exc:
+            result = TestOut(ok=False, message=f"Versand fehlgeschlagen: {exc}")
     audit.record(
         db, "config.smtp.tested", actor.actor, object_type="config", object_id="smtp", details={"ok": result.ok}
     )

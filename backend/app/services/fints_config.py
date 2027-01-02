@@ -200,7 +200,7 @@ def host_allowed(bank: FintsBank) -> bool:
 def usable_banks(db: Session) -> list[FintsBank]:
     """Banken, mit denen ein FinTS-Bankzugang eingerichtet und genutzt werden kann."""
     settings = get_settings()
-    if not settings.banking_fints or not product_id(db):
+    if settings.training_mode or not settings.banking_fints or not product_id(db):
         return []
     return [b for b in list_banks(db) if b.active and host_allowed(b)]
 

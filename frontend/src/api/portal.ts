@@ -52,6 +52,8 @@ export interface PortalInfo {
   intro_text: string;
   logo_url: string | null;
   documents: PublicDocument[];
+  /** Übungsinstallation (0.9.4) */
+  training?: boolean;
 }
 
 export interface Imprint {

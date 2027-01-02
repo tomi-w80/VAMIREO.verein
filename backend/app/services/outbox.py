@@ -13,9 +13,10 @@ from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.time import utcnow
 from app.models import CircularAttachment, EmailAttachment, EmailMessage
-from app.services import audit, notifications, smtp
+from app.services import audit, notifications, smtp, training
 from app.services.templates import Rendered
 
 log = logging.getLogger(__name__)
@@ -61,7 +62,7 @@ def enqueue(
             template_key=rendered.template_key,
             template_version=rendered.template_version,
             to_address=to_address,
-            subject=rendered.subject,
+            subject=training.mail_subject(rendered.subject),
             body_text=rendered.body,
             status="ausstehend",
             attempts=0,
@@ -171,10 +172,11 @@ def _failed(db: Session, msg: EmailMessage, error: str, now: datetime) -> None:
 
 
 def dispatch_due(db: Session) -> dict[str, int]:
-    """Übergibt fällige Nachrichten an SMTP. Bei deaktiviertem SMTP bleiben sie unverändert ausstehend."""
+    """Übergibt fällige Nachrichten an SMTP. Bei deaktiviertem SMTP und in einer Übungsinstallation (0.9.4) bleiben
+    sie unverändert ausstehend."""
     counts = {"sent": 0, "retry": 0, "failed": 0}
     cfg = smtp.get_config(db)
-    if not cfg.enabled:
+    if not cfg.enabled or get_settings().training_mode:
         db.rollback()
         return counts
     for msg in _claim(db, utcnow()):

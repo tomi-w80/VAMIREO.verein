@@ -74,6 +74,10 @@ class Settings(BaseSettings):
     banking_fints: bool = False
     fints_allowed_hosts: str = ""
 
+    # Übungsinstallation (0.9.4, AB-2): Kennzeichnung „ÜBUNG“ auf jeder Seite und in jedem PDF, kein E-Mail-Versand,
+    # kein echter Bankabruf (FinTS aus, nur die Simulation). Nur für getrennte Schulungsinstallationen.
+    training_mode: bool = False
+
     @property
     def fints_hosts(self) -> frozenset[str]:
         return frozenset(h.strip().lower().rstrip(".") for h in self.fints_allowed_hosts.split(",") if h.strip())

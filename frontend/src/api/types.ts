@@ -42,6 +42,8 @@ export interface Branding {
   logo_custom: boolean;
   windows_login?: boolean;
   windows_login_auto?: boolean;
+  /** Übungsinstallation (0.9.4): Kennzeichnung „ÜBUNG“ auf jeder Seite */
+  training?: boolean;
 }
 export interface Assignment {
   id: string;

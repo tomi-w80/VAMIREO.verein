@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.openapi.utils import get_openapi
+from starlette.concurrency import run_in_threadpool
 
 from app.api import health
 from app.api.internal import (
@@ -56,6 +57,7 @@ from app.authz.principal import Principal
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
+from app.services import training
 from app.version import PRODUCT_NAME, __version__
 
 INTERNAL_PREFIX = "/api/internal/v1"
@@ -129,6 +131,19 @@ def create_app() -> FastAPI:
 
     app.include_router(internal)
     app.include_router(health.router)
+
+    if s.training_mode:
+
+        @app.middleware("http")
+        async def training_stamp(request: Request, call_next) -> Response:  # noqa: ANN001
+            """Übungsinstallation (0.9.4, AB-2): jedes ausgelieferte PDF trägt den Stempel „ÜBUNG“."""
+            response = await call_next(request)
+            if not response.headers.get("content-type", "").startswith("application/pdf"):
+                return response
+            body = b"".join([chunk async for chunk in response.body_iterator])
+            stamped = await run_in_threadpool(training.stamp_pdf, body)
+            headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+            return Response(stamped, status_code=response.status_code, headers=headers)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next) -> Response:  # noqa: ANN001

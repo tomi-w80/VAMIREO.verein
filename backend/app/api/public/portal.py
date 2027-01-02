@@ -22,7 +22,7 @@ from app.core.errors import AppError, bad_request, not_found
 from app.db.session import get_db
 from app.models import BrandingAsset
 from app.models.portal import LEGAL_KIND_LABELS, LEGAL_KINDS
-from app.services import applications, contribution_changes, organization
+from app.services import applications, contribution_changes, organization, training
 from app.services import portal as svc
 
 router = APIRouter(prefix="/portal", tags=["Öffentlich: Mitgliederportal"])
@@ -52,6 +52,8 @@ class PortalInfo(BaseModel):
     #: nur, wenn der Verein ein eigenes Logo hinterlegt hat (TA-O03); sonst zeigt das Portal nur den Namen
     logo_url: str | None = None
     documents: list[PublicDocument] = []
+    #: Übungsinstallation (0.9.4): Kennzeichnung auf jeder Seite
+    training: bool = False
 
 
 class ImprintOut(BaseModel):
@@ -74,7 +76,7 @@ def info(response: Response, db: Session = Depends(get_db)) -> PortalInfo:
     response.headers.update(_NO_STORE)
     org = organization.get_organization(db)
     if not svc.is_enabled(db):
-        return PortalInfo(enabled=False, name=org.name, message=UNAVAILABLE)
+        return PortalInfo(enabled=False, name=org.name, message=UNAVAILABLE, training=training.active())
     cfg = svc.get_settings(db)
     docs = []
     for kind in LEGAL_KINDS:
@@ -91,6 +93,7 @@ def info(response: Response, db: Session = Depends(get_db)) -> PortalInfo:
             )
     asset = db.get(BrandingAsset, "logo")
     return PortalInfo(
+        training=training.active(),
         enabled=True,
         name=org.name,
         intro_text=cfg.intro_text,

@@ -4,11 +4,13 @@ import type { Me } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Logo } from "../components/Logo";
 import { Alert, ErrorAlert, Field } from "../components/ui";
+import { TrainingBanner } from "../components/shell/TrainingBanner";
 
 export function AuthFrame({ title, children }: { title: string; children: React.ReactNode }) {
   const { branding } = useAuth();
   return (
     <div className="auth-page">
+      <TrainingBanner training={branding?.training} />
       <main className="auth-card">
         <Logo />
         <h1>{title}</h1>

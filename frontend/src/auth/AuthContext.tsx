@@ -10,6 +10,7 @@ import {
 } from "react";
 import { NO_AUTO_WINDOWS_LOGIN, api, onAuthError, setCsrfToken } from "../api/client";
 import type { Branding, Me } from "../api/types";
+import { trainingTitle } from "../components/shell/TrainingBanner";
 
 interface AuthState {
   me: Me | null;
@@ -65,6 +66,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(setMe, () => setMe(null))
       .finally(() => setLoading(false));
   }, [setMe]);
+
+  useEffect(() => {
+    // Übungsinstallation (0.9.4): Kennzeichnung auch im Fenstertitel
+    if (branding?.training) document.title = trainingTitle(document.title, true);
+  }, [branding?.training]);
 
   useEffect(
     () =>

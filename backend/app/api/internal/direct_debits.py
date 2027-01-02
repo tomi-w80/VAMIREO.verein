@@ -35,6 +35,7 @@ from app.models import (
 )
 from app.services import direct_debits as svc
 from app.services import finance as finance_svc
+from app.services import training
 from app.services.billing import get_settings
 from app.services.organization import get_organization
 
@@ -313,6 +314,9 @@ def download_file(
     data = svc.file_of(db, b, principal.actor)
     _commit(db)
     name = b.file_name or "lastschrift.xml"
+    if training.active():
+        # Übungsinstallation (0.9.4): Datei erkennbar nicht für die Bank bestimmt
+        name = f"UEBUNG-NICHT-EINREICHEN-{name}"
     return Response(
         content=data,
         media_type="application/xml",

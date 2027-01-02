@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import BrandingAsset
 from app.services.kerberos import get_kerberos_settings, is_active
@@ -39,6 +40,8 @@ def branding(db: Session = Depends(get_db)) -> dict:
         # Windows-Anmeldung (Kerberos) – nur Schalter, keine technischen Details
         "windows_login": kerberos_active,
         "windows_login_auto": kerberos_active and kerberos_cfg.auto_login,
+        # Übungsinstallation (0.9.4): Kennzeichnung auf jeder Seite
+        "training": get_settings().training_mode,
     }
 
 

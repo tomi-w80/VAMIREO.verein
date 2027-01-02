@@ -3,6 +3,7 @@ import { formatDate } from "../components/format";
 import { paragraphs, publicGet, type Imprint, type PortalInfo } from "../api/portal";
 import { ApplicationPage, ConfirmPage, QuestionPage } from "./ApplicationPages";
 import { ChangePage } from "./ChangePage";
+import { TrainingBanner, trainingTitle } from "../components/shell/TrainingBanner";
 
 const PAGES = ["start", "impressum", "antrag", "bestaetigen", "rueckfrage", "aenderung"] as const;
 type Page = (typeof PAGES)[number];
@@ -24,11 +25,12 @@ export function PortalApp() {
     publicGet<PortalInfo>("/info").then(setInfo, (e: Error) => setError(e.message));
   }, []);
   useEffect(() => {
-    if (info) document.title = `Mitgliederportal – ${info.name}`;
+    if (info) document.title = trainingTitle(`Mitgliederportal – ${info.name}`, info.training);
   }, [info]);
   const privacy = info?.documents.find((d) => d.kind === "datenschutz");
   return (
     <div className="portal">
+      <TrainingBanner training={info?.training} />
       <header className="portal-head">
         {info?.logo_url && <img className="portal-logo" src={info.logo_url} alt="" />}
         <div>
